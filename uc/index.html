@@ -89,7 +89,12 @@ function arrancar(forzar){
  var cache=leer(LS_APP);
  if(!forzar&&cache&&cache.html&&Date.now()-(cache.t||0)<FRESCA){abrir(cache.html);return}
  cargando(cache?'Buscando novedades…':'Descargando la app…');
- pedir({a:'app',k:cfg.clave,tiene:cache&&cache.v},cache?15000:40000).then(function(j){
+ // una sola apertura por arranque; si tu Google tarda, a los 6 s se puede abrir ya la versión guardada
+ var ya=false;function abrirUna(h){if(ya)return;ya=true;abrir(h)}
+ if(cache&&cache.html)setTimeout(function(){var cj=document.getElementById('caja');if(ya||!cj||!document.querySelector('.giro'))return;
+  var bt=document.createElement('button');bt.className='sec';bt.id='yaGuardada';bt.textContent='Abrir ya la versión guardada';bt.onclick=function(){abrirUna(cache.html)};cj.appendChild(bt)},6000);
+ pedir({a:'app',k:cfg.clave,tiene:cache&&cache.v},60000).then(function(j){
+  if(ya)return;                                        // ya abierta: la propia app mirará si hay versión nueva
   if(!j||!j.ok){
    if(j&&j.code==='clave'){try{localStorage.removeItem(LS_CFG)}catch(e){}pedirClave('La clave no es correcta. Pega otra vez tu enlace personal.');return}
    if(j&&j.code==='sinApp'){fallo('Todavía no hay ninguna versión de la app en tu Drive.',false);return}
@@ -98,9 +103,10 @@ function arrancar(forzar){
   var r=j.r,html=r.html||(cache&&cache.v===r.v&&cache.html);
   if(!html){throw new Error('sin html')}
   escr(LS_APP,{v:r.v,html:html,t:Date.now(),nombre:r.nombre});
-  abrir(html);
+  abrirUna(html);
  }).catch(function(){
-  if(cache&&cache.html){abrir(cache.html);return}      // sin conexión: la versión guardada
+  if(ya)return;
+  if(cache&&cache.html){abrirUna(cache.html);return}   // sin conexión: la versión guardada
   fallo('No se ha podido conectar con tu Google. Comprueba la conexión.',false);
  });
 }
