@@ -69,7 +69,10 @@ function pedir(cuerpo,ms){
  return fetch(ALMACEN,{method:'POST',body:JSON.stringify(cuerpo),headers:{'Content-Type':'text/plain;charset=utf-8'},signal:ctl.signal})
   .then(function(r){return r.json()}).then(function(j){clearTimeout(t);return j},function(e){clearTimeout(t);throw e});
 }
-function abrir(html){
+// Ojo: document.open() no hace nada si se llama mientras el navegador aún está leyendo esta página (y entonces
+// la app quedaría metida dentro de la carcasa, con sus estilos). Por eso se abre siempre en la vuelta siguiente.
+function abrir(html){setTimeout(function(){abrirYa(html)},0)}
+function abrirYa(html){
  var cab='<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-180.png">'+
   '<meta name="theme-color" content="#1d2330"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'+
   '<meta name="apple-mobile-web-app-title" content="UC">';
