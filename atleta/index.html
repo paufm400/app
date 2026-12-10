@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d2330">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Grupo">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-180.png">
+<title>App del grupo</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--mut:#6b7280;--line:#e3e6eb;--acc:#2f5fd0;--bad:#d62828}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1b2030;--ink:#e8ebf2;--mut:#9aa3b5;--line:#2c3346}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);
+ display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+.caja{width:100%;max-width:380px;text-align:center}
+.logo{width:84px;height:84px;border-radius:20px;margin:0 auto 14px;display:block;box-shadow:0 6px 20px rgba(47,95,208,.3)}
+h1{font-size:22px;margin:0 0 4px}
+.mut{color:var(--mut);font-size:14px;margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:left}
+label{font-size:14px;font-weight:600;display:block;margin-bottom:6px}
+input{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input:focus{outline:2px solid var(--acc);outline-offset:1px}
+button{width:100%;margin-top:12px;font:inherit;font-weight:600;padding:12px;border:0;border-radius:10px;background:var(--acc);color:#fff;cursor:pointer}
+button.sec{background:transparent;color:var(--acc);border:1px solid var(--line)}
+.err{color:var(--bad);font-size:14px;margin:10px 0 0}
+.giro{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;margin:18px auto;animation:g 0.9s linear infinite}
+@keyframes g{to{transform:rotate(360deg)}}
+</style>
+</head><body>
+<div class="caja" id="caja"><img class="logo" src="icono-192.png" alt=""><h1>App del grupo</h1><p class="mut">Abriendo…</p><div class="giro"></div></div>
+<script>
+/* Carcasa de la app del grupo (atletas): no lleva datos ni el código de la app.
+   Con el código personal del atleta pide al almacén de Google de su entrenador la versión más nueva de la app
+   (o usa la que ya tiene guardada en este móvil) y la abre a pantalla completa.
+   Todo va dentro de una función: la app se escribe en esta misma página y no debe chocar con estos nombres. */
+(function(){
+var ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
+var LS_CFG='atl-almacen',LS_APP='atl-app-html',FRESCA=10*60*1000;
+var ALF='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+function leer(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+function escr(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function codDe(t){t=String(t||'').trim();var m=/[#&?]c=([A-Za-z0-9-]+)/.exec(t);var c=(m?m[1]:t).toUpperCase().replace(/[^0-9A-Z]/g,'');
+ if(c.length!==10)return'';for(var i=0;i<10;i++)if(ALF.indexOf(c[i])<0)return'';return c}
+function pintar(h){document.getElementById('caja').innerHTML='<img class="logo" src="icono-192.png" alt=""><h1>App del grupo</h1>'+h}
+function cargando(t){pintar('<p class="mut">'+esc(t||'Abriendo…')+'</p><div class="giro"></div>')}
+function pedirCodigo(msg){
+ pintar('<p class="mut">Solo hace falta la primera vez.</p><div class="card"><label for="cl">Pega tu enlace personal o escribe tu código</label>'+
+  '<input id="cl" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX">'+
+  (msg?'<p class="err" role="alert">'+esc(msg)+'</p>':'')+'<button id="ok">Entrar</button></div>'+
+  '<p class="mut" style="margin-top:14px">Tu código te llegó en el correo de tu entrenador. Es solo tuyo: no lo compartas.</p>');
+ var i=document.getElementById('cl');
+ function ir(){var c=codDe(i.value);if(!c){pedirCodigo('El código tiene 10 letras y números. Revisa el correo de tu entrenador.');return}
+  escr(LS_CFG,{url:ALMACEN,cod:c});arrancar(true)}
+ document.getElementById('ok').onclick=ir;i.onkeydown=function(e){if(e.key==='Enter')ir()};
+}
+function fallo(msg,conCache){
+ pintar('<div class="card"><p style="margin:0">'+esc(msg)+'</p><button id="re">Reintentar</button>'+
+  (conCache?'<button class="sec" id="cache">Abrir la versión guardada en este dispositivo</button>':'')+'</div>');
+ document.getElementById('re').onclick=function(){arrancar(true)};
+ if(conCache)document.getElementById('cache').onclick=function(){abrir(leer(LS_APP).html)};
+}
+function pedir(cuerpo,ms){
+ var ctl=new AbortController(),t=setTimeout(function(){ctl.abort()},ms);
+ return fetch(ALMACEN,{method:'POST',body:JSON.stringify(cuerpo),headers:{'Content-Type':'text/plain;charset=utf-8'},signal:ctl.signal})
+  .then(function(r){return r.json()}).then(function(j){clearTimeout(t);return j},function(e){clearTimeout(t);throw e});
+}
+// Ojo: document.open() no hace nada si se llama mientras el navegador aún está leyendo esta página (y entonces
+// la app quedaría metida dentro de la carcasa, con sus estilos). Por eso se abre siempre en la vuelta siguiente.
+function abrir(html){setTimeout(function(){abrirYa(html)},0)}
+function abrirYa(html){
+ var cab='<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-180.png">'+
+  '<meta name="theme-color" content="#1d2330"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'+
+  '<meta name="apple-mobile-web-app-title" content="Grupo">';
+ html=html.replace(/<head>/i,'<head>'+cab);
+ document.open();document.write(html);document.close();
+}
+function arrancar(forzar){
+ // enlace personal: …/atleta/#c=CODIGO → se guarda y se quita de la barra de direcciones
+ var c=(location.hash||'').indexOf('c=')>=0?codDe(location.hash):'';
+ if(c){var ant=leer(LS_CFG);if(!ant||ant.cod!==c){try{localStorage.removeItem('atl-datos');localStorage.removeItem('atl-pend')}catch(e){}}
+  escr(LS_CFG,{url:ALMACEN,cod:c});try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+ var cfg=leer(LS_CFG);
+ if(!cfg||!cfg.cod){pedirCodigo();return}
+ if(cfg.url!==ALMACEN){cfg.url=ALMACEN;escr(LS_CFG,cfg)}
+ var cache=leer(LS_APP);
+ if(!forzar&&cache&&cache.html&&Date.now()-(cache.t||0)<FRESCA){abrir(cache.html);return}
+ cargando(cache?'Buscando novedades…':'Descargando la app…');
+ pedir({a:'at.app',c:cfg.cod,tiene:cache&&cache.v},cache?15000:40000).then(function(j){
+  if(!j||!j.ok){
+   if(j&&j.code==='codigo'){try{localStorage.removeItem(LS_CFG);localStorage.removeItem(LS_APP);localStorage.removeItem('atl-datos')}catch(e){}pedirCodigo('Ese código no es válido. Revisa el correo de tu entrenador o pídele tu enlace.');return}
+   if(j&&j.code==='sinApp'){fallo('La app todavía no está lista. Prueba más tarde.',false);return}
+   throw new Error((j&&j.msg)||'error');
+  }
+  var r=j.r,html=r.html||(cache&&cache.v===r.v&&cache.html);
+  if(!html){throw new Error('sin html')}
+  escr(LS_APP,{v:r.v,html:html,t:Date.now(),nombre:r.nombre});
+  abrir(html);
+ }).catch(function(){
+  if(cache&&cache.html){abrir(cache.html);return}      // sin conexión: la versión guardada
+  fallo('No se ha podido conectar. Comprueba la conexión.',false);
+ });
+}
+// si se abre otro enlace personal con la carcasa ya abierta (pidiendo el código, por ejemplo)
+window.addEventListener('hashchange',function(){if((location.hash||'').indexOf('c=')>=0)arrancar(true)});
+arrancar(false);
+})();
+</script>
+</body></html>
