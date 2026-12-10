@@ -90,7 +90,7 @@ button,input,select{font:inherit;color:inherit}
 .st.h{color:#15803d}.st.n{color:#b91c1c}.st.p{color:var(--mut)}
 svg.gr{width:100%;height:auto;display:block;overflow:visible}
 svg.gr text{fill:currentColor;font-family:inherit}
-.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:20}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:20}
 .tabs button{position:relative}.tabs .bad{position:absolute;top:2px;left:calc(50% + 6px);background:#dc2626;color:#fff;border-radius:999px;font-size:10.5px;font-weight:800;min-width:18px;height:18px;padding:0 5px;display:flex;align-items:center;justify-content:center}
 .tabs button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;color:var(--mut);padding:6px 0;cursor:pointer}
 .tabs button svg{width:22px;height:22px}
@@ -104,6 +104,23 @@ label.cmp input{width:76px;padding:8px;border:1px solid var(--bd);border-radius:
 @keyframes g{to{transform:rotate(360deg)}}
 #aviso{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d2330;color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw;text-align:center}
 #aviso.on{opacity:1}
+.pill .bd{display:inline-block;margin-left:2px;background:#dc2626;color:#fff;border-radius:999px;font-size:10.5px;font-weight:800;min-width:17px;height:17px;line-height:17px;padding:0 4px;text-align:center}
+.add2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+table.cmpg{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+table.cmpg th,table.cmpg td{padding:6px 4px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
+table.cmpg th{font-size:11.5px;color:var(--mut);font-weight:800;border-top:0}
+table.cmpg td:first-child,table.cmpg th:first-child{text-align:left;font-weight:600;white-space:normal}
+table.cmpg .yo{font-weight:800;color:var(--pri)}
+table.cmpg em{font-style:normal;font-weight:800}
+.hbar{display:flex;align-items:center;gap:8px;font-size:13px}
+.hbar>span:first-child{width:36%;font-weight:600;overflow-wrap:anywhere}
+.hbar .tr{display:block;flex:1;height:14px;background:var(--chip);border-radius:6px;position:relative}
+.hbar .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.hbar .tr u{position:absolute;top:-3px;bottom:-3px;border-left:2px dashed #5b6475}
+.hbar>b{width:66px;text-align:right;font-size:12.5px}
+.dato{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.dato span{width:42%;color:var(--mut);font-size:13px;flex:none}
+.dato b{flex:1;font-weight:600;overflow-wrap:anywhere}
 .btn:focus-visible,.pill:focus-visible,.lnk:focus-visible,.nm:focus-visible,.tabs button:focus-visible,.ibtn:focus-visible{outline:3px solid #93b4ff;outline-offset:2px}
 </style>
 </head><body>
@@ -114,7 +131,7 @@ label.cmp input{width:76px;padding:8px;border:1px solid var(--bd);border-radius:
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.02';
+const VERSION='Entrenador v1.03';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -158,10 +175,15 @@ const molTxt=m=>m.z+(m.lado?' ('+(LADO[m.lado]||m.lado)+')':'');
 const UM0={rojo:50,amar:65,molR:5,molA:3,sueno:6};
 const SEMN={rojo:'Rojo',amar:'Amarillo',verde:'Verde',sin:'Sin contestar',nosal:'Sin salud'};
 const CANAL_COL={carrera:'#60a5fa',fuerza:'#2563eb',saltos:'#a78bfa',lanzamientos:'#a78bfa',complementario:'#16a34a',rehab:'#94a3b8'};
+const GR0=['400','400 vallas','800','100-200'],HORS=[['m','Mañana'],['t','Tarde'],['x','Las dos']];
+const HORN={m:'mañana',t:'tarde',x:'mañana y tarde'},HORE={m:'entrena por la mañana',t:'entrena por la tarde',x:'entrena mañana y tarde'};
+const GPAL=['#2f5fd0','#db2777','#ea580c','#16a34a','#7c3aed','#0891b2','#ca8a04','#64748b'],HCOL={m:'#d97706',t:'#6d28d9',x:'#64748b'};
+const mes=s=>new Date(s+'T12:00:00Z').getUTCMonth(),avg=L=>L.reduce((a,v)=>a+v,0)/L.length,cap=t=>String(t||'').charAt(0).toUpperCase()+String(t||'').slice(1);
+const colSeg=c=>/^#[0-9a-fA-F]{3,8}$/.test(String(c||''))?c:'#94a3b8';
 
 // ---------- estado ----------
 (function(){const st=document.createElement('style');st.textContent=TS.CSS+AN.CSS;document.head.appendChild(st)})();
-const R={cfg:null,L:null,hoy:null,regs:{},planes:{},rev:{um:Object.assign({},UM0),visto:{}},miFirma:true,tests:null,testsErr:'',tv:{sec:'carrera',sub:'resumen'},tf:null,tfAt:null,an:{},anErr:{},anCar:{},av:{},af:null,afAt:null,
+const R={cfg:null,L:null,hoy:null,regs:{},planes:{},rev:{um:Object.assign({},UM0),visto:{}},miFirma:true,tests:null,testsErr:'',tv:{sec:'carrera',sub:'resumen'},eq:{v:1,grupos:GR0.slice(),at:{}},ft:'hoy',semF:0,rzf:'todas',gf:{g:'',h:''},gv:{modo:'uno',dato:'rd',per:'d14',g:'',h:''},regsDesde:null,regsErr:null,tf:null,tfAt:null,an:{},anErr:{},anCar:{},av:{},af:null,afAt:null,
  dia:null,filtro:'todo',vista:'hoy',sel:null,verVerdes:false,cargando:false,err:'',t:0};
 
 function api(a,x,ms){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),ms||45000);
@@ -170,17 +192,19 @@ function api(a,x,ms){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(
   .then(j=>{clearTimeout(t);if(!j||!j.ok)throw{code:(j&&j.code)||'error',msg:j&&j.msg};return j.r},e=>{clearTimeout(t);throw e&&e.code?e:{code:'red'}})}
 
 function normRev(d){d=d||{};return{um:Object.assign({},UM0,d.um||{}),visto:d.visto&&typeof d.visto==='object'?d.visto:{}}}
-function guardaCache(){const c={hoy:R.hoy,L:R.L,regs:R.regs,rev:R.rev,miFirma:R.miFirma,t:R.t,tests:R.tests};if(!escr(LS_CACHE,c)){try{localStorage.removeItem(LS_CACHE)}catch(e){}}}
+function guardaCache(){const lim=addDays(R.hoy||hoyLocal(),-43),rg={};for(const id in R.regs){const m={};for(const d in R.regs[id])if(d>=lim)m[d]=R.regs[id][d];rg[id]=m}
+ const c={hoy:R.hoy,L:R.L,regs:rg,rev:R.rev,eq:R.eq,miFirma:R.miFirma,t:R.t,tests:R.tests};if(!escr(LS_CACHE,c)){try{localStorage.removeItem(LS_CACHE)}catch(e){}}}
 
 async function cargar(){
  if(R.cargando)return;R.cargando=true;pintar();
  try{
-  const [l,rev,ts]=await Promise.all([api('g.lista'),api('db.get',{id:'grupo/revision'}).catch(()=>null),api('g.col',{col:'tests'},90000).catch(e=>({err:e&&e.code}))]);
+  const [l,rev,ts,eq]=await Promise.all([api('g.lista'),api('db.get',{id:'grupo/revision'}).catch(()=>null),api('g.col',{col:'tests'},90000).catch(e=>({err:e&&e.code})),api('db.get',{id:'grupo/equipo'}).catch(()=>null)]);
   if(ts&&ts.at){R.tests=ts.at;R.testsErr=''}else R.testsErr=ts&&ts.err==='accion'?'accion':'red';
   const g=await api('g.registros',{desde:addDays(l.hoy||hoyLocal(),-42),hasta:addDays(l.hoy||hoyLocal(),1)},90000);
   const hoyAnt=R.hoy;R.hoy=l.hoy||hoyLocal();if(hoyAnt&&hoyAnt!==R.hoy&&R.dia===hoyAnt)R.dia=R.hoy;R.L=l.atletas||[];R.miFirma=!!l.miFirma;
   if(rev&&rev.exists&&rev.data)R.rev=normRev(rev.data);
-  R.regs=g.regs||{};R.t=Date.now();R.err='';
+  if(eq&&eq.exists&&eq.data&&!eqSucio)R.eq=normEq(eq.data);
+  R.regs=g.regs||{};R.regsDesde=addDays(R.hoy,-42);R.regsErr=null;R.t=Date.now();R.err='';
   if(!R.dia||R.dia>R.hoy)R.dia=R.hoy;
   guardaCache();
   cargarPlanes();
@@ -196,12 +220,29 @@ async function cargarPlanes(){if(cargandoPlanes)return;cargandoPlanes=true;
  async function uno(){while(cola.length){const id=cola.shift();try{const r=await api('db.get',{id:'grupo/plan/'+id},60000);R.planes[id]=r&&r.exists?r.data:null;repinta()}catch(e){}}}
  await Promise.all([uno(),uno(),uno(),uno()]);cargandoPlanes=false;repinta()}
 const tecleando=()=>{const a=document.activeElement;return a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')};
+// días de antes de las 6 semanas: se piden solo al ir hacia atrás (su semana, el grupo en 8 semanas)
+let pidRegs=null;
+function asegurarRegs(desde){if(!R.regsDesde||desde>=R.regsDesde||pidRegs||R.regsErr===desde||!R.cfg)return;
+ const hasta=addDays(R.regsDesde,-1);pidRegs=desde;
+ api('g.registros',{desde,hasta},90000).then(g=>{const rg=g.regs||{};for(const id in rg){const m=R.regs[id]||(R.regs[id]={});for(const d in rg[id])if(!m[d])m[d]=rg[id][d]}if(R.regsDesde&&desde<R.regsDesde)R.regsDesde=desde},()=>{R.regsErr=desde})
+  .finally(()=>{pidRegs=null;if(!tecleando())pintar()})}
 
 let tRev=null;
 function guardarRev(){clearTimeout(tRev);tRev=setTimeout(async()=>{
  const lim=addDays(R.hoy||hoyLocal(),-21);Object.keys(R.rev.visto).forEach(d=>{if(d<lim)delete R.rev.visto[d]});
  guardaCache();
  try{await api('db.set',{id:'grupo/revision',data:R.rev})}catch(e){aviso('No se ha podido guardar en tu Google. Se reintenta al cambiar algo.')}},700)}
+
+// ---------- grupo y horario de cada atleta: documento «grupo/equipo» en tu Google (solo lo ves tú) ----------
+function normEq(d){d=d||{};const gs=Array.isArray(d.grupos)?d.grupos.map(t=>String(t).trim().slice(0,30)).filter(Boolean).slice(0,12):GR0.slice(),at={};
+ if(d.at&&typeof d.at==='object')for(const id in d.at){const v=d.at[id]||{};at[id]={g:String(v.g||'').slice(0,30),h:['m','t','x'].indexOf(v.h)>=0?v.h:''}}
+ return{v:1,grupos:gs,at}}
+const grupoDe=x=>(R.eq.at[x&&x.id||x]||{}).g||'',horDe=x=>(R.eq.at[x&&x.id||x]||{}).h||'';
+const colG=g=>{const i=R.eq.grupos.indexOf(g);return i<0?'#94a3b8':GPAL[i%GPAL.length]};
+const txtEq=x=>{const g=grupoDe(x),h=horDe(x);return[g?'Grupo '+g:'',h?HORE[h]:''].filter(Boolean).join(' · ')};
+let tEq=null,eqSucio=false;
+function guardarEq(){eqSucio=true;guardaCache();clearTimeout(tEq);tEq=setTimeout(async()=>{
+ try{await api('db.set',{id:'grupo/equipo',data:R.eq});eqSucio=false}catch(e){aviso('No se ha podido guardar en tu Google. Se reintenta al cambiar algo.')}},600)}
 
 // ---------- análisis de cada atleta ----------
 const regDe=(id,d)=>(R.regs[id]||{})[d]||null;
@@ -280,8 +321,9 @@ const ATL_URL=(()=>{try{return new URL('../atleta/',location.href).href.split('#
 const ICO={hoy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
  atl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3 3 0 010 6M21 20c0-2.6-1.6-4.8-4-5.6"/></svg>',
  ts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+ gr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 8-8"/><path d="M3 21h18"/></svg>',
  aj:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>'};
-function tabs(){const t=[['hoy','Revisión',ICO.hoy],['tests','Tests',ICO.ts],['atletas','Atletas',ICO.atl],['ajustes','Ajustes',ICO.aj]],v=R.vista==='ftests'&&R.volverFt==='tests'?'tests':R.vista==='ficha'||R.vista==='ftests'||R.vista==='fantro'||R.vista==='aform'?'atletas':R.vista==='tform'?(R.volverTf==='tests'?'tests':'atletas'):R.vista,np=pendientes().length;
+function tabs(){const t=[['hoy','Revisión',ICO.hoy],['grupo','Grupo',ICO.gr],['tests','Tests',ICO.ts],['atletas','Atletas',ICO.atl],['ajustes','Ajustes',ICO.aj]],v=R.vista==='ftests'&&R.volverFt==='tests'?'tests':R.vista==='ficha'||R.vista==='ftests'||R.vista==='fantro'||R.vista==='aform'?'atletas':R.vista==='tform'?(R.volverTf==='tests'?'tests':'atletas'):R.vista,np=pendientes().length;
  return '<nav class="tabs" aria-label="Secciones">'+t.map(([k,n,i])=>'<button data-act="vista" data-arg="'+k+'"'+(v===k?' aria-current="page"':'')+'>'+i+n+(k==='tests'&&np?'<span class="bad" aria-label="'+np+' pendientes">'+np+'</span>':'')+'</button>').join('')+'</nav>'}
 function cab(peq,tit,der){return '<header class="top"><div class="tx"><small>'+peq+'</small><h1>'+tit+'</h1></div>'+(der||'')+'</header>'}
 const btnAct=()=>'<button class="ibtn" data-act="recargar" aria-label="Actualizar"'+(R.cargando?' disabled':'')+'>'+(R.cargando?'…':'↻')+'</button>';
@@ -295,7 +337,7 @@ function vClave(){
   '<button class="btn" data-act="entrar">Entrar</button></div></main>'}
 
 function vHoy(){
- const d=R.dia,act=(R.L||[]).filter(x=>x.activo!==false),alta=act.filter(altaOk),sinAlta=act.filter(x=>!altaOk(x));
+ const d=R.dia,act=(R.L||[]).filter(x=>x.activo!==false&&enFiltro(x)),alta=act.filter(altaOk),sinAlta=act.filter(x=>!altaOk(x));
  const A=alta.map(x=>analiza(x,d)),vis=R.rev.visto[d]||{};
  const conS=A.filter(a=>a.salud),cont=conS.filter(a=>a.b),sin=conS.filter(a=>!a.b),noSal=A.filter(a=>!a.salud);
  const n={rojo:A.filter(a=>a.estado==='rojo').length,amar:A.filter(a=>a.estado==='amar').length,verde:A.filter(a=>a.estado==='verde').length,sin:sin.length};
@@ -307,6 +349,7 @@ function vHoy(){
  if(R.err==='accion')o+='<div class="alarma">Tu almacén de Google aún es el de antes: pega el código nuevo en Apps Script y haz «Nueva versión».</div>';
  {const np=pendientes().length;if(np&&esHoy)o+='<button class="card" data-act="vista" data-arg="tests" style="border:0;text-align:left;cursor:pointer;color:inherit;font:inherit;flex-direction:row;align-items:center"><span style="font-size:22px" aria-hidden="true">🧪</span><span class="sp"><b>'+np+(np===1?' test pendiente':' tests pendientes')+' de revisar</b><br><span class="mut">Validar, corregir o rechazar</span></span><span aria-hidden="true">›</span></button>'}
  if(!R.L){return o+'<div class="card"><div class="giro"></div><p class="mut" style="text-align:center">Cargando tu grupo…</p></div></main>'}
+ o+=filtroEq();
  // resumen
  const nr=Object.keys(vis).filter(id=>A.some(a=>a.id===id)).length,tot=A.filter(a=>a.algo).length;
  o+='<div class="card"><div class="dnav"><button data-act="dia" data-arg="-1" aria-label="Día anterior"'+(d<=addDays(R.hoy,-14)?' disabled':'')+'>‹</button><b>'+(esHoy?'Hoy, ':'')+fLarga(d)+'</b><button data-act="dia" data-arg="1" aria-label="Día siguiente"'+(esHoy?' disabled':'')+'>›</button></div>';
@@ -341,7 +384,7 @@ function vGrupo(A,d){   // el grupo de un vistazo: media de los que han contesta
  const C=A.filter(a=>a.b);if(!C.length)return'';
  const CN=C.filter(a=>a.N),med=(L,f)=>L.length?L.reduce((s,a)=>s+f(a),0)/L.length:null;
  const M=[['rd','Readiness',a=>a.rd,a=>a.N.rd,1,0],['h','Horas de sueño',a=>num(a.b.h),a=>a.N.h,1,1]].concat(PREG.map(([k,n,s])=>[k,n,a=>num((a.b.q||{})[k]),a=>a.N[k],s,1]));
- let o='<div class="card"><div class="fila"><h2 class="sp">El grupo de un vistazo</h2><span class="mut">'+C.length+' contestado'+(C.length>1?'s':'')+'</span></div><div class="tiles">';
+ let o='<div class="card"><div class="fila"><h2 class="sp">'+(R.gf.g||R.gf.h?esc([R.gf.g,R.gf.h?HORN[R.gf.h]:''].filter(Boolean).join(' · '))+' de un vistazo':'El grupo de un vistazo')+'</h2><span class="mut">'+C.length+' contestado'+(C.length>1?'s':'')+'</span></div><div class="tiles">';
  M.forEach(([k,n,f,fn,s,dec])=>{const v=med(C,f),vn=med(CN.filter(a=>a.N),fn),vh=CN.length?med(CN,f):null;
   const fm=x=>dec?f1(x):String(Math.round(x));let cmp='';
   if(vn!=null&&vh!=null){const df=vh-vn,peor=df*s<0;const tx=(df>=0?'+':'−')+fm(Math.abs(df));cmp='<em class="'+(Math.abs(df)<(k==='rd'?3:0.5)?'':peor?'peor':'mejor')+'">'+tx+'</em><span>normal '+fm(vn)+'</span>'}
@@ -353,7 +396,7 @@ function vGrupo(A,d){   // el grupo de un vistazo: media de los que han contesta
  Object.entries(zonas).forEach(([z,c])=>{if(c>=2&&c/Math.max(1,conS.length)>=0.10)al.push('<b>La misma molestia</b>: '+esc(z)+' en '+c+' de '+conS.length+' ('+Math.round(c/conS.length*100)+' %) en 7 días. Mira si tuvieron sesiones en común.')});
  if(CN.length>=2)[['energia','La energía'],['confianza','La confianza'],['motivacion','La motivación']].forEach(([k,n])=>{const v=med(CN,a=>num((a.b.q||{})[k])),vn=med(CN,a=>a.N[k]);if(vn-v>=1)al.push('<b>'+n+' del grupo</b>: '+f1(v)+' (lo normal, '+f1(vn)+').')});
  if(al.length)o+=al.map(t=>'<div class="alarma">⚠ '+t+'</div>').join('');
- return o+'</div>'}
+ return o+'<button class="lnk" data-act="vista" data-arg="grupo" style="text-align:left">Tendencias, comparar grupos y molestias que se repiten ›</button></div>'}
 
 function hoyDe(x,d){const pl=planDia(x.id,d);if(pl===undefined)return x.pub?'<span class="mut">cargando su plan…</span>':'<span class="mut">sin plan publicado</span>';if(pl===null)return'<span class="mut">sin plan publicado</span>';
  if(!pl.length)return'descanso';return pl.map(b=>esc(b.tit||'Sesión')).join(' · ')}
@@ -393,27 +436,32 @@ function vAtletas(){const d=R.hoy,L=(R.L||[]).slice().sort((a,b)=>(a.activo===fa
  o+='<div class="card">'+L.map(x=>{const e=estadoAlta(x),a=altaOk(x)&&x.activo!==false?analiza(x,d):null;
   const st=a?(a.estado==='nosal'?'Sin salud':a.b?'Readiness '+Math.round(a.rd):'Sin contestar hoy'):'';
   return '<div class="fl">'+(a?'<span class="dot d-'+a.estado+'"></span>':'<span class="dot" style="background:transparent"></span>')+
-   '<button class="nm2" data-act="ficha" data-arg="'+x.id+'"><b>'+esc(x.nombre)+'</b><span class="mut">'+esc(st||'—')+'</span></button><span class="chip c-'+e[1]+'">'+e[0]+'</span></div>'}).join('')+'</div>';
+   '<button class="nm2" data-act="ficha" data-arg="'+x.id+'"><b>'+esc(x.nombre)+'</b><span class="mut">'+esc([st,grupoDe(x),horDe(x)?HORN[horDe(x)]:''].filter(Boolean).join(' · ')||'—')+'</span></button><span class="chip c-'+e[1]+'">'+e[0]+'</span></div>'}).join('')+'</div>';
  return o+'</main>'}
 
+// ---------- ficha del atleta: pestañas como en su app ----------
+const FT=[['hoy','Hoy'],['semana','Semana'],['tests','Tests'],['antro','Antropometría'],['ritmos','Ritmos'],['datos','Datos']];
+function fichaNav(x,cur){const np=((R.tests&&R.tests[x.id])||[]).filter(t=>t.est==='pend').length;
+ return '<div class="pills" role="group" aria-label="Su perfil">'+FT.map(([k,n])=>'<button class="pill" data-act="ft" data-arg="'+k+'" aria-pressed="'+(cur===k)+'">'+n+(k==='tests'&&np?' <span class="bd" aria-label="'+np+' pendientes">'+np+'</span>':'')+'</button>').join('')+'</div>'}
 function vFicha(){const x=(R.L||[]).find(y=>y.id===R.sel);if(!x){R.vista='atletas';return vAtletas()}
- const d=R.dia||R.hoy,e=estadoAlta(x),a=altaOk(x)?analiza(x,d):null,F=x.ficha||{};
- let o='<header class="top"><button class="ibtn" data-act="volver" aria-label="Volver">‹</button><div class="tx"><small>'+esc(e[0])+(x.anexo?' · salud: '+(x.anexo.sal==='no'?'no':'sí'):'')+'</small><h1>'+esc(x.nombre)+'</h1></div>'+btnAct()+'</header><main class="wrap">';
+ const e=estadoAlta(x),ft=R.ft||'hoy',sub=[txtEq(x),e[1]==='ver'?'':e[0]].filter(Boolean).join(' · ')||e[0];
+ let o='<header class="top"><button class="ibtn" data-act="volver" aria-label="Volver">‹</button><div class="tx"><small>'+esc(sub)+'</small><h1>'+esc(x.nombre)+'</h1></div>'+btnAct()+'</header><main class="wrap">'+fichaNav(x,ft);
+ o+=ft==='semana'?fSemana(x):ft==='ritmos'?fRitmos(x):ft==='datos'?fDatos(x):fHoy(x);
+ return o+'</main>'}
+
+function fHoy(x){const d=R.dia||R.hoy,a=altaOk(x)?analiza(x,d):null,F=x.ficha||{};
  // contacto
  const w=wa(x,'Hola '+corto(x.nombre)+', '),tel=String(F.tel||'').trim(),mail=String(F.mail||x.correo||'').trim();
- o+='<div class="card"><div class="acc" style="grid-template-columns:repeat(3,1fr)">'+
+ let o='<div class="card"><div class="acc">'+
   (w?'<a class="btn wa peq" href="'+esc(w)+'" target="_blank" rel="noopener">WhatsApp</a>':'<span class="btn sec peq" aria-disabled="true">WhatsApp</span>')+
   (tel?'<a class="btn sec peq" href="tel:'+esc(tel.replace(/[^\d+]/g,''))+'">Llamar</a>':'<span class="btn sec peq" aria-disabled="true">Llamar</span>')+
-  (mail?'<a class="btn sec peq" href="mailto:'+esc(mail)+'">Correo</a>':'<span class="btn sec peq" aria-disabled="true">Correo</span>')+'</div>';
- if(x.cod){const link=ATL_URL+'#c='+x.cod,wl=wa(x,'Hola '+corto(x.nombre)+', este es tu enlace personal para la app del grupo (no lo compartas): '+link);
-  o+='<div class="fila"><span class="mut sp">Su enlace de la app</span><button class="lnk" data-act="copiar" data-arg="'+esc(link)+'">Copiar</button>'+(wl?'<a class="lnk" href="'+esc(wl)+'" target="_blank" rel="noopener">Enviar por WhatsApp</a>':'')+'</div>'}
- o+='</div>';
- {const its=(R.tests&&R.tests[x.id])||[],np=its.filter(t=>t.est==='pend').length;o+='<button class="card" data-act="verTests" data-arg="'+x.id+'" style="border:0;text-align:left;cursor:pointer;color:inherit;font:inherit"><div class="fila"><h2 class="sp">Tests y competiciones</h2>'+(np?'<span class="chip" style="background:#fff4d6;color:#7a4b00">'+np+' pendiente'+(np===1?'':'s')+'</span>':'')+'<span aria-hidden="true">›</span></div><p class="mut">'+(its.length?its.length+(its.length===1?' registro':' registros')+'. Toca para ver sus gráficas o añadir uno.':'Sin tests todavía. Toca para añadir uno.')+'</p></button>'}
- {const sal=!!(x.anexo&&x.anexo.sal==='si'),its=R.an[x.id];
-  if(sal&&its===undefined&&!R.anErr[x.id]&&!R.anCar[x.id])setTimeout(()=>cargarAntro(x.id),0);
-  const txt=!sal?(x.anexo?'No comparte sus datos de salud (pregunta 2 del anexo 3): no se guarda su antropometría.':'Cuando responda el anexo 3.'):its?(its.length?esc(AN.resumen(its,(x.ficha||{}).nac))+'. Toca para ver sus gráficas.':'Sin mediciones todavía. Toca para añadir una.'):'Toca para ver sus mediciones o añadir una.';
-  o+=sal?'<button class="card" data-act="verAntro" data-arg="'+x.id+'" style="border:0;text-align:left;cursor:pointer;color:inherit;font:inherit"><div class="fila"><h2 class="sp">Antropometría</h2><span aria-hidden="true">›</span></div><p class="mut">'+txt+'</p></button>':'<div class="card"><h2>Antropometría</h2><p class="mut">'+txt+'</p></div>'}
- if(!a){o+='<div class="card"><p class="mut">Cuando haga el alta (entrar, firmar el contrato y responder el anexo 3), aquí verás su bienestar y sus sesiones.</p></div>';return o+'</main>'}
+  (mail?'<a class="btn sec peq" href="mailto:'+esc(mail)+'">Correo</a>':'<span class="btn sec peq" aria-disabled="true">Correo</span>')+'</div></div>';
+ // o añade directamente: va al formulario y queda validado
+ const sal=!!(x.anexo&&x.anexo.sal==='si');
+ o+='<div class="card"><span class="sup">O añade directamente</span><div class="add2">'+[['compe','+ Competición'],['carrera','+ Test de carrera'],['fuerza','+ Test de fuerza']].map(([k,n])=>'<button class="btn sec peq" data-act="fAdd" data-arg="'+k+'">'+n+'</button>').join('')+
+  (sal?'<button class="btn sec peq" data-act="fAdd" data-arg="antro">+ Antropometría</button>':'<span class="btn sec peq" aria-disabled="true">+ Antropometría</span>')+'</div>'+
+  '<p class="mut">Lo que añades tú le sale validado y «de tu entrenador».'+(sal?'':' Antropometría: '+(x.anexo?'no comparte sus datos de salud.':'cuando responda el anexo 3.'))+'</p></div>';
+ if(!a)return o+'<div class="card"><p class="mut">Cuando haga el alta (entrar, firmar el contrato y responder el anexo 3), aquí verás su bienestar, cómo está frente a su grupo y sus sesiones.</p></div>';
  // esta mañana
  o+='<div class="card"><div class="fila"><span class="sup sp">'+(d===R.hoy?'Esta mañana':fLarga(d))+'</span><span class="semtag t-'+(a.estado==='nosal'?'sin':a.estado)+'">'+SEMN[a.estado]+'</span></div>';
  if(!a.salud)o+='<p class="mut">Dijo que no a la 2 del anexo 3: no comparte su bienestar.</p>';
@@ -428,6 +476,7 @@ function vFicha(){const x=(R.L||[]).find(y=>y.id===R.sel);if(!x){R.vista='atleta
  if(R.dia===d&&!(R.rev.visto[d]||{})[x.id]&&a.algo)o+='<button class="btn" data-act="visto" data-arg="'+x.id+'">Visto</button>';
  o+='</div>';
  if(a.salud){
+  o+=frenteGrupo(x,a,d);
   // readiness 14 días
   const D14=[...Array(14)].map((_,i)=>addDays(d,i-13));
   const rd=D14.map(dd=>{const b=bienDe(x.id,dd);const v=b?Math.round(rdDe(b)):null;return{l:fCorta(dd).replace(' ',''),v,c:v!=null?colRd(v):null}});
@@ -453,7 +502,166 @@ function vFicha(){const x=(R.L||[]).find(y=>y.id===R.sel);if(!x){R.vista='atleta
    (r.sesion&&String(r.sesion.nota||'').trim()?'<div class="cita">«'+esc(String(r.sesion.nota).trim())+'»</div>':'')+'</div>'}
  if(!hay)o+='<p class="mut">'+(R.planes[x.id]===undefined&&x.pub?'Cargando su plan…':'Sin sesiones en los últimos 10 días.')+'</p>';
  o+='</div>';
+ return o}
+
+// ---------- frente a su grupo: sus números de hoy al lado de las medias de su grupo, su horario y todos ----------
+function frenteGrupo(x,a,d){
+ const g=grupoDe(x),h=horDe(x),todos=(R.L||[]).filter(y=>y.activo!==false&&altaOk(y)&&conSalud(y)).map(y=>y.id===x.id?a:analiza(y,d));
+ const cols=[[corto(x.nombre)||'Atleta',[a]]];if(g)cols.push([g,todos.filter(o=>grupoDe(o.x)===g)]);if(h)cols.push([cap(HORN[h]),todos.filter(o=>horDe(o.x)===h)]);cols.push(['Todos',todos]);
+ const med=(L,f)=>{const v=L.map(f).filter(v=>v!=null&&isFinite(v));return v.length?avg(v):null},ent=v=>String(Math.round(v));
+ const FI=[['Readiness hoy',o=>o.b?o.rd:null,ent],['Lo normal (4 sem.)',o=>o.b&&o.N?o.N.rd:null,ent],['Horas de sueño',o=>o.b?num(o.b.h):null,fH],['Han contestado',null]];
+ let t='<div style="overflow-x:auto"><table class="cmpg"><thead><tr><th></th>'+cols.map((c,i)=>'<th'+(i?'':' class="yo"')+'>'+esc(c[0])+'</th>').join('')+'</tr></thead><tbody>';
+ FI.forEach(([n,f,fm])=>{t+='<tr><td>'+n+'</td>'+cols.map((c,i)=>{const cl=i?'':' class="yo"';
+  if(!f){const k=c[1].filter(o=>o.b).length;return '<td'+cl+'>'+(i?k+' de '+c[1].length:k?'sí':'no')+'</td>'}
+  const v=med(c[1],f);return '<td'+cl+'>'+(v==null?'—':fm(v))+'</td>'}).join('')+'</tr>'});
+ t+='</tbody></table></div>';
+ // la frase: ¿le pasa solo a él o a ella, o a todo su grupo?
+ const nom=esc(x.nombre),resto=(g?todos.filter(o=>grupoDe(o.x)===g):todos).filter(o=>o.id!==x.id&&o.b&&o.N),refN=g?'El resto de su grupo':'El resto del grupo';
+ let fr;
+ if(!a.b)fr='Hoy no ha contestado: no se puede comparar.';
+ else if(!a.N)fr='Aún no tiene respuestas suficientes en las 4 semanas de antes para saber lo normal suyo.';
+ else if(resto.length<2)fr='Hoy han contestado pocos de '+(g?'su grupo':'el grupo')+' para comparar.';
+ else{const U=3,dA=Math.round(a.rd-a.N.rd),rh=Math.round(med(resto,o=>o.rd)),rn=Math.round(med(resto,o=>o.N.rd)),dR=rh-rn,p=v=>Math.abs(v)+(Math.abs(v)===1?' punto':' puntos');
+  if(dA<=-U&&dR<=-U)fr=refN+' también baja hoy ('+rh+' frente a '+rn+')'+(dA<dR-U?', pero '+nom+' baja más: '+p(dA)+' bajo lo normal.':': puede ser algo de todos (la sesión de ayer, exámenes, el calendario), no solo suyo.');
+  else if(dA<=-U)fr=refN+' está como siempre ('+rh+' frente a '+rn+'): lo de '+nom+' ('+p(dA)+' bajo lo normal) es suyo.';
+  else if(dR<=-U)fr=refN+' baja hoy ('+rh+' frente a '+rn+'), pero '+nom+' está en lo normal.';
+  else if(dA>=U)fr=nom+' está '+p(dA)+' por encima de lo normal'+(dR>=U?', como el resto.':'.');
+  else fr=nom+' está en lo normal ('+Math.round(a.rd)+' frente a '+Math.round(a.N.rd)+')'+(dR>=U?'; el resto, por encima.':', y el resto también.')}
+ const falta=!g&&!h?'grupo y horario':!g?'grupo':!h?'horario':'';
+ return '<div class="card"><h2>Frente a su grupo</h2><p class="mut">Medias de hoy de los que han contestado y comparten su salud.</p>'+t+'<p>'+fr+'</p>'+
+  (falta?'<p class="mut">Ponle '+falta+' en <button class="lnk" data-act="ft" data-arg="datos" style="padding:0">Datos</button> para compararlo también con los suyos.</p>':'')+'</div>'}
+
+// ---------- su semana: el plan publicado y lo que ha marcado ----------
+function fSemana(x){const lun=addDays(lunesDe(R.hoy),7*R.semF),dom=addDays(lun,6),P=R.planes[x.id],W=P&&P.semanas&&P.semanas[lun];
+ const falta=!!R.regsDesde&&lun<R.regsDesde;if(falta)asegurarRegs(lun);
+ let o='<div class="card"><div class="dnav"><button data-act="semF" data-arg="-1" aria-label="Semana anterior"'+(R.semF<=-12?' disabled':'')+'>‹</button><b>'+(R.semF===0?'Esta semana · ':'')+dia(lun)+' '+MESC[mes(lun)]+' – '+dia(dom)+' '+MESC[mes(dom)]+'</b><button data-act="semF" data-arg="1" aria-label="Semana siguiente"'+(R.semF>=4?' disabled':'')+'>›</button></div>';
+ if(P===undefined&&x.pub)o+='<p class="mut">Cargando su plan…</p>';
+ else if(!P)o+='<p class="mut">Sin plan publicado. Se publica en el Cuantificador › Grupo.</p>';
+ else if(!W)o+='<p class="mut">Esta semana no está en su plan publicado.</p>';
+ else o+='<p class="mut">'+[W.periodo?'Periodo: <b>'+esc(W.periodo)+'</b>':'',W.uc!=null&&W.uc!==''?esc(String(W.uc))+' UC programadas':''].filter(Boolean).join(' · ')+'</p>';
+ if(falta)o+='<p class="mut">'+(R.regsErr===lun?'No se han podido cargar estos días. Toca ↻ para reintentar.':'Cargando lo que marcó esos días…')+'</p>';
+ let prog=0,hech=0,noh=0,sinm=0,carga=0,dias='';
+ for(let i=0;i<7;i++){const dd=addDays(lun,i),pd=W&&W.dias&&W.dias[i]||{},pl=pd.bloques||[],r=regDe(x.id,dd)||{},bl=r.bloques||{},b=conSalud(x)?r.bien:null;
+  const ids=[...new Set(pl.map(k=>k.id).concat(Object.keys(bl)))],nota=r.sesion&&String(r.sesion.nota||'').trim();
+  dias+='<div style="display:flex;flex-direction:column;gap:5px;padding:8px 0;border-top:1px solid var(--line)"><div class="fila"><b class="sp">'+(dd===R.hoy?'Hoy · ':'')+fMed(dd)+'</b>'+
+   (b?'<span class="mut">readiness '+Math.round(rdDe(b))+' · '+fH(b.h)+'</span>':'')+(pd.uc?'<span class="mut">'+esc(String(pd.uc))+' UC</span>':'')+'</div>';
+  if(!ids.length)dias+='<span class="mut">'+(W?'Descanso':'—')+'</span>';
+  ids.forEach(id=>{const p=pl.find(k=>k.id===id)||{tit:'Parte',canal:''},g=bl[id],enPlan=pl.some(k=>k.id===id);
+   if(enPlan)prog++;if(g){if(+g.h===1){hech++;if(g.rpe!=null&&g.min)carga+=num(g.rpe)*num(g.min)}else noh++}else if(enPlan&&dd<R.hoy)sinm++;
+   dias+='<div class="ses" style="border-left-color:'+colSeg(p.col||CANAL_COL[p.canal])+'"><span>'+esc(p.tit||'Parte')+(p.sub?' <span class="mut">· '+esc(p.sub)+'</span>':'')+'</span>'+
+    (g?(+g.h===1?'<span class="st h">Hecho'+(g.rpe!=null?' · RPE '+esc(String(g.rpe)):'')+(g.min?' · '+esc(String(g.min))+' min':'')+'</span>':'<span class="st n">No lo hizo</span>'):'<span class="st p">'+(dd<R.hoy?'Sin marcar':dd===R.hoy?'Pendiente de hoy':'Programado')+'</span>')+'</div>'});
+  if(nota)dias+='<div class="cita">«'+esc(nota)+'»</div>';
+  dias+='</div>'}
+ o+='<div class="tiles"><div class="tile"><span>Partes del plan</span><b>'+prog+'</b></div><div class="tile"><span>Hechas</span><b>'+hech+'</b></div><div class="tile"><span>No hechas</span><b>'+noh+'</b></div><div class="tile"><span>Sin marcar</span><b>'+sinm+'</b></div>'+(carga?'<div class="tile"><span>Carga (min × RPE)</span><b>'+Math.round(carga)+'</b></div>':'')+'</div></div>';
+ return o+'<div class="card"><h2>Día a día</h2>'+dias+'</div>'}
+
+// ---------- sus ritmos: los mismos que ve en su app ----------
+function fRitmos(x){const P=R.planes[x.id];
+ if(P===undefined&&x.pub)return'<div class="card"><p class="mut">Cargando su plan…</p></div>';
+ const Rt=P&&P.ritmos;if(!Rt||!Rt.zonas||!Rt.zonas.length)return'<div class="card"><h2>Aún no hay ritmos</h2><p class="mut">Salen cuando publicas su plan con sus marcas (Cuantificador › Grupo).</p></div>';
+ const F=[['todas','Todas'],['ala','Velocidad'],['lac','Láctico'],['aer','Aeróbico']];
+ let o='<div class="card"><p class="mut">Los ve igual en su app. Con sus marcas <b>'+(Rt.juego==='objetivo'?'objetivo':'actuales')+'</b>'+(Rt.perfil?' · perfil '+esc(Rt.perfil):'')+'.</p><div class="pills" role="group" aria-label="Vía">'+F.map(([k,n])=>'<button class="pill" data-act="rzf" data-arg="'+k+'" aria-pressed="'+(R.rzf===k)+'">'+n+'</button>').join('')+'</div></div>';
+ Rt.zonas.filter(z=>R.rzf==='todas'||z.via===R.rzf).forEach(z=>{o+='<div class="card" style="border-left:5px solid '+colSeg(z.col)+'"><div class="fila"><b class="sp">'+esc(z.n)+'</b><span class="mut">'+esc(z.km?z.km+' /km':z.al100?'al 100: '+z.al100:'')+'</span></div>'+
+  (z.dist&&z.dist.length?'<div class="tiles">'+z.dist.map(([dd,t])=>'<div class="tile"><span>'+esc(dd)+'</span><b style="font-size:16px">'+esc(t)+'</b></div>').join('')+'</div>':'')+'</div>'});
+ return o}
+
+// ---------- sus datos: grupo y horario, su app, contrato, anexo 3 y la ficha (solo los veis el atleta y tú) ----------
+const FICHA_C=[['nom','Nombre y apellidos'],['dni','DNI o NIE'],['nac','Fecha de nacimiento'],['dom','Domicilio'],['tel','Teléfono'],['mail','Correo'],['lic','Licencia'],['club','Club']];
+const PQC=[['ent','IA con sus entrenos'],['sal','Datos de salud en la app'],['salIa','IA con sus datos de salud'],['voz','Notas de voz y fotos a texto']];
+const fT=t=>{const d=new Date(+t||t);return isNaN(d)?'':d.getDate()+' '+MESC[d.getMonth()]+' '+d.getFullYear()};
+const fNac=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||''))?dia(s)+' '+MESC[mes(s)]+' '+String(s).slice(0,4):String(s||'');
+function fDatos(x){const g=grupoDe(x),h=horDe(x),e=estadoAlta(x),F=x.ficha||{},an=x.anexo,gs=R.eq.grupos.slice();if(g&&gs.indexOf(g)<0)gs.push(g);
+ let o='<div class="card"><h2>Grupo y horario</h2><p class="mut">Para compararlo con los suyos y filtrar la revisión. Solo lo ves tú.</p><span class="sup">Grupo</span><div class="pills" role="group" aria-label="Grupo">'+
+  gs.map(n=>'<button class="pill" data-act="eqG" data-arg="'+esc(n)+'" aria-pressed="'+(g===n)+'"><span class="dot" style="background:'+colG(n)+';margin-right:6px"></span>'+esc(n)+'</button>').join('')+
+  '<button class="pill" data-act="eqG" data-arg="" aria-pressed="'+(!g)+'">Sin grupo</button><button class="pill" data-act="eqNuevo">+ Otro</button></div>'+
+  '<span class="sup">Horario</span><div class="pills" role="group" aria-label="Horario">'+HORS.map(([k,n])=>'<button class="pill" data-act="eqH" data-arg="'+k+'" aria-pressed="'+(h===k)+'">'+n+'</button>').join('')+'<button class="pill" data-act="eqH" data-arg="" aria-pressed="'+(!h)+'">Sin decir</button></div></div>';
+ o+='<div class="card"><div class="fila"><h2 class="sp">Su app</h2><span class="chip c-'+e[1]+'">'+e[0]+'</span></div>'+(x.entro?'<p class="mut">Entró por primera vez el '+fT(x.entro)+'.</p>':'');
+ if(x.cod){const link=ATL_URL+'#c='+x.cod,wl=wa(x,'Hola '+corto(x.nombre)+', este es tu enlace personal para la app del grupo (no lo compartas): '+link);
+  o+='<div class="fila"><span class="mut sp">Su enlace de la app</span><button class="lnk" data-act="copiar" data-arg="'+esc(link)+'">Copiar</button>'+(wl?'<a class="lnk" href="'+esc(wl)+'" target="_blank" rel="noopener">Enviar por WhatsApp</a>':'')+'</div>'}
+ else o+='<p class="mut">Aún no tiene código: créaselo en el Cuantificador › Grupo.</p>';
+ o+='</div><div class="card"><h2>Contrato</h2>'+(x.firma?'<p>Firmado el '+fT(x.firma.t)+(x.firma.ver?' · versión '+esc(String(x.firma.ver)):'')+'.</p>'+(x.firmaEnt?'<p class="mut">Tu firma: '+fT(x.firmaEnt.t)+'.</p>':'<p class="mut"><b>Falta tu firma.</b> Fírmalo en el Cuantificador › Grupo.</p>'):'<p class="mut">Sin firmar todavía.</p>')+'</div>';
+ o+='<div class="card"><h2>Anexo 3</h2>'+(an?PQC.map(([k,n])=>{const v=k==='salIa'&&an.sal==='no'?'no':an[k];return '<div class="dato"><span>'+n+'</span><b>'+(v==='si'?'Sí':v==='no'?'No':'—')+'</b></div>'}).join(''):'<p class="mut">Aún no lo ha respondido.</p>')+'</div>';
+ const hay=FICHA_C.some(([k])=>String(F[k]||'').trim());
+ o+='<div class="card"><div class="fila"><h2 class="sp">Sus datos</h2>'+(hay?'<button class="lnk" data-act="copiarDatos">Copiar todo</button>':'')+'</div>'+
+  (hay?FICHA_C.map(([k,n])=>'<div class="dato"><span>'+n+'</span><b>'+esc(k==='nac'?fNac(F[k]):String(F[k]||''))+'</b></div>').join(''):'<p class="mut">Los rellena al firmar el contrato.</p>')+
+  '<p class="mut">Solo los veis el atleta y tú. No van a la IA ni a Telegram.</p></div>';
+ return o}
+function datosTxt(x){const F=x.ficha||{};return FICHA_C.filter(([k])=>String(F[k]||'').trim()).map(([k,n])=>n+': '+(k==='nac'?fNac(F[k]):String(F[k]).trim())).join('\n')}
+
+// ---------- el grupo: tendencias, comparar grupos y horarios, molestias que se repiten ----------
+const GDAT=[['rd','Readiness',0,2,[0,100],1],['h','Horas de sueño',1,0.25,[0,14],1],['sueno','Calidad del sueño',1,0.5,[0,10],1],['estres','Estrés',1,0.5,[0,10],-1],['energia','Energía',1,0.5,[0,10],1],
+ ['confianza','Confianza',1,0.5,[0,10],1],['motivacion','Motivación',1,0.5,[0,10],1],['des','Descanso /50',1,1,[0,50],1],['vit','Vitalidad /50',1,1,[0,50],1],['con','Confianza /50',1,1,[0,50],1],['mol','Molestias /50',1,1,[0,50],1]];
+function valB(b,k){if(!b)return null;if(k==='rd')return rdDe(b);if(k==='h')return b.h==null||b.h===''?null:num(b.h);if(PARTES.some(p=>p[0]===k))return partes(b)[k];const q=(b.q||{})[k];return q==null||q===''?null:num(q)}
+function serieG(ids,k,per){const hoy=R.hoy,de=(L,dd)=>ids.forEach(id=>{const v=valB(bienDe(id,dd),k);if(v!=null)L.push(v)});
+ if(per==='d14'){const D=[...Array(14)].map((_,i)=>addDays(hoy,i-13)),nv=[];
+  const pts=D.map(dd=>{const v=[];de(v,dd);return{l:String(dia(dd)),v:v.length?avg(v):null,n:v.length}});
+  for(let i=1;i<=28;i++)de(nv,addDays(D[0],-i));
+  return{pts,nor:nv.length>=3?avg(nv):null,norTxt:'lo normal (las 4 semanas antes)'}}
+ const L0=addDays(lunesDe(hoy),-49),todo=[];
+ const pts=[...Array(8)].map((_,i)=>{const l=addDays(L0,7*i),v=[];for(let j=0;j<7;j++){const dd=addDays(l,j);if(dd>hoy)break;de(v,dd)}v.forEach(y=>todo.push(y));return{l:i===7?'esta':dia(l)+' '+MESC[mes(l)],v:v.length?avg(v):null,n:v.length}});
+ return{pts,nor:todo.length>=3?avg(todo):null,norTxt:'media de las 8 semanas'}}
+function lineas(se,o){   // una serie; el número en cada punto y el eje ajustado a los datos (o a lo/hi para comparar con la misma escala)
+ const vs=se.pts.map(p=>p.v).filter(v=>v!=null).concat(o.linea!=null?[o.linea]:[],o.lo!=null?[o.lo,o.hi]:[]);if(!se.pts.some(p=>p.v!=null))return'<p class="mut">Sin datos en estos días.</p>';
+ const W=340,H=o.alto||160,pt=20,pb=22,pl=28,pr=10,paso=o.paso||1,N=se.pts.length;
+ let lo=Math.min(...vs),hi=Math.max(...vs);const rg=Math.max(hi-lo,paso);
+ lo=Math.max(o.lim[0],Math.floor((lo-rg*0.2)/paso)*paso);hi=Math.min(o.lim[1],Math.ceil((hi+rg*0.15)/paso)*paso);if(hi<=lo)hi=lo+paso;
+ const X=i=>pl+(N===1?(W-pl-pr)/2:i*(W-pl-pr)/(N-1)),Y=v=>pt+(H-pt-pb)*(1-(v-lo)/(hi-lo)),fmt=o.fmt;
+ let s='<svg class="gr" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(o.titulo||'Gráfica')+'">';
+ [lo,hi].forEach(v=>{s+='<line x1="'+pl+'" x2="'+W+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" stroke="#9aa1ae" stroke-opacity=".4"/><text x="'+(pl-5)+'" y="'+(Y(v)+3.5).toFixed(1)+'" font-size="10" text-anchor="end" opacity=".7">'+esc(fmt(v))+'</text>'});
+ if(o.linea!=null)s+='<line x1="'+pl+'" x2="'+W+'" y1="'+Y(o.linea).toFixed(1)+'" y2="'+Y(o.linea).toFixed(1)+'" stroke="#5b6475" stroke-dasharray="4 4" stroke-width="1.2"/>';
+ let d='';se.pts.forEach((p,i)=>{if(p.v==null)return;d+=(i&&se.pts[i-1].v!=null?'L':'M')+X(i).toFixed(1)+' '+Y(p.v).toFixed(1)});
+ s+='<path d="'+d+'" fill="none" stroke="'+se.c+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+ se.pts.forEach((p,i)=>{if(p.v!=null)s+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(p.v).toFixed(1)+'" r="3.6" fill="'+se.c+'" style="stroke:var(--card)" stroke-width="1.5"/><text x="'+X(i).toFixed(1)+'" y="'+(Y(p.v)-8).toFixed(1)+'" font-size="'+(N>10?9.5:10.5)+'" font-weight="700" text-anchor="middle">'+esc(fmt(p.v))+'</text>';
+  s+='<text x="'+X(i).toFixed(1)+'" y="'+(H-6)+'" font-size="'+(N>10?9.5:10)+'" text-anchor="middle" opacity=".75">'+esc(p.l)+'</text>'});
+ s+='</svg>';
+ if(o.linea!=null)s+='<p class="mut" style="display:flex;align-items:center;gap:6px;margin-top:2px"><svg width="22" height="6" aria-hidden="true"><line x1="0" x2="22" y1="3" y2="3" stroke="#5b6475" stroke-dasharray="4 4" stroke-width="1.5"/></svg>'+esc(o.lineaTxt||'media')+': <b>'+esc(fmt(o.linea))+'</b></p>';
+ return s}
+function ultimo(S){for(let i=S.pts.length-1;i>=0;i--)if(S.pts[i].v!=null)return S.pts[i];return null}
+function vGrupoT(){const G=R.gv,act=(R.L||[]).filter(x=>x.activo!==false&&altaOk(x)&&conSalud(x));
+ let o=cab('Entrenador'+(estPie()?' · '+estPie():''),'El grupo',btnAct())+'<main class="wrap">';
+ if(!R.L)return o+'<div class="card"><div class="giro"></div></div></main>';
+ o+='<p class="mut" style="margin:0 4px">Tendencias, comparar grupos y horarios, y molestias que se repiten. Solo atletas con el alta hecha que comparten su salud.</p>';
+ if(!act.length)return o+'<div class="card"><p class="mut">Aún no hay ninguno. Cuando entren, firmen y digan que sí a la 2 del anexo 3, aquí verás sus tendencias.</p></div></main>';
+ const pill=(act2,k,n,on)=>'<button class="pill" data-act="'+act2+'" data-arg="'+esc(k)+'" aria-pressed="'+on+'">'+n+'</button>';
+ o+='<div class="pills" role="group" aria-label="Cómo verlo">'+[['uno','Un grupo'],['grupos','Comparar grupos'],['horario','Mañana y tarde']].map(([k,n])=>pill('gv','modo:'+k,n,G.modo===k)).join('')+'</div>';
+ o+='<div class="card"><span class="sup">Qué ver</span><div class="pills" role="group" aria-label="Dato">'+GDAT.map(([k,n])=>pill('gv','dato:'+k,n,G.dato===k)).join('')+'</div>'+
+  '<div class="pills" role="group" aria-label="Periodo">'+[['d14','14 días'],['s8','8 semanas']].map(([k,n])=>pill('gv','per:'+k,n,G.per===k)).join('')+'</div>';
+ const gs=R.eq.grupos.filter(g=>act.some(x=>grupoDe(x)===g)),hs=HORS.filter(([h])=>act.some(x=>horDe(x)===h));
+ if(G.modo==='uno'&&(gs.length||hs.length))o+='<span class="sup">Quiénes</span><div class="pills" role="group" aria-label="Grupo">'+pill('gv','g:','Todos',!G.g)+gs.map(g=>pill('gv','g:'+g,esc(g),G.g===g)).join('')+'</div>'+
+  (hs.length?'<div class="pills" role="group" aria-label="Horario">'+pill('gv','h:','Cualquier horario',!G.h)+hs.map(([h,n])=>pill('gv','h:'+h,n,G.h===h)).join('')+'</div>':'');
+ o+='</div>';
+ const me=GDAT.find(m=>m[0]===G.dato)||GDAT[0],[k,nom,dec,paso,lim,sg]=me,fmt=v=>dec?f1(v):String(Math.round(v));
+ if(G.per==='s8'){const L0=addDays(lunesDe(R.hoy),-49);if(R.regsDesde&&L0<R.regsDesde){asegurarRegs(L0);o+='<p class="mut" style="text-align:center">'+(R.regsErr===L0?'No se han podido cargar las semanas de antes. Toca ↻.':'Cargando las semanas de antes…')+'</p>'}}
+ const sel=(g,h)=>act.filter(x=>(!g||grupoDe(x)===g)&&(!h||horDe(x)===h)).map(x=>x.id);
+ const dif=(S)=>{const u=ultimo(S);if(!u||S.nor==null)return'';const df=u.v-S.nor,lim2=k==='rd'?3:paso,c=Math.abs(df)<lim2?'':df*sg<0?'peor':'mejor';return '<em class="'+c+'">'+(df>=0?'+':'−')+fmt(Math.abs(df))+'</em>'};
+ if(G.modo==='uno'){const g=gs.indexOf(G.g)>=0?G.g:'',h=hs.some(y=>y[0]===G.h)?G.h:'',ids=sel(g,h),S=serieG(ids,k,G.per),u=ultimo(S);
+  o+='<div class="card"><div class="fila"><h2 class="sp">'+esc(nom)+'</h2><span class="mut">'+esc((g||'Todos')+(h?' · '+HORN[h]:''))+' · '+ids.length+(ids.length===1?' atleta':' atletas')+'</span></div>'+
+   lineas({c:g?colG(g):h?HCOL[h]:'#2f5fd0',pts:S.pts},{titulo:nom,fmt,paso,lim,linea:S.nor,lineaTxt:S.norTxt})+
+   (u?'<div class="tiles"><div class="tile"><span>'+(G.per==='d14'?'Último día':'Última semana')+' · '+u.n+(u.n===1?' respuesta':' respuestas')+'</span><b>'+fmt(u.v)+'</b>'+dif(S)+'</div>'+(S.nor!=null?'<div class="tile"><span>'+esc(cap(S.norTxt))+'</span><b>'+fmt(S.nor)+'</b></div>':'')+'</div>':'')+'</div>'}
+ else{const L=G.modo==='grupos'?gs.map(g=>({n:g,c:colG(g),ids:sel(g,'')})):hs.map(([h,n])=>({n,c:HCOL[h],ids:sel('',h)}));
+  if(!L.length)o+='<div class="card"><p class="mut">Aún no has puesto '+(G.modo==='grupos'?'grupo':'horario')+' a ningún atleta. Se pone en su ficha › Datos.</p></div>';
+  else{L.forEach(z=>Object.assign(z,serieG(z.ids,k,G.per)));
+   const all=[].concat(...L.map(z=>z.pts.map(p=>p.v).concat([z.nor]))).filter(v=>v!=null),lo=all.length?Math.min(...all):0,hi=all.length?Math.max(...all):1;
+   o+='<div class="card"><h2>'+esc(nom)+' · '+(G.modo==='grupos'?'por grupo':'por horario')+'</h2><div style="overflow-x:auto"><table class="cmpg"><thead><tr><th></th><th>Atletas</th><th>'+(G.per==='d14'?'Último día':'Última sem.')+'</th><th>'+(G.per==='d14'?'Lo normal':'Media 8 sem.')+'</th><th>Diferencia</th></tr></thead><tbody>'+
+    L.map(z=>{const u=ultimo(z);return '<tr><td><span class="dot" style="background:'+z.c+';margin-right:6px"></span>'+esc(z.n)+'</td><td>'+z.ids.length+'</td><td>'+(u?fmt(u.v):'—')+'</td><td>'+(z.nor!=null?fmt(z.nor):'—')+'</td><td>'+(dif(z)||'—')+'</td></tr>'}).join('')+'</tbody></table></div>'+
+    '<p class="mut">Todas las gráficas con la misma escala, para compararlas de un vistazo.</p>'+
+    L.map(z=>'<div class="fila" style="margin-top:4px"><span class="dot" style="background:'+z.c+'"></span><b class="sp">'+esc(z.n)+'</b><span class="mut">'+z.ids.length+(z.ids.length===1?' atleta':' atletas')+'</span></div>'+lineas({c:z.c,pts:z.pts},{titulo:nom+' · '+z.n,fmt,paso,lim,linea:z.nor,lineaTxt:z.norTxt,lo,hi,alto:140})).join('')+'</div>'}}
+ o+=molRepite(G.modo==='uno'?sel(gs.indexOf(G.g)>=0?G.g:'',hs.some(y=>y[0]===G.h)?G.h:''):act.map(x=>x.id));
+ o+='<div class="card"><h2>Enfermos · últimos 7 días</h2><p class="mut">Llega con «Salud»: cuando los atletas apunten que están enfermos, aquí verás cuántos por día y un aviso si se juntan varios.</p></div>';
  return o+'</main>'}
+function molRepite(ids){const d=R.hoy,tot=ids.length,z={};
+ ids.forEach(id=>{const vis=new Set();for(let i=0;i<7;i++){const b=bienDe(id,addDays(d,-i));(b&&b.mol||[]).forEach(m=>{if(num(m.v)>0)vis.add(m.z)})}vis.forEach(k=>z[k]=(z[k]||0)+1)});
+ const Z=Object.entries(z).sort((a,b)=>b[1]-a[1]);
+ let o='<div class="card"><h2>Molestias que se repiten</h2><p class="mut">Últimos 7 días · de '+tot+(tot===1?' atleta':' atletas')+', cuántos la han apuntado.</p>';
+ if(!Z.length)return o+'<p class="mut">Nadie ha apuntado molestias en estos 7 días.</p></div>';
+ Z.slice(0,10).forEach(([n,c])=>{const p=c/Math.max(1,tot)*100,al=c>=2&&p>=10;
+  o+='<div class="hbar"><span>'+esc(n)+'</span><span class="tr"><i style="width:'+Math.min(100,p).toFixed(1)+'%;background:'+(al?'#dc2626':'#94a3b8')+'"></i><u style="left:10%"></u></span><b'+(al?' class="peor"':'')+'>'+c+' · '+Math.round(p)+' %</b></div>'});
+ return o+'<p class="mut" style="display:flex;align-items:center;gap:6px"><svg width="10" height="14" aria-hidden="true"><line x1="5" x2="5" y1="0" y2="14" stroke="#5b6475" stroke-dasharray="3 2" stroke-width="2"/></svg>La raya es el 10 %. En rojo, si la apuntan 2 o más y llegan al 10 %: mira si tuvieron sesiones en común.</p></div>'}
+function filtroEq(){const act=(R.L||[]).filter(x=>x.activo!==false),gs=R.eq.grupos.filter(g=>act.some(x=>grupoDe(x)===g)),hs=HORS.filter(([h])=>act.some(x=>horDe(x)===h));
+ if(!gs.length&&!hs.length)return'';
+ return '<div class="pills" role="group" aria-label="Grupo y horario"><button class="pill" data-act="gf" data-arg="" aria-pressed="'+(!R.gf.g&&!R.gf.h)+'">Todos</button>'+gs.map(g=>'<button class="pill" data-act="gf" data-arg="g:'+esc(g)+'" aria-pressed="'+(R.gf.g===g)+'">'+esc(g)+'</button>').join('')+hs.map(([h,n])=>'<button class="pill" data-act="gf" data-arg="h:'+h+'" aria-pressed="'+(R.gf.h===h)+'">'+n+'</button>').join('')+'</div>'}
+const enFiltro=x=>(!R.gf.g||grupoDe(x)===R.gf.g)&&(!R.gf.h||horDe(x)===R.gf.h);
+
 
 function vAjustes(){const u=R.rev.um;
  const c=(k,t,ayuda)=>'<label class="cmp"><span>'+t+(ayuda?'<br><small class="mut">'+ayuda+'</small>':'')+'</span><input type="number" inputmode="decimal" step="0.5" id="um-'+k+'" value="'+esc(u[k])+'"></label>';
@@ -463,7 +671,8 @@ function vAjustes(){const u=R.rev.um;
   c('sueno','Amarillo: menos horas de sueño que','')+
   '<button class="btn" data-act="guardarUm">Guardar</button><button class="lnk" data-act="umDefecto">Volver a los de siempre (50 · 65 · 5 · 3 · 6 h)</button></div>'+
   '<div class="card"><h2>Qué sale en la revisión</h2><p class="mut">Rojo y amarillo (semáforo), molestias (nuevas o que suben), mal sueño, la sesión de ayer sin marcar o sin hacer, RPE de 9 o 10, las notas de sesión y quién no ha contestado. «Visto» se guarda en tu Google, así que lo ves igual en el móvil y en el ordenador.</p>'+
-  '<p class="mut">Todavía no están: adaptar la sesión de hoy, mensajes dentro de la app, diario de lesión, salud, antropometría y el resumen del asistente.</p></div>'+
+  '<p class="mut">Todavía no están: adaptar la sesión de hoy, mensajes dentro de la app, diario de lesión, salud (enfermedad y lesiones) y el resumen del asistente.</p></div>'+
+  '<div class="card"><h2>Grupos</h2><p class="mut">Para comparar y filtrar. A cada atleta se le pone en su ficha › Datos.</p>'+R.eq.grupos.map(g=>{const n=Object.keys(R.eq.at).filter(id=>R.eq.at[id].g===g).length;return '<div class="fl"><span class="dot" style="background:'+colG(g)+'"></span><span class="tx"><b>'+esc(g)+'</b><span class="mut">'+n+(n===1?' atleta':' atletas')+'</span></span>'+(n?'':'<button class="lnk" data-act="eqQuitar" data-arg="'+esc(g)+'">Quitar</button>')+'</div>'}).join('')+'<button class="btn sec peq" data-act="eqNuevo">+ Añadir un grupo</button></div>'+
   '<div class="card"><p class="mut">'+VERSION+'. Los datos vienen de tu Google (almacén «App del grupo»). En este dispositivo se guarda una copia para abrir rápido.</p>'+
   '<button class="btn sec" data-act="recargar">Actualizar ahora</button></div></main>'}
 
@@ -484,7 +693,7 @@ function vTests(){const P=pendientes(),rech=[];if(R.tests)for(const id in R.test
  if(rech.length)o+='<div class="card"><h2>Rechazados · esperando al atleta</h2>'+rech.map(({id,it})=>'<button class="nm2" data-act="verTest" data-arg="'+id+'|'+esc(it.id)+'"><b>'+esc(atDe(id).nombre)+' · '+esc(TS.calc(it).titulo)+'</b><span class="mut">'+esc((it.val&&it.val.nota)||'')+'</span></button>').join('')+'</div>';
  return o+'</main>'}
 function vFTests(){const x=atDe(R.sel),items=(R.tests&&R.tests[R.sel])||[];
- return '<header class="top"><button class="ibtn" data-act="volverFicha" aria-label="Volver">‹</button><div class="tx"><small>Tests y competiciones</small><h1>'+esc(x.nombre)+'</h1></div><button class="ibtn" data-act="tsNuevo" data-arg="'+R.tv.sec+':" aria-label="Añadir un test" style="background:var(--pri);color:#fff;border:0">+</button></header><main class="wrap">'+TS.vista(items,R.tv,{quien:'ent'})+'</main>'}
+ return '<header class="top"><button class="ibtn" data-act="volverFicha" aria-label="Volver">‹</button><div class="tx"><small>Tests y competiciones</small><h1>'+esc(x.nombre)+'</h1></div><button class="ibtn" data-act="tsNuevo" data-arg="'+R.tv.sec+':" aria-label="Añadir un test" style="background:var(--pri);color:#fff;border:0">+</button></header><main class="wrap">'+(R.volverFt==='ficha'&&x.id?fichaNav(x,'tests'):'')+TS.vista(items,R.tv,{quien:'ent'})+'</main>'}
 function vTForm(){const F=R.tf,x=atDe(R.tfAt),ed=!!F.id;
  return '<header class="top"><button class="ibtn" data-act="tfCerrar" aria-label="Cerrar">‹</button><div class="tx"><small>'+esc(x.nombre)+'</small><h1>'+(ed?'Corregir':'Añadir')+' · '+esc((TS.TT[F.tipo]||{}).n||'')+'</h1></div></header><main class="wrap"><div class="card">'+TS.form(F,{hoy:R.hoy})+'</div>'
   +((F.arch||[]).length?'<div class="card"><h2>Archivos del atleta</h2>'+F.arch.map(a=>'<button class="nm2" data-act="tsArch" data-arg="'+esc(a.fid)+'"><b>📎 '+esc(a.n)+'</b><span class="mut">Abrir</span></button>').join('')+'</div>':'')
@@ -494,9 +703,11 @@ const itemDe=(aid,iid)=>((R.tests&&R.tests[aid])||[]).find(x=>x.id===iid);
 function validar(aid,iid){const it=itemDe(aid,iid);if(it)guardaItem(aid,Object.assign({},it,{est:'ok',val:{nota:''}}),'Validado')}
 function rechazar(aid,iid){const it=itemDe(aid,iid);if(!it)return;const m=prompt('¿Por qué lo rechazas? Se lo verá en su app.','');if(m==null)return;guardaItem(aid,Object.assign({},it,{est:'rech',val:{nota:m.trim().slice(0,1000)}}),'Rechazado')}
 function corregir(aid,iid,volver){const it=itemDe(aid,iid);if(!it)return;R.tf=TS.desde(it);R.tfAt=aid;R.tfPor=it.por;R.volverTf=volver;R.vista='tform';pintar()}
-function vFAntro(){const x=atDe(R.sel),its=R.an[R.sel],err=R.anErr[R.sel];
- let o='<header class="top"><button class="ibtn" data-act="anVolver" aria-label="Volver">‹</button><div class="tx"><small>Antropometría</small><h1>'+esc(x.nombre)+'</h1></div><button class="ibtn" data-act="anNuevo" data-arg="mano" aria-label="Añadir una medición" style="background:var(--pri);color:#fff;border:0">+</button></header><main class="wrap">';
- if(!its)return o+(err?'<div class="card"><p>'+(err==='accion'?'Pega el almacén 3 en tu Google.':err==='sinSalud'?'No comparte sus datos de salud.':'No se ha podido cargar. Comprueba la conexión.')+'</p><button class="btn sec" data-act="verAntro" data-arg="'+x.id+'">Reintentar</button></div>':'<p class="mut" style="text-align:center">Cargando sus mediciones…</p>')+'</main>';
+function vFAntro(){const x=atDe(R.sel),its=R.an[R.sel],err=R.anErr[R.sel],sal=!!(x.anexo&&x.anexo.sal==='si');
+ let o='<header class="top"><button class="ibtn" data-act="anVolver" aria-label="Volver">‹</button><div class="tx"><small>Antropometría</small><h1>'+esc(x.nombre)+'</h1></div>'+(sal?'<button class="ibtn" data-act="anNuevo" data-arg="mano" aria-label="Añadir una medición" style="background:var(--pri);color:#fff;border:0">+</button>':'')+'</header><main class="wrap">'+(x.id?fichaNav(x,'antro'):'');
+ if(!sal)return o+'<div class="card"><h2>Antropometría</h2><p class="mut">'+(x.anexo?'No comparte sus datos de salud (pregunta 2 del anexo 3): no se guarda su antropometría.':'Aún no ha respondido el anexo 3. Cuando diga que sí a la pregunta 2 (datos de salud), aquí verás y añadirás sus mediciones, con la somatocarta y el perfil de pliegues.')+'</p></div></main>';
+ if(!its){if(!err&&!R.anCar[R.sel])setTimeout(()=>cargarAntro(R.sel),0);
+  return o+(err?'<div class="card"><p>'+(err==='accion'?'Pega el almacén 3 en tu Google.':err==='sinSalud'?'No comparte sus datos de salud.':'No se ha podido cargar. Comprueba la conexión.')+'</p><button class="btn sec" data-act="verAntro" data-arg="'+x.id+'">Reintentar</button></div>':'<p class="mut" style="text-align:center">Cargando sus mediciones…</p>')+'</main>'}
  return o+AN.vista(its,R.av,{quien:'ent',puede:true,nac:(x.ficha||{}).nac})+'</main>'}
 function aOpts(){return Object.assign({hoy:R.hoy,nac:(atDe(R.afAt).ficha||{}).nac},AN.antesDe(R.an[R.afAt]||[],R.af))}
 function vAForm(){const F=R.af,x=atDe(R.afAt),ed=!!F.id;
@@ -519,11 +730,14 @@ async function abrirArch(fid){const w=window.open('','_blank');aviso('Abriendo e
 function vista(){if(!R.cfg)return vClave();
  if(R.vista==='tform'&&R.tf)return vTForm();
  if(R.vista==='aform'&&R.af)return vAForm();
- const v=R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+tabs()}
+ const v=R.vista==='grupo'?vGrupoT():R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+tabs()}
 let ultVista='';
-function pintar(){const app=$('app'),cl=R.vista+'|'+R.sel+(R.vista==='ftests'?JSON.stringify(R.tv):'')+(R.vista==='fantro'?JSON.stringify(R.av):'')+(R.vista==='tform'&&R.tf?R.tf.tipo:''),y=window.scrollY;app.innerHTML=vista();window.scrollTo(0,cl===ultVista?y:0);ultVista=cl}
+function pintar(){const app=$('app'),cl=R.vista+'|'+R.sel+(R.vista==='ficha'?R.ft:'')+(R.vista==='ftests'?JSON.stringify(R.tv):'')+(R.vista==='fantro'?JSON.stringify(R.av):'')+(R.vista==='tform'&&R.tf?R.tf.tipo:''),y=window.scrollY;app.innerHTML=vista();window.scrollTo(0,cl===ultVista?y:0);ultVista=cl}
 
 // ---------- acciones ----------
+function nuevoTest(g){const[sec,tipo]=g.split(':'),tp=tipo||TS.ORDEN[sec][0];R.tf={sec,tipo:tp,dia:R.hoy,d:TS.nuevoD(tp),obs:'',arch:[]};R.tfAt=R.sel;R.tfPor='ent';R.volverTf='ftests';R.vista='tform';pintar()}
+async function nuevoAntro(id){if(R.an[id]===undefined||R.anErr[id]){aviso('Cargando sus mediciones…');await cargarAntro(id);if(R.anErr[id]){aviso('No se han podido cargar sus mediciones');return}}
+ R.sel=id;R.av={};R.ft='antro';R.af=AN.nuevo(R.an[id]||[],R.hoy,'mano');R.afAt=id;R.vista='aform';pintar()}
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]');if(!t||t.disabled)return;const a=t.dataset.act,g=t.dataset.arg||'';
  if(a==='entrar'){const k=claveDe(($('cl')||{}).value);if(!k){R.err='clave';pintar();return}R.cfg={url:ALMACEN,clave:k};escr(LS_CFG,R.cfg);R.err='';pintar();cargar();return}
  if(a==='recargar'){cargar();return}
@@ -531,13 +745,24 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='dia'){const nd=addDays(R.dia,+g);if(nd>R.hoy||nd<addDays(R.hoy,-14))return;R.dia=nd;pintar();return}
  if(a==='filtro'){R.filtro=R.filtro===g&&g!=='todo'?'todo':g;pintar();return}
  if(a==='verdes'){R.verVerdes=!R.verVerdes;pintar();return}
- if(a==='ficha'){if(R.vista!=='ficha')R.volverA=R.vista;R.sel=g;R.vista='ficha';pintar();return}
+ if(a==='ficha'){if(R.vista!=='ficha')R.volverA=R.vista;R.sel=g;R.ft='hoy';R.semF=0;R.vista='ficha';pintar();return}
+ if(a==='ft'){R.ft=g;if(g==='tests'){R.tv={sec:'carrera',sub:'resumen'};R.volverFt='ficha';R.vista='ftests'}else if(g==='antro'){R.av={};R.vista='fantro';const x=atDe(R.sel);if(x.anexo&&x.anexo.sal==='si'&&(R.an[R.sel]===undefined||R.anErr[R.sel])&&!R.anCar[R.sel])cargarAntro(R.sel)}else R.vista='ficha';pintar();return}
+ if(a==='fAdd'){if(g==='antro'){nuevoAntro(R.sel);return}R.tv={sec:g,sub:'resumen'};R.volverFt='ficha';nuevoTest(g+':');return}
+ if(a==='semF'){R.semF=Math.max(-12,Math.min(4,R.semF+(+g)));pintar();return}
+ if(a==='rzf'){R.rzf=g;pintar();return}
+ if(a==='gv'){const i=g.indexOf(':');R.gv[g.slice(0,i)]=g.slice(i+1);pintar();return}
+ if(a==='gf'){if(!g)R.gf={g:'',h:''};else{const k=g[0],v=g.slice(2);R.gf[k]=R.gf[k]===v?'':v}pintar();return}
+ if(a==='eqG'||a==='eqH'){const at=R.eq.at[R.sel]||(R.eq.at[R.sel]={g:'',h:''});at[a==='eqG'?'g':'h']=g;guardarEq();pintar();aviso(a==='eqG'?(g?'Grupo '+g:'Sin grupo'):(g?cap(HORE[g]):'Sin horario'));return}
+ if(a==='eqNuevo'){const n=(prompt('Nombre del grupo (por ejemplo, «400 vallas»):','')||'').trim().slice(0,30);if(!n)return;if(R.eq.grupos.indexOf(n)<0){if(R.eq.grupos.length>=12){aviso('Como mucho, 12 grupos');return}R.eq.grupos.push(n)}
+  if(R.vista==='ficha'&&R.sel){const at=R.eq.at[R.sel]||(R.eq.at[R.sel]={g:'',h:''});at.g=n}guardarEq();pintar();return}
+ if(a==='eqQuitar'){R.eq.grupos=R.eq.grupos.filter(x=>x!==g);if(R.gf.g===g)R.gf.g='';if(R.gv.g===g)R.gv.g='';guardarEq();pintar();return}
+ if(a==='copiarDatos'){const t=datosTxt(atDe(R.sel));try{await navigator.clipboard.writeText(t);aviso('Datos copiados')}catch(_){prompt('Copia sus datos:',t)}return}
  if(a==='volver'){R.vista=R.volverA||'hoy';pintar();return}
  if(a==='visto'){const v=R.rev.visto[R.dia]||(R.rev.visto[R.dia]={});v[g]=Date.now();guardarRev();if(R.vista==='ficha')R.vista=R.volverA||'hoy';pintar();aviso('Revisado');return}
  if(a==='deshacer'){const v=R.rev.visto[R.dia]||{};delete v[g];guardarRev();pintar();return}
  if(a==='verAntro'){R.sel=g;R.av={};R.vista='fantro';if(R.an[g]===undefined||R.anErr[g])cargarAntro(g);pintar();return}
  if(a==='anv'){AN.nav(g,R.av);pintar();return}
- if(a==='anVolver'){if(R.av.det||R.av.lista)AN.nav('volver',R.av);else R.vista='ficha';pintar();return}
+ if(a==='anVolver'){if(R.av.det||R.av.lista)AN.nav('volver',R.av);else{R.vista='ficha';R.ft='hoy'}pintar();return}
  if(a==='anNuevo'){R.af=AN.nuevo(R.an[R.sel]||[],R.hoy,'mano');R.afAt=R.sel;R.vista='aform';pintar();return}
  if(a==='an'){if(R.af&&AN.clic(g,R.af))pintar();return}
  if(a==='anCerrar'){R.af=null;R.vista='fantro';pintar();return}
@@ -556,14 +781,14 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='tvCorregir'){const[x,y]=g.split('|');corregir(x,y,'tests');return}
  if(a==='verTest'){const[x,y]=g.split('|');R.sel=x;R.tv={sec:(TS.TT[(itemDe(x,y)||{}).tipo]||{}).sec||'carrera',sub:'resumen',det:y};R.volverFt='tests';R.vista='ftests';pintar();return}
  if(a==='verTests'){R.sel=g;R.tv={sec:'carrera',sub:'resumen'};R.volverFt='ficha';R.vista='ftests';pintar();return}
- if(a==='volverFicha'){if(R.tv.det||R.tv.evo||R.tv.hist){TS.nav('volver',R.tv);if(R.volverFt==='tests'&&!R.tv.det){R.vista='tests'}pintar();return}R.vista=R.volverFt==='tests'?'tests':'ficha';pintar();return}
+ if(a==='volverFicha'){if(R.tv.det||R.tv.evo||R.tv.hist){TS.nav('volver',R.tv);if(R.volverFt==='tests'&&!R.tv.det){R.vista='tests'}pintar();return}R.vista=R.volverFt==='tests'?'tests':'ficha';R.ft='hoy';pintar();return}
  if(a==='tsv'){TS.nav(g,R.tv);if(g==='volver'&&R.volverFt==='tests'&&!R.tv.det&&!R.tv.evo&&!R.tv.hist){R.vista='tests'}pintar();return}
  if(a==='tsValidar'){validar(R.sel,g);return}
  if(a==='tsRechazar'){rechazar(R.sel,g);return}
  if(a==='tsEditar'){corregir(R.sel,g,'ftests');return}
  if(a==='tsBorrar'){if(!confirm('¿Borrar este registro? No se puede deshacer.'))return;try{const r=await api('g.itemDel',{col:'tests',id:R.sel,iid:g});R.tests[R.sel]=r.items||[];R.tv.det=null;guardaCache();aviso('Borrado')}catch(e){aviso('No se ha podido borrar')}pintar();return}
  if(a==='tsArch'){abrirArch(g);return}
- if(a==='tsNuevo'){const[sec,tipo]=g.split(':'),tp=tipo||TS.ORDEN[sec][0];R.tf={sec,tipo:tp,dia:R.hoy,d:TS.nuevoD(tp),obs:'',arch:[]};R.tfAt=R.sel;R.tfPor='ent';R.volverTf='ftests';R.vista='tform';pintar();return}
+ if(a==='tsNuevo'){nuevoTest(g);return}
  if(a==='ts'){if(R.tf&&TS.clic(g,R.tf))pintar();return}
  if(a==='tfCerrar'){R.tf=null;R.vista=R.volverTf||'tests';pintar();return}
  if(a==='tfGuardar'){if(R.ocupado)return;const mal=TS.valida(R.tf);if(mal){aviso(mal);return}const it=TS.limpia(R.tf),ed=!!R.tf.id;
@@ -582,7 +807,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
  if(k){escr(LS_CFG,{url:ALMACEN,clave:k});try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
  const c=leer(LS_CFG);R.cfg=c&&c.clave?{url:ALMACEN,clave:c.clave}:null;
  const ca=leer(LS_CACHE);
- if(R.cfg&&ca&&ca.L){R.hoy=ca.hoy;R.L=ca.L;R.regs=ca.regs||{};R.rev=normRev(ca.rev);R.miFirma=ca.miFirma;R.t=ca.t||0;R.dia=ca.hoy;R.tests=ca.tests||null}
+ if(R.cfg&&ca&&ca.L){R.hoy=ca.hoy;R.L=ca.L;R.regs=ca.regs||{};R.rev=normRev(ca.rev);R.miFirma=ca.miFirma;R.t=ca.t||0;R.dia=ca.hoy;R.tests=ca.tests||null;if(ca.eq)R.eq=normEq(ca.eq)}
  pintar();if(R.cfg)cargar();
 })();
 })();
