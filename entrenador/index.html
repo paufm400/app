@@ -58,7 +58,7 @@ button,input,select{font:inherit;color:inherit}
 .t-rojo{background:#fdecec;color:#9b1c1c}.t-amar{background:#fef6d8;color:#7a5a00}.t-verde{background:#e8f5ec;color:#14532d}.t-sin{background:var(--chip);color:var(--mut)}
 .raz{display:flex;flex-wrap:wrap;gap:6px}
 .r{font-size:12.5px;font-weight:700;border-radius:8px;padding:4px 8px;line-height:1.35}
-.r-mol{background:#fdecec;color:#9b1c1c}.r-sue{background:#eef2ff;color:#3730a3}.r-fat{background:#fff3e6;color:#9a3412}.r-nota{background:#eaf0fd;color:#1e40af}.r-ses{background:#f1f2f5;color:#2b3242}
+.r-mol{background:#fdecec;color:#9b1c1c}.r-sue{background:#eef2ff;color:#3730a3}.r-fat{background:#fff3e6;color:#9a3412}.r-nota{background:#eaf0fd;color:#1e40af}.r-ses{background:#f1f2f5;color:#2b3242}.r-les{background:#fde2e2;color:#7f1d1d;box-shadow:inset 0 0 0 1px #f5a3a3}.r-ani{background:#e8f5ec;color:#14532d}
 .cita{font-size:13px;line-height:1.45;background:var(--soft);border-radius:10px;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
 .cita small{display:block;color:var(--mut);font-size:11.5px;font-weight:700;margin-bottom:2px}
 .hoyses{font-size:13px;line-height:1.4}
@@ -127,11 +127,11 @@ table.cmpg em{font-style:normal;font-weight:800}
 <div id="app"><div class="wrap" style="padding-top:40vh;text-align:center"><div class="giro"></div></div></div>
 <div id="aviso" role="status" aria-live="polite"></div>
 <script src="tests.js"></script>
-<script src="antropo.js"></script>
+<script src="antropo.js"></script><script src="lesion.js"></script>
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.03';
+const VERSION='Entrenador v1.04';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -182,8 +182,8 @@ const mes=s=>new Date(s+'T12:00:00Z').getUTCMonth(),avg=L=>L.reduce((a,v)=>a+v,0
 const colSeg=c=>/^#[0-9a-fA-F]{3,8}$/.test(String(c||''))?c:'#94a3b8';
 
 // ---------- estado ----------
-(function(){const st=document.createElement('style');st.textContent=TS.CSS+AN.CSS;document.head.appendChild(st)})();
-const R={cfg:null,L:null,hoy:null,regs:{},planes:{},rev:{um:Object.assign({},UM0),visto:{}},miFirma:true,tests:null,testsErr:'',tv:{sec:'carrera',sub:'resumen'},eq:{v:1,grupos:GR0.slice(),at:{}},ft:'hoy',semF:0,rzf:'todas',gf:{g:'',h:''},gv:{modo:'uno',dato:'rd',per:'d14',g:'',h:''},regsDesde:null,regsErr:null,tf:null,tfAt:null,an:{},anErr:{},anCar:{},av:{},af:null,afAt:null,
+(function(){const st=document.createElement('style');st.textContent=TS.CSS+AN.CSS+LZ.CSS;document.head.appendChild(st)})();
+const R={cfg:null,L:null,hoy:null,regs:{},planes:{},rev:{um:Object.assign({},UM0),visto:{}},miFirma:true,tests:null,testsErr:'',les:null,lesErr:'',tv:{sec:'carrera',sub:'resumen'},eq:{v:1,grupos:GR0.slice(),at:{}},ft:'hoy',semF:0,rzf:'todas',gf:{g:'',h:''},gv:{modo:'uno',dato:'rd',per:'d14',g:'',h:''},regsDesde:null,regsErr:null,tf:null,tfAt:null,an:{},anErr:{},anCar:{},av:{},af:null,afAt:null,
  dia:null,filtro:'todo',vista:'hoy',sel:null,verVerdes:false,cargando:false,err:'',t:0};
 
 function api(a,x,ms){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),ms||45000);
@@ -193,12 +193,13 @@ function api(a,x,ms){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(
 
 function normRev(d){d=d||{};return{um:Object.assign({},UM0,d.um||{}),visto:d.visto&&typeof d.visto==='object'?d.visto:{}}}
 function guardaCache(){const lim=addDays(R.hoy||hoyLocal(),-43),rg={};for(const id in R.regs){const m={};for(const d in R.regs[id])if(d>=lim)m[d]=R.regs[id][d];rg[id]=m}
- const c={hoy:R.hoy,L:R.L,regs:rg,rev:R.rev,eq:R.eq,miFirma:R.miFirma,t:R.t,tests:R.tests};if(!escr(LS_CACHE,c)){try{localStorage.removeItem(LS_CACHE)}catch(e){}}}
+ const c={hoy:R.hoy,L:R.L,regs:rg,rev:R.rev,eq:R.eq,miFirma:R.miFirma,t:R.t,tests:R.tests,les:R.les};if(!escr(LS_CACHE,c)){try{localStorage.removeItem(LS_CACHE)}catch(e){}}}
 
 async function cargar(){
  if(R.cargando)return;R.cargando=true;pintar();
  try{
-  const [l,rev,ts,eq]=await Promise.all([api('g.lista'),api('db.get',{id:'grupo/revision'}).catch(()=>null),api('g.col',{col:'tests'},90000).catch(e=>({err:e&&e.code})),api('db.get',{id:'grupo/equipo'}).catch(()=>null)]);
+  const [l,rev,ts,eq,ls]=await Promise.all([api('g.lista'),api('db.get',{id:'grupo/revision'}).catch(()=>null),api('g.col',{col:'tests'},90000).catch(e=>({err:e&&e.code})),api('db.get',{id:'grupo/equipo'}).catch(()=>null),api('g.col',{col:'lesion'},90000).catch(e=>({err:e&&e.code}))]);
+  if(ls&&ls.at){R.les=ls.at;R.lesErr=''}else R.lesErr=ls&&ls.err==='accion'?'accion':'red';
   if(ts&&ts.at){R.tests=ts.at;R.testsErr=''}else R.testsErr=ts&&ts.err==='accion'?'accion':'red';
   const g=await api('g.registros',{desde:addDays(l.hoy||hoyLocal(),-42),hasta:addDays(l.hoy||hoyLocal(),1)},90000);
   const hoyAnt=R.hoy;R.hoy=l.hoy||hoyLocal();if(hoyAnt&&hoyAnt!==R.hoy&&R.dia===hoyAnt)R.dia=R.hoy;R.L=l.atletas||[];R.miFirma=!!l.miFirma;
@@ -258,6 +259,7 @@ function normalDe(id,d){   // su media de los 28 días anteriores (si tiene 3 re
 function molPrev(id,d,m){for(let i=1;i<=7;i++){const b=bienDe(id,addDays(d,-i));if(!b)continue;const p=(b.mol||[]).find(x=>molKey(x)===molKey(m)&&num(x.v)>0);if(p)return{v:num(p.v),hace:i}}return null}
 function planDia(id,d){const P=R.planes[id];if(P===undefined)return undefined;if(!P||!P.semanas)return null;const W=P.semanas[lunesDe(d)];if(!W||!W.dias)return[];const x=W.dias[dow(d)];return x&&x.bloques||[]}
 
+const lesAt=id=>(R.les&&R.les[id])||[];
 function analiza(x,d){
  const um=R.rev.um,o={x,id:x.id,mot:[],tags:new Set(),estado:'sin',rd:null,b:null,N:null,notas:[],salud:conSalud(x)};
  let est='verde';const sube=e=>{if(e==='rojo'||est==='rojo')est='rojo';else if(e==='amar')est='amar'};
@@ -267,7 +269,10 @@ function analiza(x,d){
    if(rd<um.rojo){sube('rojo');o.mot.push(['Readiness '+Math.round(rd)+nor,'fat'])}
    else if(rd<um.amar){sube('amar');o.mot.push(['Readiness '+Math.round(rd)+nor,'fat'])}
    (b.mol||[]).filter(m=>num(m.v)>0).sort((a,c)=>num(c.v)-num(a.v)).forEach(m=>{const v=num(m.v),p=molPrev(x.id,d,m);
+    const k=molKey(m),rs=LZ.racha(R.regs[x.id],k,d,1),r5=v>=5?LZ.racha(R.regs[x.id],k,d,5):0,dl=LZ.abierto(lesAt(x.id),k);
     let t='Molestia '+v+'/10 · '+molTxt(m);if(!p)t+=' · nueva';else if(v>p.v)t+=' · sube de '+p.v;else if(v<p.v)t+=' · baja de '+p.v;
+    if(rs>=3)t+=' · '+rs+' días seguidos';
+    if(dl)t+=' · en su diario';else if(r5>=3){t+=' · '+r5+'.º día en 5 o más: diario de lesión';o.tags.add('les')}
     if(v>=um.molR)sube('rojo');else if(v>=um.molA||!p||v>p.v)sube('amar');
     o.mot.push([t,'mol']);o.tags.add('mol')});
    if(num(b.h)<um.sueno){sube('amar');o.mot.push(['Ha dormido '+fH(b.h),'sue']);o.tags.add('sue')}
@@ -275,6 +280,15 @@ function analiza(x,d){
    if(q.estres!=null&&num(q.estres)>=8)o.mot.push(['Estrés '+q.estres+'/10','fat']);
    if(N)[['energia','Energía'],['confianza','Confianza'],['motivacion','Motivación']].forEach(([k,n])=>{if(q[k]!=null&&N[k]-num(q[k])>=3)o.mot.push([n+' '+q[k]+' (lo normal, '+f1(N[k])+')','fat'])});
    o.estado=est}
+  // diarios de lesión abiertos (lo mismo que ve en su app: hasta hoy)
+  LZ.abiertos(lesAt(x.id)).forEach(it=>{const E=LZ.estado(it,d),n=LZ.nombre(it),pre='Diario de lesión'+(it.dia===d?' abierto hoy':'')+' · ',u=E.ul?LZ.f1(E.ul.v):'';o.tags.add('les');
+   if(E.caso==='sube'){est='rojo';o.mot.push([pre+n+': '+u+' y sube · cambiar más el entreno','les'])}
+   else if(E.caso==='alto'){if(est!=='rojo')est='amar';o.mot.push([pre+n+': '+u+' · adaptar el entreno','les'])}
+   else if(E.caso==='baja'){o.animo=n;o.mot.push([pre+n+': baja a '+u+' · envíale ánimo','ani'])}
+   else if(E.caso==='subeBajo'){if(est==='verde')est='amar';o.mot.push([pre+n+': sube a '+u+', aún en 5 o menos','les'])}
+   else if(E.caso==='nuevo')o.mot.push(['Diario de lesión abierto '+(it.dia===d?'hoy':'el '+LZ.fC(it.dia))+' · '+LZ.nombre(it)+': aún sin apuntar','les']);
+   else o.mot.push([pre+n+': '+u+', en 5 o menos','les'])});
+  if(o.b)o.estado=est;else if(est==='rojo'||est==='amar')o.estado=est
  }else o.estado='nosal';
  // la sesión de ayer
  const ay=addDays(d,-1),pl=planDia(x.id,ay),ra=regDe(x.id,ay)||{},bl=ra.bloques||{};
@@ -361,7 +375,7 @@ function vHoy(){
  if(alta.length){
   o+=vGrupo(A,d);
   // filtros
-  const FI=[['todo','Con algo',pend.length],['rojo','Rojo',pend.filter(a=>a.estado==='rojo').length],['amar','Amarillo',pend.filter(a=>a.estado==='amar').length],['mol','Molestias',pend.filter(a=>a.tags.has('mol')).length],
+  const FI=[['todo','Con algo',pend.length],['rojo','Rojo',pend.filter(a=>a.estado==='rojo').length],['amar','Amarillo',pend.filter(a=>a.estado==='amar').length],['mol','Molestias',pend.filter(a=>a.tags.has('mol')).length],['les','Lesión',pend.filter(a=>a.tags.has('les')).length],
    ['sue','Sueño',pend.filter(a=>a.tags.has('sue')).length],['ses','RPE alto o sin hacer',pend.filter(a=>a.tags.has('ses')).length],['nota','Notas',pend.filter(a=>a.tags.has('nota')).length],['sin','Sin contestar',sin.length],['verde','En verde',verdes.length]];
   o+='<div class="pills" role="group" aria-label="Filtros">'+FI.map(([k,t,c])=>'<button class="pill" data-act="filtro" data-arg="'+k+'" aria-pressed="'+(R.filtro===k)+'">'+t+' · '+c+'</button>').join('')+'</div>';
   const f=R.filtro;
@@ -410,11 +424,26 @@ function tarjeta(a,d){const x=a.x,est=a.estado,nom=x.nombre;
  a.notas.forEach(([dd,t])=>o+='<div class="cita"><small>'+notaDe(dd)+'</small>«'+esc(t.length>400?t.slice(0,400)+'…':t)+'»</div>');
  o+='<div class="hoyses"><b>'+(d===R.hoy?'Hoy':fCorta(d))+':</b> '+hoyDe(x,d)+'</div>';
  const w=wa(x,'Hola '+corto(nom)+', ');
+ if(a.animo)o+=animoBtn(x,a.animo);
  o+='<div class="acc"><button class="btn sec peq" data-act="ficha" data-arg="'+x.id+'">Ver ficha</button>'+
   (w?'<a class="btn wa peq" href="'+esc(w)+'" target="_blank" rel="noopener">WhatsApp</a>':'<span class="btn sec peq" aria-disabled="true" title="Sin teléfono en su ficha">WhatsApp</span>')+
   '<button class="btn peq" data-act="visto" data-arg="'+x.id+'">Visto</button></div>';
  return o+'</div>'}
 
+function animoBtn(x,n){const w=wa(x,'Hola '+corto(x.nombre)+', he visto en tu diario de lesión que '+String(n).toLowerCase()+' va bajando. ¡Muy bien, sigue así!');
+ return w?'<a class="btn wa peq" href="'+esc(w)+'" target="_blank" rel="noopener">💪 Enviar ánimo por WhatsApp</a>':'<p class="mut">Va bajando: buen momento para enviarle ánimo (no tiene teléfono en su ficha).</p>'}
+// ficha › Hoy: sus diarios de lesión (lo mismo que ve en su app) y los cerrados
+function fLesion(x,d){const L=lesAt(x.id),ab=LZ.abiertos(L),ce=L.filter(it=>it.fin).sort((a,b)=>String(b.fin).localeCompare(String(a.fin)));
+ if(!ab.length&&!ce.length)return'';
+ let o='';
+ ab.forEach(it=>{const E=LZ.estado(it,d),nd=E.S.length;
+  o+='<div class="card"><span class="sup">Diario de lesión · abierto</span><h2>'+esc(LZ.nombre(it))+'</h2><p class="mut">Desde el '+LZ.fC(it.dia)+' · '+nd+(nd===1?' día apuntado':' días apuntados')+'</p>'+LZ.kpis(E)+LZ.caso(E,'ent')
+   +(E.caso==='baja'?animoBtn(x,LZ.nombre(it)):'')
+   +'<span class="sup">Su dolor, día a día</span><p class="mut">Media de los 5 momentos del día (0 a 10). Por encima de la raya roja, adaptar el entreno.</p>'+LZ.grafica(E.S,{n:14,titulo:'Dolor día a día: '+LZ.nombre(it)})
+   +(nd?'<span class="sup">Días anteriores</span>'+LZ.tabla(E.S,{n:7}):'')+'</div>'});
+ if(ce.length)o+='<div class="card"><span class="sup">Diarios de lesión cerrados</span>'+ce.map(it=>{const S=LZ.serie(it),mx=S.length?Math.max(...S.map(p=>p.v)):null;
+  return'<p class="mut"><b style="color:var(--ink)">'+esc(LZ.nombre(it))+'</b> · del '+LZ.fC(it.dia)+' al '+LZ.fC(it.fin)+' · '+S.length+' días'+(mx!=null?' · máximo '+LZ.f1(mx):'')+'</p>'}).join('')+'</div>';
+ return o}
 function vSin(sin,d,esHoy){if(!sin.length)return'';
  return '<div class="card"><span class="sup">'+(esHoy?'Sin contestar':'No contestaron')+' ('+sin.length+')</span>'+sin.map(a=>{const w=wa(a.x,'Hola '+corto(a.x.nombre)+', ¿me rellenas el «¿Cómo te levantas hoy?» en la app del grupo? ¡Gracias!');
   return '<div class="fl"><span class="av" style="width:30px;height:30px;font-size:11px">'+esc(ini(a.x.nombre))+'</span><button class="nm2" data-act="ficha" data-arg="'+a.id+'"><b>'+esc(a.x.nombre)+'</b></button>'+
@@ -476,6 +505,7 @@ function fHoy(x){const d=R.dia||R.hoy,a=altaOk(x)?analiza(x,d):null,F=x.ficha||{
  if(R.dia===d&&!(R.rev.visto[d]||{})[x.id]&&a.algo)o+='<button class="btn" data-act="visto" data-arg="'+x.id+'">Visto</button>';
  o+='</div>';
  if(a.salud){
+  o+=fLesion(x,d);
   o+=frenteGrupo(x,a,d);
   // readiness 14 días
   const D14=[...Array(14)].map((_,i)=>addDays(d,i-13));
@@ -671,7 +701,7 @@ function vAjustes(){const u=R.rev.um;
   c('sueno','Amarillo: menos horas de sueño que','')+
   '<button class="btn" data-act="guardarUm">Guardar</button><button class="lnk" data-act="umDefecto">Volver a los de siempre (50 · 65 · 5 · 3 · 6 h)</button></div>'+
   '<div class="card"><h2>Qué sale en la revisión</h2><p class="mut">Rojo y amarillo (semáforo), molestias (nuevas o que suben), mal sueño, la sesión de ayer sin marcar o sin hacer, RPE de 9 o 10, las notas de sesión y quién no ha contestado. «Visto» se guarda en tu Google, así que lo ves igual en el móvil y en el ordenador.</p>'+
-  '<p class="mut">Todavía no están: adaptar la sesión de hoy, mensajes dentro de la app, diario de lesión, salud (enfermedad y lesiones) y el resumen del asistente.</p></div>'+
+  '<p class="mut">Todavía no están: adaptar la sesión de hoy, mensajes dentro de la app, salud (enfermedad y lesiones) y el resumen del asistente.</p></div>'+
   '<div class="card"><h2>Grupos</h2><p class="mut">Para comparar y filtrar. A cada atleta se le pone en su ficha › Datos.</p>'+R.eq.grupos.map(g=>{const n=Object.keys(R.eq.at).filter(id=>R.eq.at[id].g===g).length;return '<div class="fl"><span class="dot" style="background:'+colG(g)+'"></span><span class="tx"><b>'+esc(g)+'</b><span class="mut">'+n+(n===1?' atleta':' atletas')+'</span></span>'+(n?'':'<button class="lnk" data-act="eqQuitar" data-arg="'+esc(g)+'">Quitar</button>')+'</div>'}).join('')+'<button class="btn sec peq" data-act="eqNuevo">+ Añadir un grupo</button></div>'+
   '<div class="card"><p class="mut">'+VERSION+'. Los datos vienen de tu Google (almacén «App del grupo»). En este dispositivo se guarda una copia para abrir rápido.</p>'+
   '<button class="btn sec" data-act="recargar">Actualizar ahora</button></div></main>'}
@@ -807,7 +837,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
  if(k){escr(LS_CFG,{url:ALMACEN,clave:k});try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
  const c=leer(LS_CFG);R.cfg=c&&c.clave?{url:ALMACEN,clave:c.clave}:null;
  const ca=leer(LS_CACHE);
- if(R.cfg&&ca&&ca.L){R.hoy=ca.hoy;R.L=ca.L;R.regs=ca.regs||{};R.rev=normRev(ca.rev);R.miFirma=ca.miFirma;R.t=ca.t||0;R.dia=ca.hoy;R.tests=ca.tests||null;if(ca.eq)R.eq=normEq(ca.eq)}
+ if(R.cfg&&ca&&ca.L){R.hoy=ca.hoy;R.L=ca.L;R.regs=ca.regs||{};R.rev=normRev(ca.rev);R.miFirma=ca.miFirma;R.t=ca.t||0;R.dia=ca.hoy;R.tests=ca.tests||null;R.les=ca.les||null;if(ca.eq)R.eq=normEq(ca.eq)}
  pintar();if(R.cfg)cargar();
 })();
 })();
