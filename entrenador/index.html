@@ -144,7 +144,7 @@ table.cmpg em{font-style:normal;font-weight:800}
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.07';
+const VERSION='Entrenador v1.08';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -322,7 +322,7 @@ function analiza(x,d){
   else if(no.length){o.mot.push(['Ayer no hizo: '+no.map(b=>b.tit).join(', '),'ses']);o.tags.add('ses')}}
  const rmax=Object.values(bl).reduce((m,b)=>Math.max(m,b&&+b.h===1?num(b.rpe):0),0);
  if(rmax>=9){o.mot.push(['Ayer RPE '+rmax,'ses']);o.tags.add('ses')}
- if(d===R.hoy)calNuevo(x,o);
+ if(d===R.hoy){calNuevo(x,o);calEv(x,o)}
  [ay,d].forEach(dd=>{const s=(regDe(x.id,dd)||{}).sesion;if(s&&String(s.nota||'').trim()){o.notas.push([dd,String(s.nota).trim()]);o.tags.add('nota')}});
  o.algo=o.estado==='rojo'||o.estado==='amar'||o.tags.size>0;
  o.orden=(o.estado==='rojo'?0:o.estado==='amar'?1:2)*1000+(o.rd==null?999:o.rd);
@@ -403,7 +403,7 @@ function vHoy(){
   o+=vGrupo(A,d);
   // filtros
   const FI=[['todo','Con algo',pend.length],['rojo','Rojo',pend.filter(a=>a.estado==='rojo').length],['amar','Amarillo',pend.filter(a=>a.estado==='amar').length],['mol','Molestias',pend.filter(a=>a.tags.has('mol')).length],['les','Lesión',pend.filter(a=>a.tags.has('les')).length],['enf','Enfermo',pend.filter(a=>a.tags.has('enf')).length],['sal','Salud',pend.filter(a=>a.tags.has('sal')).length],
-   ['sue','Sueño',pend.filter(a=>a.tags.has('sue')).length],['ses','RPE alto o sin hacer',pend.filter(a=>a.tags.has('ses')).length],['nota','Notas',pend.filter(a=>a.tags.has('nota')).length],['msg','Mensajes',pend.filter(a=>a.tags.has('msg')).length],['sin','Sin contestar',sin.length],['verde','En verde',verdes.length]];
+   ['sue','Sueño',pend.filter(a=>a.tags.has('sue')).length],['ses','RPE alto o sin hacer',pend.filter(a=>a.tags.has('ses')).length],['nota','Notas',pend.filter(a=>a.tags.has('nota')).length],['msg','Mensajes',pend.filter(a=>a.tags.has('msg')).length],['cal','Calendario',pend.filter(a=>a.tags.has('cal')).length],['sin','Sin contestar',sin.length],['verde','En verde',verdes.length]];
   o+='<div class="pills" role="group" aria-label="Filtros">'+FI.map(([k,t,c])=>'<button class="pill" data-act="filtro" data-arg="'+k+'" aria-pressed="'+(R.filtro===k)+'">'+t+' · '+c+'</button>').join('')+'</div>';
   const f=R.filtro;
   if(f!=='sin'&&f!=='verde'){
@@ -452,7 +452,7 @@ function tarjeta(a,d){const x=a.x,est=a.estado,nom=x.nombre;
  if(a.mot.length)o+='<div class="raz">'+a.mot.map(([t,c])=>'<span class="r r-'+c+'">'+esc(t)+'</span>').join('')+'</div>';
  a.notas.forEach(([dd,t])=>o+='<div class="cita"><small>'+notaDe(dd)+'</small>«'+esc(t.length>400?t.slice(0,400)+'…':t)+'»</div>');
  (a.msgs||[]).forEach(m=>o+='<div class="cita c-msg"><small>Te ha escrito · '+cuando(m.t)+'</small>«'+esc(m.txt.length>400?m.txt.slice(0,400)+'…':m.txt)+'»</div>');
- (a.movs||[]).forEach(m=>o+=movHTML(x,m));
+ (a.movs||[]).forEach(m=>o+=movHTML(x,m));(a.evs||[]).forEach(m=>o+=evHTML(x,m));if(a.tem)o+=temAviso(x,a.tem);
  o+='<div class="hoyses"><b>'+(d===R.hoy?'Hoy':fCorta(d))+':</b> '+hoyDe(x,d)+'</div>';
  const w=wa(x,'Hola '+corto(nom)+', ');
  if(a.animo)o+=animoBtn(x,a.animo);
@@ -510,7 +510,7 @@ function fichaNav(x,cur){const np=((R.tests&&R.tests[x.id])||[]).filter(t=>t.est
 function vFicha(){const x=(R.L||[]).find(y=>y.id===R.sel);if(!x){R.vista='atletas';return vAtletas()}
  const e=estadoAlta(x),ft=R.ft||'hoy',sub=[txtEq(x),e[1]==='ver'?'':e[0]].filter(Boolean).join(' · ')||e[0];
  let o='<header class="top"><button class="ibtn" data-act="volver" aria-label="Volver">‹</button><div class="tx"><small>'+esc(sub)+'</small><h1>'+esc(x.nombre)+'</h1></div>'+btnAct()+'</header><main class="wrap">'+fichaNav(x,ft);
- o+=ft==='semana'?fSemana(x):ft==='salud'?fSalud(x):ft==='ritmos'?fRitmos(x):ft==='datos'?fDatos(x):fHoy(x);
+ o+=ft==='semana'?fSemana(x):ft==='salud'?fSalud(x):ft==='ritmos'?fRitmos(x):ft==='datos'?temCard(x)+fDatos(x):fHoy(x);
  return o+'</main>'}
 
 function estaManana(a){const b=a.b,P=partes(b),N=a.N,q=b.q||{},um=R.rev.um,cae=k=>N&&q[k]!=null&&N[k]-num(q[k])>=3,bajo=k=>q[k]!=null&&num(q[k])<=3;
@@ -550,7 +550,7 @@ function fHoy(x){const d=R.dia||R.hoy,a=altaOk(x)?analiza(x,d):null,F=x.ficha||{
  o+=salLinea(x,d);
  o+='<div class="hoyses"><b>'+(d===R.hoy?'Hoy':fCorta(d))+':</b> '+hoyDe(x,d)+'</div>';
  if(d===R.hoy)o+='<div class="acc2" style="justify-content:flex-start"><button class="btn sec peq" data-act="abAda" data-arg="'+x.id+'">Adaptar hoy</button><button class="btn sec peq" data-act="abMsg" data-arg="'+x.id+'">Mensaje</button></div>';
- (a.movs||[]).forEach(m=>o+=movHTML(x,m));(a.msgs||[]).forEach(m=>o+='<div class="cita c-msg"><small>Te ha escrito · '+cuando(m.t)+'</small>«'+esc(m.txt)+'»</div>');
+ (a.movs||[]).forEach(m=>o+=movHTML(x,m));(a.evs||[]).forEach(m=>o+=evHTML(x,m));if(a.tem)o+=temAviso(x,a.tem);(a.msgs||[]).forEach(m=>o+='<div class="cita c-msg"><small>Te ha escrito · '+cuando(m.t)+'</small>«'+esc(m.txt)+'»</div>');
  o+=panelDe(x,d);
  if(R.dia===d&&!(R.rev.visto[d]||{})[x.id]&&a.algo)o+='<button class="btn" data-act="visto" data-arg="'+x.id+'">Visto</button>';
  o+='</div>';
@@ -806,7 +806,7 @@ function calNuevo(x,o){const le=(R.rev.leido||{})[x.id]||0,t0=Date.now()-14*864e
  o.msgs=C.filter(it=>it.tipo==='msg'&&it.por==='at'&&(it.t||0)>le&&(it.t||0)>t0).sort((a,b)=>(a.t||0)-(b.t||0));
  o.movs=C.filter(it=>it.tipo==='mov'&&it.por==='at'&&!it.est&&(it.t||0)>le&&lunesDe(it.dia)>=lunesDe(R.hoy));
  if(o.msgs.length||o.movs.length){o.tags.add('msg');o.nuevoT=Math.max(...o.msgs.concat(o.movs).map(it=>it.t||0))}}
-function leeTodo(id){const C=calAt(id).filter(it=>it.por==='at'&&(it.tipo==='msg'||it.tipo==='mov'));if(!C.length)return;const mx=Math.max(...C.map(it=>it.t||0)),L=R.rev.leido||(R.rev.leido={});if(mx>(L[id]||0))L[id]=mx}
+function leeTodo(id){const C=calAt(id).filter(it=>it.por==='at'&&(it.tipo==='msg'||it.tipo==='mov'||it.tipo==='tem'));if(!C.length)return;const mx=Math.max(...C.map(it=>it.tipo==='tem'?it.tm||0:it.t||0)),L=R.rev.leido||(R.rev.leido={});if(mx>(L[id]||0))L[id]=mx}
 function hecho(id,d,txt){const v=R.rev.visto[d]||(R.rev.visto[d]={});v[id]=Date.now();(R.rev.que[d]||(R.rev.que[d]={}))[id]=txt;guardarRev()}
 const errCal=e=>e&&e.code==='accion'?'Tu almacén de Google aún es el de antes: pega el código nuevo':e&&e.code==='red'?'Sin conexión: prueba otra vez':'No se ha podido guardar';
 function panelAda(x,d){const F=R.ab,ad=adaAt(x.id,d),pl=planDia(x.id,d),des=[];for(let i=dow(d)+1;i<7;i++)des.push(addDays(d,i-dow(d)));
@@ -851,6 +851,60 @@ async function abEnviar(){const F=R.ab;if(!F||R.ocup)return;const tx=String(F.ms
 async function movEst(aid,mid,est){const m=calAt(aid).find(y=>y.id===mid);if(!m)return;const it=JSON.parse(JSON.stringify(m));delete it.por;delete it.t;delete it.tm;it.est=est;
  try{const r=await api('g.item',{col:'cal',id:aid,it},60000);(R.cal||(R.cal={}))[aid]=r.items||[];guardaCache();aviso(est==='no'?'Le sale en su Hoy que mejor no: vuelve a su día':'Vale: le sale en su app');pintar()}
  catch(e){aviso(errCal(e))}}
+// ---------- lo que el atleta añade a su calendario y su ficha de temporada (colección «cal») ----------
+//  ev:  {id, dia, tipo:'ev', k:'VAC'|'DESC'|'COMP'|'EXA'|'VIA'|'OTRO', fin, n, url, est:'visto'|'vale'|'no' (lo pones tú)}
+//  tem: {id:'tem'+temporada, tipo:'tem', env, fuera, obj, comp, hor, nav, staff, sinStaff, otr}
+// Hasta que lo ves, al atleta le sale con borde de puntos. Las competiciones que propone: «Vale» o «Mejor no» (si la corre, ponla en tu Cuantificador).
+const EVT={VAC:['Vacaciones','#b7b7b7','VAC'],DESC:['Descanso / festivo','#ececec','DESC'],COMP:['Competición que propone','#ffc9c9','COMP.'],EXA:['Exámenes','#99e2d8','EXÁM.'],VIA:['Viaje','#fde68a','VIAJE'],OTRO:['Otro','#cbd5e1','OTRO']};
+const EV_EST={visto:'Visto',vale:'Vale',no:'Mejor no'};
+const MC3=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fEv=iso=>{const d=new Date(iso+'T12:00:00');return d.getDate()+' '+MC3[d.getMonth()]};
+const rangoEv=m=>!m.fin||m.fin===m.dia?dMin(m.dia)+' '+fEv(m.dia):fEv(m.dia)+' – '+fEv(m.fin);
+const urlEv=u=>/^https?:\/\/[^\s"'<>]+$/i.test(String(u||''));
+const temAt=id=>calAt(id).filter(it=>it.tipo==='tem'&&it.env).sort((a,b)=>(b.tm||0)-(a.tm||0))[0]||null;
+function calEv(x,o){const le=(R.rev.leido||{})[x.id]||0,t0=Date.now()-14*864e5,C=calAt(x.id);
+ o.evs=C.filter(it=>it.tipo==='ev'&&it.por==='at'&&!it.est&&(it.fin||it.dia)>=addDays(R.hoy,-7)).sort((a,b)=>a.dia<b.dia?-1:1);
+ const tm=temAt(x.id);o.tem=tm&&(tm.tm||0)>le&&(tm.tm||0)>t0?tm:null;
+ if(o.evs.length||o.tem){o.tags.add('cal');o.nuevoT=Math.max(o.nuevoT||0,...o.evs.map(it=>it.tm||it.t||0),o.tem?o.tem.tm||0:0)}}
+function evHTML(x,m,conEst){const T=EVT[m.k]||EVT.OTRO,comp=m.k==='COMP';
+ return'<div class="movp evp"><span><span class="evet" style="background:'+T[1]+'">'+T[2]+'</span> <b>'+rangoEv(m)+'</b> · '+esc(m.n||T[0])+(m.url&&urlEv(m.url)?' · <a href="'+esc(m.url)+'" target="_blank" rel="noopener">enlace</a>':'')
+  +'<br><small>'+(comp?'Propone esta competición':'Lo ha añadido a su calendario')+' · '+cuando(m.tm||m.t)+(conEst&&m.est?' · <b>'+EV_EST[m.est]+'</b>':'')+'</small></span>'
+  +(m.est&&conEst?'':'<div class="fila" style="gap:6px">'+(comp?'<button class="btn sec peq" data-act="evEst" data-arg="'+x.id+'|'+m.id+'|vale">Vale</button><button class="btn sec peq" data-act="evEst" data-arg="'+x.id+'|'+m.id+'|no">Mejor no</button>'
+   :'<button class="btn sec peq" data-act="evEst" data-arg="'+x.id+'|'+m.id+'|visto">Visto</button>')+'</div>')+'</div>'}
+const temAviso=(x,t)=>'<div class="movp evp"><span>Ha enviado su <b>ficha de temporada</b> · '+cuando(t.tm||t.env)+'</span><div class="fila" style="gap:6px"><button class="btn sec peq" data-act="verTem" data-arg="'+x.id+'">Verla</button></div></div>';
+async function evEst(aid,mid,est){const m=calAt(aid).find(y=>y.id===mid);if(!m)return;const it=JSON.parse(JSON.stringify(m));delete it.por;delete it.t;delete it.tm;it.est=est;
+ try{const r=await api('g.item',{col:'cal',id:aid,it},60000);(R.cal||(R.cal={}))[aid]=r.items||[];guardaCache();
+  aviso(est==='no'?'Le sale en su calendario que mejor no':est==='vale'?'Vale: le sale en su calendario. Si la corre, ponla en tu Cuantificador':'Visto: se le quita el borde de puntos');pintar()}
+ catch(e){aviso(errCal(e))}}
+// al darle a «Visto» en la tarjeta, lo que ha añadido (menos las competiciones, que esperan tu Vale) queda visto
+async function evVistos(aid){const L=calAt(aid).filter(it=>it.tipo==='ev'&&it.por==='at'&&!it.est&&it.k!=='COMP');
+ for(const m of L){const it=JSON.parse(JSON.stringify(m));delete it.por;delete it.t;delete it.tm;it.est='visto';
+  try{const r=await api('g.item',{col:'cal',id:aid,it},60000);(R.cal||(R.cal={}))[aid]=r.items||[]}catch(e){aviso(errCal(e));break}}
+ if(L.length){guardaCache();pintar()}}
+function compNom(x,k){const[d,t]=k.split('|'),P=R.planes[x.id],C=P&&P.cal,e=C&&C.dias&&(C.dias[d]||[]).find(z=>z[0]===t),T=C&&C.tipos&&C.tipos[t];
+ return(T?T[3]+' ':t+' ')+(e&&e[1]?e[1]:T?T[0]:'')+' ('+dMin(d)+' '+fEv(d)+')'}
+const FROL={fis:'Fisio',rea:'Readaptación',psi:'Psicología',nut:'Nutrición',med:'Médico',otr:'Otro'},FVER={sal:'salud y molestias',les:'diario de lesión',plan:'plan y sesiones',ant:'antropometría'};
+const FDL={L:'lunes',M:'martes',X:'miércoles',J:'jueves',V:'viernes',S:'sábados'},FVN={M:'mañana',T:'tarde',MT:'mañana y tarde','-':'no viene'};
+const yL=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' y '+L[L.length-1];
+function temCard(x){const F=temAt(x.id),E=calAt(x.id).filter(it=>it.tipo==='ev'&&it.por==='at').sort((a,b)=>a.dia<b.dia?-1:1),fut=E.filter(m=>(m.fin||m.dia)>=addDays(R.hoy,-30));
+ let o='<div class="card" id="su-temp"><h2>Su ficha y temporada</h2>';
+ if(!F)o+='<p class="mut">Aún no la ha enviado. La rellena en su app: Yo › Mi ficha y temporada.</p>';
+ else{const ob=F.obj||{},H=F.hor||{},d=(t,v)=>v?'<div class="dato"><span>'+t+'</span><b>'+v+'</b></div>':'';
+  o+='<p class="mut peq">Enviada el '+fT(F.env)+'. Lo de su staff y sus datos solo lo ves tú.</p>';
+  o+=d('De fuera',F.fuera===true?'Sí':F.fuera===false?'No':'');
+  const obj=[].concat(ob.dep||[],ob.psi||[],ob.otr||[]);o+=d('Objetivos',obj.map(esc).join(' · '));
+  o+=d('Marcas',(ob.mar||[]).filter(m=>m&&m[0]).map(m=>esc(m[0])+': '+esc(m[1]||'—')+' → '+esc(m[2]||'—')).join(' · '));
+  const cq=Object.entries(F.comp||{}),cg=v=>cq.filter(e=>e[1]===v).map(e=>esc(compNom(x,e[0])));o+=d('Quiere hacer',cg('q').join(' · '))+d('Quizá',cg('z').join(' · '))+d('No',cg('n').join(' · '));
+  if(H.t)o+=d('Horario',H.t==='mixto'?'Mixto: '+Object.keys(FDL).map(k=>FDL[k]+' '+(FVN[(H.mix||{})[k]||'T']||'')).join(', '):H.t==='m'?'Mañanas':'Tardes');
+  if(H.ocup)o+=d('Estudia o trabaja',{est:'Estudia',tra:'Trabaja',las:'Estudia y trabaja',nada:'Nada'}[H.ocup]+((H.no||[]).length?' · no puede: '+yL(H.no.map(id=>{const[a,f]=id.split('-');return FDL[a]+' por la '+(f==='m'?'mañana':'tarde')})):''));
+  o+=d('Navidad',{si:'Se va a casa',no:'Se queda',nose:'Aún no lo sabe'}[F.nav]||'');
+  o+=d('Su staff',(F.staff||[]).length?F.staff.map(p=>esc((FROL[p.rol]||'Otro')+': '+p.n+(p.con?' · '+p.con:''))+((p.ver||[]).length?' <span class="mut">(si algún día entra: '+esc(p.ver.map(k=>FVER[k]||k).join(', '))+')</span>':'')).join('<br>'):F.sinStaff?'Nadie fuera del grupo':'');
+  if(String(F.otr||'').trim())o+='<div class="cita"><small>Otras cosas</small>«'+esc(F.otr)+'»</div>'}
+ o+='<h3 style="margin:14px 0 6px">Lo que ha añadido a su calendario</h3>'+(fut.length?fut.map(m=>evHTML(x,m,true)).join(''):'<p class="mut">Nada por ahora.</p>');
+ return o+'</div>'}
+const CSS_CAL='.evp{margin-top:6px}.evet{display:inline-block;font-size:10px;font-weight:800;border-radius:5px;padding:2px 6px;color:#1d2330}#su-temp .dato{flex-direction:column;gap:2px}#su-temp .dato span{font-size:12px;color:var(--mut)}#su-temp .dato b{font-weight:600}';
+(function(){const s=document.createElement('style');s.textContent=CSS_CAL;document.head.appendChild(s)})();
+
 function molRepite(ids){const d=R.hoy,tot=ids.length,z={};
  ids.forEach(id=>{const vis=new Set();for(let i=0;i<7;i++){const b=bienDe(id,addDays(d,-i));(b&&b.mol||[]).forEach(m=>{if(num(m.v)>0)vis.add(m.z)})}vis.forEach(k=>z[k]=(z[k]||0)+1)});
  const Z=Object.entries(z).sort((a,b)=>b[1]-a[1]);
@@ -962,7 +1016,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='eqQuitar'){R.eq.grupos=R.eq.grupos.filter(x=>x!==g);if(R.gf.g===g)R.gf.g='';if(R.gv.g===g)R.gv.g='';guardarEq();pintar();return}
  if(a==='copiarDatos'){const t=datosTxt(atDe(R.sel));try{await navigator.clipboard.writeText(t);aviso('Datos copiados')}catch(_){prompt('Copia sus datos:',t)}return}
  if(a==='volver'){R.vista=R.volverA||'hoy';pintar();return}
- if(a==='visto'){const v=R.rev.visto[R.dia]||(R.rev.visto[R.dia]={});v[g]=Date.now();if(R.dia===R.hoy)leeTodo(g);if(R.ab&&R.ab.id===g)R.ab=null;guardarRev();if(R.vista==='ficha')R.vista=R.volverA||'hoy';pintar();aviso('Revisado');return}
+ if(a==='visto'){const v=R.rev.visto[R.dia]||(R.rev.visto[R.dia]={});v[g]=Date.now();if(R.dia===R.hoy){leeTodo(g);evVistos(g)}if(R.ab&&R.ab.id===g)R.ab=null;guardarRev();if(R.vista==='ficha')R.vista=R.volverA||'hoy';pintar();aviso('Revisado');return}
  if(a==='deshacer'){const v=R.rev.visto[R.dia]||{};delete v[g];if(R.rev.que[R.dia])delete R.rev.que[R.dia][g];guardarRev();pintar();return}
  if(a==='verAntro'){R.sel=g;R.av={};R.vista='fantro';if(R.an[g]===undefined||R.anErr[g])cargarAntro(g);pintar();return}
  if(a==='anv'){AN.nav(g,R.av);pintar();return}
@@ -986,6 +1040,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='abQuitar'){abQuitar();return}
  if(a==='abEnviar'){abEnviar();return}
  if(a==='movEst'){const[aid,mid,est]=g.split('|');movEst(aid,mid,est);return}
+ if(a==='evEst'){const[aid,mid,est]=g.split('|');evEst(aid,mid,est);return}
+ if(a==='verTem'){if(R.vista!=='ficha')R.volverA=R.vista;R.sf=null;R.ab=null;R.sel=g;R.ft='datos';R.vista='ficha';leeTodo(g);guardarRev();pintar();return}
  if(a==='sfForm'){const[k,id]=g.split('|');R.sf={at:R.sel,k,id:id||null};pintar();return}
  if(a==='sfCancelar'){R.sf=null;pintar();return}
  if(a==='sfGuardar'){const F=R.sf;if(!F)return;const r=F.k==='aho'?SL.leeAho():SL.leePer();if(r.err){aviso(r.err);return}
