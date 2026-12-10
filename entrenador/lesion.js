@@ -33,10 +33,12 @@
     return { ult, prev, dif, tend: dif >= 0.5 ? 'sube' : dif <= -0.5 ? 'baja' : 'igual' };
   }
   // sube: más de 5 y subiendo (rojo) · alto: más de 5 (adaptar) · baja: bajando (ánimo) · subeBajo: sube, aún en 5 o menos · bien
-  function estado(it, hasta) {
-    const S = serie(it, hasta), T = tendencia(S), ul = S[S.length - 1] || null, alto = !!(ul && ul.v > 5);
+  // lim: por encima, hay que adaptar el entreno (5 por defecto; el entrenador lo puede cambiar en sus Ajustes)
+  function estado(it, hasta, lim) {
+    lim = lim == null ? 5 : num(lim);
+    const S = serie(it, hasta), T = tendencia(S), ul = S[S.length - 1] || null, alto = !!(ul && ul.v > lim);
     const caso = !ul ? 'nuevo' : alto && T.tend === 'sube' ? 'sube' : alto ? 'alto' : T.tend === 'baja' ? 'baja' : T.tend === 'sube' ? 'subeBajo' : 'bien';
-    return Object.assign({ S, ul, alto, caso, primero: S[0] || null }, T);
+    return Object.assign({ S, ul, alto, caso, lim, primero: S[0] || null }, T);
   }
   const abiertos = L => (L || []).filter(it => !it.fin).sort((a, b) => String(b.dia).localeCompare(String(a.dia)));
   const abierto = (L, k) => abiertos(L).find(it => key(it) === k) || null;
@@ -59,36 +61,67 @@
       + '<div class="' + cl + '"><span>Tendencia</span><b>' + (t ? TEND[t] : '—') + '</b><span>' + (t ? (E.dif > 0 ? '+' : E.dif < 0 ? '−' : '') + f1(Math.abs(E.dif)) + ' en 3 días' : 'con 4 días o más') + '</span></div>'
       + '<div><span>Primer día</span><b>' + f1(E.primero && E.primero.v) + '</b><span>' + (E.primero ? fC(E.primero.dia) : '—') + '</span></div></div>';
   }
+  const fL = v => String(num(v)).replace('.', ',');
   function caso(E, quien) {
-    const at = quien === 'at', u = E.ul ? f1(E.ul.v) : '';
+    const at = quien === 'at', u = E.ul ? f1(E.ul.v) : '', L = fL(E.lim == null ? 5 : E.lim);
     const C = {
-      sube: ['lz-mal', 'Más de 5 y subiendo · hay que cambiar más el entreno', (at ? 'El último día, ' : 'Último día, ') + u + ', y sube desde hace 3 días.' + (at ? ' Tu entrenador lo ve en su revisión de la mañana.' : '')],
-      alto: ['lz-mal', 'Más de 5 · hay que adaptar el entreno', 'El último día, ' + u + '.' + (E.tend === 'baja' ? ' Va bajando.' : '')],
-      baja: ['lz-bien', 'Bajando · ' + (at ? 'vas bien' : 'va bien'), 'De ' + f1(E.primero && E.primero.v) + ' a ' + u + ', y ya en 5 o menos.' + (at ? '' : ' Buen momento para enviarle ánimo.')],
-      subeBajo: ['lz-am', 'Sube, aún en 5 o menos', 'El último día, ' + u + '. Si pasa de 5, hay que adaptar el entreno.'],
-      bien: ['lz-neu', 'En 5 o menos', 'El último día, ' + u + '.'],
+      sube: ['lz-mal', 'Más de ' + L + ' y subiendo · hay que cambiar más el entreno', (at ? 'El último día, ' : 'Último día, ') + u + ', y sube desde hace 3 días.' + (at ? ' Tu entrenador lo ve en su revisión de la mañana.' : '')],
+      alto: ['lz-mal', 'Más de ' + L + ' · hay que adaptar el entreno', 'El último día, ' + u + '.' + (E.tend === 'baja' ? ' Va bajando.' : '')],
+      baja: ['lz-bien', 'Bajando · ' + (at ? 'vas bien' : 'va bien'), 'De ' + f1(E.primero && E.primero.v) + ' a ' + u + ', y ya en ' + L + ' o menos.' + (at ? '' : ' Buen momento para enviarle ánimo.')],
+      subeBajo: ['lz-am', 'Sube, aún en ' + L + ' o menos', 'El último día, ' + u + '. Si pasa de ' + L + ', hay que adaptar el entreno.'],
+      bien: ['lz-neu', 'En ' + L + ' o menos', 'El último día, ' + u + '.'],
       nuevo: ['lz-neu', 'Diario recién abierto', at ? 'Apunta tu dolor en los 5 momentos del día: la media es tu dato del día.' : 'Aún no ha apuntado ningún día.']
     }[E.caso];
     return '<div class="lz-caso ' + C[0] + '"><b>' + esc(C[1]) + '</b><span>' + esc(C[2]) + '</span></div>';
   }
-  // línea día a día: eje ajustado a los datos con la raya del 5 dentro, y el número en cada punto
-  function grafica(S, o) {
-    o = o || {}; S = S.slice(-(o.n || 14));
+  // línea día a día (como la maqueta): línea oscura, puntos y números en rojo por encima del límite, raya roja del límite,
+  // y la tendencia discontinua (media de los 3 días de antes → media de los 3 últimos): roja si sube, verde si baja
+  function grafica(Sall, o) {
+    o = o || {}; const lim = o.lim == null ? 5 : num(o.lim), S = Sall.slice(-(o.n || 14));
     if (!S.length) return '<p class="lz-mut">Aún no hay días apuntados.</p>';
-    const W = 340, H = o.alto || 160, pt = 22, pb = 24, pl = 26, pr = 12, N = S.length, vs = S.map(p => p.v);
-    const lo = Math.max(0, Math.floor(Math.min(...vs, 5) - 1)), hi = Math.min(10, Math.ceil(Math.max(...vs, 5) + 1));
+    const W = 340, H = o.alto || 165, pt = 22, pb = 24, pl = 28, pr = 12, N = S.length, vs = S.map(p => p.v), T = tendencia(Sall);
+    const lo = Math.max(0, Math.floor(Math.min(...vs, lim) - 1)), hi = Math.min(10, Math.ceil(Math.max(...vs, lim) + 1));
     const X = i => pl + (N === 1 ? (W - pl - pr) / 2 : i * (W - pl - pr) / (N - 1)), Y = v => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
     let s = '<svg class="lz-gr" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.titulo || 'Dolor día a día') + '">';
-    [lo, hi].forEach(v => { s += '<line x1="' + pl + '" x2="' + W + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" stroke="#9aa1ae" stroke-opacity=".4"/><text x="' + (pl - 5) + '" y="' + (Y(v) + 3.5).toFixed(1) + '" font-size="10" text-anchor="end" opacity=".7">' + v + '</text>'; });
-    s += '<line x1="' + pl + '" x2="' + W + '" y1="' + Y(5).toFixed(1) + '" y2="' + Y(5).toFixed(1) + '" stroke="#dc2626" stroke-dasharray="5 4" stroke-width="1.6"/><text x="' + (W - 2) + '" y="' + (Y(5) + 12).toFixed(1) + '" font-size="10" font-weight="800" fill="#dc2626" style="fill:#dc2626" text-anchor="end">5 · adaptar</text>';
-    s += '<path d="' + S.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.v).toFixed(1)).join(' ') + '" fill="none" stroke="#5b6475" stroke-width="2" stroke-linejoin="round"/>';
+    [lo, (lo + hi) / 2, hi].forEach(v => { s += '<line x1="' + pl + '" x2="' + W + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" stroke="#9aa1ae" stroke-opacity=".35"/><text x="' + (pl - 5) + '" y="' + (Y(v) + 3.5).toFixed(1) + '" font-size="10" text-anchor="end" opacity=".65">' + fL(v) + '</text>'; });
+    s += '<line x1="' + pl + '" x2="' + W + '" y1="' + Y(lim).toFixed(1) + '" y2="' + Y(lim).toFixed(1) + '" stroke="#dc2626" stroke-dasharray="5 4" stroke-width="1.8"/><text x="' + (W - 2) + '" y="' + (Y(lim) + 12).toFixed(1) + '" font-size="10" font-weight="800" class="lz-rj" text-anchor="end">' + fL(lim) + ' · adaptar</text>';
+    s += '<path d="' + S.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.v).toFixed(1)).join(' ') + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+    if (T.tend && N >= 2) {
+      const a = Math.max(0, N - Math.min(6, Sall.length)), cT = T.tend === 'sube' ? '#dc2626' : T.tend === 'baja' ? '#16a34a' : '#8a92a3';
+      s += '<path d="M' + X(a).toFixed(1) + ' ' + Y(T.prev).toFixed(1) + ' L' + X(N - 1).toFixed(1) + ' ' + Y(T.ult).toFixed(1) + '" fill="none" stroke="' + cT + '" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round"/>';
+    }
     const corto = N > 8;
     S.forEach((p, i) => {
-      const c = p.v > 5 ? '#dc2626' : p.v >= 3 ? '#f59e0b' : '#16a34a';
-      s += '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(p.v).toFixed(1) + '" r="4.2" fill="' + c + '" style="stroke:var(--card,#fff)" stroke-width="1.5"/>';
-      s += '<text x="' + X(i).toFixed(1) + '" y="' + (Y(p.v) - 9).toFixed(1) + '" font-size="' + (N > 10 ? 9.5 : 11) + '" font-weight="800" text-anchor="middle">' + f1(p.v) + '</text>';
+      const al = p.v > lim;
+      s += '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(p.v).toFixed(1) + '" r="4.6" ' + (al ? 'fill="#dc2626"' : 'fill="currentColor"') + ' style="stroke:var(--card,#fff)" stroke-width="2"/>';
+      s += '<text x="' + X(i).toFixed(1) + '" y="' + (Y(p.v) - 9).toFixed(1) + '" font-size="' + (N > 10 ? 9.5 : 11) + '" font-weight="800" text-anchor="middle"' + (al ? ' class="lz-rj"' : '') + '>' + f1(p.v) + '</text>';
       s += '<text x="' + X(i).toFixed(1) + '" y="' + (H - 7) + '" font-size="' + (corto ? 9.5 : 10) + '" text-anchor="middle" opacity=".75">' + (corto ? new Date(p.dia + 'T12:00:00Z').getUTCDate() : fC(p.dia)) + '</text>';
     });
+    s += '</svg>';
+    if (T.tend) s += '<p class="lz-mut lz-ley"><svg width="22" height="6" aria-hidden="true"><line x1="0" x2="22" y1="3" y2="3" stroke="' + (T.tend === 'sube' ? '#dc2626' : T.tend === 'baja' ? '#16a34a' : '#8a92a3') + '" stroke-dasharray="5 4" stroke-width="2"/></svg>Tendencia: ' + TEND[T.tend] + ' (los 3 últimos días frente a los 3 anteriores)</p>';
+    return s;
+  }
+  // barras de los últimos días (la ficha del entrenador, como la maqueta): rojo por encima del límite, naranja de 3 al límite, gris por debajo
+  const DSEM = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+  function barras(it, hasta, o) {
+    o = o || {}; const lim = o.lim == null ? 5 : num(o.lim), n = o.n || 7, d = (it && it.d) || {};
+    const P = [...Array(n)].map((_, i) => { const dia = add(hasta, i - n + 1); return { dia, v: media(d[dia]) }; });
+    const vs = P.map(p => p.v).filter(v => v != null);
+    if (!vs.length) return '<p class="lz-mut">Aún no hay días apuntados en estos ' + n + ' días.</p>';
+    const W = 340, H = o.alto || 150, pt = 20, pb = 24, pl = 28, hi = Math.min(10, Math.ceil(Math.max(...vs, lim) + 1)), bw = (W - pl) / n;
+    const Y = v => pt + (H - pt - pb) * (1 - v / hi);
+    let s = '<svg class="lz-gr" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.titulo || 'Dolor de los últimos días') + '">';
+    [0, hi].forEach(v => { s += '<line x1="' + pl + '" x2="' + W + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" stroke="#9aa1ae" stroke-opacity="' + (v ? '.35' : '.7') + '"/><text x="' + (pl - 5) + '" y="' + (Y(v) + 3.5).toFixed(1) + '" font-size="10" text-anchor="end" opacity=".65">' + v + '</text>'; });
+    P.forEach((p, i) => {
+      const cx = pl + i * bw + bw / 2, w = Math.min(28, bw * 0.62), dl = new Date(p.dia + 'T12:00:00Z').getUTCDay(), hoy = o.hoy && p.dia === o.hoy;
+      if (p.v != null) {
+        const y = Math.min(Y(p.v), Y(0) - 2), c = p.v > lim ? '#dc2626' : p.v >= 3 ? '#f59e0b' : '#d5d9e0';
+        s += '<rect x="' + (cx - w / 2).toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + (Y(0) - y).toFixed(1) + '" rx="4" fill="' + c + '"/>';
+        s += '<text x="' + cx.toFixed(1) + '" y="' + (y - 5).toFixed(1) + '" font-size="11.5" font-weight="800" text-anchor="middle">' + f1(p.v) + '</text>';
+      } else s += '<text x="' + cx.toFixed(1) + '" y="' + (Y(0) - 5).toFixed(1) + '" font-size="10" text-anchor="middle" opacity=".45">—</text>';
+      s += '<text x="' + cx.toFixed(1) + '" y="' + (H - 7) + '" font-size="10.5" text-anchor="middle"' + (hoy ? ' font-weight="800"' : ' opacity=".75"') + '>' + (hoy ? 'hoy' : DSEM[dl]) + '</text>';
+    });
+    s += '<line x1="' + pl + '" x2="' + W + '" y1="' + Y(lim).toFixed(1) + '" y2="' + Y(lim).toFixed(1) + '" stroke="#dc2626" stroke-dasharray="5 4" stroke-width="1.8"/><text x="' + (pl - 5) + '" y="' + (Y(lim) + 3.5).toFixed(1) + '" font-size="10" font-weight="800" class="lz-rj" text-anchor="end">' + fL(lim) + '</text>';
     return s + '</svg>';
   }
   const celda = v => v == null || v === '' ? '<td class="lz-vac">·</td>' : '<td' + (num(v) > 5 ? ' class="lz-alto"' : '') + '>' + num(v) + '</td>';
@@ -107,10 +140,10 @@
     + '.lz-kpis span{font-size:11.5px;font-weight:700;opacity:.8}.lz-kpis b{font-size:20px;line-height:1.2}.lz-kpis .lz-mal{background:#fdecec;color:#9b1c1c}.lz-kpis .lz-bien{background:#e8f5ec;color:#14532d}.lz-kpis .lz-osc{background:#1d2330;color:#fff}'
     + '.lz-caso{display:flex;flex-direction:column;gap:3px;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.4}.lz-caso b{font-size:12px;text-transform:uppercase;letter-spacing:.04em}'
     + '.lz-caso.lz-mal{background:#fdecec;color:#7f1d1d}.lz-caso.lz-bien{background:#e8f5ec;color:#14532d}.lz-caso.lz-am{background:#fff4d6;color:#5c3d00}.lz-caso.lz-neu{background:rgba(127,135,150,.12)}'
-    + 'svg.lz-gr{width:100%;height:auto;display:block;overflow:visible}svg.lz-gr text{fill:currentColor;font-family:inherit}.lz-mut{opacity:.7;font-size:13px;margin:0}'
+    + 'svg.lz-gr{width:100%;height:auto;display:block;overflow:visible}svg.lz-gr text{fill:currentColor;font-family:inherit}svg.lz-gr text.lz-rj{fill:#dc2626}.lz-ley{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:12px}.lz-mut{opacity:.7;font-size:13px;margin:0}'
     + '.lz-tw{overflow-x:auto;margin:0 -2px}.lz-t{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}.lz-t th{font-size:10.5px;font-weight:800;opacity:.7;text-align:center;padding:4px 2px;line-height:1.2}'
     + '.lz-t th:first-child,.lz-t td:first-child{text-align:left;white-space:nowrap}.lz-t td{text-align:center;padding:6px 2px;border-top:1px solid rgba(127,135,150,.25)}.lz-t td.lz-med{font-weight:800}.lz-t td.lz-alto{color:#dc2626;font-weight:800}'
     + '.lz-t td.lz-vac{opacity:.4}.lz-t tr.lz-nota td{border-top:0;padding-top:0;text-align:left;font-size:12px;opacity:.8;white-space:normal;overflow-wrap:anywhere}'
     + '@media (prefers-color-scheme:dark){.lz-kpis .lz-mal,.lz-caso.lz-mal{background:#3b1518;color:#fca5a5}.lz-kpis .lz-bien,.lz-caso.lz-bien{background:#12301f;color:#86efac}.lz-caso.lz-am{background:#3a2a0c;color:#fde68a}.lz-kpis .lz-osc{background:#e8ebf2;color:#1d2330}}';
-  G.LZ = { MOM, MOMC, HECHO, LADO, key, nombre, media, serie, tendencia, estado, abiertos, abierto, nuevo, diaDe, pon, racha, kpis, caso, grafica, tabla, fC, f1, CSS };
+  G.LZ = { MOM, MOMC, HECHO, LADO, key, nombre, media, serie, tendencia, estado, abiertos, abierto, nuevo, diaDe, pon, racha, kpis, caso, grafica, barras, tabla, fC, f1, fL, CSS };
 })(typeof window !== 'undefined' ? window : this);
