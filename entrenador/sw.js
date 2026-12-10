@@ -1,6 +1,6 @@
 // Guarda la carcasa para que la app abra aunque no haya conexión. Siempre intenta primero la red.
-const CACHE = 'ent-carcasa-2';
-const BASE = ['./', './index.html', './manifest.webmanifest', './icono-192.png', './icono-512.png', './icono-180.png', './tests.js'];
+const CACHE = 'ent-carcasa-3';
+const BASE = ['./', './index.html', './manifest.webmanifest', './icono-192.png', './icono-512.png', './icono-180.png', './tests.js', './antropo.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

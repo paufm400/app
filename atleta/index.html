@@ -85,7 +85,7 @@ function abrirYa(html){
 function arrancar(forzar){
  // enlace personal: …/atleta/#c=CODIGO → se guarda y se quita de la barra de direcciones
  var c=(location.hash||'').indexOf('c=')>=0?codDe(location.hash):'';
- if(c){var ant=leer(LS_CFG);if(!ant||ant.cod!==c){try{localStorage.removeItem('atl-datos');localStorage.removeItem('atl-pend')}catch(e){}}
+ if(c){var ant=leer(LS_CFG);if(!ant||ant.cod!==c){try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('atl-')===0&&k!==LS_CFG&&k!==LS_APP)localStorage.removeItem(k)})}catch(e){}}
   escr(LS_CFG,{url:ALMACEN,cod:c});try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
  var cfg=leer(LS_CFG);
  if(!cfg||!cfg.cod){pedirCodigo();return}

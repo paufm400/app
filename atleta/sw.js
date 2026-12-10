@@ -1,5 +1,5 @@
 // Guarda la carcasa para que la app abra aunque no haya conexión. Siempre intenta primero la red.
-const CACHE = 'atl-carcasa-1';
+const CACHE = 'atl-carcasa-2';
 const BASE = ['./', './index.html', './manifest.webmanifest', './icono-192.png', './icono-512.png', './icono-180.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => {

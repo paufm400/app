@@ -110,10 +110,11 @@ label.cmp input{width:76px;padding:8px;border:1px solid var(--bd);border-radius:
 <div id="app"><div class="wrap" style="padding-top:40vh;text-align:center"><div class="giro"></div></div></div>
 <div id="aviso" role="status" aria-live="polite"></div>
 <script src="tests.js"></script>
+<script src="antropo.js"></script>
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.01';
+const VERSION='Entrenador v1.02';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -159,8 +160,8 @@ const SEMN={rojo:'Rojo',amar:'Amarillo',verde:'Verde',sin:'Sin contestar',nosal:
 const CANAL_COL={carrera:'#60a5fa',fuerza:'#2563eb',saltos:'#a78bfa',lanzamientos:'#a78bfa',complementario:'#16a34a',rehab:'#94a3b8'};
 
 // ---------- estado ----------
-(function(){const st=document.createElement('style');st.textContent=TS.CSS;document.head.appendChild(st)})();
-const R={cfg:null,L:null,hoy:null,regs:{},planes:{},rev:{um:Object.assign({},UM0),visto:{}},miFirma:true,tests:null,testsErr:'',tv:{sec:'carrera',sub:'resumen'},tf:null,tfAt:null,
+(function(){const st=document.createElement('style');st.textContent=TS.CSS+AN.CSS;document.head.appendChild(st)})();
+const R={cfg:null,L:null,hoy:null,regs:{},planes:{},rev:{um:Object.assign({},UM0),visto:{}},miFirma:true,tests:null,testsErr:'',tv:{sec:'carrera',sub:'resumen'},tf:null,tfAt:null,an:{},anErr:{},anCar:{},av:{},af:null,afAt:null,
  dia:null,filtro:'todo',vista:'hoy',sel:null,verVerdes:false,cargando:false,err:'',t:0};
 
 function api(a,x,ms){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),ms||45000);
@@ -280,7 +281,7 @@ const ICO={hoy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
  atl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3 3 0 010 6M21 20c0-2.6-1.6-4.8-4-5.6"/></svg>',
  ts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
  aj:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>'};
-function tabs(){const t=[['hoy','Revisión',ICO.hoy],['tests','Tests',ICO.ts],['atletas','Atletas',ICO.atl],['ajustes','Ajustes',ICO.aj]],v=R.vista==='ftests'&&R.volverFt==='tests'?'tests':R.vista==='ficha'||R.vista==='ftests'?'atletas':R.vista==='tform'?(R.volverTf==='tests'?'tests':'atletas'):R.vista,np=pendientes().length;
+function tabs(){const t=[['hoy','Revisión',ICO.hoy],['tests','Tests',ICO.ts],['atletas','Atletas',ICO.atl],['ajustes','Ajustes',ICO.aj]],v=R.vista==='ftests'&&R.volverFt==='tests'?'tests':R.vista==='ficha'||R.vista==='ftests'||R.vista==='fantro'||R.vista==='aform'?'atletas':R.vista==='tform'?(R.volverTf==='tests'?'tests':'atletas'):R.vista,np=pendientes().length;
  return '<nav class="tabs" aria-label="Secciones">'+t.map(([k,n,i])=>'<button data-act="vista" data-arg="'+k+'"'+(v===k?' aria-current="page"':'')+'>'+i+n+(k==='tests'&&np?'<span class="bad" aria-label="'+np+' pendientes">'+np+'</span>':'')+'</button>').join('')+'</nav>'}
 function cab(peq,tit,der){return '<header class="top"><div class="tx"><small>'+peq+'</small><h1>'+tit+'</h1></div>'+(der||'')+'</header>'}
 const btnAct=()=>'<button class="ibtn" data-act="recargar" aria-label="Actualizar"'+(R.cargando?' disabled':'')+'>'+(R.cargando?'…':'↻')+'</button>';
@@ -408,6 +409,10 @@ function vFicha(){const x=(R.L||[]).find(y=>y.id===R.sel);if(!x){R.vista='atleta
   o+='<div class="fila"><span class="mut sp">Su enlace de la app</span><button class="lnk" data-act="copiar" data-arg="'+esc(link)+'">Copiar</button>'+(wl?'<a class="lnk" href="'+esc(wl)+'" target="_blank" rel="noopener">Enviar por WhatsApp</a>':'')+'</div>'}
  o+='</div>';
  {const its=(R.tests&&R.tests[x.id])||[],np=its.filter(t=>t.est==='pend').length;o+='<button class="card" data-act="verTests" data-arg="'+x.id+'" style="border:0;text-align:left;cursor:pointer;color:inherit;font:inherit"><div class="fila"><h2 class="sp">Tests y competiciones</h2>'+(np?'<span class="chip" style="background:#fff4d6;color:#7a4b00">'+np+' pendiente'+(np===1?'':'s')+'</span>':'')+'<span aria-hidden="true">›</span></div><p class="mut">'+(its.length?its.length+(its.length===1?' registro':' registros')+'. Toca para ver sus gráficas o añadir uno.':'Sin tests todavía. Toca para añadir uno.')+'</p></button>'}
+ {const sal=!!(x.anexo&&x.anexo.sal==='si'),its=R.an[x.id];
+  if(sal&&its===undefined&&!R.anErr[x.id]&&!R.anCar[x.id])setTimeout(()=>cargarAntro(x.id),0);
+  const txt=!sal?(x.anexo?'No comparte sus datos de salud (pregunta 2 del anexo 3): no se guarda su antropometría.':'Cuando responda el anexo 3.'):its?(its.length?esc(AN.resumen(its,(x.ficha||{}).nac))+'. Toca para ver sus gráficas.':'Sin mediciones todavía. Toca para añadir una.'):'Toca para ver sus mediciones o añadir una.';
+  o+=sal?'<button class="card" data-act="verAntro" data-arg="'+x.id+'" style="border:0;text-align:left;cursor:pointer;color:inherit;font:inherit"><div class="fila"><h2 class="sp">Antropometría</h2><span aria-hidden="true">›</span></div><p class="mut">'+txt+'</p></button>':'<div class="card"><h2>Antropometría</h2><p class="mut">'+txt+'</p></div>'}
  if(!a){o+='<div class="card"><p class="mut">Cuando haga el alta (entrar, firmar el contrato y responder el anexo 3), aquí verás su bienestar y sus sesiones.</p></div>';return o+'</main>'}
  // esta mañana
  o+='<div class="card"><div class="fila"><span class="sup sp">'+(d===R.hoy?'Esta mañana':fLarga(d))+'</span><span class="semtag t-'+(a.estado==='nosal'?'sin':a.estado)+'">'+SEMN[a.estado]+'</span></div>';
@@ -489,6 +494,23 @@ const itemDe=(aid,iid)=>((R.tests&&R.tests[aid])||[]).find(x=>x.id===iid);
 function validar(aid,iid){const it=itemDe(aid,iid);if(it)guardaItem(aid,Object.assign({},it,{est:'ok',val:{nota:''}}),'Validado')}
 function rechazar(aid,iid){const it=itemDe(aid,iid);if(!it)return;const m=prompt('¿Por qué lo rechazas? Se lo verá en su app.','');if(m==null)return;guardaItem(aid,Object.assign({},it,{est:'rech',val:{nota:m.trim().slice(0,1000)}}),'Rechazado')}
 function corregir(aid,iid,volver){const it=itemDe(aid,iid);if(!it)return;R.tf=TS.desde(it);R.tfAt=aid;R.tfPor=it.por;R.volverTf=volver;R.vista='tform';pintar()}
+function vFAntro(){const x=atDe(R.sel),its=R.an[R.sel],err=R.anErr[R.sel];
+ let o='<header class="top"><button class="ibtn" data-act="anVolver" aria-label="Volver">‹</button><div class="tx"><small>Antropometría</small><h1>'+esc(x.nombre)+'</h1></div><button class="ibtn" data-act="anNuevo" data-arg="mano" aria-label="Añadir una medición" style="background:var(--pri);color:#fff;border:0">+</button></header><main class="wrap">';
+ if(!its)return o+(err?'<div class="card"><p>'+(err==='accion'?'Pega el almacén 3 en tu Google.':err==='sinSalud'?'No comparte sus datos de salud.':'No se ha podido cargar. Comprueba la conexión.')+'</p><button class="btn sec" data-act="verAntro" data-arg="'+x.id+'">Reintentar</button></div>':'<p class="mut" style="text-align:center">Cargando sus mediciones…</p>')+'</main>';
+ return o+AN.vista(its,R.av,{quien:'ent',puede:true,nac:(x.ficha||{}).nac})+'</main>'}
+function aOpts(){return Object.assign({hoy:R.hoy,nac:(atDe(R.afAt).ficha||{}).nac},AN.antesDe(R.an[R.afAt]||[],R.af))}
+function vAForm(){const F=R.af,x=atDe(R.afAt),ed=!!F.id;
+ return '<header class="top"><button class="ibtn" data-act="anCerrar" aria-label="Cerrar">‹</button><div class="tx"><small>'+esc(x.nombre)+' · antropometría</small><h1>'+(ed?'Cambiar la medición':'Añadir una medición')+'</h1></div></header><main class="wrap"><div class="card">'+AN.form(F,aOpts())+'</div>'
+  +((F.arch||[]).length?'<div class="card"><h2>Archivos del atleta</h2>'+F.arch.map(a=>'<button class="nm2" data-act="anArch" data-arg="'+esc(a.fid)+'"><b>📎 '+esc(a.n)+'</b><span class="mut">Abrir</span></button>').join('')+'</div>':'')
+  +'<div class="card"><button class="btn" data-act="anGuardar"'+(R.ocupado?' aria-disabled="true"':'')+'>'+(R.ocupado?'Guardando…':'Guardar la medición')+'</button><p class="mut">'+(ed&&F.por!=='ent'?'Es suya: le saldrá con tu cambio.':'Al atleta le sale como «de tu entrenador» y no la puede cambiar.')+' Se puede guardar a medias.</p></div></main>'}
+async function cargarAntro(id){R.anCar[id]=1;delete R.anErr[id];
+ try{const r=await api('g.col',{col:'antropo',id},45000);R.an[id]=r.items||[]}catch(e){R.anErr[id]=e.code||'error'}finally{delete R.anCar[id]}
+ if(R.sel===id&&(R.vista==='fantro'||R.vista==='ficha'))pintar()}
+async function guardarAntro(){if(R.ocupado)return;const F=R.af,mal=AN.valida(F);if(mal){aviso(mal);return}
+ const it=AN.limpia(F),ed=!!F.id,aid=R.afAt;R.ocupado=true;pintar();
+ try{const r=await api('g.item',{col:'antropo',id:aid,it},60000);R.an[aid]=r.items||[];R.af=null;R.sel=aid;R.av.det=ed?it.id:null;R.av.lista=false;R.vista='fantro';aviso(ed?'Medición cambiada':'Medición guardada')}
+ catch(e){aviso(e.code==='accion'?'Pega el almacén 3 en tu Google':e.code==='sinSalud'?'No comparte sus datos de salud: no se guarda.':'No se ha podido guardar. Prueba otra vez.')}
+ finally{R.ocupado=false;pintar()}}
 async function abrirArch(fid){const w=window.open('','_blank');aviso('Abriendo el archivo…');
  try{const r=await api('g.archivo',{fid},120000),bin=atob(r.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
   const url=URL.createObjectURL(new Blob([u],{type:r.tipo}));if(w)w.location.href=url;else{const a=document.createElement('a');a.href=url;a.download=r.n;document.body.appendChild(a);a.click();a.remove()}}
@@ -496,9 +518,10 @@ async function abrirArch(fid){const w=window.open('','_blank');aviso('Abriendo e
 
 function vista(){if(!R.cfg)return vClave();
  if(R.vista==='tform'&&R.tf)return vTForm();
- const v=R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+tabs()}
+ if(R.vista==='aform'&&R.af)return vAForm();
+ const v=R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+tabs()}
 let ultVista='';
-function pintar(){const app=$('app'),cl=R.vista+'|'+R.sel+(R.vista==='ftests'?JSON.stringify(R.tv):'')+(R.vista==='tform'&&R.tf?R.tf.tipo:''),y=window.scrollY;app.innerHTML=vista();window.scrollTo(0,cl===ultVista?y:0);ultVista=cl}
+function pintar(){const app=$('app'),cl=R.vista+'|'+R.sel+(R.vista==='ftests'?JSON.stringify(R.tv):'')+(R.vista==='fantro'?JSON.stringify(R.av):'')+(R.vista==='tform'&&R.tf?R.tf.tipo:''),y=window.scrollY;app.innerHTML=vista();window.scrollTo(0,cl===ultVista?y:0);ultVista=cl}
 
 // ---------- acciones ----------
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]');if(!t||t.disabled)return;const a=t.dataset.act,g=t.dataset.arg||'';
@@ -512,6 +535,17 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='volver'){R.vista=R.volverA||'hoy';pintar();return}
  if(a==='visto'){const v=R.rev.visto[R.dia]||(R.rev.visto[R.dia]={});v[g]=Date.now();guardarRev();if(R.vista==='ficha')R.vista=R.volverA||'hoy';pintar();aviso('Revisado');return}
  if(a==='deshacer'){const v=R.rev.visto[R.dia]||{};delete v[g];guardarRev();pintar();return}
+ if(a==='verAntro'){R.sel=g;R.av={};R.vista='fantro';if(R.an[g]===undefined||R.anErr[g])cargarAntro(g);pintar();return}
+ if(a==='anv'){AN.nav(g,R.av);pintar();return}
+ if(a==='anVolver'){if(R.av.det||R.av.lista)AN.nav('volver',R.av);else R.vista='ficha';pintar();return}
+ if(a==='anNuevo'){R.af=AN.nuevo(R.an[R.sel]||[],R.hoy,'mano');R.afAt=R.sel;R.vista='aform';pintar();return}
+ if(a==='an'){if(R.af&&AN.clic(g,R.af))pintar();return}
+ if(a==='anCerrar'){R.af=null;R.vista='fantro';pintar();return}
+ if(a==='anGuardar'){guardarAntro();return}
+ if(a==='anEditar'){const it=(R.an[R.sel]||[]).find(y=>y.id===g);if(it){R.af=Object.assign(AN.desde(it),{por:it.por});R.afAt=R.sel;R.vista='aform';pintar()}return}
+ if(a==='anBorrar'){if(!confirm('¿Borrar esta medición? No se puede deshacer.'))return;try{const r=await api('g.itemDel',{col:'antropo',id:R.sel,iid:g});R.an[R.sel]=r.items||[];R.av.det=null;aviso('Borrada')}catch(e){aviso('No se ha podido borrar')}pintar();return}
+ if(a==='anArch'){abrirArch(g);return}
+ if(a==='anCopiar'){const it=(R.an[R.sel]||[]).find(y=>y.id===g);if(!it)return;const f=AN.filaHoja(it);try{await navigator.clipboard.writeText(f);aviso('Copiada: pégala en la columna E de «Datos»')}catch(_){prompt('Copia la fila:',f)}return}
  if(a==='copiar'){try{await navigator.clipboard.writeText(g);aviso('Enlace copiado')}catch(_){prompt('Copia el enlace:',g)}return}
  if(a==='guardarUm'){const u={};let ok=true;['rojo','amar','molR','molA','sueno'].forEach(k=>{const v=num(($('um-'+k)||{}).value);if(!(v>=0&&v<=100))ok=false;u[k]=v});
   if(!ok||u.amar<u.rojo||u.molA>u.molR||u.molR>10||u.sueno>12){aviso('Revisa los números: el amarillo no puede ser más estricto que el rojo.');return}
@@ -536,8 +570,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
   it.est='ok';it.val={nota:'',corr:ed&&R.tfPor==='at'};R.ocupado=true;const okk=await guardaItem(R.tfAt,it,ed?'Corregido y validado':'Guardado');R.ocupado=false;
   if(okk){if(R.volverTf==='tests')R.volverFt='tests';R.tf=null;R.sel=R.tfAt;R.tv={sec:TS.TT[it.tipo].sec,sub:'resumen',det:it.id};R.vista='ftests'}pintar();return}
 });
-document.addEventListener('input',e=>{if(R.vista==='tform'&&R.tf)TS.input(e.target,R.tf)});
-document.addEventListener('change',e=>{if(R.vista==='tform'&&R.tf&&e.target.tagName==='SELECT')TS.input(e.target,R.tf)});
+document.addEventListener('input',e=>{if(R.vista==='tform'&&R.tf)TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&AN.input(e.target,R.af)&&e.target.dataset.ak)AN.refresca(document,R.af,aOpts())});
+document.addEventListener('keydown',e=>{if(R.vista==='aform')AN.tecla(e)});
+document.addEventListener('change',e=>{if(R.vista==='tform'&&R.tf&&e.target.tagName==='SELECT')TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&e.target.dataset.af==='dia'){R.af.dia=e.target.value;pintar()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cl'){const b=document.querySelector('[data-act=entrar]');if(b)b.click()}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&R.cfg&&Date.now()-R.t>3*60000)cargar()});
 
