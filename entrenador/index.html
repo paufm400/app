@@ -58,7 +58,7 @@ button,input,select{font:inherit;color:inherit}
 .t-rojo{background:#fdecec;color:#9b1c1c}.t-amar{background:#fef6d8;color:#7a5a00}.t-verde{background:#e8f5ec;color:#14532d}.t-sin{background:var(--chip);color:var(--mut)}
 .raz{display:flex;flex-wrap:wrap;gap:6px}
 .r{font-size:12.5px;font-weight:700;border-radius:8px;padding:4px 8px;line-height:1.35}
-.r-mol{background:#fdecec;color:#9b1c1c}.r-sue{background:#eef2ff;color:#3730a3}.r-fat{background:#fff3e6;color:#9a3412}.r-nota{background:#eaf0fd;color:#1e40af}.r-ses{background:#f1f2f5;color:#2b3242}.r-les{background:#9b1c1c;color:#fff}.r-ani{background:#e8f5ec;color:#14532d}.r-enf{background:#ffedd5;color:#9a3412}.r-sal{background:#e6f5f3;color:#134e4a}.enft{display:grid;grid-template-columns:minmax(70px,1fr) repeat(7,26px);gap:4px;align-items:center;margin:6px 0}.enft small{font-size:11px;text-align:center;opacity:.7}.enft b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.enft i{height:22px;border-radius:5px;font-style:normal;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.r-mol{background:#fdecec;color:#9b1c1c}.r-sue{background:#eef2ff;color:#3730a3}.r-fat{background:#fff3e6;color:#9a3412}.r-nota{background:#eaf0fd;color:#1e40af}.cgmas{color:#9a3412;font-weight:700}.cgl{font-size:13px}.cgl b{color:var(--ink)}@media (prefers-color-scheme:dark){.cgmas{color:#fdba74}}.r-ses{background:#f1f2f5;color:#2b3242}.r-les{background:#9b1c1c;color:#fff}.r-ani{background:#e8f5ec;color:#14532d}.r-enf{background:#ffedd5;color:#9a3412}.r-sal{background:#e6f5f3;color:#134e4a}.enft{display:grid;grid-template-columns:minmax(70px,1fr) repeat(7,26px);gap:4px;align-items:center;margin:6px 0}.enft small{font-size:11px;text-align:center;opacity:.7}.enft b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.enft i{height:22px;border-radius:5px;font-style:normal;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
 .cita{font-size:13px;line-height:1.45;background:var(--soft);border-radius:10px;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
 .cita small{display:block;color:var(--mut);font-size:11.5px;font-weight:700;margin-bottom:2px}
 .hoyses{font-size:13px;line-height:1.4}
@@ -139,12 +139,12 @@ table.cmpg em{font-style:normal;font-weight:800}
 </head><body>
 <div id="app"><div class="wrap" style="padding-top:40vh;text-align:center"><div class="giro"></div></div></div>
 <div id="aviso" role="status" aria-live="polite"></div>
-<script src="tests.js"></script>
+<script src="tests.js"></script><script src="carga.js"></script>
 <script src="antropo.js"></script><script src="lesion.js"></script><script src="salud.js"></script>
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.10';
+const VERSION='Entrenador v1.11';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -185,7 +185,7 @@ function partes(b){const q=b.q||{},hh=Math.min(10,num(b.h));
 const LADO={izq:'izquierda',der:'derecha',dos:'las dos'};
 const molKey=m=>m.z+'|'+(m.lado||'');
 const molTxt=m=>m.z+(m.lado?' ('+(LADO[m.lado]||m.lado)+')':'');
-const UM0={rojo:50,amar:65,molR:5,molA:3,sueno:6,les:5,fie:2};
+const UM0={rojo:50,amar:65,molR:5,molA:3,sueno:6,les:5,fie:2,ci:3};
 const SEMN={rojo:'Rojo',amar:'Amarillo',verde:'Verde',sin:'Sin contestar',nosal:'Sin salud'};
 const CANAL_COL={carrera:'#60a5fa',fuerza:'#2563eb',saltos:'#a78bfa',lanzamientos:'#a78bfa',complementario:'#16a34a',rehab:'#94a3b8'};
 const GR0=['400','400 vallas','800','100-200'],HORS=[['m','Mañana'],['t','Tarde'],['x','Las dos']];
@@ -224,7 +224,7 @@ async function cargar(){
   if(sl&&sl.at){R.sal=sl.at;R.salErr=''}else R.salErr=sl&&sl.err==='accion'?'accion':'red';
   if(cc&&cc.at){R.cal=cc.at;R.calErr=''}else R.calErr=cc&&cc.err==='accion'?'accion':'red';
   if(ts&&ts.at){R.tests=ts.at;R.testsErr=''}else R.testsErr=ts&&ts.err==='accion'?'accion':'red';
-  const g=await api('g.registros',{desde:addDays(l.hoy||hoyLocal(),-42),hasta:addDays(l.hoy||hoyLocal(),1)},90000);
+  const g=await api('g.registros',{desde:addDays(l.hoy||hoyLocal(),-49),hasta:addDays(l.hoy||hoyLocal(),1)},90000);
   const hoyAnt=R.hoy;R.hoy=l.hoy||hoyLocal();if(hoyAnt&&hoyAnt!==R.hoy&&R.dia===hoyAnt)R.dia=R.hoy;R.L=l.atletas||[];R.miFirma=!!l.miFirma;
   if(rev&&rev.exists&&rev.data)R.rev=normRev(rev.data);
   if(eq&&eq.exists&&eq.data&&!eqSucio)R.eq=normEq(eq.data);
@@ -284,6 +284,11 @@ function molPrev(id,d,m){for(let i=1;i<=7;i++){const b=bienDe(id,addDays(d,-i));
 function planDia(id,d){const P=R.planes[id];if(P===undefined)return undefined;if(!P||!P.semanas)return null;const W=P.semanas[lunesDe(d)];if(!W||!W.dias)return[];const x=W.dias[dow(d)];return x&&x.bloques||[]}
 
 const lesAt=id=>(R.les&&R.les[id])||[];
+// carga de cada sesión (07) con carga.js: RPE de la sesión, UC sentidas y carga interna alta, igual que en su app
+function partesE(id,d){const pl=diaAj(id,d);if(!Array.isArray(pl))return[];const bl=(regDe(id,d)||{}).bloques||{};return pl.map(b=>({b,r:bl[b.id]||null}))}
+const faE=id=>CG.factor(R.hoy,d=>partesE(id,d));
+const cerradaE=id=>dd=>+(((regDe(id,dd)||{}).sesion)||{}).fin===1;
+function cargaAltaE(id,d){return CG.alta(d,dd=>partesE(id,dd),cerradaE(id),faE(id),R.rev.um.ci)}
 function analiza(x,d){
  const um=R.rev.um,o={x,id:x.id,mot:[],tags:new Set(),estado:'sin',rd:null,b:null,N:null,notas:[],salud:conSalud(x)};
  let est='verde';const sube=e=>{if(e==='rojo'||est==='rojo')est='rojo';else if(e==='amar')est='amar'};
@@ -331,6 +336,8 @@ function analiza(x,d){
   else if(no.length){o.mot.push(['Ayer no hizo: '+no.map(b=>b.tit).join(', '),'ses']);o.tags.add('ses')}}
  const rmax=Object.values(bl).reduce((m,b)=>Math.max(m,b&&+b.h===1?num(b.rpe):0),0);
  if(rmax>=9){o.mot.push(['Ayer RPE '+rmax,'ses']);o.tags.add('ses')}
+ {const C=cargaAltaE(x.id,d);if(C&&C.alta){const t=CG.titEnt(C);o.cargaAlta=C;o.mot.push([t+' · propón bajar un poco la de hoy','fat',1]);o.tags.add('ses');
+  o.por.push(['amar',t.charAt(0).toLowerCase()+t.slice(1)+' (amarillo desde '+C.u+' de 5)']);if(o.estado==='verde'||o.estado==='nosal')o.estado='amar'}}
  if(d===R.hoy){calNuevo(x,o);calEv(x,o)}
  [ay,d].forEach(dd=>{const s=(regDe(x.id,dd)||{}).sesion;if(s&&String(s.nota||'').trim()){o.notas.push([dd,String(s.nota).trim()]);o.tags.add('nota')}});
  o.algo=o.estado==='rojo'||o.estado==='amar'||o.tags.size>0;
@@ -582,12 +589,14 @@ function fHoy(x){const d=R.dia||R.hoy,a=altaOk(x)?analiza(x,d):null,F=x.ficha||{
   o+='<div class="card"><h2>Molestias · 7 días</h2>'+(Z.length?Z.map(m=>'<p class="mut" style="font-weight:700;color:inherit">'+esc(molTxt(m))+'</p>'+barras(D7.map(dd=>{const b=bienDe(x.id,dd);if(!b)return{l:fCorta(dd),v:null};const p=(b.mol||[]).find(y=>molKey(y)===molKey(m));const v=p?num(p.v):0;return{l:fCorta(dd),v,c:colMol(v)}}),{titulo:'Molestia: '+molTxt(m),desde0:true,fmt:v=>String(Math.round(v)),alto:120})).join(''):'<p class="mut">Sin molestias en las últimas 2 semanas.</p>')+'</div>';
  }
  // sesiones
- o+='<div class="card"><h2>Últimas sesiones</h2>';let hay=0;
+ const faF=faE(x.id),CA=cargaAltaE(x.id,R.hoy);
+ o+='<div class="card"><h2>Últimas sesiones</h2>'+(CA&&CA.alta?'<p class="porq amar">'+esc(CG.titEnt(CA))+'. Propón bajar un poco la de hoy.</p>':'');let hay=0;
  for(let i=0;i<10;i++){const dd=addDays(d,-i),pl=planDia(x.id,dd),r=regDe(x.id,dd)||{},bl=r.bloques||{};
   const ids=new Set((pl||[]).map(b=>b.id).concat(Object.keys(bl)));if(!ids.size&&!(r.sesion&&r.sesion.nota))continue;hay++;
   const bs=[...ids].map(id=>{const p=(pl||[]).find(b=>b.id===id)||{tit:'Parte',canal:''},g=bl[id];return{p,g}});
   const carga=bs.reduce((s,{g})=>s+(g&&+g.h===1&&g.rpe!=null&&g.min?num(g.rpe)*num(g.min):0),0);
-  o+='<div style="display:flex;flex-direction:column;gap:5px;padding:8px 0;border-top:1px solid var(--line)"><div class="fila"><b class="sp">'+fMed(dd)+'</b>'+(carga?'<span class="mut">carga '+Math.round(carga)+' (min × RPE)</span>':'')+'</div>'+
+  const SS=CG.sesion(partesE(x.id,dd),faF);
+  o+='<div style="display:flex;flex-direction:column;gap:5px;padding:8px 0;border-top:1px solid var(--line)"><b>'+fMed(dd)+'</b>'+((SS.rpe!=null||carga||SS.dif!=null)?'<div class="mut cgl">'+[SS.rpe!=null?'RPE de la sesión <b>'+CG.coma(SS.rpe)+'</b>':'',carga?'carga '+Math.round(carga)+' (min × RPE)':'',SS.dif!=null?'<span'+(SS.dif>CG.DIF?' class="cgmas"':'')+'>'+esc(Math.abs(SS.dif)<=CG.DIF?'como estaba previsto':CG.pct(SS.dif)+' sobre lo previsto')+'</span>':''].filter(Boolean).join(' · ')+'</div>':'')+
    bs.map(({p,g})=>'<div class="ses" style="border-left-color:'+(p.col||CANAL_COL[p.canal]||'#94a3b8')+'"><span>'+esc(p.tit||'Parte')+'</span>'+
     (g?(+g.h===1?'<span class="st h">Hecho'+(g.rpe!=null?' · RPE '+g.rpe:'')+(g.min?' · '+g.min+' min':'')+'</span>':'<span class="st n">No lo hizo</span>'):'<span class="st p">'+(dd<R.hoy?'Sin marcar':'Pendiente')+'</span>')+'</div>').join('')+
    (r.sesion&&String(r.sesion.nota||'').trim()?'<div class="cita">«'+esc(String(r.sesion.nota).trim())+'»</div>':'')+'</div>'}
@@ -934,10 +943,10 @@ function vAjustes(){const u=R.rev.um;
  return cab('Entrenador','Ajustes')+'<main class="wrap"><div class="card"><h2>El semáforo</h2>'+
   c('rojo','Rojo: readiness por debajo de','')+c('amar','Amarillo: readiness por debajo de','')+
   c('molR','Rojo: una molestia de','o más (0–10)')+c('molA','Amarillo: una molestia de','o más, o una nueva')+
-  c('sueno','Amarillo: menos horas de sueño que','')+c('les','Diario de lesión: adaptar por encima de','media del día (0–10). Rojo si pasa o si sube')+c('fie','Grupo: alarma de fiebre desde','atletas con fiebre el mismo día')+
-  '<p class="porq amar" style="background:var(--soft);color:inherit">'+esc('Rojo: readiness por debajo de '+u.rojo+', una molestia en '+u.molR+' o más, o el diario de lesión por encima de '+LZ.fL(u.les)+' o subiendo. Amarillo: readiness por debajo de '+u.amar+', una molestia nueva o en '+u.molA+'–'+(u.molR-1)+', menos de '+LZ.fL(u.sueno)+' h de sueño, o si dice que se encuentra mal. Diario de lesión bajando: te propone un mensaje de ánimo. Verde: lo demás. Grupo: alarma si hay '+u.fie+' o más con fiebre el mismo día.')+'</p>'+
-  '<button class="btn" data-act="guardarUm">Guardar</button><button class="lnk" data-act="umDefecto">Volver a los de siempre (50 · 65 · 5 · 3 · 6 h · 5 · 2)</button></div>'+
-  '<div class="card"><h2>Qué sale en la revisión</h2><p class="mut">Rojo y amarillo (semáforo), molestias (nuevas o que suben, y los días seguidos), el diario de lesión, quién se encuentra mal (y la alarma de fiebre), lo que te comparte de su salud, mal sueño, la sesión de ayer sin marcar o sin hacer, RPE de 9 o 10, las notas de sesión, sus mensajes, lo que mueve de día (Vale o Mejor no) y quién no ha contestado. «Visto» se guarda en tu Google, así que lo ves igual en el móvil y en el ordenador.</p>'+
+  c('sueno','Amarillo: menos horas de sueño que','')+c('les','Diario de lesión: adaptar por encima de','media del día (0–10). Rojo si pasa o si sube')+c('fie','Grupo: alarma de fiebre desde','atletas con fiebre el mismo día')+c('ci','Amarillo: carga interna alta','de sus últimas 5 sesiones, cuántas más de un 10 % más duras de lo previsto (de 2 a 5). A tus atletas les llega al volver a publicar en el Cuantificador')+
+  '<p class="porq amar" style="background:var(--soft);color:inherit">'+esc('Rojo: readiness por debajo de '+u.rojo+', una molestia en '+u.molR+' o más, o el diario de lesión por encima de '+LZ.fL(u.les)+' o subiendo. Amarillo: readiness por debajo de '+u.amar+', una molestia nueva o en '+u.molA+'–'+(u.molR-1)+', menos de '+LZ.fL(u.sueno)+' h de sueño, o si dice que se encuentra mal. Diario de lesión bajando: te propone un mensaje de ánimo. Verde: lo demás. Carga interna alta (amarillo): '+u.ci+' de sus últimas 5 sesiones más de un 10 % más duras de lo previsto. Grupo: alarma si hay '+u.fie+' o más con fiebre el mismo día.')+'</p>'+
+  '<button class="btn" data-act="guardarUm">Guardar</button><button class="lnk" data-act="umDefecto">Volver a los de siempre (50 · 65 · 5 · 3 · 6 h · 5 · 2 · 3 de 5)</button></div>'+
+  '<div class="card"><h2>Qué sale en la revisión</h2><p class="mut">Rojo y amarillo (semáforo), molestias (nuevas o que suben, y los días seguidos), el diario de lesión, quién se encuentra mal (y la alarma de fiebre), lo que te comparte de su salud, mal sueño, la sesión de ayer sin marcar o sin hacer, RPE de 9 o 10, carga interna alta (sesiones más duras de lo previsto), las notas de sesión, sus mensajes, lo que mueve de día (Vale o Mejor no) y quién no ha contestado. «Visto» se guarda en tu Google, así que lo ves igual en el móvil y en el ordenador.</p>'+
   '<p class="mut">«Adaptar» y «Mensaje» le llegan en su app, arriba en su Hoy (no por Telegram ni como notificación). Tu plan del Cuantificador no cambia: si mueve una parte a otro día de la misma semana, sigue enlazada.</p>'+
   '<p class="mut">Todavía no está: el resumen del asistente.</p></div>'+
   '<div class="card"><h2>Grupos</h2><p class="mut">Para comparar y filtrar. A cada atleta se le pone en su ficha › Datos.</p>'+R.eq.grupos.map(g=>{const n=Object.keys(R.eq.at).filter(id=>R.eq.at[id].g===g).length;return '<div class="fl"><span class="dot" style="background:'+colG(g)+'"></span><span class="tx"><b>'+esc(g)+'</b><span class="mut">'+n+(n===1?' atleta':' atletas')+'</span></span>'+(n?'':'<button class="lnk" data-act="eqQuitar" data-arg="'+esc(g)+'">Quitar</button>')+'</div>'}).join('')+'<button class="btn sec peq" data-act="eqNuevo">+ Añadir un grupo</button></div>'+
@@ -1434,8 +1443,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='sfArch'){abrirArch(g);return}
  if(a==='anCopiar'){const it=(R.an[R.sel]||[]).find(y=>y.id===g);if(!it)return;const f=AN.filaHoja(it);try{await navigator.clipboard.writeText(f);aviso('Copiada: pégala en la columna E de «Datos»')}catch(_){prompt('Copia la fila:',f)}return}
  if(a==='copiar'){try{await navigator.clipboard.writeText(g);aviso('Enlace copiado')}catch(_){prompt('Copia el enlace:',g)}return}
- if(a==='guardarUm'){const u={};let ok=true;['rojo','amar','molR','molA','sueno','les','fie'].forEach(k=>{const v=num(($('um-'+k)||{}).value);if(!(v>=0&&v<=100))ok=false;u[k]=v});
-  if(!ok||u.amar<u.rojo||u.molA>u.molR||u.molR>10||u.sueno>12||u.les<1||u.les>9||u.fie<1||u.fie>5||u.fie%1){aviso('Revisa los números: el amarillo no puede ser más estricto que el rojo.');return}
+ if(a==='guardarUm'){const u={};let ok=true;['rojo','amar','molR','molA','sueno','les','fie','ci'].forEach(k=>{const v=num(($('um-'+k)||{}).value);if(!(v>=0&&v<=100))ok=false;u[k]=v});
+  if(!ok||u.amar<u.rojo||u.molA>u.molR||u.molR>10||u.sueno>12||u.les<1||u.les>9||u.fie<1||u.fie>5||u.fie%1||u.ci<2||u.ci>5||u.ci%1){aviso('Revisa los números: el amarillo no puede ser más estricto que el rojo.');return}
   R.rev.um=u;guardarRev();aviso('Semáforo guardado');pintar();return}
  if(a==='umDefecto'){R.rev.um=Object.assign({},UM0);guardarRev();pintar();aviso('Semáforo de siempre');return}
  if(a==='tvValidar'){const[x,y]=g.split('|');validar(x,y);return}
