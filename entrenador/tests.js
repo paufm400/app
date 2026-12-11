@@ -694,5 +694,26 @@ const CSS = '.ts-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;ba
   + '.ts-op{min-height:44px;border-radius:12px;font-size:13.5px;font-weight:700;cursor:pointer;padding:0 4px;border:1px solid var(--line);background:var(--card);color:var(--ink)}.ts-op[aria-pressed=true]{border:2px solid var(--pri);background:#eef3ff;color:var(--pri)}'
   + '.ts-campo{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--mut)}.ts-campo input,.ts-campo select,.ts-campo textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px;background:var(--card);color:var(--ink);width:100%;font-family:inherit}.ts-campo textarea{padding:8px 10px;min-height:70px}.ts-ayuda{margin:0;font-size:12.5px;color:var(--mut)}.ts-det summary{font-weight:800;font-size:14px;cursor:pointer;min-height:36px}.ts-det{display:flex;flex-direction:column;gap:8px}.ts-filaf{border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:4px}.ts-top{display:flex}'
   + '@media (prefers-color-scheme:dark){.ts-pills button[aria-pressed=true]{background:#e8ecf4;color:#111827;border-color:#e8ecf4}.ts-op[aria-pressed=true]{background:#1c2540}.ts-aviso{background:#3a2a0a;color:#fde68a}.ts-aviso.ts-ro{background:#3b1518;color:#fca5a5}.ts-p{background:#3a2a0a;color:#fde68a}}';
-G.TS = { TT, SEC, ORDEN, calc: C, vista, detalle, informe, nav, form, clic, input, valida, limpia, desde, resumen, nuevoD, CSS, tiempo, fT, fDia, fDiaL, perfilFV, barras, linea, chipEst, serie };
+// Marcas del Cuantificador que salen de los tests validados (menos es mejor): {clave: {s, dia, id, tipo}} con la mejor de cada clave.
+// 150/300/600 m → su tiempo; 30 m lanzado → su mejor 10 m; 20 m lanzado → la mitad (10 m equivalente); VAM → su ritmo por km;
+// competiciones de 60, 100, 200, 400 y 800 m → la marca final. El 350 m y los 400 m vallas no tienen marca en el Cuantificador.
+const UC_SER = { s150: 'm150', s300: 'm300', s600: 'm600' }, UC_COMP = { '60 m': 'm60', '100 m': 'm100', '200 m': 'm200', '400 m': 'm400', '800 m': 'm800' };
+function marcasUC(L, desde) {
+  const o = {};
+  for (const it of L || []) {
+    if (!it || it.est !== 'ok' || !it.dia || (desde && it.dia < desde)) continue;
+    let R = null; try { R = C(it); } catch (e) { continue; }
+    let k = null, s = null;
+    if (UC_SER[it.tipo]) { k = UC_SER[it.tipo]; s = R.total; }
+    else if (it.tipo === 'l30') { k = 'm10L'; s = R.mejor10; }
+    else if (it.tipo === 'l20') { k = 'm10L'; s = R.mejor ? R.mejor / 2 : null; }
+    else if (it.tipo === 'vam') { k = 'm1000'; s = R.vam ? 1000 / R.vam : null; }
+    else if (it.tipo === 'compe') { k = UC_COMP[(it.d || {}).prueba] || null; s = R.final; }
+    if (!k || !(s > 0) || !isFinite(s)) continue;
+    s = Math.round(s * 100) / 100;
+    if (!o[k] || s < o[k].s || (s === o[k].s && it.dia > o[k].dia)) o[k] = { s, dia: it.dia, id: it.id, tipo: it.tipo };
+  }
+  return o;
+}
+G.TS = { TT, SEC, ORDEN, calc: C, marcasUC, vista, detalle, informe, nav, form, clic, input, valida, limpia, desde, resumen, nuevoD, CSS, tiempo, fT, fDia, fDiaL, perfilFV, barras, linea, chipEst, serie };
 })(typeof window !== 'undefined' ? window : globalThis);

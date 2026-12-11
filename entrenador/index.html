@@ -144,7 +144,7 @@ table.cmpg em{font-style:normal;font-weight:800}
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.09';
+const VERSION='Entrenador v1.10';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -173,7 +173,7 @@ const fCorta=s=>DL[dow(s)]+' '+dia(s);
 const hoyLocal=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const ini=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase()||'?';
 const corto=n=>String(n||'').trim().split(/\s+/)[0]||'';
-let tAviso=null;function aviso(t){const a=$('aviso');a.textContent=t;a.classList.add('on');clearTimeout(tAviso);tAviso=setTimeout(()=>a.classList.remove('on'),2600)}
+let tAviso=null;function aviso(t){const a=$('aviso');a.textContent=t;a.classList.add('on');clearTimeout(tAviso);tAviso=setTimeout(()=>a.classList.remove('on'),String(t).length>70?5500:2600)}
 function claveDe(t){const m=/(?:[#&?]k=)?([A-Za-z0-9]{24,64})\s*$/.exec(String(t||'').trim());return m?m[1]:''}
 
 // ---------- bienestar (mismas fórmulas que la app del atleta) ----------
@@ -1335,7 +1335,11 @@ function vTForm(){const F=R.tf,x=atDe(R.tfAt),ed=!!F.id;
   +'<div class="card"><button class="btn" data-act="tfGuardar"'+(R.ocupado?' aria-disabled="true"':'')+'>'+(R.ocupado?'Guardando…':ed?'Guardar y validar':'Guardar (validado)')+'</button><p class="mut">'+(ed?'Le saldrá como «corregido por tu entrenador».':'Lo que metes tú queda validado.')+'</p></div></main>'}
 async function guardaItem(aid,it,txt){try{const r=await api('g.item',{col:'tests',id:aid,it},60000);(R.tests||(R.tests={}))[aid]=r.items||[];guardaCache();aviso(txt);return true}catch(e){aviso(e.code==='accion'?'Pega el almacén 3 en tu Google':'No se ha podido guardar. Prueba otra vez.');return false}finally{pintar()}}
 const itemDe=(aid,iid)=>((R.tests&&R.tests[aid])||[]).find(x=>x.id===iid);
-function validar(aid,iid){const it=itemDe(aid,iid);if(it)guardaItem(aid,Object.assign({},it,{est:'ok',val:{nota:''}}),'Validado')}
+// marca nueva al validar (paso I): si el test mejora la marca que tiene publicada, a él le sale ya en «Mis marcas»; tú la pasas en el Cuantificador
+function txtMarca(aid,it,txt){try{const N=TS.marcasUC([Object.assign({},it,{est:'ok'})]),k=Object.keys(N)[0];if(!k)return txt;const Rt=(R.planes&&R.planes[aid]&&R.planes[aid].ritmos)||{},ma=Rt.ma||{};
+ if(ma[k]!=null&&!(N[k].s<ma[k]-0.004))return txt;const nom=String(((Rt.marcas||[]).find(m=>m[0]===k)||[])[1]||'').replace(/\*$/,'');
+ return txt+'. Marca nueva'+(nom?' de '+nom:'')+': ya le sale en «Mis marcas». Pásala en el Cuantificador (Grupo)'}catch(e){return txt}}
+function validar(aid,iid){const it=itemDe(aid,iid);if(!it)return;const nv=Object.assign({},it,{est:'ok',val:{nota:''}});guardaItem(aid,nv,txtMarca(aid,nv,'Validado'))}
 function rechazar(aid,iid){const it=itemDe(aid,iid);if(!it)return;const m=prompt('¿Por qué lo rechazas? Se lo verá en su app.','');if(m==null)return;guardaItem(aid,Object.assign({},it,{est:'rech',val:{nota:m.trim().slice(0,1000)}}),'Rechazado')}
 function corregir(aid,iid,volver){const it=itemDe(aid,iid);if(!it)return;R.tf=TS.desde(it);R.tfAt=aid;R.tfPor=it.por;R.volverTf=volver;R.vista='tform';pintar()}
 function vFAntro(){const x=atDe(R.sel),its=R.an[R.sel],err=R.anErr[R.sel],sal=!!(x.anexo&&x.anexo.sal==='si');
@@ -1450,7 +1454,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='ts'){if(R.tf&&TS.clic(g,R.tf))pintar();return}
  if(a==='tfCerrar'){R.tf=null;R.vista=R.volverTf||'tests';pintar();return}
  if(a==='tfGuardar'){if(R.ocupado)return;const mal=TS.valida(R.tf);if(mal){aviso(mal);return}const it=TS.limpia(R.tf),ed=!!R.tf.id;
-  it.est='ok';it.val={nota:'',corr:ed&&R.tfPor==='at'};R.ocupado=true;const okk=await guardaItem(R.tfAt,it,ed?'Corregido y validado':'Guardado');R.ocupado=false;
+  it.est='ok';it.val={nota:'',corr:ed&&R.tfPor==='at'};R.ocupado=true;const okk=await guardaItem(R.tfAt,it,txtMarca(R.tfAt,it,ed?'Corregido y validado':'Guardado'));R.ocupado=false;
   if(okk){if(R.volverTf==='tests')R.volverFt='tests';R.tf=null;R.sel=R.tfAt;R.tv={sec:TS.TT[it.tipo].sec,sub:'resumen',det:it.id};R.vista='ftests'}pintar();return}
 });
 document.addEventListener('input',e=>{inputH(e);if(R.ab&&e.target.id==='abtx')R.ab.msg=e.target.value;if(R.ab&&e.target.id==='abotro')R.ab.txt=e.target.value;if(R.vista==='tform'&&R.tf)TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&AN.input(e.target,R.af)&&e.target.dataset.ak)AN.refresca(document,R.af,aOpts())});
