@@ -144,7 +144,7 @@ table.cmpg em{font-style:normal;font-weight:800}
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.08';
+const VERSION='Entrenador v1.09';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -197,7 +197,8 @@ const colSeg=c=>/^#[0-9a-fA-F]{3,8}$/.test(String(c||''))?c:'#94a3b8';
 // ---------- estado ----------
 (function(){const st=document.createElement('style');st.textContent=TS.CSS+AN.CSS+LZ.CSS+SL.CSS;document.head.appendChild(st)})();
 const R={cfg:null,L:null,hoy:null,regs:{},planes:{},rev:{um:Object.assign({},UM0),visto:{},leido:{},que:{}},miFirma:true,tests:null,testsErr:'',les:null,lesErr:'',sal:null,salErr:'',cal:null,calErr:'',ab:null,ocup:false,sf:null,srng:'mes',tv:{sec:'carrera',sub:'resumen'},eq:{v:1,grupos:GR0.slice(),at:{}},ft:'hoy',semF:0,rzf:'todas',gf:{g:'',h:''},gv:{modo:'uno',dato:'rd',per:'d14',g:'',h:''},regsDesde:null,regsErr:null,tf:null,tfAt:null,an:{},anErr:{},anCar:{},av:{},af:null,afAt:null,
- dia:null,filtro:'todo',vista:'hoy',sel:null,verVerdes:false,cargando:false,err:'',t:0};
+ dia:null,filtro:'todo',vista:'hoy',sel:null,verVerdes:false,cargando:false,err:'',t:0,
+ ag:null,agErr:'',agvis:{},agpub0:null,doc:null,docErr:'',verAlm:0,cv:{pest:'yo',mes:null,sel:null,sem:0,at:null,f:null,sf:null,stf:null,gcal:null,cop:null},dcv:{f:'todo',at:null}};
 
 function api(a,x,ms){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),ms||45000);
  return fetch(ALMACEN,{method:'POST',body:JSON.stringify(Object.assign({a,k:R.cfg.clave},x||{})),headers:{'Content-Type':'text/plain;charset=utf-8'},signal:ctl.signal})
@@ -206,12 +207,19 @@ function api(a,x,ms){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(
 
 function normRev(d){d=d||{};return{um:Object.assign({},UM0,d.um||{}),visto:d.visto&&typeof d.visto==='object'?d.visto:{},leido:d.leido&&typeof d.leido==='object'?d.leido:{},que:d.que&&typeof d.que==='object'?d.que:{}}}
 function guardaCache(){const lim=addDays(R.hoy||hoyLocal(),-43),rg={};for(const id in R.regs){const m={};for(const d in R.regs[id])if(d>=lim)m[d]=R.regs[id][d];rg[id]=m}
- const c={hoy:R.hoy,L:R.L,regs:rg,rev:R.rev,eq:R.eq,miFirma:R.miFirma,t:R.t,tests:R.tests,les:R.les,sal:R.sal,cal:R.cal};if(!escr(LS_CACHE,c)){try{localStorage.removeItem(LS_CACHE)}catch(e){}}}
+ const c={hoy:R.hoy,L:R.L,regs:rg,rev:R.rev,eq:R.eq,miFirma:R.miFirma,t:R.t,tests:R.tests,les:R.les,sal:R.sal,cal:R.cal,ag:R.ag,agvis:R.agvis,doc:R.doc};if(!escr(LS_CACHE,c)){try{localStorage.removeItem(LS_CACHE)}catch(e){}}}
 
 async function cargar(){
  if(R.cargando)return;R.cargando=true;pintar();
  try{
-  const [l,rev,ts,eq,ls,sl,cc]=await Promise.all([api('g.lista'),api('db.get',{id:'grupo/revision'}).catch(()=>null),api('g.col',{col:'tests'},90000).catch(e=>({err:e&&e.code})),api('db.get',{id:'grupo/equipo'}).catch(()=>null),api('g.col',{col:'lesion'},90000).catch(e=>({err:e&&e.code})),api('g.col',{col:'salud'},90000).catch(e=>({err:e&&e.code})),api('g.col',{col:'cal'},90000).catch(e=>({err:e&&e.code}))]);
+  const [l,rev,ts,eq,ls,sl,cc,ag,av,ap,dc,ho]=await Promise.all([api('g.lista'),api('db.get',{id:'grupo/revision'}).catch(()=>null),api('g.col',{col:'tests'},90000).catch(e=>({err:e&&e.code})),api('db.get',{id:'grupo/equipo'}).catch(()=>null),api('g.col',{col:'lesion'},90000).catch(e=>({err:e&&e.code})),api('g.col',{col:'salud'},90000).catch(e=>({err:e&&e.code})),api('g.col',{col:'cal'},90000).catch(e=>({err:e&&e.code})),
+   api('db.get',{id:'grupo/agenda'}).catch(e=>({err:(e&&e.code)||'red'})),api('db.get',{id:'grupo/agvis'}).catch(()=>null),api('db.get',{id:'grupo/agpub'}).catch(()=>null),
+   api('g.col',{col:'doc'},90000).catch(e=>({err:e&&e.code})),api('hola').catch(()=>null)]);
+  if(ag&&!ag.err){if(!(R.cv.f||R.cv.sf||R.cv.stf||agOcup))R.ag=agNorm(ag.exists?ag.data:{});R.agErr=''}else R.agErr=(ag&&ag.err)||'red';
+  if(av&&av.exists&&av.data)R.agvis=av.data.m||{};
+  if(ap){if(ap.exists&&ap.data){const c=Object.assign({},ap.data);delete c.t;R.agpub0=JSON.stringify(c)}else R.agpub0=''}
+  if(dc&&dc.at){R.doc=dc.at;R.docErr=''}else R.docErr=dc&&(dc.err==='accion'||dc.err==='invalid_argument')?'accion':'red';
+  if(ho&&ho.version){const m=/(\d+)\.(\d+)/.exec(ho.version);R.verAlm=m?+m[1]*10+(+m[2]):0}
   if(ls&&ls.at){R.les=ls.at;R.lesErr=''}else R.lesErr=ls&&ls.err==='accion'?'accion':'red';
   if(sl&&sl.at){R.sal=sl.at;R.salErr=''}else R.salErr=sl&&sl.err==='accion'?'accion':'red';
   if(cc&&cc.at){R.cal=cc.at;R.calErr=''}else R.calErr=cc&&cc.err==='accion'?'accion':'red';
@@ -224,6 +232,7 @@ async function cargar(){
   if(!R.dia||R.dia>R.hoy)R.dia=R.hoy;
   guardaCache();
   cargarPlanes();
+  if(R.ag&&!R.agErr&&!R.calErr&&R.verAlm>=34)agPublicar(false);
  }catch(e){R.err=e.code==='clave'?'clave':e.code==='accion'?'accion':'red';
   if(R.err==='clave'){try{localStorage.removeItem(LS_CFG);localStorage.removeItem(LS_CACHE)}catch(_){};R.cfg=null}}
  finally{R.cargando=false;pintar()}}
@@ -251,7 +260,7 @@ function guardarRev(){clearTimeout(tRev);tRev=setTimeout(async()=>{
 
 // ---------- grupo y horario de cada atleta: documento «grupo/equipo» en tu Google (solo lo ves tú) ----------
 function normEq(d){d=d||{};const gs=Array.isArray(d.grupos)?d.grupos.map(t=>String(t).trim().slice(0,30)).filter(Boolean).slice(0,12):GR0.slice(),at={};
- if(d.at&&typeof d.at==='object')for(const id in d.at){const v=d.at[id]||{};at[id]={g:String(v.g||'').slice(0,30),h:['m','t','x'].indexOf(v.h)>=0?v.h:''}}
+ if(d.at&&typeof d.at==='object')for(const id in d.at){const v=d.at[id]||{};at[id]={g:String(v.g||'').slice(0,30),h:['m','t','x'].indexOf(v.h)>=0?v.h:''};if(v.fu===true)at[id].fu=true}
  return{v:1,grupos:gs,at}}
 const grupoDe=x=>(R.eq.at[x&&x.id||x]||{}).g||'',horDe=x=>(R.eq.at[x&&x.id||x]||{}).h||'';
 const colG=g=>{const i=R.eq.grupos.indexOf(g);return i<0?'#94a3b8':GPAL[i%GPAL.length]};
@@ -363,7 +372,7 @@ const ICO={hoy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
  ts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
  gr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 8-8"/><path d="M3 21h18"/></svg>',
  aj:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>'};
-function tabs(){const t=[['hoy','Revisión',ICO.hoy],['grupo','Grupo',ICO.gr],['tests','Tests',ICO.ts],['atletas','Atletas',ICO.atl],['ajustes','Ajustes',ICO.aj]],v=R.vista==='ftests'&&R.volverFt==='tests'?'tests':R.vista==='ficha'||R.vista==='ftests'||R.vista==='fantro'||R.vista==='aform'?'atletas':R.vista==='tform'?(R.volverTf==='tests'?'tests':'atletas'):R.vista,np=pendientes().length;
+function tabs(){const t=[['hoy','Revisión',ICO.hoy],['grupo','Grupo',ICO.gr],['tests','Tests',ICO.ts],['atletas','Atletas',ICO.atl],['ajustes','Ajustes',ICO.aj]],v=R.vista==='ftests'&&R.volverFt==='tests'?'tests':R.vista==='ficha'||R.vista==='ftests'||R.vista==='fantro'||R.vista==='aform'?'atletas':R.vista==='tform'?(R.volverTf==='tests'?'tests':'atletas'):R.vista==='cal'||R.vista==='docs'?'hoy':R.vista,np=pendientes().length;
  return '<nav class="tabs" aria-label="Secciones">'+t.map(([k,n,i])=>'<button data-act="vista" data-arg="'+k+'"'+(v===k?' aria-current="page"':'')+'>'+i+n+(k==='tests'&&np?'<span class="bad" aria-label="'+np+' pendientes">'+np+'</span>':'')+'</button>').join('')+'</nav>'}
 function cab(peq,tit,der){return '<header class="top"><div class="tx"><small>'+peq+'</small><h1>'+tit+'</h1></div>'+(der||'')+'</header>'}
 const btnAct=()=>'<button class="ibtn" data-act="recargar" aria-label="Actualizar"'+(R.cargando?' disabled':'')+'>'+(R.cargando?'…':'↻')+'</button>';
@@ -387,6 +396,7 @@ function vHoy(){
  let o=cab('Entrenador · '+fMed(d)+(estPie()?' · '+estPie():''),esHoy?'Revisión de la mañana':'Revisión del '+dia(d)+' de '+MES[new Date(d+'T12:00:00Z').getUTCMonth()],btnAct())+'<main class="wrap">';
  if(R.err==='red')o+='<div class="alarma">Sin conexión con tu Google: ves lo último que se cargó'+(R.t?' ('+hora(R.t)+')':'')+'.</div>';
  if(R.err==='accion')o+='<div class="alarma">Tu almacén de Google aún es el de antes: pega el código nuevo en Apps Script y haz «Nueva versión».</div>';
+ if(esHoy&&R.L)o+=agBotones();
  {const np=pendientes().length;if(np&&esHoy)o+='<button class="card" data-act="vista" data-arg="tests" style="border:0;text-align:left;cursor:pointer;color:inherit;font:inherit;flex-direction:row;align-items:center"><span style="font-size:22px" aria-hidden="true">🧪</span><span class="sp"><b>'+np+(np===1?' test pendiente':' tests pendientes')+' de revisar</b><br><span class="mut">Validar, corregir o rechazar</span></span><span aria-hidden="true">›</span></button>'}
  if(!R.L){return o+'<div class="card"><div class="giro"></div><p class="mut" style="text-align:center">Cargando tu grupo…</p></div></main>'}
  o+=filtroEq();
@@ -935,6 +945,373 @@ function vAjustes(){const u=R.rev.um;
   '<button class="btn sec" data-act="recargar">Actualizar ahora</button></div></main>'}
 
 
+// ---------- Calendario (paso H): tus ausencias, el equipo técnico y lo que te han dicho tus atletas ----------
+// Tu calendario entero va en «grupo/agenda» (solo lo ves tú). Lo que ve cada atleta va en «grupo/agpub»: se prepara aquí al guardar,
+// con su texto de cada aviso, solo sus sesiones y quién está en la pista. No lleva datos personales ni de salud.
+const AG_T={vac:['Vacaciones','#b7b7b7','VAC','estará de vacaciones','Vacaciones'],conc:['Concentración','#6bbc6b','CONC','estará de concentración','Concentración con la selección'],comp:['Competición','#ff6b6b','COMP.','estará en una competición','Mitin en el extranjero'],curso:['Curso o congreso','#cbd5e1','CURSO','estará en un curso o congreso','Congreso de entrenadores'],otro:['Otro','#e2e8f0','OTRO','no estará','No estaré']};
+const AG_Q={lact:['Lactatos','Calentamiento de siempre y la serie que tienes en el plan. Ese día no hagas fuerza antes.',' a hacer lactatos'],test:['Test','Calentamiento de test y zapatillas de clavos.',' a pasar un test'],fisio:['Fisio o readaptación','Ven 10 minutos antes.',' a una sesión de readaptación'],charla:['Charla','En la sala, con algo para apuntar.',' a dar una charla'],otro:['Otro','Te lo cuenta en la pista.','']};
+const AG_CIC=['','M','T','MT'],AG_VN={M:'mañana',T:'tarde',MT:'mañana y tarde'},AG_LL={solos:'El grupo entrena por su cuenta con el plan',nada:'El grupo descansa'};
+const AG_PAL=/vacacion|vacances|concentraci|stage|competici|campeonato|mitin|meeting|congreso|curso|clinic|jornada|viaje|selecci|fuera/i;
+const agRid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function agNorm(d){d=d&&typeof d==='object'?d:{};const arr=x=>Array.isArray(x)?x:[],ob=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{},sem=x=>Array.isArray(x)&&x.length===7?x.map(v=>AG_CIC.includes(v)?v:''):['','','','','','',''];
+ return{v:1,aus:arr(d.aus),staff:arr(d.staff).map(s=>({id:String(s.id),n:String(s.n||'').slice(0,60),rol:String(s.rol||'').slice(0,40),s:sem(s.s)})),yo:{s:sem(d.yo&&d.yo.s)},exc:ob(d.exc),ses:arr(d.ses),irc:String(d.irc||''),rq:{tem:ob(d.rq&&d.rq.tem),doc:ob(d.rq&&d.rq.doc)},gno:arr(d.gno).slice(-200)}}
+const agNom=id=>{const x=(R.L||[]).find(y=>y.id===id);return x?x.nombre:'Atleta'};
+const agStaffN=id=>id==='yo'?'Tu entrenador':((R.ag.staff.find(s=>s.id===id)||{}).n||'Alguien del equipo');
+const agAct=()=>(R.L||[]).filter(x=>x.activo!==false).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
+const agFuera=x=>!!((R.eq.at[x.id]||{}).fu)||((temAt(x.id)||{}).fuera===true);
+function agFechas(a,b){if(a===b)return'el '+fLarga(a);if(a.slice(0,7)===b.slice(0,7))return'del '+DIAS[dow(a)]+' '+dia(a)+' al '+fLarga(b);return'del '+fLarga(a)+' al '+fLarga(b)}
+const agRango=(a,b)=>a===b?fMed(a):a.slice(0,7)===b.slice(0,7)?dia(a)+'–'+dia(b)+' '+MESC[mes(b)]:dia(a)+' '+MESC[mes(a)]+' – '+dia(b)+' '+MESC[mes(b)];
+const agLlevaTxt=e=>e.lleva&&e.lleva.indexOf('s:')===0?'Lleva el grupo: '+agStaffN(e.lleva.slice(2)):AG_LL[e.lleva]||AG_LL.solos;
+// calendario del grupo: lo que publicas desde el Cuantificador (todos los planes publicados juntos)
+function agGrupoCal(){const D={},T={};for(const id in R.planes){const C=R.planes[id]&&R.planes[id].cal;if(!C||!C.dias)continue;Object.assign(T,C.tipos||{});
+  for(const d in C.dias)for(const e of C.dias[d]){const L=D[d]||(D[d]=[]);if(!L.some(z=>z[0]===e[0]&&z[1]===e[1]))L.push([e[0],e[1]])}}return{D,T}}
+const agClave=(t,T)=>/^C[123]$/.test(t)||/^T[A-Z]/.test(t)||(T[t]&&(T[t][4]==='comp'||T[t][4]==='test'));
+function agChoques(a,b){const G=agGrupoCal(),out=[];Object.keys(G.D).filter(d=>d>=a&&d<=b).sort().forEach(d=>{const L=G.D[d].filter(e=>agClave(e[0],G.T)).map(e=>e[1]||((G.T[e[0]]||[])[0])||e[0]);if(L.length)out.push({d,L})});return out}
+const agBajo=L=>L.map((x,j)=>j?x.charAt(0).toLowerCase()+x.slice(1):x).join(' y ');
+function agChqTxt(e){let t='';const C=e.chq||{};Object.keys(C).filter(d=>d>=e.a&&d<=e.b&&(C[d].L||[]).length).sort().forEach(d=>{const r=C[d],c={d,L:r.L};const q=agBajo(c.L)+' del '+DIAS[dow(c.d)]+' '+dia(c.d);
+  if(r.op==='mover'&&r.a)t+=' '+q+' pasa al '+fLarga(r.a)+'.';else if(r.op&&r.op.indexOf('s:')===0)t+=' '+q+' lo lleva '+agStaffN(r.op.slice(2))+'.'});return t}
+function agMsgAuto(e,k){const T=AG_T[e.t]||AG_T.otro,f=agFechas(e.a,e.b),van=(e.van||[]).map(agNom),uno=e.a===e.b,ch=agChqTxt(e);
+ if(k==='van')return'Tu entrenador '+T[3]+' '+f+' y vas tú también'+(van.length>1?' (van '+yL(van)+')':'')+'. El plan de esos días te lo pasa aparte.'+ch;
+ let ll=e.lleva&&e.lleva.indexOf('s:')===0?'Esos días los entrenos los lleva '+agStaffN(e.lleva.slice(2))+' y tu plan no cambia.':e.lleva==='nada'?'Esos días no hay entreno: toca descansar.':'Esos días tienes el plan para entrenar por tu cuenta, en cualquier pista.';
+ if(uno)ll=ll.replace('Esos días','Ese día').replace('esos días','ese día');
+ const base='Tu entrenador '+T[3]+' '+f+(van.length?', con '+yL(van):'')+'. '+ll+ch;
+ if(e.casa===false)return base;
+ return base+(k==='fuera'?' Como eres de fuera, es buen momento para volver a casa o hacer una escapada. Si te vas, márcalo en tu calendario.':' Te avisa por si quieres entrenar en otro sitio o hacer una escapada.')}
+const agMsg=(e,k)=>{const c=(e.msg||{})[k];return String(c!=null&&String(c).trim()?c:agMsgAuto(e,k)).slice(0,1200)};
+// quién está cada día: su semana de siempre, lo que cambias un día concreto y, tú, «NO» los días que no estás
+function agVal(w,d){const A=R.ag,x=(A.exc[w]||{})[d];if(x!==undefined)return x;
+ if(w==='yo')return A.aus.some(e=>e.a<=d&&d<=e.b)?'NO':A.yo.s[dow(d)]||'';
+ const st=A.staff.find(s=>s.id===w);let v=st?st.s[dow(d)]||'':'';
+ if(!v&&A.aus.some(e=>e.a<=d&&d<=e.b&&e.lleva==='s:'+w))v=A.yo.s[dow(d)]||'T';return v}
+function agCelda(w,d){const v=agVal(w,d);if(v)return v;const s=R.ag.ses.find(z=>z.quien===w&&z.dia===d&&z.hora);return s?s.hora:''}
+function agPista(d){const P=[];[['yo','Tu entrenador']].concat(R.ag.staff.map(s=>[s.id,s.n||'Alguien del equipo'])).forEach(([w,n])=>{const c=agCelda(w,d);if(c&&c!=='NO')P.push([n,c])});return P}
+const agHoraC=h=>/^\d\d:\d\d$/.test(h)?(+h.slice(0,2))+(h.slice(3)==='00'?'h':':'+h.slice(3)):h;
+const agSesTit=s=>(s.quien==='yo'?'Tu entrenador':'Viene '+agStaffN(s.quien))+': '+(AG_Q[s.que]||AG_Q.otro)[0].toLowerCase();
+// lo que ve cada atleta
+function agPub(){const A=R.ag,h=R.hoy||hoyLocal(),lim=addDays(h,-30),L=(R.L||[]).filter(x=>x.activo!==false);
+ const Au=A.aus.filter(e=>e.b>=lim),aus=Au.map(e=>({id:e.id,t:e.t,a:e.a,b:e.b,nota:String(e.nota||'').slice(0,120),lleva:agLlevaTxt(e),d7:e.d7!==false,d1:!!e.d1,tm:e.tm||0,msg:{van:agMsg(e,'van'),fuera:agMsg(e,'fuera'),resto:agMsg(e,'resto')}}));
+ const Ss=A.ses.filter(s=>s.dia>=lim),ses=Ss.map(s=>({id:s.id,tit:agSesTit(s),que:s.que,quien:agStaffN(s.quien),dia:s.dia,hora:s.hora||'',saber:String(s.saber||'').slice(0,400),tm:s.tm||0}));
+ const at={};L.forEach(x=>{const m={};Au.forEach(e=>{m[e.id]=(e.van||[]).includes(x.id)?'van':agFuera(x)?'fuera':'resto'});
+  const s=Ss.filter(z=>(z.con||[]).includes(x.id)).map(z=>z.id),rq={};if(A.rq.tem[x.id])rq.tem=A.rq.tem[x.id];if(A.rq.doc[x.id])rq.doc=A.rq.doc[x.id];
+  if(Au.length||s.length||rq.tem||rq.doc)at[x.id]={m,ses:s,rq}});
+ const pista={};for(let i=-1;i<=56;i++){const d=addDays(h,i),P=agPista(d);if(P.length)pista[d]=P}
+ return{v:1,irc:A.irc,aus,ses,pista,at}}
+const agVacio=A=>!A.aus.length&&!A.ses.length&&!A.staff.length&&!A.irc&&!Object.keys(A.rq.tem).length&&!Object.keys(A.rq.doc).length&&!A.yo.s.some(Boolean);
+async function agPublicar(forzar){if(!R.ag||R.agErr)return true;const P=agPub(),s=JSON.stringify(P);if(!forzar&&s===R.agpub0)return true;if(!forzar&&!R.agpub0&&agVacio(R.ag))return true;
+ try{await api('db.set',{id:'grupo/agpub',data:Object.assign({t:Date.now()},P)});R.agpub0=s;return true}catch(e){return false}}
+let agOcup=false,agOtra=null;
+// si ya se está guardando, se guarda otra vez al acabar (R.ag lleva siempre lo último)
+async function agGuardar(txt){if(agOcup){agOtra=txt||'Guardado';return false}agOcup=true;R.ag.t=Date.now();guardaCache();
+ try{await api('db.set',{id:'grupo/agenda',data:R.ag});const ok=await agPublicar(true);aviso(ok?txt:'Guardado en tu Google, pero no les ha llegado: se reintenta al abrir la app');return true}
+ catch(e){aviso(e.code==='red'?'Sin conexión: no se ha guardado':'No se ha podido guardar');return false}finally{agOcup=false;pintar();if(agOtra){const t2=agOtra;agOtra=null;agGuardar(t2)}}}
+const agVistos=id=>Object.keys((R.agvis&&R.agvis[id])||{}).length;
+const agViste=(id,x)=>!!((R.agvis&&R.agvis[id])||{})[x];
+const agSwatch=c=>'<i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:'+c+';margin-right:6px;vertical-align:-1px"></i>';
+
+function vCal(){const P=R.cv.pest;if(R.cv.f)return agNuevo();if(R.cv.sf)return agSesForm();if(R.cv.stf)return agStaffForm();
+ let o='<header class="top"><button class="ibtn" data-act="vista" data-arg="hoy" aria-label="Volver a la revisión">‹</button><div class="tx"><small>Entrenador</small><h1>Calendario</h1></div>'+btnAct()+'</header><main class="wrap">';
+ if(R.verAlm&&R.verAlm<34)o+='<div class="alarma">Tu almacén de Google aún es el de antes: pega el almacén 3.4 en Apps Script (ejecuta «permisoCalendario» una vez) y haz «Nueva versión». Hasta entonces, tus atletas no ven tus avisos.</div>';
+ o+='<div class="seg3" role="group" aria-label="Qué calendario">'+[['yo','Mío'],['equipo','Equipo técnico'],['atletas','Atletas']].map(([k,n])=>'<button data-act="cvPest" data-arg="'+k+'" aria-pressed="'+(P===k)+'">'+n+'</button>').join('')+'</div>';
+ if(!R.ag)return o+'<div class="card"><p class="mut">'+(R.cargando?'Cargando tu calendario…':R.agErr?'No se ha podido cargar tu calendario. Comprueba la conexión y pulsa ↻.':'Cargando…')+'</p></div></main>';
+ return o+(P==='equipo'?agEquipo():P==='atletas'?agAtletas():agMio())+'</main>'}
+
+// ---- Mío
+function agMio(){const V=R.cv,h=R.hoy||hoyLocal(),mes0=V.mes||h.slice(0,7),[y,m]=mes0.split('-').map(Number),nd=new Date(Date.UTC(y,m,0)).getUTCDate(),G=agGrupoCal(),A=R.ag;
+ const evAt={};(R.L||[]).forEach(x=>calAt(x.id).filter(it=>it.tipo==='ev'&&it.por==='at'&&it.est!=='no').forEach(it=>{for(let d=it.dia;d<=(it.fin||it.dia);d=addDays(d,1))(evAt[d]=evAt[d]||[]).push([x,it])}));
+ let o='<p class="mut">Tus vacaciones, concentraciones y competiciones. A tus atletas les sale en su calendario (raya de arriba) y en «Avisos de tus entrenadores».</p>';
+ o+='<div class="add2"><button class="btn" data-act="agNuevo">+ Añadir</button><button class="btn sec" data-act="agGcal">'+(V.gcal&&V.gcal.cargando?'Buscando…':'Traer de Google Calendar')+'</button></div>';
+ if(V.gcal&&!V.gcal.cargando)o+=agGcalHTML();
+ o+='<div class="card"><div class="dnav"><button data-act="cvMes" data-arg="-1" aria-label="Mes anterior">‹</button><b>'+cap(MES[m-1])+' '+y+'</b><button data-act="cvMes" data-arg="1" aria-label="Mes siguiente">›</button></div><div class="agm">'+DL.map(x=>'<span class="dh" aria-hidden="true">'+x+'</span>').join('');
+ const off=dow(mes0+'-01');for(let k=0;k<off;k++)o+='<span></span>';const usa=new Set();let hayG=false,hayA=false;
+ for(let d=1;d<=nd;d++){const i=mes0+'-'+pad(d),E=A.aus.filter(e=>e.a<=i&&i<=e.b),gG=!!G.D[i],gA=!!evAt[i],S=A.ses.filter(s=>s.dia===i);if(gG)hayG=true;if(gA)hayA=true;E.forEach(e=>usa.add(e.t));
+  const dots=[gG?'#1d2330':null,gA?'#7c3aed':null,S.length?'#2f5fd0':null].filter(Boolean),bgD=dots.map((c,j)=>'radial-gradient(circle at '+(50+(j-(dots.length-1)/2)*22)+'% 84%,'+c+' 3px,transparent 3.6px)').join(',');
+  const fill=E.length?(AG_T[E[0].t]||AG_T.otro)[1]:'';const aria=DIAS[dow(i)]+' '+d+(E.length?': tú, '+E.map(e=>e.nota||AG_T[e.t][0]).join('; '):'')+(gG?'; '+G.D[i].map(e=>e[1]||e[0]).join('; '):'')+(gA?'; lo añade un atleta':'')+(S.length?'; sesión con atletas':'');
+  o+='<button class="agd'+(E.length?' en':'')+'" data-act="cvSel" data-arg="'+i+'" aria-pressed="'+(V.sel===i)+'" aria-label="'+esc(aria)+'" style="'+(bgD||fill?'background:'+[bgD,fill||'var(--soft)'].filter(Boolean).join(',')+';':'')+(i===h?'outline:2px solid var(--ink);outline-offset:-2px;':'')+'">'+d+'</button>'}
+ o+='</div><div class="agley">'+[...usa].map(t=>'<span>'+agSwatch(AG_T[t][1])+'Tú: '+AG_T[t][0].toLowerCase()+'</span>').join('')+(hayG?'<span><i class="agdot" style="background:#1d2330"></i>Calendario del grupo</span>':'')+(hayA?'<span><i class="agdot" style="background:#7c3aed"></i>Lo que añade un atleta</span>':'')+'</div>'
+  +(mes0!==h.slice(0,7)?'<button class="lnk" data-act="cvMes" data-arg="0">Volver a hoy</button>':'')+'</div>';
+ if(V.sel&&V.sel.slice(0,7)===mes0){const i=V.sel,E=A.aus.filter(e=>e.a<=i&&i<=e.b),Gd=G.D[i]||[],Ad=evAt[i]||[],S=A.ses.filter(s=>s.dia===i),P=agPista(i);
+  o+='<div class="card"><h2>'+cap(fLarga(i))+(i===h?' · hoy':'')+'</h2>';
+  E.forEach(e=>o+='<div class="agit"><span class="evet" style="background:'+AG_T[e.t][1]+'">'+AG_T[e.t][2]+'</span><span><b>'+esc(e.nota||AG_T[e.t][0])+'</b><br><small class="mut">Tú · '+agRango(e.a,e.b)+' · '+esc(agLlevaTxt(e))+'</small></span></div>');
+  Gd.forEach(g=>{const T=G.T[g[0]]||[g[0],'#e2e8f0','#1d2330',g[0]];o+='<div class="agit"><span class="evet" style="background:'+T[1]+';color:'+(T[2]||'#1d2330')+'">'+esc(T[3]||g[0])+'</span><span><b>'+esc(g[1]||T[0])+'</b><br><small class="mut">Calendario del grupo</small></span></div>'});
+  Ad.forEach(([x,it])=>{const T=EVT[it.k]||EVT.OTRO;o+='<div class="agit"><span class="evet" style="background:'+T[1]+'">'+T[2]+'</span><span><b>'+esc(x.nombre)+(it.n?' · '+esc(it.n):'')+'</b><br><small class="mut">Lo ha añadido el atleta</small></span></div>'});
+  S.forEach(s=>o+='<div class="agit"><span class="evet" style="background:#dbeafe;color:#1e3a8a">SESIÓN</span><span><b>'+esc(agSesTit(s))+(s.hora?' · '+esc(s.hora):'')+'</b><br><small class="mut">Con '+(s.con||[]).length+(s.con&&s.con.length===1?' atleta':' atletas')+'</small></span></div>');
+  if(!E.length&&!Gd.length&&!Ad.length&&!S.length)o+='<p class="mut">Nada este día.</p>';
+  o+='<p class="mut">En la pista: '+(P.length?esc(yL(P.map(([n,c])=>n.replace(/^Tu entrenador$/,'tú')+' ('+(AG_VN[c]||'a las '+c)+')'))):'nadie apuntado')+'.</p></div>'}
+ // choques
+ const fut=A.aus.filter(e=>e.b>=h).sort((a,b)=>a.a<b.a?-1:1),ch=[];fut.forEach(e=>agChoques(e.a,e.b).forEach(c=>ch.push({e,c})));
+ if(ch.length){o+='<div class="card agch"><h2>Choques con el calendario del grupo</h2>';
+  ch.forEach(({e,c})=>{const r=(e.chq||{})[c.d];o+='<div class="agit2"><b>'+fMed(c.d)+' · '+esc((e.nota||AG_T[e.t][0]).toLowerCase())+'</b><span>'+esc(agBajo(c.L))+'. No estarás.</span>';
+   if(r&&r.op)o+='<span class="c-ver chip" style="align-self:flex-start">'+(r.op==='mover'?'Pasa al '+esc(fMed(r.a)):'Lo lleva '+esc(agStaffN(r.op.slice(2))))+' · va en el aviso</span><button class="lnk" data-act="agChq" data-arg="'+e.id+'|'+c.d+'|">Cambiar</button>';
+   else o+='<div class="fila">'+A.staff.map(s=>'<button class="btn sec peq" data-act="agChq" data-arg="'+e.id+'|'+c.d+'|s:'+s.id+'">Lo lleva '+esc(s.n)+'</button>').join('')+'<button class="btn sec peq" data-act="agChq" data-arg="'+e.id+'|'+c.d+'|mover">Cambiarlo de día</button></div>';
+   o+='</div>'});
+  o+='<p class="mut">Si lo cambias de día, cámbialo también en tu Cuantificador y vuelve a publicar: aquí solo va en el aviso.</p></div>'}
+ // próximas
+ o+='<div class="card"><h2>Próximas</h2>';
+ if(!fut.length)o+='<p class="mut">Nada por ahora. Con «+ Añadir» pones tus vacaciones, concentraciones o competiciones.</p>';
+ const N=agAct().length;
+ fut.forEach(e=>{const vis=agVistos(e.id),casa=[],fu=[];
+  agAct().forEach(x=>{if((e.van||[]).includes(x.id))return;const v=calAt(x.id).some(it=>it.tipo==='ev'&&it.por==='at'&&(it.k==='VAC'||it.k==='VIA')&&it.dia<=e.b&&(it.fin||it.dia)>=e.a);if(v)casa.push(x.nombre);else if(agFuera(x))fu.push(x.nombre)});
+  o+='<div class="agp"><div class="fila"><span class="evet" style="background:'+AG_T[e.t][1]+'">'+AG_T[e.t][2]+'</span><b class="sp">'+agRango(e.a,e.b)+' · '+esc(e.nota||AG_T[e.t][0])+'</b><button class="lnk" data-act="agEd" data-arg="'+e.id+'">Cambiar</button></div>'
+   +((e.van||[]).length?'<span>Van contigo: '+esc(yL(e.van.map(agNom)))+'</span>':'')+'<span>'+esc(agLlevaTxt(e))+'</span>'
+   +'<span>Avisados '+N+' · lo han visto '+vis+(e.d7!==false?' · otra vez 7 días antes ('+fMed(addDays(e.a,-7))+')':'')+(e.d1?' y el día antes':'')+'</span>'
+   +(casa.length?'<span>Se van a casa: '+esc(yL(casa))+'.</span>':'')+(fu.length?'<span>De fuera sin decir nada: '+esc(yL(fu))+'.</span>':'')+'</div>'});
+ return o+'</div>'}
+function agGcalHTML(){const V=R.cv.gcal,A=R.ag,ya=new Set(A.aus.map(e=>e.gid).filter(Boolean)),no=new Set(A.gno);
+ let o='<div class="card"><h2>De tu Google Calendar</h2>';
+ if(V.err)return o+'<p class="mut">'+esc(V.err)+'</p><button class="lnk" data-act="agGcalX">Cerrar</button></div>';
+ const L=(V.ev||[]).filter(x=>!ya.has(x.id)&&!no.has(x.id));
+ o+='<p class="mut">Lo que parece una ausencia (vacaciones, concentración, competición, congreso…). No se añade nada hasta que lo aceptes. El título solo lo ves tú: tus atletas ven la nota que pongas.</p>';
+ o+=L.length?L.map(x=>'<div class="agit2"><b>'+agRango(x.a,x.b)+'</b><span>«'+esc(x.tit)+'»</span><div class="fila"><button class="btn peq" data-act="agGsi" data-arg="'+esc(x.id)+'">Añadir</button><button class="btn sec peq" data-act="agGno" data-arg="'+esc(x.id)+'">No</button></div></div>').join(''):'<p class="mut">No hay nada nuevo'+(V.desde?' de '+fMed(V.desde)+' a '+fMed(V.hasta):'')+'.</p>';
+ return o+'<label class="mut">O desde un archivo de calendario (.ics), de Outlook o del iPhone: <input type="file" id="agIcs" accept=".ics,text/calendar"></label><button class="lnk" data-act="agGcalX">Cerrar</button></div>'}
+function agTipoDe(t){t=String(t||'').toLowerCase();return/vacacion|vacances/.test(t)?'vac':/concentr|stage|selecci/.test(t)?'conc':/competi|campeonato|mitin|meeting/.test(t)?'comp':/congreso|curso|clinic|jornada/.test(t)?'curso':'otro'}
+function agIcs(txt){const L=String(txt).replace(/\r?\n[ \t]/g,'').split(/\r?\n/),out=[],h=R.hoy||hoyLocal();let e=null;
+ const fd=v=>{const m=/(\d{4})(\d{2})(\d{2})/.exec(v||'');return m?m[1]+'-'+m[2]+'-'+m[3]:''};
+ for(const l of L){if(l==='BEGIN:VEVENT')e={};else if(l==='END:VEVENT'&&e){if(e.a&&e.tit&&AG_PAL.test(e.tit)){if(e.todo&&e.b&&e.b>e.a)e.b=addDays(e.b,-1);if(!e.b||e.b<e.a)e.b=e.a;if(e.b>=h)out.push({id:'ics'+(e.uid||e.tit+e.a).replace(/[^A-Za-z0-9]/g,'').slice(-40)+'|'+e.a,tit:e.tit.slice(0,120),a:e.a,b:e.b})}e=null}
+  else if(e){const i=l.indexOf(':'),k=l.slice(0,i),v=l.slice(i+1);if(/^SUMMARY/.test(k))e.tit=v.replace(/\\,/g,',').replace(/\\n/g,' ').trim();else if(/^DTSTART/.test(k)){e.a=fd(v);e.todo=/VALUE=DATE/.test(k)||!/T/.test(v)}else if(/^DTEND/.test(k))e.b=fd(v);else if(/^UID/.test(k))e.uid=v}}
+ return out.sort((x,y)=>x.a<y.a?-1:1).slice(0,60)}
+
+// ---- Añadir o cambiar una ausencia
+function agNuevoF(t,a,b,extra){const D=AG_T[t]||AG_T.vac,h=R.hoy||hoyLocal();return Object.assign({t:AG_T[t]?t:'vac',a:a||h,b:b||a||h,nota:'',van:[],lleva:R.ag.staff.length?'s:'+R.ag.staff[0].id:'solos',casa:true,d7:true,d1:false,msg:{},chq:{},aud:'fuera'},extra||{})}
+function agNuevo(){const F=R.cv.f,ed=!!F.id,A=R.ag,act=agAct(),T=AG_T[F.t]||AG_T.otro;
+ let o='<header class="top"><button class="ibtn" data-act="agCerrar" aria-label="Cerrar">‹</button><div class="tx"><small>Calendario › Mío</small><h1>'+(ed?'Cambiar en mi calendario':'Añadir a mi calendario')+'</h1></div></header><main class="wrap">';
+ o+='<div class="card"><h2>¿Qué es?</h2><div class="fila">'+Object.keys(AG_T).map(k=>'<button class="pill" data-act="agfT" data-arg="'+k+'" aria-pressed="'+(F.t===k)+'">'+agSwatch(AG_T[k][1])+AG_T[k][0]+'</button>').join('')+'</div>'
+  +'<div class="add2"><label class="mut">Del<input class="inp" type="date" id="agfA" value="'+esc(F.a)+'"></label><label class="mut">Al<input class="inp" type="date" id="agfB" value="'+esc(F.b)+'"></label></div>'
+  +'<label class="mut">Lo que ven tus atletas (la nota)<input class="inp" id="agfNota" maxlength="120" value="'+esc(F.nota)+'" placeholder="'+esc(T[4])+'"></label><p class="mut">No se dice adónde vas: solo las fechas, esta nota y quién lleva el grupo.</p></div>';
+ if(F.t!=='vac')o+='<div class="card"><h2>Van contigo</h2><div class="agat">'+act.map(x=>'<button class="pill" data-act="agfVan" data-arg="'+x.id+'" aria-pressed="'+F.van.includes(x.id)+'">'+esc(x.nombre)+'</button>').join('')+'</div><p class="mut">'+(F.van.length?'Van: '+esc(yL(F.van.map(agNom)))+'. Les sale con su nombre en el aviso; si no quieres, quítalos.':'Nadie va contigo.')+'</p></div>';
+ o+='<div class="card"><h2>Esos días el grupo</h2><div class="fila">'+A.staff.map(s=>'<button class="pill" data-act="agfLl" data-arg="s:'+s.id+'" aria-pressed="'+(F.lleva==='s:'+s.id)+'">Lo lleva '+esc(s.n)+'</button>').join('')
+  +'<button class="pill" data-act="agfLl" data-arg="solos" aria-pressed="'+(F.lleva==='solos')+'">Por su cuenta</button><button class="pill" data-act="agfLl" data-arg="nada" aria-pressed="'+(F.lleva==='nada')+'">Descansan</button></div>'
+  +(A.staff.length?'':'<p class="mut">Para que lo lleve alguien, añádelo antes en «Equipo técnico».</p>')+'</div>';
+ const C=F.a&&F.b&&F.b>=F.a?agChoques(F.a,F.b):[];
+ o+='<div class="card'+(C.length?' agch':'')+'"><h2>'+(C.length?'Choca con el calendario del grupo':'Sin choques con el calendario del grupo')+'</h2>';
+ C.forEach(c=>{const r=F.chq[c.d]||{};o+='<div class="agit2"><b>'+fMed(c.d)+'</b><span>'+esc(agBajo(c.L))+'.</span><div class="fila">'+A.staff.map(s=>'<button class="pill" data-act="agfChq" data-arg="'+c.d+'|s:'+s.id+'" aria-pressed="'+(r.op==='s:'+s.id)+'">Lo lleva '+esc(s.n)+'</button>').join('')
+  +'<button class="pill" data-act="agfChq" data-arg="'+c.d+'|mover" aria-pressed="'+(r.op==='mover')+'">Cambiarlo de día</button></div>'+(r.op==='mover'?'<label class="mut">Nuevo día<input class="inp" type="date" id="agfMov" data-d="'+c.d+'" value="'+esc(r.a||'')+'"></label>':'')+'</div>'});
+ if(!C.length)o+='<p class="mut">Ningún test ni competición del grupo cae esos días.</p>';
+ o+='</div>';
+ const fu=act.filter(x=>!F.van.includes(x.id)&&agFuera(x)),re=act.filter(x=>!F.van.includes(x.id)&&!agFuera(x)),AUD=[['van','Van ('+F.van.length+')',F.van.map(agNom)],['fuera','De fuera ('+fu.length+')',fu.map(x=>x.nombre)],['resto','El resto ('+re.length+')',re.map(x=>x.nombre)]].filter(a=>a[0]!=='van'||F.van.length);
+ if(!AUD.some(a=>a[0]===F.aud))F.aud='fuera';const au=AUD.find(a=>a[0]===F.aud),cust=F.msg[F.aud]!=null&&String(F.msg[F.aud]).trim();
+ o+='<div class="card"><h2>Lo que les sale</h2><div class="seg3" role="group" aria-label="Para quién">'+AUD.map(([k,n])=>'<button data-act="agfAud" data-arg="'+k+'" aria-pressed="'+(F.aud===k)+'">'+n+'</button>').join('')+'</div>'
+  +'<textarea class="inp" id="agfMsg" rows="5" aria-label="Texto del aviso">'+esc(agMsg(F,F.aud))+'</textarea>'+(cust?'<button class="lnk" data-act="agfMsgX">Volver al texto propuesto</button>':'<p class="mut">Lo propone la app: lo puedes cambiar.</p>')
+  +'<p class="mut">Les sale a: '+(au[2].length?esc(yL(au[2])):'nadie')+(F.aud==='fuera'?' (los que han marcado que son de fuera)':'')+'.</p>'
+  +(F.aud!=='van'?'<button class="opc" data-act="agfTog" data-arg="casa" role="checkbox" aria-checked="'+(F.casa!==false)+'"><span class="cb">'+(F.casa!==false?'✓':'')+'</span>Proponer que aprovechen esos días</button>':'')+'</div>';
+ o+='<div class="card"><h2>Cuándo les avisa</h2><p class="mut"><b>Al guardar:</b> les sale ya en su calendario y en «Avisos de tus entrenadores».</p>'
+  +'<button class="opc" data-act="agfTog" data-arg="d7" role="checkbox" aria-checked="'+(F.d7!==false)+'"><span class="cb">'+(F.d7!==false?'✓':'')+'</span>7 días antes'+(F.a?' ('+fMed(addDays(F.a,-7))+')':'')+', otra vez</button>'
+  +'<button class="opc" data-act="agfTog" data-arg="d1" role="checkbox" aria-checked="'+!!F.d1+'"><span class="cb">'+(F.d1?'✓':'')+'</span>El día antes'+(F.a?' ('+fMed(addDays(F.a,-1))+')':'')+'</button>'
+  +'<p class="mut">Por Telegram, cuando esté el bot del equipo. No hay notificaciones al móvil: les sale arriba en Hoy al abrir la app.</p></div>';
+ o+='<div class="card"><button class="btn" data-act="agfGuardar">Guardar y avisar a '+act.length+'</button>'+(ed?'<button class="btn sec" data-act="agfQuitar">Quitar de mi calendario</button>':'')+'<button class="btn sec" data-act="agCerrar">Cancelar</button></div></main>';
+ return o}
+function agfGuardar(){const F=R.cv.f;if(!/^\d{4}-\d{2}-\d{2}$/.test(F.a||'')){aviso('Elige el primer día');return}if(!F.b||F.b<F.a){aviso('El último día va después del primero');return}
+ if((new Date(F.b)-new Date(F.a))/864e5>120){aviso('Como mucho, 4 meses seguidos');return}
+ const mv=Object.entries(F.chq).find(([d,r])=>r.op==='mover'&&!/^\d{4}-\d{2}-\d{2}$/.test(r.a||''));if(mv){aviso('Elige a qué día pasa lo del '+fMed(mv[0]));return}
+ const e={id:F.id||agRid('au'),t:F.t,a:F.a,b:F.b,nota:String(F.nota||'').trim().slice(0,120),van:F.t==='vac'?[]:F.van.slice(),lleva:F.lleva,casa:F.casa!==false,d7:F.d7!==false,d1:!!F.d1,msg:{},chq:{},tm:Date.now()};
+ if(!e.nota)e.nota=AG_T[e.t][0];
+ ['van','fuera','resto'].forEach(k=>{const v=F.msg[k];if(v!=null&&String(v).trim()&&String(v).trim()!==agMsgAuto(e,k))e.msg[k]=String(v).trim().slice(0,1200)});
+ for(const d in F.chq)if(d>=e.a&&d<=e.b&&F.chq[d].op)e.chq[d]=F.chq[d];if(F.gid)e.gid=F.gid;
+ const A=R.ag;A.aus=A.aus.filter(x=>x.id!==e.id).concat([e]).sort((x,y)=>x.a<y.a?-1:1);
+ R.cv.f=null;R.cv.mes=e.a.slice(0,7);R.cv.sel=e.a;agGuardar('Guardado. A tus '+agAct().length+' atletas ya les sale en su calendario y en sus avisos.')}
+
+// ---- Equipo técnico
+function agEquipo(){const A=R.ag,h=R.hoy||hoyLocal(),L0=addDays(lunesDe(h),7*(R.cv.sem||0)),D=[0,1,2,3,4,5,6].map(k=>addDays(L0,k)),W=[['yo','Tú']].concat(A.staff.map(s=>[s.id,s.n]));
+ let o='<p class="mut">Cada uno con su semana de siempre. Toca una casilla para cambiar ese día. A tus atletas les sale «En la pista: …» al tocar un día.</p>';
+ o+='<div class="card"><h2>Quién está</h2><div class="dnav"><button data-act="agSem" data-arg="-1" aria-label="Semana anterior">‹</button><b>Semana del '+dia(L0)+' '+MESC[mes(L0)]+' al '+dia(D[6])+' '+MESC[mes(D[6])]+'</b><button data-act="agSem" data-arg="1" aria-label="Semana siguiente">›</button></div>';
+ o+='<div class="agq"><span></span>'+D.map(d=>'<span class="dh'+(d===h?' hoy':'')+'">'+DL[dow(d)]+' '+dia(d)+'</span>').join('');
+ W.forEach(([w,n])=>{o+='<span class="agqn">'+esc(n)+'</span>'+D.map(d=>{const c=agCelda(w,d),ex=((A.exc[w]||{})[d])!==undefined,cl=c==='M'?'m':c==='T'?'t':c==='MT'?'mt':c==='NO'?'no':c?'hh':'';
+  return'<button class="agc '+cl+(ex?' ex':'')+'" data-act="agCel" data-arg="'+w+'|'+d+'" aria-label="'+esc(n+', '+DIAS[dow(d)]+' '+dia(d)+': '+(c==='NO'?'no está':AG_VN[c]||(c?'a las '+c:'no está')))+(ex?' (cambiado ese día)':'')+'">'+esc(agHoraC(c)||'')+'</button>'}).join('')});
+ o+='</div><p class="mut">M mañana · T tarde · MT las dos · NO no está · una hora: tiene una sesión. Subrayado: cambiado ese día. Los días que no estás, «NO»: lo pone tu calendario.</p></div>';
+ o+='<div class="card"><h2>Tu equipo técnico</h2><div class="fl"><span class="tx"><b>Tú</b><span class="mut">'+agSemTxt(A.yo.s)+'</span></span><button class="lnk" data-act="agStf" data-arg="yo">Tu semana</button></div>'
+  +A.staff.map(s=>'<div class="fl"><span class="tx"><b>'+esc(s.n)+'</b><span class="mut">'+esc(s.rol?s.rol+' · ':'')+agSemTxt(s.s)+'</span></span><button class="lnk" data-act="agStf" data-arg="'+s.id+'">Cambiar</button></div>').join('')
+  +'<button class="btn sec peq" data-act="agStf" data-arg="">+ Añadir a alguien</button><p class="mut">Por ahora lo pones tú: todavía no entran con su propio acceso.</p></div>';
+ const ses=A.ses.filter(s=>s.dia>=addDays(h,-14)).sort((a,b)=>(a.dia+(a.hora||''))<(b.dia+(b.hora||''))?-1:1);
+ o+='<div class="card"><h2>Sesiones con atletas</h2>'+(ses.length?ses.map(s=>{const n=(s.con||[]).length;return'<div class="agp"><div class="fila"><b class="sp">'+fMed(s.dia)+(s.hora?' · '+esc(s.hora):'')+'</b><button class="lnk" data-act="agSesEd" data-arg="'+s.id+'">Cambiar</button></div><span><b>'+esc(agSesTit(s))+'</b></span>'
+  +'<span>Con: '+esc(yL((s.con||[]).map(agNom)))+' ('+n+').</span><span>Avisados '+n+' · lo han visto '+agVistos(s.id)+' · otra vez el día antes ('+fMed(addDays(s.dia,-1))+').</span></div>'}).join(''):'<p class="mut">Ninguna. Por ejemplo: lactatos con el 400 el jueves a las 17:00.</p>')
+  +'<button class="btn" data-act="agSesNueva">+ Nueva sesión con atletas</button></div>';
+ return o}
+const agSemTxt=s=>{const L=[];s.forEach((v,i)=>{if(v)L.push(DL[i]+' '+v)});return L.length?L.join(' · '):'sin días puestos'};
+function agStaffForm(){const F=R.cv.stf,yo=F.id==='yo';
+ return'<header class="top"><button class="ibtn" data-act="agCerrar" aria-label="Cerrar">‹</button><div class="tx"><small>Calendario › Equipo técnico</small><h1>'+(yo?'Tu semana':F.id?'Cambiar':'Añadir a alguien')+'</h1></div></header><main class="wrap"><div class="card">'
+  +(yo?'':'<label class="mut">Nombre<input class="inp" id="agsN" maxlength="60" value="'+esc(F.n)+'" placeholder="Entrenador B"></label><label class="mut">Qué hace<input class="inp" id="agsR" maxlength="40" value="'+esc(F.rol)+'" placeholder="Entrenador, readaptación, lactatos…"></label>')
+  +'<h2>Su semana de siempre</h2><div class="agw">'+F.s.map((v,i)=>'<button class="agc '+(v==='M'?'m':v==='T'?'t':v==='MT'?'mt':'')+'" data-act="agsDia" data-arg="'+i+'" aria-label="'+DIAS[i]+': '+(AG_VN[v]||'no viene')+'"><small>'+DL[i]+'</small>'+(v||'–')+'</button>').join('')+'</div>'
+  +'<p class="mut">Toca un día: mañana, tarde, las dos o no viene. Lo de un día suelto se cambia en la tabla.</p></div>'
+  +'<div class="card"><button class="btn" data-act="agsGuardar">Guardar</button>'+(F.id&&!yo?'<button class="btn sec" data-act="agsQuitar">Quitar del equipo</button>':'')+'<button class="btn sec" data-act="agCerrar">Cancelar</button></div></main>'}
+function agSesForm(){const F=R.cv.sf,A=R.ag,act=agAct().filter(altaOk),h=R.hoy||hoyLocal(),Q=AG_Q[F.que]||AG_Q.otro,nom=agStaffN(F.quien),tit=(F.quien==='yo'?'Tu entrenador':'Viene '+nom)+': '+Q[0].toLowerCase();
+ const fl=F.dia?Math.round((new Date(F.dia+'T12:00:00Z')-new Date(h+'T12:00:00Z'))/864e5):null,gs=R.eq.grupos.filter(g=>act.some(x=>grupoDe(x)===g));
+ let o='<header class="top"><button class="ibtn" data-act="agCerrar" aria-label="Cerrar">‹</button><div class="tx"><small>Calendario › Equipo técnico</small><h1>'+(F.id?'Cambiar la sesión':'Nueva sesión con atletas')+'</h1></div></header><main class="wrap">';
+ o+='<div class="card"><h2>Quién la lleva</h2><div class="fila">'+[['yo','Tú']].concat(A.staff.map(s=>[s.id,s.n])).map(([k,n])=>'<button class="pill" data-act="agsfQ" data-arg="'+k+'" aria-pressed="'+(F.quien===k)+'">'+esc(n)+'</button>').join('')+'</div>'
+  +'<h2>Qué es</h2><div class="fila">'+Object.keys(AG_Q).map(k=>'<button class="pill" data-act="agsfT" data-arg="'+k+'" aria-pressed="'+(F.que===k)+'">'+AG_Q[k][0]+'</button>').join('')+'</div>'
+  +'<div class="add2"><label class="mut">Día<input class="inp" type="date" id="agsfD" value="'+esc(F.dia||'')+'"></label><label class="mut">Hora<input class="inp" type="time" id="agsfH" value="'+esc(F.hora||'')+'"></label></div></div>';
+ o+='<div class="card"><h2>Con quién</h2>'+(gs.length?'<div class="fila">'+gs.map(g=>{const M=act.filter(x=>grupoDe(x)===g),on=M.length&&M.every(x=>F.con.includes(x.id));return'<button class="pill" data-act="agsfG" data-arg="'+esc(g)+'" aria-pressed="'+on+'">'+esc(g)+'</button>'}).join('')+'</div>':'')
+  +'<div class="agat">'+act.map(x=>'<button class="pill" data-act="agsfA" data-arg="'+x.id+'" aria-pressed="'+F.con.includes(x.id)+'">'+esc(x.nombre)+'</button>').join('')+'</div><p class="mut">'+(F.con.length?esc(yL(F.con.map(agNom)))+' ('+F.con.length+').':'Elige un grupo o atleta a atleta.')+'</p></div>';
+ o+='<div class="card"><h2>Lo que tienen que saber</h2><textarea class="inp" id="agsfS" rows="3" maxlength="400">'+esc(F.saber!=null?F.saber:Q[1])+'</textarea></div>';
+ const sab=F.saber!=null?F.saber:Q[1];
+ o+='<div class="card"><h2>Así les sale</h2><div class="agprev"><b>'+esc(tit)+'</b><small>'+(F.dia?fMed(F.dia)+(F.hora?' · '+esc(F.hora):'')+(fl!=null&&fl>=0?' · '+(fl===0?'hoy':fl===1?'mañana':'faltan '+fl+' días'):''):'Elige el día')+'</small><span>'
+  +esc((F.quien==='yo'?'Tu entrenador':nom)+(F.dia?(F.quien==='yo'?' te espera el ':' viene el ')+DIAS[dow(F.dia)]+' '+dia(F.dia)+(F.hora?' a las '+F.hora:''):'')+(F.quien==='yo'?(Q[2]?' para'+Q[2].replace(/^ a /,' '):''):Q[2])+' y te toca. '+sab+' Te lo recordamos el día antes.')+'</span></div>'
+  +'<p class="mut">Les sale en su calendario (un punto en el día) y en «Avisos de tus entrenadores». Por Telegram, cuando esté el bot.</p></div>';
+ o+='<div class="card"><button class="btn" data-act="agsfGuardar"'+(F.con.length?'':' aria-disabled="true"')+'>Guardar y avisar a '+F.con.length+'</button>'+(F.id?'<button class="btn sec" data-act="agsfQuitar">Quitar la sesión</button>':'')+'<button class="btn sec" data-act="agCerrar">Cancelar</button></div></main>';
+ return o}
+
+// ---- Atletas: cuestionario de temporada y «Lo que te han dicho»
+function agAtletas(){const act=agAct().filter(altaOk),con=act.filter(x=>temAt(x.id)),fal=act.filter(x=>!temAt(x.id)),A=R.ag,h=R.hoy||hoyLocal();
+ let o='<div class="card"><h2>Cuestionario de temporada</h2><p class="mut">Lo contestan en Yo › Mi ficha y temporada y lo pueden cambiar cuando quieran; el cambio te llega en la revisión.</p>'
+  +'<div class="fila"><b class="sp">'+con.length+' de '+act.length+' lo han contestado</b></div><div class="prog"><i style="width:'+(act.length?Math.round(con.length/act.length*100):0)+'%"></i></div>';
+ if(fal.length){const rec=fal.filter(x=>A.rq.tem[x.id]);o+='<p>Faltan: '+esc(yL(fal.map(x=>x.nombre)))+'.</p>'+(rec.length?'<p class="mut">Ya se lo has recordado a '+rec.length+': les sale arriba en Hoy hasta que lo envíen.</p>':'')
+  +'<button class="btn sec" data-act="agRecTem">Recordárselo a '+(fal.length===1?'quien falta':'los '+fal.length)+'</button>'
+  +'<div class="fila">'+fal.filter(x=>telWa(x)).map(x=>'<a class="btn sec peq" target="_blank" rel="noopener" href="'+esc(wa(x,'Hola, '+corto(x.nombre)+': cuando puedas, rellena «Mi ficha y temporada» en la app (Yo › Calendario). Gracias.'))+'">WhatsApp a '+esc(corto(x.nombre))+'</a>').join('')+'</div>'}
+ o+='</div><div class="card"><h2>Lo que te han dicho</h2><p class="mut">Toca a un atleta. Sus datos (DNI, teléfono, correo y licencia) solo los ves tú y el atleta: no los ve el resto del equipo técnico, ni su staff, ni la IA, y no van por Telegram.</p>';
+ act.forEach(x=>{const T=temAt(x.id),ab=R.cv.at===x.id,F=x.ficha||{},cmp=['nom','dni','lic','tel','mail'].every(k=>String(F[k]||'').trim());
+  o+='<button class="nm2 agab" data-act="agAt" data-arg="'+x.id+'" aria-expanded="'+ab+'"><b>'+esc(x.nombre)+(agFuera(x)?' · de fuera':'')+'</b><span class="mut">'+[grupoDe(x),T?'ficha de temporada enviada':'sin ficha de temporada',cmp?'datos completos':'le faltan datos'].filter(Boolean).join(' · ')+'</span></button>';
+  if(ab)o+=agAtDet(x)});
+ return o+'</div>'}
+function agAtDet(x){const F=x.ficha||{},T=temAt(x.id),cp=R.cv.cop,D=[['Nombre',F.nom||x.nombre],['DNI',F.dni],['Licencia',F.lic],['Teléfono',F.tel],['Correo',F.mail]];
+ let o='<div class="agdet"><h3>Sus datos <small class="mut">(solo tú y el atleta)</small></h3>'+D.map(([n,v])=>'<div class="dato"><span>'+n+'</span><b>'+(v?esc(v):'<span class="mut">—</span>')+'</b>'+(v?'<button class="btn sec peq agcp'+(cp===x.id+n?' on':'')+'" data-act="agCopia" data-arg="'+x.id+'|'+n+'" aria-label="Copiar '+n.toLowerCase()+'">'+(cp===x.id+n?'Copiado':'Copiar')+'</button>':'')+'</div>').join('')
+  +'<button class="btn sec peq" data-act="agCopia" data-arg="'+x.id+'|todo">'+(cp===x.id+'todo'?'Copiado: nombre, DNI, licencia, teléfono y correo':'Copiar todo para una inscripción')+'</button>';
+ const fu=(R.eq.at[x.id]||{}).fu,tf=T&&T.fuera;
+ o+='<div class="fila"><span class="sp">¿Es de fuera?'+(tf===true?' <span class="mut">(lo dice en su ficha)</span>':'')+'</span><button class="pill" data-act="agFu" data-arg="'+x.id+'|1" aria-pressed="'+(fu===true||tf===true)+'"'+(tf===true?' disabled':'')+'>Sí</button><button class="pill" data-act="agFu" data-arg="'+x.id+'|0" aria-pressed="'+!(fu===true||tf===true)+'"'+(tf===true?' disabled':'')+'>No</button></div>';
+ const S=(T&&T.staff)||[];
+ if(S.length){o+='<h3>Su staff</h3>'+S.map(p=>{const c=String(p.con||''),m=/[^\s@]+@[^\s@]+\.[^\s@]+/.exec(c),tl=c.replace(/[^\d+]/g,''),tw=tl.length>=9?(tl[0]==='+'?tl.slice(1):tl.length===9?'34'+tl:tl):'';
+  return'<div class="agp"><span><span class="chip c-gri">'+esc((FROL[p.rol]||'Otro').toUpperCase())+'</span> <b>'+esc(p.n||'')+'</b></span><span class="mut">'+((p.ver||[]).length?'Querría que vea: '+esc(p.ver.map(k=>FVER[k]||k).join(', ')):'Solo su contacto')+'</span><div class="fila">'
+   +(tw?'<a class="btn sec peq" href="tel:'+esc(tl)+'" aria-label="Llamar a '+esc(p.n||'')+'">Llamar</a><a class="btn sec peq" target="_blank" rel="noopener" href="https://wa.me/'+esc(tw)+'" aria-label="WhatsApp a '+esc(p.n||'')+'">WhatsApp</a>':'')
+   +(m?'<a class="btn sec peq" href="mailto:'+esc(m[0])+'" aria-label="Correo a '+esc(p.n||'')+'">Correo</a>':'')+(!tw&&!m?'<span class="mut">'+esc(c||'Sin contacto')+'</span>':'')+'</div></div>'}).join('')+'<p class="mut">El atleta sabe que ves su staff y su contacto. Habláis por el móvil, no por la app.</p>'}
+ return o+'</div>'+temCard(x)}
+async function agCopia(id,k){const x=atDe(id),F=x.ficha||{},M={Nombre:F.nom||x.nombre,DNI:F.dni,Licencia:F.lic,'Teléfono':F.tel,Correo:F.mail};
+ const t=k==='todo'?['Nombre','DNI','Licencia','Teléfono','Correo'].filter(n=>M[n]).map(n=>n+': '+M[n]).join('\n'):String(M[k]||'');
+ try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(_){}a.remove()}
+ R.cv.cop=id+k;pintar();setTimeout(()=>{if(R.cv.cop===id+k){R.cv.cop=null;pintar()}},2000)}
+
+// ---------- Documentación del grupo ----------
+const docAt=id=>(R.doc&&R.doc[id])||[];
+const docK=(id,k)=>docAt(id).filter(it=>it.k===k).sort((a,b)=>(b.tm||0)-(a.tm||0))[0]||null;
+const docHay=it=>!!it&&(!!(it.arch||[]).length||!!it.url||!!it.num);
+function docEst(x){const an=x.anexo,ia=!an?'—':['ent','sal','salIa','voz'].every(k=>an[k]==='si')?'Sí':['ent','salIa','voz'].every(k=>an[k]==='no')?'No':'Parc.';
+ const con=!x.firma?'!':!x.firmaEnt?'✎':'✓',irc=docHay(docK(x.id,'irc'))?'✓':'!',lic=docHay(docK(x.id,'lic'))?'✓':'!',med=an&&an.sal!=='si'?'—':docHay(docK(x.id,'rec'))?'✓':'·';
+ const falta=con==='!'||!an||irc==='!'||lic==='!',noIa=!!an&&['ent','sal','salIa','voz'].some(k=>an[k]==='no');return{con,ia,irc,lic,med,falta,noIa}}
+function vDocs(){const act=agAct(),E={};act.forEach(x=>E[x.id]=docEst(x));const f=R.dcv.f,esp=act.filter(x=>E[x.id].con==='✎'),A=R.ag||agNorm({});
+ const L=act.filter(x=>f==='falta'?E[x.id].falta:f==='noia'?E[x.id].noIa:true),nF=act.filter(x=>E[x.id].falta).length;
+ let o='<header class="top"><button class="ibtn" data-act="vista" data-arg="hoy" aria-label="Volver a la revisión">‹</button><div class="tx"><small>Contratos, IA, I Run Clean y licencias · '+esc(TEMP)+'</small><h1>Documentación del grupo</h1></div>'+btnAct()+'</header><main class="wrap">';
+ if(R.docErr==='accion'||(R.verAlm&&R.verAlm<34))o+='<div class="alarma">Para ver lo que suben (I Run Clean, licencias…), pega el almacén 3.4 en Apps Script y haz «Nueva versión».</div>';
+ if(esp.length){o+='<div class="card"><h2>Esperan tu firma ('+esp.length+')</h2><p>'+esc(yL(esp.map(x=>x.nombre)))+'.</p>'
+  +(R.miFirma?'<p class="mut">Es el contrato de temporada de la app, el mismo para todos, con sus datos. Firmas una vez y vale para todos los que esperan: a cada uno le llega el PDF con las dos firmas en Yo › Resumen.</p><button class="btn" data-act="dcFirmar">Firmar los '+esp.length+'</button>'
+   :'<p class="mut">Primero guarda tu firma en el Cuantificador (Grupo › Ajustes). Después, aquí firmas a todos de una vez.</p>')+'</div>'}
+ o+='<div class="pills" role="group" aria-label="Filtro">'+[['todo','Todos ('+act.length+')'],['falta','Les falta algo ('+nF+')'],['noia','Algún no a la IA ('+act.filter(x=>E[x.id].noIa).length+')']].map(([k,n])=>'<button class="pill" data-act="dcF" data-arg="'+k+'" aria-pressed="'+(f===k)+'">'+n+'</button>').join('')+'</div>';
+ const cl=v=>v==='✓'||v==='Sí'?'dok':v==='!'||v==='No'?'dmal':v==='✎'?'desp':'';
+ o+='<div class="card"><table class="dct"><thead><tr><th>Atleta</th><th>Contr.</th><th>IA</th><th>IRC</th><th>Lic.</th><th>Méd.</th></tr></thead><tbody>'
+  +L.map(x=>{const e=E[x.id];return'<tr><td><button class="lnk" data-act="dcAt" data-arg="'+x.id+'" aria-expanded="'+(R.dcv.at===x.id)+'">'+esc(x.nombre)+'</button></td>'+[e.con,e.ia,e.irc,e.lic,e.med].map(v=>'<td class="'+cl(v)+'">'+v+'</td>').join('')+'</tr>'+(R.dcv.at===x.id?'<tr><td colspan="6">'+dcDet(x,e)+'</td></tr>':'')}).join('')+'</tbody></table>'
+  +'<p class="mut">✓ hecho · ! falta · ✎ espera tu firma · · el reconocimiento médico es recomendable · Sí / Parc. / No: lo que respondió a la IA. Toca un atleta para ver el detalle.</p>';
+ const fal=act.filter(x=>E[x.id].falta&&altaOk(x)),sinE=act.filter(x=>!x.entro);
+ if(fal.length)o+='<button class="btn sec" data-act="dcRec">Recordárselo a '+(fal.length===1?'quien le falta algo':'los '+fal.length+' a los que les falta algo')+'</button>';
+ if(sinE.length)o+='<p class="mut">Aún no han entrado: '+esc(yL(sinE.map(x=>x.nombre)))+'. Mándales su enlace desde el Cuantificador (Grupo).</p>';
+ o+='</div>';
+ const noL=act.filter(x=>E[x.id].noIa);
+ if(noL.length)o+='<div class="card"><h2>Quien dice que no a la IA</h2><p>'+noL.map(x=>{const an=x.anexo,Q=[];if(an.ent==='no')Q.push('entrenos');if(an.sal==='no')Q.push('salud: no se guarda');else if(an.salIa==='no')Q.push('salud');if(an.voz==='no')Q.push('notas de voz');return'<b>'+esc(x.nombre)+'</b> ('+esc(Q.join(', '))+')'}).join(' · ')+'</p><p class="mut">El asistente no usa esos datos. Sus datos los miras tú tal cual.</p></div>';
+ o+='<div class="card"><h2>Curso I Run Clean</h2><p class="mut">El enlace que ven tus atletas en Yo › Documentación, con el botón para subir el diploma.</p><input class="inp" id="dcIrc" type="url" inputmode="url" placeholder="https://…" value="'+esc(A.irc)+'"><button class="btn sec peq" data-act="dcIrcG">Guardar el enlace</button></div>';
+ o+='<div class="card"><h2>Plantilla del contrato</h2><p class="mut">Temporada '+esc(TEMP)+', adaptada a la app, con la cláusula segunda b y el anexo 3. La app pone los datos de cada atleta. Tus datos del contrato se cambian en el Cuantificador (Grupo › Ajustes).</p></div>';
+ o+='<p class="mut" style="padding:0 4px">DNI, domicilio, teléfono, correo y licencia: solo los ves tú (y el atleta). No van al asistente ni a Telegram.</p>';
+ return o+'</main>'}
+const TEMP=(()=>{const d=new Date(),y=d.getMonth()>=8?d.getFullYear():d.getFullYear()-1;return y+'-'+String(y+1).slice(2)})();
+function dcDet(x,e){const D=[['irc','I Run Clean'],['lic','Licencia'],['rec','Reconocimiento médico']],ot=docAt(x.id).filter(it=>it.k==='otro'),CAR={med:'Pruebas médicas',test:'Test',nut:'Nutrición',carga:'Control de carga',per:'Personal'};
+ const lin=it=>[it.num?'Nº '+esc(it.num):'',it.fecha?'del '+esc(fMed(it.fecha)):'',it.url&&urlEv(it.url)?'<a href="'+esc(it.url)+'" target="_blank" rel="noopener">enlace</a>':''].concat((it.arch||[]).map(a=>'<button class="lnk" data-act="dcArch" data-arg="'+esc(a.fid)+'">📎 '+esc(a.n)+'</button>')).filter(Boolean).join(' · ');
+ let o='<div class="agdet">'+'<span class="mut">'+(x.firma?'Contrato firmado el '+fT(x.firma.t)+(x.firmaEnt?' · contrafirmado el '+fT(x.firmaEnt.t):' · falta tu firma'):x.entro?'Ha entrado, sin firmar':'Aún no ha entrado')+(x.anexo?' · anexo 3 respondido el '+fT(x.anexo.t):'')+'</span>';
+ D.forEach(([k,n])=>{const it=docK(x.id,k);o+='<span><b>'+n+':</b> '+(docHay(it)?lin(it)+' <small class="mut">('+fT(it.tm||it.t)+')</small>':k==='rec'?'<span class="mut">no lo ha subido (recomendable)</span>':'<span class="peor">falta</span>')+'</span>'});
+ if(ot.length)o+='<span><b>Otros:</b></span>'+ot.map(it=>'<span>'+esc(CAR[it.car]||'Otro')+' · '+esc(it.n||'Documento')+' · '+lin(it)+((it.ver||[]).length?' <small class="mut">(también lo ve: '+esc(yL(it.ver))+')</small>':'')+'</span>').join('');
+ const rq=(R.ag&&R.ag.rq.doc[x.id]);if(rq)o+='<span class="mut">Se lo recordaste el '+fT(rq)+'.</span>';
+ if(telWa(x)&&e.falta)o+='<a class="btn sec peq" target="_blank" rel="noopener" href="'+esc(wa(x,'Hola, '+corto(x.nombre)+': en la app, Yo › Documentación, te falta '+dcFalta(x,e)+'. Gracias.'))+'">WhatsApp</a>';
+ return o+'</div>'}
+const dcFalta=(x,e)=>yL([e.con==='!'?'firmar el contrato':'',!x.anexo?'responder lo de la IA':'',e.irc==='!'?'el diploma de I Run Clean':'',e.lic==='!'?'la licencia':''].filter(Boolean))||'nada';
+
+const CSS_H='.seg3{display:flex;background:var(--chip);border-radius:12px;padding:3px;gap:3px}.seg3 button{flex:1;min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-weight:700;font-size:13px;cursor:pointer;padding:0 6px}.seg3 button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(29,35,48,.15)}'
+ +'.agm{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.agm .dh{text-align:center;font-size:11px;font-weight:700;color:var(--mut)}.agd{height:44px;border:0;border-radius:8px;padding:0;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;background:var(--soft);color:var(--ink);font-weight:500}.agd.en{color:#1d2330;font-weight:800}.agd[aria-pressed=true]{box-shadow:0 0 0 3px var(--pri)}'
+ +'.agley{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut);font-weight:600}.agdot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px}'
+ +'.agit{display:flex;gap:8px;align-items:flex-start;font-size:13.5px}.agit .evet{margin-top:2px}.agit2,.agp{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}.agit2:first-of-type{border-top:0}.agch{border-left:5px solid #d97706;background:#fff7ed;color:#1d2330}.agch .mut{color:#5b6475}'
+ +'.agq{display:grid;grid-template-columns:minmax(70px,1.3fr) repeat(7,minmax(0,1fr));gap:3px;align-items:center}.agq .dh{text-align:center;font-size:10.5px;font-weight:700;color:var(--mut);line-height:1.2}.agq .dh.hoy{color:var(--pri)}.agqn{font-size:12px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}'
+ +'.agc{height:30px;border:0;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;background:transparent;color:#c3c8d2;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}.agc.m{background:#fef3c7;color:#92400e}.agc.t{background:#dbeafe;color:#1e3a8a}.agc.mt{background:#e0e7ff;color:#3730a3}.agc.no{background:#f1f5f9;color:#94a3b8}.agc.hh{background:#fae8ff;color:#86198f}.agc.ex{text-decoration:underline;text-decoration-thickness:2px}.agc small{font-size:10px;font-weight:700;opacity:.8}'
+ +'.agw{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.agw .agc{height:48px;border:1px solid var(--bd);color:var(--ink)}'
+ +'.agat{display:flex;flex-wrap:wrap;gap:6px}.agprev{background:var(--soft);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;font-size:13.5px}.agprev small{color:var(--mut);font-weight:700}'
+ +'.agab{width:100%;border-top:1px solid var(--line)!important}.agdet{display:flex;flex-direction:column;gap:6px;padding:4px 0 10px;font-size:13.5px}.agdet h3{margin:8px 0 0;font-size:14px}.agcp{margin-left:auto}.agcp.on,.btn.on{background:#dcfce7;color:#15803d;border-color:#86efac}'
+ +'table.dct{width:100%;border-collapse:collapse;font-size:13px}table.dct th{font-size:11px;color:var(--mut);font-weight:800;text-align:center;padding:4px 2px}table.dct th:first-child{text-align:left}table.dct td{border-top:1px solid var(--line);padding:6px 2px;text-align:center;font-weight:800}table.dct td:first-child{text-align:left}table.dct td.dok{color:#15803d}table.dct td.dmal{color:#b91c1c}table.dct td.desp{color:#1e40af}table.dct td[colspan]{text-align:left;font-weight:500}'
+ +'.dcbtn{border:0;text-align:left;cursor:pointer;color:inherit;font:inherit;flex-direction:row;align-items:center}'
+ +'@media (prefers-color-scheme:dark){.agch{background:#3d2f0a;color:#fde68a}.agch .mut{color:#fcd34d}}';
+(function(){const s=document.createElement('style');s.textContent=CSS_H;document.head.appendChild(s)})();
+
+// botones de arriba de la revisión
+function agBotones(){const esp=(R.L||[]).filter(x=>x.activo!==false&&x.firma&&!x.firmaEnt).length,fal=(R.L||[]).filter(x=>x.activo!==false&&altaOk(x)&&docEst(x).falta).length;
+ return'<div class="add2"><button class="card dcbtn" data-act="vista" data-arg="cal"><span style="font-size:20px" aria-hidden="true">📅</span><span class="sp"><b>Calendario</b><br><span class="mut">Tú, el equipo y tus atletas</span></span></button>'
+  +'<button class="card dcbtn" data-act="vista" data-arg="docs"><span style="font-size:20px" aria-hidden="true">📄</span><span class="sp"><b>Documentación</b><br><span class="mut">'+(esp?esp+(esp===1?' espera':' esperan')+' tu firma':fal?fal+(fal===1?' con algo pendiente':' con algo pendiente'):'Contratos, IA, licencias')+'</span></span></button></div>'}
+
+// acciones
+async function accH(a,g,t){const V=R.cv,A=R.ag;
+ if(a==='cvPest'){V.pest=g;V.sel=null;pintar();return true}
+ if(a==='cvMes'){const h=R.hoy||hoyLocal();if(g==='0'){V.mes=h.slice(0,7);V.sel=null}else{const[y,m]=(V.mes||h.slice(0,7)).split('-').map(Number),d=new Date(Date.UTC(y,m-1+(+g),1));V.mes=d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)}pintar();return true}
+ if(a==='cvSel'){V.sel=V.sel===g?null:g;pintar();return true}
+ if(!A&&/^ag/.test(a)){aviso('Tu calendario aún no se ha cargado');return true}
+ if(a==='agNuevo'){V.f=agNuevoF('vac',(V.sel&&V.sel>=(R.hoy||'')?V.sel:R.hoy));pintar();return true}
+ if(a==='agEd'){const e=A.aus.find(x=>x.id===g);if(!e)return true;V.f=Object.assign(agNuevoF(e.t,e.a,e.b),JSON.parse(JSON.stringify(e)),{aud:(e.van||[]).length?'van':'fuera'});V.f.msg=V.f.msg||{};V.f.chq=V.f.chq||{};pintar();return true}
+ if(a==='agCerrar'){V.f=null;V.sf=null;V.stf=null;pintar();return true}
+ if(a==='agfT'){const F=V.f;F.t=g;if(g==='vac')F.van=[];pintar();return true}
+ if(a==='agfVan'){const F=V.f;F.van=F.van.includes(g)?F.van.filter(x=>x!==g):F.van.concat(g);if(F.van.length&&F.aud!=='van')F.aud='van';pintar();return true}
+ if(a==='agfLl'){V.f.lleva=g;pintar();return true}
+ if(a==='agfAud'){V.f.aud=g;pintar();return true}
+ if(a==='agfMsgX'){delete V.f.msg[V.f.aud];pintar();return true}
+ if(a==='agfTog'){const F=V.f;if(g==='d1')F.d1=!F.d1;else F[g]=F[g]===false;pintar();return true}
+ if(a==='agfChq'){const[d,op]=g.split('|'),F=V.f,r=F.chq[d];if(r&&r.op===op)delete F.chq[d];else{const c=agChoques(d,d)[0];F.chq[d]={op,a:op==='mover'?(r&&r.a)||addDays(d,6):'',L:c?c.L:(r&&r.L)||[]}}pintar();return true}
+ if(a==='agfGuardar'){agfGuardar();return true}
+ if(a==='agfQuitar'){if(!confirm('¿Quitarlo de tu calendario? A tus atletas les desaparece el aviso.'))return true;A.aus=A.aus.filter(x=>x.id!==V.f.id);V.f=null;agGuardar('Quitado de tu calendario y del de tus atletas');return true}
+ if(a==='agChq'){const[id,d,op]=g.split('|'),e=A.aus.find(x=>x.id===id);if(!e)return true;e.chq=e.chq||{};
+  if(!op){delete e.chq[d];e.tm=Date.now();agGuardar('Quitado del aviso: elige otra vez');return true}
+  const c=agChoques(d,d)[0],Lc=c?c.L:[];
+  if(op==='mover'){const nd=prompt('¿A qué día pasa? (AAAA-MM-DD)',addDays(d,6));if(!nd||!/^\d{4}-\d{2}-\d{2}$/.test(nd.trim())){if(nd!=null)aviso('Escríbelo así: 2026-12-21');return true}e.chq[d]={op:'mover',a:nd.trim(),L:Lc}}else e.chq[d]={op,a:'',L:Lc};
+  e.tm=Date.now();agGuardar(op==='mover'?'Hecho: va en el aviso. Cámbialo también en el Cuantificador':'Hecho: va en el aviso del grupo');return true}
+ if(a==='agGcal'){V.gcal={cargando:true};pintar();try{const r=await api('g.gcal',{desde:R.hoy},60000);V.gcal={ev:r.ev||[],desde:r.desde,hasta:r.hasta}}
+  catch(e){V.gcal={err:e.code==='permiso'?'Falta el permiso de Google Calendar: en Apps Script, elige «permisoCalendario», pulsa «Ejecutar» y acepta. Después, vuelve a probar.':e.code==='accion'?'Tu almacén aún es el de antes: pega el almacén 3.4.':'No se ha podido leer tu Google Calendar. Prueba otra vez.'}}pintar();return true}
+ if(a==='agGcalX'){V.gcal=null;pintar();return true}
+ if(a==='agGsi'){const x=((V.gcal||{}).ev||[]).find(z=>z.id===g);if(!x)return true;const t=agTipoDe(x.tit);V.f=agNuevoF(t,x.a,x.b,{gid:x.id,nota:AG_T[t][0]});pintar();return true}
+ if(a==='agGno'){A.gno=A.gno.concat(g).slice(-200);pintar();agGuardar('No se añade');return true}
+ if(a==='agSem'){V.sem=(V.sem||0)+(+g);pintar();return true}
+ if(a==='agCel'){const[w,d]=g.split('|'),E=A.exc[w]||(A.exc[w]={}),cur=E[d],cic=[undefined,'M','T','MT','NO'],i=cic.indexOf(cur),nx=cic[(i+1)%cic.length];
+  if(nx===undefined)delete E[d];else E[d]=nx;if(!Object.keys(E).length)delete A.exc[w];
+  const lim=addDays(R.hoy||hoyLocal(),-60);for(const k in A.exc)for(const d2 in A.exc[k])if(d2<lim)delete A.exc[k][d2];
+  pintar();clearTimeout(agTcel);agTcel=setTimeout(()=>agGuardar('Guardado'),900);return true}
+ if(a==='agStf'){const s=g==='yo'?{id:'yo',n:'Tú',rol:'',s:A.yo.s.slice()}:g?JSON.parse(JSON.stringify(A.staff.find(z=>z.id===g)||{})):{id:'',n:'',rol:'',s:['','','','','','','']};V.stf=s;pintar();return true}
+ if(a==='agsDia'){const F=V.stf,i=+g;F.s[i]=AG_CIC[(AG_CIC.indexOf(F.s[i])+1)%AG_CIC.length];pintar();return true}
+ if(a==='agsGuardar'){const F=V.stf;if(F.id==='yo'){A.yo.s=F.s.slice();V.stf=null;agGuardar('Guardada tu semana');return true}
+  const n=String(F.n||'').trim();if(!n){aviso('Escribe su nombre');return true}
+  const s={id:F.id||agRid('st'),n:n.slice(0,60),rol:String(F.rol||'').trim().slice(0,40),s:F.s.slice()};A.staff=A.staff.filter(z=>z.id!==s.id).concat([s]);V.stf=null;agGuardar('Guardado');return true}
+ if(a==='agsQuitar'){const id=V.stf.id;if(!confirm('¿Quitar a '+V.stf.n+' del equipo técnico? Sus sesiones también se quitan.'))return true;
+  A.staff=A.staff.filter(z=>z.id!==id);A.ses=A.ses.filter(z=>z.quien!==id);delete A.exc[id];A.aus.forEach(e=>{if(e.lleva==='s:'+id)e.lleva='solos';for(const d in e.chq||{})if(e.chq[d].op==='s:'+id)delete e.chq[d]});V.stf=null;agGuardar('Quitado del equipo');return true}
+ if(a==='agSesNueva'){V.sf={quien:A.staff.length?A.staff[0].id:'yo',que:'lact',dia:addDays(R.hoy||hoyLocal(),7),hora:'17:00',con:[],saber:null};pintar();return true}
+ if(a==='agSesEd'){const s=A.ses.find(z=>z.id===g);if(!s)return true;V.sf=JSON.parse(JSON.stringify(s));pintar();return true}
+ if(a==='agsfQ'){V.sf.quien=g;pintar();return true}
+ if(a==='agsfT'){V.sf.que=g;V.sf.saber=null;pintar();return true}
+ if(a==='agsfG'){const F=V.sf,M=agAct().filter(altaOk).filter(x=>grupoDe(x)===g).map(x=>x.id),on=M.every(id=>F.con.includes(id));F.con=on?F.con.filter(id=>!M.includes(id)):[...new Set(F.con.concat(M))];pintar();return true}
+ if(a==='agsfA'){const F=V.sf;F.con=F.con.includes(g)?F.con.filter(x=>x!==g):F.con.concat(g);pintar();return true}
+ if(a==='agsfGuardar'){const F=V.sf;if(!/^\d{4}-\d{2}-\d{2}$/.test(F.dia||'')){aviso('Elige el día');return true}if(!F.con.length){aviso('Elige con quién');return true}
+  const Q=AG_Q[F.que]||AG_Q.otro,s={id:F.id||agRid('se'),quien:F.quien,que:F.que,dia:F.dia,hora:/^\d\d:\d\d$/.test(F.hora||'')?F.hora:'',con:F.con.slice(),saber:String(F.saber!=null?F.saber:Q[1]).trim().slice(0,400),tm:Date.now()};
+  A.ses=A.ses.filter(z=>z.id!==s.id).concat([s]);V.sf=null;agGuardar('Guardado. A los '+s.con.length+' les sale en su calendario y en sus avisos.');return true}
+ if(a==='agsfQuitar'){if(!confirm('¿Quitar esta sesión? A tus atletas les desaparece.'))return true;A.ses=A.ses.filter(z=>z.id!==V.sf.id);V.sf=null;agGuardar('Sesión quitada');return true}
+ if(a==='agRecTem'){const fal=agAct().filter(altaOk).filter(x=>!temAt(x.id)),t0=Date.now();fal.forEach(x=>A.rq.tem[x.id]=t0);agGuardar('Hecho: a '+(fal.length===1?'quien falta le sale':'los '+fal.length+' les sale')+' un aviso arriba en Hoy. No hay notificaciones al móvil.');return true}
+ if(a==='agAt'){V.at=V.at===g?null:g;pintar();return true}
+ if(a==='agCopia'){const[id,k]=g.split('|');agCopia(id,k);return true}
+ if(a==='agFu'){const[id,v]=g.split('|'),o=R.eq.at[id]||(R.eq.at[id]={g:'',h:''});o.fu=v==='1';guardarEq();pintar();agPublicar(false);return true}
+ // documentación
+ if(a==='dcF'){R.dcv.f=g;pintar();return true}
+ if(a==='dcAt'){R.dcv.at=R.dcv.at===g?null:g;pintar();return true}
+ if(a==='dcArch'){abrirArch(g);return true}
+ if(a==='dcFirmar'){const ids=(R.L||[]).filter(x=>x.activo!==false&&x.firma&&!x.firmaEnt).map(x=>x.id);if(!ids.length)return true;
+  if(!confirm('Vas a firmar '+ids.length+(ids.length===1?' contrato':' contratos')+' con tu firma guardada. ¿Seguro?'))return true;
+  try{const r=await api('g.contrafirmarV',{ids},60000);R.L=r.atletas||R.L;R.miFirma=!!r.miFirma;guardaCache();aviso('Firmados '+(r.n||0)+': les llega el PDF con las dos firmas')}
+  catch(e){aviso(e.code==='sinMiFirma'?'Falta tu firma: guárdala en el Cuantificador (Grupo › Ajustes)':e.code==='accion'?'Pega el almacén 3.4 en tu Google':'No se ha podido firmar. Prueba otra vez.')}pintar();return true}
+ if(a==='dcRec'){if(!A){aviso('Tu calendario aún no se ha cargado');return true}const fal=agAct().filter(x=>altaOk(x)&&docEst(x).falta),t0=Date.now();fal.forEach(x=>A.rq.doc[x.id]=t0);
+  agGuardar('Hecho: a '+(fal.length===1?'quien le falta algo le sale':'los '+fal.length+' les sale')+' un aviso en Hoy con lo que les falta.');return true}
+ if(a==='dcIrcG'){if(!A){aviso('Tu calendario aún no se ha cargado');return true}const v=String(($('dcIrc')||{}).value||'').trim();if(v&&!/^https:\/\/[^\s"'<>]+$/i.test(v)){aviso('El enlace tiene que empezar por https://');return true}A.irc=v.slice(0,300);agGuardar(v?'Guardado: les sale en Yo › Documentación':'Enlace quitado');return true}
+ return false}
+let agTcel=null;
+function inputH(e){const F=R.cv.f,id=e.target.id;
+ if(F){if(id==='agfNota')F.nota=e.target.value;else if(id==='agfMsg')F.msg[F.aud]=e.target.value;else if(id==='agfA'||id==='agfB'){F[id==='agfA'?'a':'b']=e.target.value}else if(id==='agfMov'){const r=F.chq[e.target.dataset.d];if(r)r.a=e.target.value}}
+ const S=R.cv.sf;if(S){if(id==='agsfD')S.dia=e.target.value;else if(id==='agsfH')S.hora=e.target.value;else if(id==='agsfS')S.saber=e.target.value}
+ const T=R.cv.stf;if(T){if(id==='agsN')T.n=e.target.value;else if(id==='agsR')T.rol=e.target.value}}
+function changeH(e){const id=e.target.id;
+ if(R.cv.f&&(id==='agfA'||id==='agfB')){const F=R.cv.f;if(id==='agfA'&&(!F.b||F.b<F.a))F.b=F.a;pintar()}
+ if(R.cv.sf&&(id==='agsfD'||id==='agsfH'))pintar();
+ if(id==='agIcs'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];if(f.size>3*1024*1024){aviso('El archivo es muy grande');return}
+  f.text().then(t=>{const L=agIcs(t),V=R.cv.gcal||{};R.cv.gcal={ev:L.concat((V.ev||[]).filter(x=>!L.some(y=>y.id===x.id)))};aviso(L.length?L.length+(L.length===1?' propuesta':' propuestas')+' del archivo':'No hay nada que parezca una ausencia en el archivo');pintar()},()=>aviso('No se ha podido leer el archivo'))}}
+
 // ---------- tests: lo que meten los atletas llega «pendiente» y tú lo validas ----------
 const atDe=id=>(R.L||[]).find(x=>x.id===id)||{nombre:'Atleta'};
 function pendientes(){const o=[];if(!R.tests)return o;for(const id in R.tests)for(const it of R.tests[id]||[])if(it.est==='pend')o.push({id,it});
@@ -988,9 +1365,9 @@ async function abrirArch(fid){const w=window.open('','_blank');aviso('Abriendo e
 function vista(){if(!R.cfg)return vClave();
  if(R.vista==='tform'&&R.tf)return vTForm();
  if(R.vista==='aform'&&R.af)return vAForm();
- const v=R.vista==='grupo'?vGrupoT():R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+tabs()}
+ const v=R.vista==='cal'?vCal():R.vista==='docs'?vDocs():R.vista==='grupo'?vGrupoT():R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+tabs()}
 let ultVista='';
-function pintar(){const app=$('app'),cl=R.vista+'|'+R.sel+(R.vista==='ficha'?R.ft+(R.sf?'sf'+R.sf.k:''):'')+(R.vista==='ftests'?JSON.stringify(R.tv):'')+(R.vista==='fantro'?JSON.stringify(R.av):'')+(R.vista==='tform'&&R.tf?R.tf.tipo:''),y=window.scrollY;app.innerHTML=vista();window.scrollTo(0,cl===ultVista?y:0);ultVista=cl}
+function pintar(){const app=$('app'),cl=R.vista+'|'+R.sel+(R.vista==='ficha'?R.ft+(R.sf?'sf'+R.sf.k:''):'')+(R.vista==='ftests'?JSON.stringify(R.tv):'')+(R.vista==='fantro'?JSON.stringify(R.av):'')+(R.vista==='tform'&&R.tf?R.tf.tipo:'')+(R.vista==='cal'?R.cv.pest+(R.cv.f?'f':'')+(R.cv.sf?'s':'')+(R.cv.stf?'t':''):''),y=window.scrollY;app.innerHTML=vista();window.scrollTo(0,cl===ultVista?y:0);ultVista=cl}
 
 // ---------- acciones ----------
 function nuevoTest(g){const[sec,tipo]=g.split(':'),tp=tipo||TS.ORDEN[sec][0];R.tf={sec,tipo:tp,dia:R.hoy,d:TS.nuevoD(tp),obs:'',arch:[]};R.tfAt=R.sel;R.tfPor='ent';R.volverTf='ftests';R.vista='tform';pintar()}
@@ -999,7 +1376,8 @@ async function nuevoAntro(id){if(R.an[id]===undefined||R.anErr[id]){aviso('Carga
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]');if(!t||t.disabled)return;const a=t.dataset.act,g=t.dataset.arg||'';
  if(a==='entrar'){const k=claveDe(($('cl')||{}).value);if(!k){R.err='clave';pintar();return}R.cfg={url:ALMACEN,clave:k};escr(LS_CFG,R.cfg);R.err='';pintar();cargar();return}
  if(a==='recargar'){cargar();return}
- if(a==='vista'){R.ab=null;R.vista=g;if(g==='hoy')R.dia=R.dia||R.hoy;pintar();return}
+ if(await accH(a,g,t))return;
+ if(a==='vista'){R.ab=null;R.cv.f=R.cv.sf=R.cv.stf=null;R.vista=g;if(g==='hoy')R.dia=R.dia||R.hoy;pintar();return}
  if(a==='dia'){const nd=addDays(R.dia,+g);if(nd>R.hoy||nd<addDays(R.hoy,-14))return;R.dia=nd;R.ab=null;pintar();return}
  if(a==='filtro'){R.filtro=R.filtro===g&&g!=='todo'?'todo':g;pintar();return}
  if(a==='verdes'){R.verVerdes=!R.verVerdes;pintar();return}
@@ -1075,9 +1453,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
   it.est='ok';it.val={nota:'',corr:ed&&R.tfPor==='at'};R.ocupado=true;const okk=await guardaItem(R.tfAt,it,ed?'Corregido y validado':'Guardado');R.ocupado=false;
   if(okk){if(R.volverTf==='tests')R.volverFt='tests';R.tf=null;R.sel=R.tfAt;R.tv={sec:TS.TT[it.tipo].sec,sub:'resumen',det:it.id};R.vista='ftests'}pintar();return}
 });
-document.addEventListener('input',e=>{if(R.ab&&e.target.id==='abtx')R.ab.msg=e.target.value;if(R.ab&&e.target.id==='abotro')R.ab.txt=e.target.value;if(R.vista==='tform'&&R.tf)TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&AN.input(e.target,R.af)&&e.target.dataset.ak)AN.refresca(document,R.af,aOpts())});
+document.addEventListener('input',e=>{inputH(e);if(R.ab&&e.target.id==='abtx')R.ab.msg=e.target.value;if(R.ab&&e.target.id==='abotro')R.ab.txt=e.target.value;if(R.vista==='tform'&&R.tf)TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&AN.input(e.target,R.af)&&e.target.dataset.ak)AN.refresca(document,R.af,aOpts())});
 document.addEventListener('keydown',e=>{if(R.vista==='aform')AN.tecla(e)});
-document.addEventListener('change',e=>{if(R.vista==='tform'&&R.tf&&e.target.tagName==='SELECT')TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&e.target.dataset.af==='dia'){R.af.dia=e.target.value;pintar()}});
+document.addEventListener('change',e=>{changeH(e);if(R.vista==='tform'&&R.tf&&e.target.tagName==='SELECT')TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&e.target.dataset.af==='dia'){R.af.dia=e.target.value;pintar()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cl'){const b=document.querySelector('[data-act=entrar]');if(b)b.click()}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&R.cfg&&Date.now()-R.t>3*60000)cargar()});
 
@@ -1087,7 +1465,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
  if(k){escr(LS_CFG,{url:ALMACEN,clave:k});try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
  const c=leer(LS_CFG);R.cfg=c&&c.clave?{url:ALMACEN,clave:c.clave}:null;
  const ca=leer(LS_CACHE);
- if(R.cfg&&ca&&ca.L){R.hoy=ca.hoy;R.L=ca.L;R.regs=ca.regs||{};R.rev=normRev(ca.rev);R.miFirma=ca.miFirma;R.t=ca.t||0;R.dia=ca.hoy;R.tests=ca.tests||null;R.les=ca.les||null;R.sal=ca.sal||null;R.cal=ca.cal||null;if(ca.eq)R.eq=normEq(ca.eq)}
+ if(R.cfg&&ca&&ca.L){R.hoy=ca.hoy;R.L=ca.L;R.regs=ca.regs||{};R.rev=normRev(ca.rev);R.miFirma=ca.miFirma;R.t=ca.t||0;R.dia=ca.hoy;R.tests=ca.tests||null;R.les=ca.les||null;R.sal=ca.sal||null;R.cal=ca.cal||null;if(ca.eq)R.eq=normEq(ca.eq);if(ca.ag)R.ag=agNorm(ca.ag);R.agvis=ca.agvis||{};R.doc=ca.doc||null}
  pintar();if(R.cfg)cargar();
 })();
 })();
