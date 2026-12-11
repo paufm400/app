@@ -144,7 +144,7 @@ table.cmpg em{font-style:normal;font-weight:800}
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.11';
+const VERSION='Entrenador v1.12';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -196,7 +196,7 @@ const colSeg=c=>/^#[0-9a-fA-F]{3,8}$/.test(String(c||''))?c:'#94a3b8';
 
 // ---------- estado ----------
 (function(){const st=document.createElement('style');st.textContent=TS.CSS+AN.CSS+LZ.CSS+SL.CSS;document.head.appendChild(st)})();
-const R={cfg:null,L:null,hoy:null,regs:{},planes:{},rev:{um:Object.assign({},UM0),visto:{},leido:{},que:{}},miFirma:true,tests:null,testsErr:'',les:null,lesErr:'',sal:null,salErr:'',cal:null,calErr:'',ab:null,ocup:false,sf:null,srng:'mes',tv:{sec:'carrera',sub:'resumen'},eq:{v:1,grupos:GR0.slice(),at:{}},ft:'hoy',semF:0,rzf:'todas',gf:{g:'',h:''},gv:{modo:'uno',dato:'rd',per:'d14',g:'',h:''},regsDesde:null,regsErr:null,tf:null,tfAt:null,an:{},anErr:{},anCar:{},av:{},af:null,afAt:null,
+const R={cfg:null,L:null,hoy:null,regs:{},planes:{},rev:{um:Object.assign({},UM0),visto:{},leido:{},que:{}},miFirma:true,tests:null,testsErr:'',les:null,lesErr:'',sal:null,salErr:'',cal:null,calErr:'',ab:null,ocup:false,sf:null,srng:'mes',tsg:{ver:'rev',filtro:'todo',dia:null,k:null},tv:{sec:'carrera',sub:'resumen'},eq:{v:1,grupos:GR0.slice(),at:{}},ft:'hoy',semF:0,rzf:'todas',gf:{g:'',h:''},gv:{modo:'uno',dato:'rd',per:'d14',g:'',h:''},regsDesde:null,regsErr:null,tf:null,tfAt:null,an:{},anErr:{},anCar:{},av:{},af:null,afAt:null,
  dia:null,filtro:'todo',vista:'hoy',sel:null,verVerdes:false,cargando:false,err:'',t:0,
  ag:null,agErr:'',agvis:{},agpub0:null,doc:null,docErr:'',verAlm:0,cv:{pest:'yo',mes:null,sel:null,sem:0,at:null,f:null,sf:null,stf:null,gcal:null,cop:null},dcv:{f:'todo',at:null}};
 
@@ -1325,10 +1325,13 @@ function changeH(e){const id=e.target.id;
 const atDe=id=>(R.L||[]).find(x=>x.id===id)||{nombre:'Atleta'};
 function pendientes(){const o=[];if(!R.tests)return o;for(const id in R.tests)for(const it of R.tests[id]||[])if(it.est==='pend')o.push({id,it});
  return o.sort((a,b)=>(a.it.tm||0)-(b.it.tm||0))}
-function vTests(){const P=pendientes(),rech=[];if(R.tests)for(const id in R.tests)for(const it of R.tests[id]||[])if(it.est==='rech')rech.push({id,it});
- let o=cab('Entrenador · tests y competiciones','Pendientes de revisar',btnAct())+'<main class="wrap">';
+function vTests(){const P=pendientes(),rech=[],G=R.tsg.ver==='hist';if(R.tests)for(const id in R.tests)for(const it of R.tests[id]||[])if(it.est==='rech')rech.push({id,it});
+ let o=cab('Entrenador · tests y competiciones',G?'Historial del grupo':'Pendientes de revisar',btnAct())+'<main class="wrap">';
  if(R.testsErr==='accion')return o+'<div class="alarma">Tu almacén de Google aún es el de antes: pega el código nuevo (almacén 3) en Apps Script y haz «Nueva versión».</div></main>';
  if(R.tests==null)return o+'<div class="card"><p class="mut">'+(R.cargando?'Cargando…':'Sin conexión con tu Google.')+'</p></div></main>';
+ o+='<div class="ts-seg ts-seg2" role="group" aria-label="Qué ver"><button data-act="tsgVer" data-arg="rev" aria-pressed="'+!G+'">Por revisar'+(P.length?' ('+P.length+')':'')+'</button><button data-act="tsgVer" data-arg="hist" aria-pressed="'+G+'">Historial del grupo</button></div>';
+ if(G){const por={};(R.L||[]).filter(x=>x.activo!==false&&enFiltro(x)).forEach(x=>{if(R.tests[x.id])por[x.id]=R.tests[x.id]});
+  return o+filtroEq()+TS.grupo(por,id=>atDe(id).nombre||'Atleta',R.tsg,{hoy:R.hoy})+'</main>'}
  if(!P.length)o+='<div class="card"><h2>Todo revisado</h2><p class="mut">Cuando un atleta añada un test o una competición, te saldrá aquí para validarlo.</p></div>';
  P.forEach(({id,it})=>{const R2=TS.calc(it);
   o+='<div class="card"><div class="fila"><button class="nm2 sp" data-act="verTest" data-arg="'+id+'|'+esc(it.id)+'"><b>'+esc(atDe(id).nombre)+'</b><span class="mut">'+esc(R2.titulo)+' · '+esc(TS.fDia(it.dia))+(it.antes?' · lo ha corregido':'')+'</span></button><b style="font-size:18px">'+esc(R2.marca)+'</b></div>'
@@ -1337,7 +1340,7 @@ function vTests(){const P=pendientes(),rech=[];if(R.tests)for(const id in R.test
  if(rech.length)o+='<div class="card"><h2>Rechazados · esperando al atleta</h2>'+rech.map(({id,it})=>'<button class="nm2" data-act="verTest" data-arg="'+id+'|'+esc(it.id)+'"><b>'+esc(atDe(id).nombre)+' · '+esc(TS.calc(it).titulo)+'</b><span class="mut">'+esc((it.val&&it.val.nota)||'')+'</span></button>').join('')+'</div>';
  return o+'</main>'}
 function vFTests(){const x=atDe(R.sel),items=(R.tests&&R.tests[R.sel])||[];
- return '<header class="top"><button class="ibtn" data-act="volverFicha" aria-label="Volver">‹</button><div class="tx"><small>Tests y competiciones</small><h1>'+esc(x.nombre)+'</h1></div><button class="ibtn" data-act="tsNuevo" data-arg="'+R.tv.sec+':" aria-label="Añadir un test" style="background:var(--pri);color:#fff;border:0">+</button></header><main class="wrap">'+(R.volverFt==='ficha'&&x.id?fichaNav(x,'tests'):'')+TS.vista(items,R.tv,{quien:'ent'})+'</main>'}
+ return '<header class="top"><button class="ibtn" data-act="volverFicha" aria-label="Volver">‹</button><div class="tx"><small>Tests y competiciones</small><h1>'+esc(x.nombre)+'</h1></div><button class="ibtn" data-act="tsNuevo" data-arg="'+R.tv.sec+':" aria-label="Añadir un test" style="background:var(--pri);color:#fff;border:0">+</button></header><main class="wrap">'+(R.volverFt==='ficha'&&x.id?fichaNav(x,'tests'):'')+(!R.tv.hist&&!R.tv.det&&!R.tv.evo&&items.length?'<button class="ts-lnk" data-act="tsv" data-arg="hist:todo">Historial por fechas: lista o calendario ›</button>':'')+TS.vista(items,R.tv,{quien:'ent',hoy:R.hoy})+'</main>'}
 function vTForm(){const F=R.tf,x=atDe(R.tfAt),ed=!!F.id;
  return '<header class="top"><button class="ibtn" data-act="tfCerrar" aria-label="Cerrar">‹</button><div class="tx"><small>'+esc(x.nombre)+'</small><h1>'+(ed?'Corregir':'Añadir')+' · '+esc((TS.TT[F.tipo]||{}).n||'')+'</h1></div></header><main class="wrap"><div class="card">'+TS.form(F,{hoy:R.hoy})+'</div>'
   +((F.arch||[]).length?'<div class="card"><h2>Archivos del atleta</h2>'+F.arch.map(a=>'<button class="nm2" data-act="tsArch" data-arg="'+esc(a.fid)+'"><b>📎 '+esc(a.n)+'</b><span class="mut">Abrir</span></button>').join('')+'</div>':'')
@@ -1380,7 +1383,7 @@ function vista(){if(!R.cfg)return vClave();
  if(R.vista==='aform'&&R.af)return vAForm();
  const v=R.vista==='cal'?vCal():R.vista==='docs'?vDocs():R.vista==='grupo'?vGrupoT():R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+tabs()}
 let ultVista='';
-function pintar(){const app=$('app'),cl=R.vista+'|'+R.sel+(R.vista==='ficha'?R.ft+(R.sf?'sf'+R.sf.k:''):'')+(R.vista==='ftests'?JSON.stringify(R.tv):'')+(R.vista==='fantro'?JSON.stringify(R.av):'')+(R.vista==='tform'&&R.tf?R.tf.tipo:'')+(R.vista==='cal'?R.cv.pest+(R.cv.f?'f':'')+(R.cv.sf?'s':'')+(R.cv.stf?'t':''):''),y=window.scrollY;app.innerHTML=vista();window.scrollTo(0,cl===ultVista?y:0);ultVista=cl}
+function pintar(){const app=$('app'),cl=R.vista+'|'+R.sel+(R.vista==='ficha'?R.ft+(R.sf?'sf'+R.sf.k:''):'')+(R.vista==='ftests'?TS.clave(R.tv):'')+(R.vista==='tests'?R.tsg.ver+R.tsg.filtro:'')+(R.vista==='fantro'?JSON.stringify(R.av):'')+(R.vista==='tform'&&R.tf?R.tf.tipo:'')+(R.vista==='cal'?R.cv.pest+(R.cv.f?'f':'')+(R.cv.sf?'s':'')+(R.cv.stf?'t':''):''),y=window.scrollY;app.innerHTML=vista();window.scrollTo(0,cl===ultVista?y:0);ultVista=cl}
 
 // ---------- acciones ----------
 function nuevoTest(g){const[sec,tipo]=g.split(':'),tp=tipo||TS.ORDEN[sec][0];R.tf={sec,tipo:tp,dia:R.hoy,d:TS.nuevoD(tp),obs:'',arch:[]};R.tfAt=R.sel;R.tfPor='ent';R.volverTf='ftests';R.vista='tform';pintar()}
@@ -1450,6 +1453,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='tvValidar'){const[x,y]=g.split('|');validar(x,y);return}
  if(a==='tvRechazar'){const[x,y]=g.split('|');rechazar(x,y);return}
  if(a==='tvCorregir'){const[x,y]=g.split('|');corregir(x,y,'tests');return}
+ if(a==='tsgVer'){R.tsg.ver=g==='hist'?'hist':'rev';pintar();return}
+ if(a==='tsg'){TS.navG(g,R.tsg);pintar();return}
  if(a==='verTest'){const[x,y]=g.split('|');R.sel=x;R.tv={sec:(TS.TT[(itemDe(x,y)||{}).tipo]||{}).sec||'carrera',sub:'resumen',det:y};R.volverFt='tests';R.vista='ftests';pintar();return}
  if(a==='verTests'){R.sel=g;R.tv={sec:'carrera',sub:'resumen'};R.volverFt='ficha';R.vista='ftests';pintar();return}
  if(a==='volverFicha'){if(R.tv.det||R.tv.evo||R.tv.hist){TS.nav('volver',R.tv);if(R.volverFt==='tests'&&!R.tv.det){R.vista='tests'}pintar();return}R.vista=R.volverFt==='tests'?'tests':'ficha';R.ft='hoy';pintar();return}

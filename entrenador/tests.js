@@ -447,7 +447,7 @@ function vista(items, V, opts) {
   items = items || [];
   if (V.det) { const it = items.find(x => x.id === V.det); if (it) return detalle(it, items, opts); V.det = null; }
   if (V.evo) return evolucion(items, V.evo, opts);
-  if (V.hist) return historial(items, V);
+  if (V.hist) return historial(items, V, opts);
   const sec = V.sec || 'carrera', subs = SUBS[sec], sub = subs.length ? (subs.some(s => s[0] === V.sub) ? V.sub : 'resumen') : '';
   let o = cabSec(V, items);
   if (subs.length) o += '<div class="ts-pills">' + subs.map(([k, t]) => '<button data-act="tsv" data-arg="sub:' + k + '" aria-pressed="' + (sub === k) + '">' + t + '</button>').join('') + '</div>';
@@ -557,22 +557,68 @@ function evolucion(items, key, opts) {
   o += '</div><div class="ts-card"><h3>Todos los registros</h3>' + S.slice().reverse().map(x => fila(x.it)).join('') + '</div>';
   return o;
 }
-function historial(items, V) {
-  const F = V.filtro || 'todo';
+// ---------- historial: lista o calendario con puntos de colores ----------
+const COLS = { carrera: '#60a5fa', fuerza: '#2f5fd0', compe: '#dc2626' };
+const punto = sec => '<i class="ts-pt" style="background:' + COLS[sec] + '"></i>';
+const SEML = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const may = t => String(t).replace(/^./, c => c.toUpperCase());
+const p2 = x => String(x).padStart(2, '0');
+const isoLocal = () => { const d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+const secDe = it => (TT[it.tipo] || {}).sec;
+const secsDe = L => ['carrera', 'fuerza', 'compe'].filter(s => L.some(it => secDe(it) === s));
+const mesL = mm => may(MES[+mm.slice(5) - 1]) + ' ' + mm.slice(0, 4);
+const mesSum = (mm, k) => { let [y, m] = mm.split('-').map(Number); m += k; while (m < 1) { m += 12; y--; } while (m > 12) { m -= 12; y++; } return y + '-' + p2(m); };
+function diaLargo(iso, hoy) { const [y, m, d] = iso.split('-').map(Number); return may(SEML[new Date(y, m - 1, d).getDay()]) + ' ' + d + ' de ' + MES[m - 1] + (String(y) !== String(hoy || '').slice(0, 4) ? ' de ' + y : ''); }
+function difEx(items, it) {   // ▲/▼ respecto a la marca anterior de ese test
+  const m = C(it).ms[0], an = m && it.est !== 'rech' && anterior(items, it, m.key);
+  if (!an) return '';
+  const dif = m.m - an.m.m, mejor = m.mej === 'max' ? dif > 0 : dif < 0;
+  return dif ? '<small style="color:' + (mejor ? '#16a34a' : '#dc2626') + ';font-weight:800">' + (mejor ? '▲ ' : '▼ ') + esc(fDif(m, dif)) + '</small>' : '';
+}
+const FILTROS = [['todo', 'Todo'], ['carrera', 'Carrera'], ['fuerza', 'Fuerza'], ['compe', 'Competiciones']];
+const pillsF = (F, act, pref, extra) => '<div class="ts-pills">' + FILTROS.concat(extra || []).map(([k, t]) => '<button data-act="' + act + '" data-arg="' + pref + k + '" aria-pressed="' + (F === k) + '">' + (COLS[k] ? punto(k) : '') + t + '</button>').join('') + '</div>';
+function historial(items, V, opts) {
+  opts = opts || {};
+  const F = V.filtro || 'todo', cal = V.hmodo === 'cal';
   let o = '<div class="ts-top"><button class="ts-lnk" data-act="tsv" data-arg="volver">‹ Volver</button></div>';
-  o += '<div class="ts-pills">' + [['todo', 'Todo'], ['carrera', 'Carrera'], ['fuerza', 'Fuerza'], ['compe', 'Competiciones'], ['pend', 'Pendientes']].map(([k, t]) => '<button data-act="tsv" data-arg="hist:' + k + '" aria-pressed="' + (F === k) + '">' + t + '</button>').join('') + '</div>';
-  const L = ordena(items.filter(it => F === 'todo' || (F === 'pend' ? it.est !== 'ok' : TT[it.tipo] && TT[it.tipo].sec === F))).reverse();
+  o += '<div class="ts-seg ts-seg2" role="group" aria-label="Cómo verlo">' + [['lista', 'Lista'], ['cal', 'Calendario']].map(([k, t]) => '<button data-act="tsv" data-arg="hmodo:' + k + '" aria-pressed="' + ((k === 'cal') === cal) + '">' + t + '</button>').join('') + '</div>';
+  o += pillsF(F, 'tsv', 'hist:', [['pend', 'Pendientes']]);
+  const L = ordena(items.filter(it => F === 'todo' || (F === 'pend' ? it.est !== 'ok' : secDe(it) === F))).reverse();
+  if (cal) return o + calendario(items, L, V, opts.hoy || isoLocal(), F);
   if (!L.length) return o + '<div class="ts-card"><p class="ts-vacio">' + (F === 'pend' ? 'No tienes nada pendiente.' : 'Aún no hay registros.') + '</p></div>';
   let mes = '';
   L.forEach(it => {
     const mm = it.dia.slice(0, 7);
-    if (mm !== mes) { o += (mes ? '</div>' : '') + '<div class="ts-card"><h3>' + MES[+mm.slice(5) - 1].replace(/^./, c => c.toUpperCase()) + ' ' + mm.slice(0, 4) + '</h3>'; mes = mm; }
-    const m = C(it).ms[0], an = m && anterior(items, it, m.key);
-    let ex = '';
-    if (an && it.est !== 'rech') { const dif = m.m - an.m.m, mejor = m.mej === 'max' ? dif > 0 : dif < 0; if (dif) ex = '<small style="color:' + (mejor ? '#16a34a' : '#dc2626') + ';font-weight:800">' + (mejor ? '▲ ' : '▼ ') + esc(fDif(m, dif)) + '</small>'; }
-    o += fila(it, ex);
+    if (mm !== mes) { o += (mes ? '</div>' : '') + '<div class="ts-card"><h3>' + mesL(mm) + '</h3>'; mes = mm; }
+    o += fila(it, difEx(items, it));
   });
   return o + '</div>';
+}
+function calendario(items, L, V, hoy, F) {
+  const porDia = {}, nMes = {};
+  L.forEach(it => { (porDia[it.dia] = porDia[it.dia] || []).push(it); const mm = it.dia.slice(0, 7); nMes[mm] = (nMes[mm] || 0) + 1; });
+  const hm = hoy.slice(0, 7), conT = Object.keys(nMes).sort();
+  const mes = /^\d{4}-\d{2}$/.test(V.hmes || '') ? V.hmes : conT.length ? conT[conT.length - 1] : hm;
+  const ini = [conT[0] || hm, hm, mes].sort()[0], fin = [conT[conT.length - 1] || hm, hm, mes].sort()[2];
+  const nm = nMes[mes] || 0;
+  let o = '<div class="ts-card ts-calc"><div class="ts-calh">'
+    + '<button class="ts-flecha" data-act="tsv" data-arg="hmes:' + mesSum(mes, -1) + '" aria-label="Mes anterior"' + (mes <= ini ? ' disabled' : '') + '>‹</button>'
+    + '<span><b>' + mesL(mes) + '</b><small>' + (nm ? nm + (nm === 1 ? ' test' : ' tests') : 'Sin tests') + '</small></span>'
+    + '<button class="ts-flecha" data-act="tsv" data-arg="hmes:' + mesSum(mes, 1) + '" aria-label="Mes siguiente"' + (mes >= fin ? ' disabled' : '') + '>›</button></div>';
+  if (conT.length > 1) o += '<div class="ts-pills ts-meses">' + conT.slice().reverse().map(mm => '<button data-act="tsv" data-arg="hmes:' + mm + '" aria-pressed="' + (mm === mes) + '">' + MES[+mm.slice(5) - 1].slice(0, 3) + ' ' + mm.slice(2, 4) + ' <b>' + nMes[mm] + '</b></button>').join('') + '</div>';
+  const [y, m] = mes.split('-').map(Number), hueco = (new Date(y, m - 1, 1).getDay() + 6) % 7, nd = new Date(y, m, 0).getDate();
+  const diasMes = Object.keys(porDia).filter(d => d.slice(0, 7) === mes).sort();
+  const dia = V.hdia && V.hdia.slice(0, 7) === mes ? V.hdia : diasMes[diasMes.length - 1] || null;
+  o += '<div class="ts-cal">' + ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => '<span class="ts-cs" aria-hidden="true">' + x + '</span>').join('');
+  for (let i = 0; i < hueco; i++) o += '<span></span>';
+  for (let d = 1; d <= nd; d++) {
+    const iso = mes + '-' + p2(d), es = porDia[iso] || [];
+    o += '<button class="ts-cd' + (es.length ? ' ts-con' : '') + (iso === hoy ? ' ts-hoy' : '') + '" data-act="tsv" data-arg="hdia:' + iso + '" aria-pressed="' + (iso === dia) + '" aria-label="' + d + ' de ' + MES[m - 1] + (es.length ? ', ' + es.length + (es.length === 1 ? ' test' : ' tests') : '') + (iso === hoy ? ', hoy' : '') + '"><b>' + d + '</b><span class="ts-pts">' + secsDe(es).map(punto).join('') + '</span></button>';
+  }
+  o += '</div></div>';
+  if (!dia) return o + '<div class="ts-card"><p class="ts-vacio">' + (L.length ? 'Este mes no hay tests' + (F !== 'todo' ? ' con este filtro' : '') + '. Toca ‹ › o un mes de arriba.' : F === 'pend' ? 'No tienes nada pendiente.' : 'Aún no hay registros.') + '</p></div>';
+  const es = ordena(porDia[dia] || []).sort((x, y) => ordTipo(x.tipo) - ordTipo(y.tipo));
+  return o + '<div class="ts-card"><h3>' + esc(diaLargo(dia, hoy)) + '</h3>' + (es.length ? es.map(it => fila(it, difEx(items, it))).join('') : '<p class="ts-vacio">Este día no hay tests. Toca un día con puntos.</p>') + '</div>';
 }
 function nav(arg, V) {
   const i = arg.indexOf(':'), k = i < 0 ? arg : arg.slice(0, i), v = i < 0 ? '' : arg.slice(i + 1);
@@ -581,7 +627,83 @@ function nav(arg, V) {
   if (k === 'sub') { V.sub = v; V.det = V.evo = null; V.hist = false; return; }
   if (k === 'det') { V.det = v; return; }
   if (k === 'evo') { V.det = null; V.evo = v; return; }
-  if (k === 'hist') { V.hist = true; V.filtro = v || 'todo'; V.det = V.evo = null; }
+  if (k === 'hist') { V.hist = true; V.filtro = v || 'todo'; V.det = V.evo = null; return; }
+  if (k === 'hmodo') { V.hist = true; V.hmodo = v === 'cal' ? 'cal' : 'lista'; return; }
+  if (k === 'hmes' && /^\d{4}-\d{2}$/.test(v)) { V.hmes = v; V.hdia = null; return; }
+  if (k === 'hdia' && /^\d{4}-\d{2}-\d{2}$/.test(v)) { V.hdia = v; V.hmes = v.slice(0, 7); }
+}
+// clave para saber si es la «misma pantalla» (no subir arriba al tocar un día o un mes del calendario)
+const clave = V => JSON.stringify(V, (k, v) => k === 'hdia' || k === 'hmes' ? undefined : v);
+
+// ---------- historial del grupo (Entrenador): días con tests y la clasificación de cada test ----------
+// porAt = {idAtleta: [items]} · nombre(id) → nombre · V = {filtro, dia, k} · acciones: data-act="tsg" (navG) y "verTest" (id|idTest)
+const PRIM = ['s150', 's300', 's350', 's600'];
+const nomCorto = it => it.tipo === 'pesas' ? ((it.d || {}).ej || 'Pesas') : it.tipo === 'compe' ? ((it.d || {}).prueba || 'Competición') : (TT[it.tipo] || {}).n || it.tipo;
+const ordTipo = t => { const i = PRIM.indexOf(t); return i >= 0 ? i : 10 + Object.keys(SEC).indexOf((TT[t] || {}).sec) * 20 + (ORDEN[(TT[t] || {}).sec] || []).indexOf(t); };
+const yLista = L => L.length <= 1 ? L.join('') : L.slice(0, -1).join(', ') + ' y ' + L[L.length - 1];
+function marcasEje(lo, hi) {
+  const r = hi - lo, p = Math.pow(10, Math.floor(Math.log10(r / 3))), st = [1, 2, 2.5, 5, 10].map(k => k * p).find(x => r / x <= 4) || 10 * p, T = [];
+  for (let v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st) T.push(+v.toFixed(6));
+  return { T, st };
+}
+function diasGrupo(porAt, F) {
+  const D = {};
+  Object.keys(porAt).forEach(aid => (porAt[aid] || []).forEach(it => {
+    if (!it || it.est === 'rech' || !/^\d{4}-\d{2}-\d{2}$/.test(it.dia || '') || !TT[it.tipo]) return;
+    if (F !== 'todo' && secDe(it) !== F) return;
+    (D[it.dia] = D[it.dia] || []).push({ aid, it });
+  }));
+  return D;
+}
+function rankings(L) {   // por métrica: la mejor de cada atleta ese día
+  const K = {};
+  L.forEach(({ aid, it }) => C(it).ms.forEach(m => {
+    const g = K[m.key] || (K[m.key] = { key: m.key, kn: m.kn, mej: m.mej, fmt: m.fmt, tipo: it.tipo, F: {} }), f = g.F[aid];
+    if (!f || (m.mej === 'max' ? m.m > f.m.m : m.m < f.m.m)) g.F[aid] = { aid, it, m };
+  }));
+  return Object.values(K).map(g => Object.assign(g, { filas: Object.values(g.F).sort((a, b) => g.mej === 'max' ? b.m.m - a.m.m : a.m.m - b.m.m) }))
+    .sort((a, b) => ordTipo(a.tipo) - ordTipo(b.tipo) || (a.key === a.tipo ? -1 : b.key === b.tipo ? 1 : 0) || a.kn.localeCompare(b.kn));
+}
+function histGrupo(porAt, nombre, V, opts) {
+  opts = opts || {};
+  const F = V.filtro || 'todo', hoy = opts.hoy || isoLocal(), D = diasGrupo(porAt, F), dias = Object.keys(D).sort().reverse();
+  let o = pillsF(F, 'tsg', 'f:');
+  if (!dias.length) return o + '<div class="ts-card"><p class="ts-vacio">' + (F === 'todo' ? 'Aún no hay tests del grupo.' : 'Aún no hay tests de este tipo.') + '</p></div>';
+  const a = dias[dias.length - 1], b = dias[0];
+  o += '<p class="ts-nota">' + dias.length + (dias.length === 1 ? ' día con tests' : ' días con tests') + (a.slice(0, 7) === b.slice(0, 7) ? ', en ' + MES[+a.slice(5, 7) - 1] + (a.slice(0, 4) !== hoy.slice(0, 4) ? ' de ' + a.slice(0, 4) : '') : ', de ' + MES[+a.slice(5, 7) - 1] + (a.slice(0, 4) !== b.slice(0, 4) ? ' de ' + a.slice(0, 4) : '') + ' a ' + MES[+b.slice(5, 7) - 1] + (b.slice(0, 4) !== hoy.slice(0, 4) || a.slice(0, 4) !== b.slice(0, 4) ? ' de ' + b.slice(0, 4) : '')) + '. Toca un día para ver la clasificación.</p>';
+  dias.forEach(d => {
+    const L = D[d], nAt = new Set(L.map(x => x.aid)).size, ab = V.dia === d, secs = secsDe(L.map(x => x.it)), pend = L.filter(x => x.it.est === 'pend').length;
+    const noms = [...new Set(L.slice().sort((x, y) => ordTipo(x.it.tipo) - ordTipo(y.it.tipo)).map(x => nomCorto(x.it)))];
+    const tit = noms.length > 4 ? noms.slice(0, 3).join(', ') + ' y ' + (noms.length - 3) + ' más' : yLista(noms);
+    const sub = may(yLista(secs.map(s => s === 'compe' ? 'competición' : SEC[s].toLowerCase()))) + (pend ? ' · ' + pend + (pend === 1 ? ' pendiente' : ' pendientes') + ' de validar' : '');
+    o += '<div class="ts-card ts-gd"><button class="ts-gdb" data-act="tsg" data-arg="dia:' + d + '" aria-expanded="' + ab + '">'
+      + '<span class="ts-gdf"><b>' + (+d.slice(8)) + '</b><small>' + MES[+d.slice(5, 7) - 1].slice(0, 3) + (d.slice(0, 4) !== hoy.slice(0, 4) ? ' ' + d.slice(2, 4) : '') + '</small></span>'
+      + '<span class="ts-gdt"><span class="ts-gdn">' + secs.map(punto).join('') + '<b>' + esc(tit) + '</b></span><small>' + esc(sub) + '</small></span>'
+      + '<span class="ts-gdc">' + nAt + (nAt === 1 ? ' atleta' : ' atletas') + '</span></button>';
+    if (ab) o += diaGrupo(L, d, nombre, V);
+    o += '</div>';
+  });
+  return o;
+}
+function diaGrupo(L, d, nombre, V) {
+  const RK = rankings(L);
+  if (!RK.length) return '<div class="ts-gdx"><p class="ts-vacio">Estos tests no tienen una marca para comparar.</p></div>';
+  const g = RK.find(x => x.key === V.k) || RK[0];
+  let o = '<div class="ts-gdx">';
+  if (RK.length > 1) o += '<div class="ts-pills">' + RK.map(x => '<button data-act="tsg" data-arg="k:' + esc(x.key) + '" aria-pressed="' + (x === g) + '">' + esc(x.kn) + ' (' + x.filas.length + ')</button>').join('') + '</div>';
+  const vs = g.filas.map(f => f.m.m), [lo0, hi] = escala(vs, {}), { st } = marcasEje(lo0, hi), lo = Math.floor(lo0 / st + 1e-9) * st, T = marcasEje(lo, hi).T.filter(v => v >= lo - 1e-9), dec = st >= 1 ? 0 : st >= 0.1 ? 1 : 2;
+  const eje = v => g.fmt === fT && v >= 60 ? fT(v, true) : n(v, dec), pc = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
+  const rap = g.fmt === fT || /s$/.test(g.fmt(1));
+  o += '<p class="ts-nota">' + esc(g.kn) + ' del ' + fDia(d) + ', ' + (g.mej === 'min' ? (rap ? 'de más rápido a más lento' : 'de menos a más') : 'de más a menos') + '. La escala empieza en ' + esc(eje(lo)) + ', no en 0. Toca un nombre para ver su test.</p>';
+  o += '<div class="ts-rk">' + g.filas.map((f, i) => '<button class="ts-rkf" data-act="verTest" data-arg="' + esc(f.aid) + '|' + esc(f.it.id) + '"><span class="ts-rkp">' + (i + 1) + '</span><span class="ts-rkn">' + esc(nombre(f.aid)) + (f.it.est === 'pend' ? '<small>pendiente</small>' : '') + '</span><span class="ts-rkb"><i' + (f.it.est === 'pend' ? ' class="ts-rkg"' : '') + ' style="width:' + Math.max(3, pc(f.m.m)).toFixed(1) + '%"></i></span><b>' + esc(g.fmt(f.m.m)) + '</b></button>').join('')
+    + '<div class="ts-rke" aria-hidden="true"><span></span><span></span><span class="ts-rket">' + T.map(v => '<i style="left:' + pc(v).toFixed(1) + '%">' + esc(eje(v)) + '</i>').join('') + '</span><span></span></div></div>';
+  return o + '</div>';
+}
+function navG(arg, V) {
+  const i = arg.indexOf(':'), k = i < 0 ? arg : arg.slice(0, i), v = i < 0 ? '' : arg.slice(i + 1);
+  if (k === 'f') { V.filtro = v || 'todo'; return; }
+  if (k === 'dia') { V.dia = V.dia === v ? null : v; V.k = null; return; }
+  if (k === 'k') V.k = v;
 }
 
 // ---------- formulario ----------
@@ -693,7 +815,22 @@ const CSS = '.ts-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;ba
   + '.ts-grupo{display:flex;flex-direction:column;gap:6px}.ts-gt{font-size:13px;font-weight:700;color:var(--mut)}.ts-ops{display:grid;gap:6px}.ts-ops2{grid-template-columns:1fr 1fr}.ts-ops3{grid-template-columns:repeat(3,1fr)}.ts-ops4{grid-template-columns:repeat(4,1fr)}.ts-ops5{grid-template-columns:repeat(5,1fr)}'
   + '.ts-op{min-height:44px;border-radius:12px;font-size:13.5px;font-weight:700;cursor:pointer;padding:0 4px;border:1px solid var(--line);background:var(--card);color:var(--ink)}.ts-op[aria-pressed=true]{border:2px solid var(--pri);background:#eef3ff;color:var(--pri)}'
   + '.ts-campo{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--mut)}.ts-campo input,.ts-campo select,.ts-campo textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px;background:var(--card);color:var(--ink);width:100%;font-family:inherit}.ts-campo textarea{padding:8px 10px;min-height:70px}.ts-ayuda{margin:0;font-size:12.5px;color:var(--mut)}.ts-det summary{font-weight:800;font-size:14px;cursor:pointer;min-height:36px}.ts-det{display:flex;flex-direction:column;gap:8px}.ts-filaf{border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:4px}.ts-top{display:flex}'
-  + '@media (prefers-color-scheme:dark){.ts-pills button[aria-pressed=true]{background:#e8ecf4;color:#111827;border-color:#e8ecf4}.ts-op[aria-pressed=true]{background:#1c2540}.ts-aviso{background:#3a2a0a;color:#fde68a}.ts-aviso.ts-ro{background:#3b1518;color:#fca5a5}.ts-p{background:#3a2a0a;color:#fde68a}}';
+  + '.ts-seg2{grid-template-columns:1fr 1fr}.ts-pt{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}.ts-pills button{display:inline-flex;align-items:center;gap:6px}'
+  + '.ts-calh{display:flex;align-items:center;gap:8px}.ts-calh span{flex:1;display:flex;flex-direction:column;align-items:center}.ts-calh b{font-size:16px;font-weight:800}.ts-calh small{font-size:12px;color:var(--mut)}'
+  + '.ts-flecha{width:44px;height:44px;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:22px;font-weight:800;cursor:pointer}.ts-flecha:disabled{opacity:.35;cursor:default}.ts-meses button b{color:var(--pri)}.ts-meses button[aria-pressed=true] b{color:inherit}'
+  + '.ts-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.ts-cs{font-size:11.5px;font-weight:700;color:var(--mut);text-align:center;padding:2px 0}'
+  + '.ts-cd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:46px;border:0;border-radius:10px;background:transparent;color:var(--mut);font-size:14px;font-weight:500;cursor:pointer;padding:0}.ts-cd b{font-weight:inherit}'
+  + '.ts-cd.ts-con{background:var(--chip);color:var(--ink);font-weight:800}.ts-cd.ts-hoy{box-shadow:inset 0 0 0 1px var(--ink)}.ts-cd[aria-pressed=true]{background:#eef3ff;color:var(--pri);font-weight:800;box-shadow:inset 0 0 0 2px var(--pri)}.ts-pts{display:flex;gap:3px;height:6px}.ts-pts .ts-pt{width:6px;height:6px}'
+  + '.ts-cd:focus-visible,.ts-flecha:focus-visible,.ts-gdb:focus-visible,.ts-rkf:focus-visible{outline:3px solid #93b4ff;outline-offset:2px}'
+  + '.ts-gd{padding:0;gap:0}.ts-gdb{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;border:0;background:none;padding:10px 14px 10px 10px;color:var(--ink);text-align:left;cursor:pointer;font:inherit}'
+  + '.ts-gdf{width:46px;flex:none;display:flex;flex-direction:column;align-items:center}.ts-gdf b{font-size:20px;font-weight:800;line-height:1}.ts-gdf small{font-size:11px;color:var(--mut);font-weight:700;text-transform:uppercase}'
+  + '.ts-gdt{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}.ts-gdn{display:flex;align-items:center;gap:5px}.ts-gdn b{font-size:14px;font-weight:700;margin-left:2px}.ts-gdt small{font-size:12px;color:var(--mut)}.ts-gdc{font-size:13px;font-weight:800;color:var(--pri);flex:none}'
+  + '.ts-gdx{display:flex;flex-direction:column;gap:10px;padding:10px 14px 14px;border-top:1px solid var(--line)}.ts-rk{display:flex;flex-direction:column;gap:2px}'
+  + '.ts-rkf,.ts-rke{display:grid;grid-template-columns:20px minmax(72px,30%) 1fr 66px;gap:8px;align-items:center}.ts-rkf{width:100%;min-height:40px;border:0;background:none;padding:2px 0;color:var(--ink);text-align:left;cursor:pointer;font:inherit}'
+  + '.ts-rkp{font-size:12px;font-weight:800;color:var(--mut);text-align:right}.ts-rkn{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ts-rkn small{display:block;font-size:11px;color:#a16207;font-weight:700}'
+  + '.ts-rkb{height:14px;background:var(--chip);border-radius:6px;overflow:hidden}.ts-rkb i{display:block;height:100%;background:#2f5fd0;border-radius:6px}.ts-rkb i.ts-rkg{background:#94a3b8}.ts-rkf b{font-size:13px;font-weight:800;text-align:right;white-space:nowrap}'
+  + '.ts-rke{height:16px;font-size:11px;color:var(--mut);font-weight:600}.ts-rket{position:relative;height:16px}.ts-rket i{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;font-style:normal}'
+  + '@media (prefers-color-scheme:dark){.ts-pills button[aria-pressed=true]{background:#e8ecf4;color:#111827;border-color:#e8ecf4}.ts-op[aria-pressed=true]{background:#1c2540}.ts-aviso{background:#3a2a0a;color:#fde68a}.ts-aviso.ts-ro{background:#3b1518;color:#fca5a5}.ts-p{background:#3a2a0a;color:#fde68a}.ts-cd[aria-pressed=true]{background:#1c2540}.ts-rkn small{color:#fde68a}}';
 // Marcas del Cuantificador que salen de los tests validados (menos es mejor): {clave: {s, dia, id, tipo}} con la mejor de cada clave.
 // 150/300/600 m → su tiempo; 30 m lanzado → su mejor 10 m; 20 m lanzado → la mitad (10 m equivalente); VAM → su ritmo por km;
 // competiciones de 60, 100, 200, 400 y 800 m → la marca final. El 350 m y los 400 m vallas no tienen marca en el Cuantificador.
@@ -715,5 +852,5 @@ function marcasUC(L, desde) {
   }
   return o;
 }
-G.TS = { TT, SEC, ORDEN, calc: C, marcasUC, vista, detalle, informe, nav, form, clic, input, valida, limpia, desde, resumen, nuevoD, CSS, tiempo, fT, fDia, fDiaL, perfilFV, barras, linea, chipEst, serie };
+G.TS = { TT, SEC, ORDEN, calc: C, clave, grupo: histGrupo, navG, marcasUC, vista, detalle, informe, nav, form, clic, input, valida, limpia, desde, resumen, nuevoD, CSS, tiempo, fT, fDia, fDiaL, perfilFV, barras, linea, chipEst, serie };
 })(typeof window !== 'undefined' ? window : globalThis);
