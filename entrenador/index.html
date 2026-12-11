@@ -58,7 +58,7 @@ button,input,select{font:inherit;color:inherit}
 .t-rojo{background:#fdecec;color:#9b1c1c}.t-amar{background:#fef6d8;color:#7a5a00}.t-verde{background:#e8f5ec;color:#14532d}.t-sin{background:var(--chip);color:var(--mut)}
 .raz{display:flex;flex-wrap:wrap;gap:6px}
 .r{font-size:12.5px;font-weight:700;border-radius:8px;padding:4px 8px;line-height:1.35}
-.adj{display:flex;flex-direction:column;gap:6px;margin:6px 0}.adjb{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:6px 12px;text-align:left;cursor:pointer;color:inherit;font:inherit}.adjb>span:first-child{font-size:20px}.adjb .tx{display:flex;flex-direction:column}.adjb small{color:var(--mut);font-size:12px}.adja{width:100%}.adji{display:block;width:100%;max-height:75vh;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:var(--bg,#f8fafc)}
+.adj{display:flex;flex-direction:column;gap:6px;margin:6px 0}.adjb{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:6px 12px;text-align:left;cursor:pointer;color:inherit;font:inherit}a.adjb{text-decoration:none;color:inherit}.adjb>span:first-child{font-size:20px}.adjb .tx{display:flex;flex-direction:column}.adjb small{color:var(--mut);font-size:12px}.adja{width:100%}.adji{display:block;width:100%;max-height:75vh;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:var(--bg,#f8fafc)}
 .swf{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;border:0;border-top:1px solid var(--line);background:none;padding:8px 0;text-align:left;cursor:pointer;color:inherit;font:inherit}.swf .tx{flex:1;display:flex;flex-direction:column;gap:2px}.swf b{font-weight:600;font-size:14px}.swf .sw{flex:none;width:46px;height:28px;border-radius:999px;background:#c9ced8;position:relative}.swf .sw::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}.swf[aria-checked=true] .sw{background:var(--pri)}.swf[aria-checked=true] .sw::after{left:21px}.swf:disabled{cursor:default;opacity:.55}.swf:focus-visible{outline:3px solid #93b4ff;outline-offset:2px}
 .seg{display:inline-flex;gap:4px;background:var(--chip);border-radius:10px;padding:3px}.seg button{min-height:38px;border:0;border-radius:8px;background:transparent;color:var(--mut);font-weight:700;font-size:13px;padding:0 12px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(29,35,48,.15)}
 .r-mol{background:#fdecec;color:#9b1c1c}.r-sue{background:#eef2ff;color:#3730a3}.r-fat{background:#fff3e6;color:#9a3412}.r-nota{background:#eaf0fd;color:#1e40af}.cgmas{color:#9a3412;font-weight:700}.cgl{font-size:13px}.cgl b{color:var(--ink)}@media (prefers-color-scheme:dark){.cgmas{color:#fdba74}}.r-ses{background:#f1f2f5;color:#2b3242}.r-les{background:#9b1c1c;color:#fff}.r-ani{background:#e8f5ec;color:#14532d}.r-enf{background:#ffedd5;color:#9a3412}.r-sal{background:#e6f5f3;color:#134e4a}.enft{display:grid;grid-template-columns:minmax(70px,1fr) repeat(7,26px);gap:4px;align-items:center;margin:6px 0}.enft small{font-size:11px;text-align:center;opacity:.7}.enft b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.enft i{height:22px;border-radius:5px;font-style:normal;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
@@ -147,7 +147,7 @@ table.cmpg em{font-style:normal;font-weight:800}
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.13';
+const VERSION='Entrenador v1.14';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -287,6 +287,7 @@ function normalDe(id,d){   // su media de los 28 días anteriores (si tiene 3 re
   acc.rd+=rdDe(b);acc.h+=num(b.h);PARTES.forEach(([k])=>acc[k]+=P[k]);PREG.forEach(([k])=>acc[k]+=num((b.q||{})[k]))}
  if(n<3)return null;const o={n};K.forEach(k=>o[k]=acc[k]/n);return o}
 function molPrev(id,d,m){for(let i=1;i<=7;i++){const b=bienDe(id,addDays(d,-i));if(!b)continue;const p=(b.mol||[]).find(x=>molKey(x)===molKey(m)&&num(x.v)>0);if(p)return{v:num(p.v),hace:i}}return null}
+function objE(id,d){const P=R.planes[id],W=P&&P.semanas&&P.semanas[lunesDe(d)],x=W&&W.dias&&W.dias[dow(d)],o=x&&x.obj;return o&&(o.tec||o.tac)?o:null}
 function planDia(id,d){const P=R.planes[id];if(P===undefined)return undefined;if(!P||!P.semanas)return null;const W=P.semanas[lunesDe(d)];if(!W||!W.dias)return[];const x=W.dias[dow(d)];return x&&x.bloques||[]}
 
 const lesAt=id=>(R.les&&R.les[id])||[];
@@ -301,6 +302,8 @@ const AVS=[['rojo','Semáforo rojo'],['amar','Semáforo amarillo'],['mol','Moles
 const avOn=k=>k==='enf'||k==='cal'||!R.rev.off[k];
 const FIL_N=[['rojo','Rojo'],['amar','Amarillo'],['mol','Molestias'],['les','Lesión'],['enf','Enfermo'],['sal','Salud'],['sue','Sueño'],['ses','RPE alto o sin hacer'],['nota','Notas'],['msg','Mensajes'],['cal','Calendario'],['sin','Sin contestar'],['verde','En verde']];
 // ---------- notas de voz y fotos de su libreta (almacén 3.5) ----------
+const ntK=(id,k,dd)=>notasAt(id).filter(it=>it.k===k&&it.dia===dd).sort((a,b)=>(a.t||0)-(b.t||0)),urlOkE=u=>/^https?:\/\/[^\s"'<>]+$/i.test(String(u||''));
+const lnkE=L=>(L||[]).filter(x=>urlOkE(x.url)).map(x=>'<a class="adjb" href="'+esc(x.url)+'" target="_blank" rel="noopener"><span aria-hidden="true">▶</span><span class="tx"><b>'+esc(x.txt||'Enlace')+'</b><small>Vídeo o enlace'+(x.dia?' del '+fMed(x.dia):'')+' · se abre aparte</small></span></a>').join('');
 const notasAt=id=>(R.notas&&R.notas[id])||[],ntDia=(id,dd)=>notasAt(id).filter(it=>it.dia===dd&&it.arch&&it.arch[0]).sort((a,b)=>(a.t||0)-(b.t||0));
 const fDur=s=>s==null?'':Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0'),MEDE={};
 async function verMediaE(fid){if(R.med&&R.med.fid===fid){R.med=null;pintar();return}
@@ -366,6 +369,8 @@ function analiza(x,d){
  if(d===R.hoy){calNuevo(x,o);calEv(x,o)}
  [ay,d].forEach(dd=>{const s=(regDe(x.id,dd)||{}).sesion;if(s&&String(s.nota||'').trim()){o.notas.push([dd,String(s.nota).trim()]);o.tags.add('nota');o.k.add('msg')}});
  [ay,d].forEach(dd=>ntDia(x.id,dd).forEach(it=>{(o.adj||(o.adj=[])).push(it);o.tags.add('nota');o.k.add('msg');o.nuevoT=Math.max(o.nuevoT||0,it.t||0)}));
+ ntK(x.id,'nd',d).forEach(it=>{if(String(it.txt||'').trim()){o.notas.push([d,String(it.txt).trim(),1]);o.tags.add('nota');o.k.add('msg')}});
+ [ay,d].forEach(dd=>ntK(x.id,'lnk',dd).forEach(it=>{if(urlOkE(it.url)){(o.lnk||(o.lnk=[])).push(it);o.tags.add('nota');o.k.add('msg')}}));
  if(o.tags.has('msg'))o.k.add('msg');if(o.tags.has('cal'))o.k.add('cal');
  // lo que apagas en «Qué me avisa» no te saca al atleta en la revisión (enfermo y calendario, siempre)
  o.algo=(o.estado==='rojo'&&avOn('rojo'))||(o.estado==='amar'&&avOn('amar'))||[...o.k].some(avOn);
@@ -496,8 +501,8 @@ function tarjeta(a,d){const x=a.x,est=a.estado,nom=x.nombre;
   '<button class="nm" data-act="ficha" data-arg="'+x.id+'"><b>'+esc(nom)+' <i>›</i></b><span class="mut">'+(a.rd!=null?'Readiness '+Math.round(a.rd)+(a.b?' · '+fH(a.b.h)+' de sueño':''):a.salud?'Sin contestar':'Sin datos de salud')+'</span></button>'+
   '<span class="semtag t-'+(est==='nosal'?'sin':est)+'">'+SEMN[est]+'</span></div>';
  if(a.mot.length)o+='<div class="raz">'+a.mot.map(([t,c])=>'<span class="r r-'+c+'">'+esc(t)+'</span>').join('')+'</div>';
- a.notas.forEach(([dd,t])=>o+='<div class="cita"><small>'+notaDe(dd)+'</small>«'+esc(t.length>400?t.slice(0,400)+'…':t)+'»</div>');
- o+=adjE(a.adj,true);
+ a.notas.forEach(([dd,t,pa])=>o+='<div class="cita"><small>'+(pa?'Su nota para '+(dd===R.hoy?'hoy':'el '+fMed(dd)):notaDe(dd))+'</small>«'+esc(t.length>400?t.slice(0,400)+'…':t)+'»</div>');
+ o+=adjE(a.adj,true);if(a.lnk)o+='<div class="adj">'+lnkE(a.lnk)+'</div>';
  (a.msgs||[]).forEach(m=>o+='<div class="cita c-msg"><small>Te ha escrito · '+cuando(m.t)+'</small>«'+esc(m.txt.length>400?m.txt.slice(0,400)+'…':m.txt)+'»</div>');
  (a.movs||[]).forEach(m=>o+=movHTML(x,m));(a.evs||[]).forEach(m=>o+=evHTML(x,m));if(a.tem)o+=temAviso(x,a.tem);
  o+='<div class="hoyses"><b>'+(d===R.hoy?'Hoy':fCorta(d))+':</b> '+hoyDe(x,d)+'</div>';
@@ -620,16 +625,22 @@ function fHoy(x){const d=R.dia||R.hoy,a=altaOk(x)?analiza(x,d):null,F=x.ficha||{
  }
  // sesiones
  const faF=faE(x.id),CA=cargaAltaE(x.id,R.hoy);
+ {const l=lunesDe(R.hoy),OS=ntK(x.id,'obj',l),ND=[];for(let i=0;i<7;i++){const dd=addDays(R.hoy,i);ntK(x.id,'nd',dd).forEach(it=>ND.push(it))}
+  const ob=objE(x.id,R.hoy);
+  o+='<div class="card" id="fobj"><h2>Objetivos y notas</h2>'+(ob?'<p class="mut"><b>Tus objetivos de hoy:</b> '+esc([ob.tec&&'técnico, '+ob.tec,ob.tac&&'táctico, '+ob.tac].filter(Boolean).join(' · '))+'</p>':'')
+   +(OS.length?'<p><b>Sus objetivos de la semana</b></p>'+OS.map(it=>'<div class="cita">🎯 '+esc(it.txt)+'</div>').join(''):'<p class="mut">No ha puesto objetivos para esta semana.</p>')
+   +(ND.length?'<p><b>Sus notas para los próximos días</b></p>'+ND.map(it=>'<div class="cita"><small>'+(it.dia===R.hoy?'Hoy':fMed(it.dia))+'</small>«'+esc(it.txt)+'»</div>').join(''):'')+'</div>'}
  o+='<div class="card"><h2>Últimas sesiones</h2>'+(CA&&CA.alta?'<p class="porq amar">'+esc(CG.titEnt(CA))+'. Propón bajar un poco la de hoy.</p>':'');let hay=0;
  for(let i=0;i<10;i++){const dd=addDays(d,-i),pl=planDia(x.id,dd),r=regDe(x.id,dd)||{},bl=r.bloques||{};
-  const ids=new Set((pl||[]).map(b=>b.id).concat(Object.keys(bl))),NT=ntDia(x.id,dd);if(!ids.size&&!(r.sesion&&r.sesion.nota)&&!NT.length)continue;hay++;
+  const ids=new Set((pl||[]).map(b=>b.id).concat(Object.keys(bl))),NT=ntDia(x.id,dd),ND=ntK(x.id,'nd',dd),LK=ntK(x.id,'lnk',dd);if(!ids.size&&!(r.sesion&&r.sesion.nota)&&!NT.length&&!ND.length&&!LK.length)continue;hay++;
   const bs=[...ids].map(id=>{const p=(pl||[]).find(b=>b.id===id)||{tit:'Parte',canal:''},g=bl[id];return{p,g}});
   const carga=bs.reduce((s,{g})=>s+(g&&+g.h===1&&g.rpe!=null&&g.min?num(g.rpe)*num(g.min):0),0);
   const SS=CG.sesion(partesE(x.id,dd),faF);
   o+='<div style="display:flex;flex-direction:column;gap:5px;padding:8px 0;border-top:1px solid var(--line)"><b>'+fMed(dd)+'</b>'+((SS.rpe!=null||carga||SS.dif!=null)?'<div class="mut cgl">'+[SS.rpe!=null?'RPE de la sesión <b>'+CG.coma(SS.rpe)+'</b>':'',carga?'carga '+Math.round(carga)+' (min × RPE)':'',SS.dif!=null?'<span'+(SS.dif>CG.DIF?' class="cgmas"':'')+'>'+esc(Math.abs(SS.dif)<=CG.DIF?'como estaba previsto':CG.pct(SS.dif)+' sobre lo previsto')+'</span>':''].filter(Boolean).join(' · ')+'</div>':'')+
    bs.map(({p,g})=>'<div class="ses" style="border-left-color:'+(p.col||CANAL_COL[p.canal]||'#94a3b8')+'"><span>'+esc(p.tit||'Parte')+'</span>'+
     (g?(+g.h===1?'<span class="st h">Hecho'+(g.rpe!=null?' · RPE '+g.rpe:'')+(g.min?' · '+g.min+' min':'')+'</span>':'<span class="st n">No lo hizo</span>'):'<span class="st p">'+(dd<R.hoy?'Sin marcar':'Pendiente')+'</span>')+'</div>').join('')+
-   (r.sesion&&String(r.sesion.nota||'').trim()?'<div class="cita">«'+esc(String(r.sesion.nota).trim())+'»</div>':'')+adjE(NT,false)+'</div>'}
+   ND.map(it=>'<div class="cita"><small>Su nota para ese día</small>«'+esc(it.txt)+'»</div>').join('')+
+   (r.sesion&&String(r.sesion.nota||'').trim()?'<div class="cita">«'+esc(String(r.sesion.nota).trim())+'»</div>':'')+adjE(NT,false)+(LK.length?'<div class="adj">'+lnkE(LK)+'</div>':'')+'</div>'}
  if(!hay)o+='<p class="mut">'+(R.planes[x.id]===undefined&&x.pub?'Cargando su plan…':'Sin sesiones en los últimos 10 días.')+'</p>';
  o+='</div>';
  return o}
