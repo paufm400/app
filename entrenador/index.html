@@ -148,7 +148,7 @@ table.cmpg em{font-style:normal;font-weight:800}
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.16';
+const VERSION='Entrenador v1.17';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -423,7 +423,7 @@ const ICO={hoy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
  ts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
  gr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 8-8"/><path d="M3 21h18"/></svg>',
  aj:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>'};
-function tabs(){const t=R.yo?[['hoy','Revisión',ICO.hoy]].concat((R.L||[]).some(x=>pv(x,'tests'))?[['tests','Tests',ICO.ts]]:[]).concat([['atletas','Atletas',ICO.atl],['ajustes','Tú',ICO.aj]]):[['hoy','Revisión',ICO.hoy],['grupo','Grupo',ICO.gr],['tests','Tests',ICO.ts],['atletas','Atletas',ICO.atl],['ajustes','Ajustes',ICO.aj]],v=R.vista==='ftests'&&R.volverFt==='tests'?'tests':R.vista==='ficha'||R.vista==='ftests'||R.vista==='fantro'||R.vista==='aform'?'atletas':R.vista==='tform'?(R.volverTf==='tests'?'tests':'atletas'):R.vista==='cal'||R.vista==='docs'?'hoy':R.vista==='pers'||R.vista==='fic'?'ajustes':R.vista,np=R.yo&&!(R.L||[]).some(x=>pv(x,'testsE'))?0:pendientes().length;
+function tabs(){const t=R.yo?[['hoy','Revisión',ICO.hoy]].concat((R.L||[]).some(x=>pv(x,'tests'))?[['tests','Tests',ICO.ts]]:[]).concat([['atletas','Atletas',ICO.atl],['ajustes','Tú',ICO.aj]]):[['hoy','Revisión',ICO.hoy],['grupo','Grupo',ICO.gr],['tests','Tests',ICO.ts],['atletas','Atletas',ICO.atl],['ajustes','Ajustes',ICO.aj]],v=R.vista==='ftests'&&R.volverFt==='tests'?'tests':R.vista==='ficha'||R.vista==='ftests'||R.vista==='fantro'||R.vista==='aform'?'atletas':R.vista==='tform'?(R.volverTf==='tests'?'tests':R.volverTf==='refs'?'ajustes':'atletas'):R.vista==='cal'||R.vista==='docs'?'hoy':R.vista==='pers'||R.vista==='fic'||R.vista==='refs'?'ajustes':R.vista,np=R.yo&&!(R.L||[]).some(x=>pv(x,'testsE'))?0:pendientes().length;
  return '<nav class="tabs" aria-label="Secciones">'+t.map(([k,n,i])=>'<button data-act="vista" data-arg="'+k+'"'+(v===k?' aria-current="page"':'')+'>'+i+n+(k==='tests'&&np?'<span class="bad" aria-label="'+np+' pendientes">'+np+'</span>':'')+'</button>').join('')+'</nav>'}
 function cab(peq,tit,der){return '<header class="top"><div class="tx"><small>'+peq+'</small><h1>'+tit+'</h1></div>'+(der||'')+'</header>'}
 const btnAct=()=>'<button class="ibtn" data-act="recargar" aria-label="Actualizar"'+(R.cargando?' disabled':'')+'>'+(R.cargando?'…':'↻')+'</button>';
@@ -1007,7 +1007,7 @@ function vAvisa(){const sw=(act,k,t,on,dis,sub)=>'<button class="swf" role="swit
   FIL_N.map(([k,t])=>sw('fiT',k,t,!R.rev.foff[k],k===R.rev.abre)).join('')+'<p class="mut peq">«Con algo» sale siempre. El filtro con el que se abre no se puede quitar.</p></div>'}
 function vAjustes(){if(R.yo)return vTu();const u=R.rev.um;
  const c=(k,t,ayuda)=>'<label class="cmp"><span>'+t+(ayuda?'<br><small class="mut">'+ayuda+'</small>':'')+'</span><input type="number" inputmode="decimal" step="0.5" id="um-'+k+'" value="'+esc(u[k])+'"></label>';
- return cab('Entrenador','Ajustes')+'<main class="wrap">'+perCard()+ficCard()+'<div class="card"><h2>El semáforo</h2>'+
+ return cab('Entrenador','Ajustes')+'<main class="wrap">'+perCard()+ficCard()+refsCard()+'<div class="card"><h2>El semáforo</h2>'+
   c('rojo','Rojo: readiness por debajo de','')+c('amar','Amarillo: readiness por debajo de','')+
   c('molR','Rojo: una molestia de','o más (0–10)')+c('molA','Amarillo: una molestia de','o más, o una nueva')+
   c('sueno','Amarillo: menos horas de sueño que','')+c('les','Diario de lesión: adaptar por encima de','media del día (0–10). Rojo si pasa o si sube')+c('fie','Grupo: alarma de fiebre desde','atletas con fiebre el mismo día')+c('ci','Amarillo: carga interna alta','de sus últimas 5 sesiones, cuántas más de un 10 % más duras de lo previsto (de 2 a 5). A tus atletas les llega al volver a publicar en el Cuantificador')+
@@ -1049,7 +1049,7 @@ function vTu(){const Y=R.yo,L=(R.L||[]).slice().sort((a,b)=>String(a.nombre).loc
  return cab(esc(Y.tipo||'Equipo'),esc(Y.nom||''))+'<main class="wrap"><div class="card"><h2>Tu acceso</h2><p class="mut">Entras como <b>'+esc(Y.nom)+'</b> ('+(Y.rol==='eq'?'equipo técnico':'staff de '+(L.length===1?esc(L[0].nombre):'un atleta'))+'). Lo que ves lo decide el entrenador y, lo de salud, cada atleta desde su app.</p>'
   +(L.length?L.map(x=>'<div class="fl"><span class="tx"><b>'+esc(x.nombre)+'</b><span class="mut">'+esc(permTxt(x.perm))+'</span></span></div>').join(''):'<p class="mut">Ahora mismo no tienes ningún atleta.</p>')
   +'<p class="mut peq">No ves su DNI, teléfono, correo, licencia, domicilio ni fecha de nacimiento, ni su documentación, ni sus mensajes con el entrenador.</p></div>'
-  +(Y.fic?ficCard():'')+vAvisa()
+  +(Y.fic?ficCard():'')+(Y.refG||(R.L||[]).some(x=>pv(x,'tests'))?refsCard():'')+vAvisa()
   +'<div class="card"><p class="mut">'+VERSION+'. Los datos vienen del Google del entrenador. En este dispositivo se guarda una copia para abrir rápido.</p><button class="btn sec" data-act="recargar">Actualizar ahora</button><button class="btn sec" data-act="perSalir">Salir en este dispositivo</button></div></main>'}
 // tú: «Quién puede qué»
 const TIPOS_P=['Entrenador','Readaptación','Fisioterapia','Psicología','Nutrición','Medicina','Otro'];
@@ -1501,9 +1501,9 @@ function vTests(){const P=pendientes(),rech=[],G=R.tsg.ver==='hist';if(R.tests)f
    +(!pv(id,'testsE')?'<div class="acc2"><button class="lnk" data-act="verTest" data-arg="'+id+'|'+esc(it.id)+'">Ver ›</button><span></span></div></div>':'<div class="acc" style="grid-template-columns:repeat(4,1fr)"><button class="btn peq" style="background:#16a34a" data-act="tvValidar" data-arg="'+id+'|'+esc(it.id)+'">Validar</button><button class="btn sec peq" data-act="tvCorregir" data-arg="'+id+'|'+esc(it.id)+'">Corregir</button><button class="btn sec peq" data-act="tvRechazar" data-arg="'+id+'|'+esc(it.id)+'">Rechazar</button><button class="btn sec peq" data-act="verTest" data-arg="'+id+'|'+esc(it.id)+'">Ver</button></div></div>')});
  if(rech.length)o+='<div class="card"><h2>Rechazados · esperando al atleta</h2>'+rech.map(({id,it})=>'<button class="nm2" data-act="verTest" data-arg="'+id+'|'+esc(it.id)+'"><b>'+esc(atDe(id).nombre)+' · '+esc(TS.calc(it).titulo)+'</b><span class="mut">'+esc((it.val&&it.val.nota)||'')+'</span></button>').join('')+'</div>';
  return o+'</main>'}
-function vFTests(){const x=atDe(R.sel),items=(R.tests&&R.tests[R.sel])||[];
- return '<header class="top"><button class="ibtn" data-act="volverFicha" aria-label="Volver">‹</button><div class="tx"><small>Tests y competiciones</small><h1>'+esc(x.nombre)+'</h1></div>'+(pv(x,'testsE')?'<button class="ibtn" data-act="tsNuevo" data-arg="'+R.tv.sec+':" aria-label="Añadir un test" style="background:var(--pri);color:#fff;border:0">+</button>':'')+'</header><main class="wrap">'+(R.volverFt==='ficha'&&x.id?fichaNav(x,'tests'):'')+(!R.tv.hist&&!R.tv.det&&!R.tv.evo&&items.length?'<button class="ts-lnk" data-act="tsv" data-arg="hist:todo">Historial por fechas: lista o calendario ›</button>':'')+TS.vista(items,R.tv,{quien:'ent',hoy:R.hoy,puede:pv(x,'testsE'),lee:!pv(x,'testsE')})+'</main>'}
-function vTForm(){const F=R.tf,x=atDe(R.tfAt),ed=!!F.id;
+function vFTests(){if(R.refs==null&&!R.cargRefs&&!R.refsErr)cargarRefs();const x=atDe(R.sel),items=(R.tests&&R.tests[R.sel])||[];
+ return '<header class="top"><button class="ibtn" data-act="volverFicha" aria-label="Volver">‹</button><div class="tx"><small>Tests y competiciones</small><h1>'+esc(x.nombre)+'</h1></div>'+(pv(x,'testsE')?'<button class="ibtn" data-act="tsNuevo" data-arg="'+R.tv.sec+':" aria-label="Añadir un test" style="background:var(--pri);color:#fff;border:0">+</button>':'')+'</header><main class="wrap">'+(R.volverFt==='ficha'&&x.id?fichaNav(x,'tests'):'')+(!R.tv.hist&&!R.tv.det&&!R.tv.evo&&items.length?'<button class="ts-lnk" data-act="tsv" data-arg="hist:todo">Historial por fechas: lista o calendario ›</button>':'')+TS.vista(items,R.tv,{quien:'ent',hoy:R.hoy,puede:pv(x,'testsE'),lee:!pv(x,'testsE'),refs:refsDe(R.sel),refPuede:refPuedo(x),refAviso:refAviso(),refEdita:refEdita,nomAt:x.nombre})+'</main>'}
+function vTForm(){if(R.tf.tipo==='ref')return vRefForm();const F=R.tf,x=atDe(R.tfAt),ed=!!F.id;
  return '<header class="top"><button class="ibtn" data-act="tfCerrar" aria-label="Cerrar">‹</button><div class="tx"><small>'+esc(x.nombre)+'</small><h1>'+(ed?'Corregir':'Añadir')+' · '+esc((TS.TT[F.tipo]||{}).n||'')+'</h1></div></header><main class="wrap"><div class="card">'+TS.form(F,{hoy:R.hoy})+'</div>'
   +((F.arch||[]).length?'<div class="card"><h2>Archivos del atleta</h2>'+F.arch.map(a=>'<button class="nm2" data-act="tsArch" data-arg="'+esc(a.fid)+'"><b>📎 '+esc(a.n)+'</b><span class="mut">Abrir</span></button>').join('')+'</div>':'')
   +'<div class="card"><button class="btn" data-act="tfGuardar"'+(R.ocupado?' aria-disabled="true"':'')+'>'+(R.ocupado?'Guardando…':ed?'Guardar y validar':'Guardar (validado)')+'</button><p class="mut">'+(R.yo?'Queda validado y le sale con tu nombre.':ed?'Le saldrá como «corregido por tu entrenador».':'Lo que metes tú queda validado.')+'</p></div></main>'}
@@ -1546,6 +1546,44 @@ const CAN_FIC_N=Object.fromEntries(CAN_FIC.filter(x=>x[0]));
 const EJ_FUE=['Sentadilla','Media sentadilla','Cargada','Arrancada','Press banca','Dominadas','Hip thrust','Peso muerto'];
 const fNorm=s=>String(s==null?'':s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,'');
 const ficPuedo=()=>!R.yo||!!R.yo.fic;
+// ---------- carreras de referencia (paso P): una final, un rival… para comparar cada competición tramo a tramo ----------
+// Las del grupo las ve todo el grupo; las de una sola persona, esa persona y quien vea sus tests. Las haces tú; del equipo técnico, quien pueda corregir tests.
+const refsDe=aid=>((R.refs&&R.refs.L)||[]).filter(r=>!r.aid||r.aid===aid);
+const refAlm=()=>!(R.verAlm&&R.verAlm<38)&&R.refsErr!=='accion';
+const refPuedo=x=>refAlm()&&!R.refsErr&&(!R.yo||(!!x&&!!x.id&&pv(x,'testsE'))||!!R.yo.refG);
+const refAviso=()=>!R.yo&&!refAlm()?'Para guardar carreras de referencia, pega el almacén 3.8 en Apps Script.':'';
+const refEdita=r=>!R.yo||r.hecha===R.yo.id;
+const refDe=id=>((R.refs&&R.refs.L)||[]).find(r=>r.id===id);
+async function cargarRefs(){if(R.cargRefs)return;R.cargRefs=true;R.refsErr='';
+ try{const r=await api('g.refs',{t:(R.refs&&R.refs.t)||0},45000);if(!(r&&r.igual))R.refs={L:(r&&r.L)||[],t:(r&&r.t)||0}}catch(e){R.refsErr=(e&&e.code)||'red'}
+ R.cargRefs=false;if((R.vista==='refs'||(R.vista==='ftests'&&R.tv.det))&&!tecleando())pintar()}
+function refsCard(){const L=R.refs&&R.refs.L;return '<button class="card dcbtn" data-act="vista" data-arg="refs" style="width:100%"><span style="font-size:20px" aria-hidden="true">⏱️</span><span class="sp"><b>Carreras de referencia</b><br><span class="mut">'+(L&&L.length?L.length+(L.length===1?' carrera':' carreras')+' · ':'')+'para comparar cada competición con una final o un rival</span></span></button>'}
+function vRefs(){let o='<header class="top"><button class="ibtn" data-act="vista" data-arg="ajustes" aria-label="Volver">‹</button><div class="tx"><small>'+(R.yo?esc(R.yo.nom||'')+' · Tú':'Entrenador · Ajustes')+'</small><h1>Carreras de referencia</h1></div>'+btnAct()+'</header><main class="wrap">';
+ if(R.verAlm&&R.verAlm<38)return o+'<div class="alarma">Pega el almacén 3.8 en Apps Script y haz «Nueva versión»: es el que guarda las carreras de referencia.</div></main>';
+ if(!R.refs)return o+(R.refsErr?'<div class="card"><p class="mut">No se han podido cargar'+(R.refsErr==='accion'?': pega el almacén 3.8 en Apps Script.':'. Comprueba la conexión.')+'</p><button class="btn sec" data-act="vista" data-arg="refs">Reintentar</button></div>':'<div class="card"><div class="giro"></div></div>')+'</main>';
+ const pG=!R.yo||!!R.yo.refG,L=R.refs.L;
+ o+='<div class="card"><p class="mut">Una final, un rival, un modelo. Con sus tiempos de paso, en cada competición de esa prueba sale «Comparar con otra carrera»: el % del tiempo y la velocidad de cada tramo. Las del grupo las ve todo el grupo; las que son para una sola persona, solo esa persona y quien vea sus tests.</p>'+(pG?'<button class="btn" data-act="refNuevaG">+ Nueva carrera del grupo</button>':'')+'</div>';
+ if(!L.length)return o+'<div class="card"><p class="mut">Aún no hay ninguna. También se añaden desde la competición de un atleta, en «Comparar con otra carrera».</p></div></main>';
+ ['60 m','100 m','200 m','400 m','800 m','400 m vallas'].forEach(p=>{const M=L.filter(r=>r.prueba===p).sort((a,b)=>(a.aid?1:0)-(b.aid?1:0)||String(a.n).localeCompare(String(b.n),'es'));if(!M.length)return;
+  o+='<div class="card"><h2>'+esc(p)+'</h2>'+M.map(r=>{const ed=refEdita(r),tx='<b>'+esc(r.n)+' · '+esc(TS.fT(TS.curva(r).fin))+'</b><span class="mut">'+esc([r.aid?'De '+atDe(r.aid).nombre:'Del grupo',r.src,r.dia?TS.fDia(r.dia):'',r.pn?'la metió '+r.pn:''].filter(Boolean).join(' · '))+'</span>';
+   return ed?'<button class="nm2" data-act="tsRefEditar" data-arg="'+esc(r.id)+'">'+tx+'</button>':'<div class="nm2">'+tx+'</div>'}).join('')+'</div>'});
+ return o+'</main>'}
+function vRefForm(){const F=R.tf,ed=!!F.id,r=ed?refDe(F.id):null;
+ return '<header class="top"><button class="ibtn" data-act="tfCerrar" aria-label="Cerrar">‹</button><div class="tx"><small>Carreras de referencia</small><h1>'+(ed?'Cambiar la carrera':'Añadir una carrera')+'</h1></div></header><main class="wrap"><div class="card"><p class="mut">Una final, un rival, un modelo. Con sus tiempos de paso sale la comparación tramo a tramo en cada competición de esa prueba.'+(ed?'':' Las del grupo las ve todo el grupo; las que son para una sola persona, solo esa persona y quien vea sus tests.')+'</p>'+TS.form(F,{hoy:R.hoy,para:R.tfPara||[]})+'</div>'
+  +'<div class="card"><button class="btn" data-act="tfRefGuardar"'+(R.ocupado?' aria-disabled="true"':'')+'>'+(R.ocupado?'Guardando…':'Guardar')+'</button>'+(r&&refEdita(r)?'<button class="btn sec" data-act="tsRefBorrar" data-arg="'+esc(r.id)+'">Borrar la carrera</button>':'')+'</div></main>'}
+async function refAcc(a,g){
+ if(a==='refNuevaG'){R.tf=TS.nuevaRef('400 m',50,'');R.tfPara=[];R.tfAt='';R.volverTf='refs';R.vista='tform';pintar();return true}
+ if(a==='tsRefNueva'){const[pr,tr]=g.split('|'),x=atDe(R.sel),pAt=!R.yo||pv(x,'testsE'),pG=!R.yo||!!R.yo.refG;
+  R.tf=TS.nuevaRef(pr,tr,pAt?R.sel:'');R.tfPara=(pAt?[[R.sel,'Solo '+x.nombre]]:[]).concat(pG?[['','Todo el grupo']]:[]);R.tfAt=R.sel;R.volverTf='ftests';R.vista='tform';pintar();return true}
+ if(a==='tsRefEditar'){const r=refDe(g);if(r&&refEdita(r)){R.tf=TS.refDesde(r);R.tfPara=[];R.volverTf=R.vista==='refs'?'refs':'ftests';R.vista='tform';pintar()}return true}
+ if(a==='tfRefGuardar'){if(R.ocupado)return true;const mal=TS.valida(R.tf);if(mal){aviso(mal);return true}const it=TS.limpia(R.tf);R.ocupado=true;pintar();
+  try{const r=await api('g.ref',{it},45000);R.refs={L:r.L||[],t:r.t||0};aviso('Guardada');R.tf=null;R.vista=R.volverTf||'refs';if(R.vista==='ftests'&&R.tv.det)R.tv.cmp='r:'+it.id}
+  catch(e){aviso(e&&e.code==='accion'?'Pega el almacén 3.8 en Apps Script':e&&e.code==='red'?'No se ha podido guardar. Comprueba la conexión.':e&&e.msg?e.msg:'No se ha podido guardar')}
+  R.ocupado=false;pintar();return true}
+ if(a==='tsRefBorrar'){if(!confirm('¿Borrar esta carrera de referencia?'))return true;
+  try{const r=await api('g.refBorrar',{id:g},45000);R.refs={L:r.L||[],t:r.t||0};R.tv.cmp=null;if(R.vista==='tform'){R.tf=null;R.vista=R.volverTf||'refs'}aviso('Borrada')}catch(e){aviso(e&&e.msg?e.msg:'No se ha podido borrar')}
+  pintar();return true}
+ return false}
 function ficCard(){const L=R.fic&&R.fic.L;return '<button class="card dcbtn" data-act="vista" data-arg="fic" style="width:100%"><span style="font-size:20px" aria-hidden="true">📋</span><span class="sp"><b>Fichas de ejercicio</b><br><span class="mut">'+(L?(L.length?L.length+(L.length===1?' ficha':' fichas')+' · ':'')+'cómo se hace cada ejercicio':'Cómo se hace cada ejercicio: claves, vídeos y fotos')+'</span></span></button>'}
 async function cargarFic(){R.ficErr='';try{R.fic=await api('g.fichas',{},45000)}catch(e){R.ficErr=e.code||'red'}if(R.vista==='fic'&&!R.ff&&!tecleando())pintar()}
 const ficDe=id=>((R.fic&&R.fic.L)||[]).find(f=>f.id===id);
@@ -1639,7 +1677,7 @@ document.addEventListener('input',e=>{if(e.target.id==='ficQ'){R.ficQ=e.target.v
 function vista(){if(!R.cfg)return vClave();
  if(R.vista==='tform'&&R.tf)return vTForm();
  if(R.vista==='aform'&&R.af)return vAForm();
- const v=R.vista==='fic'?vFic():R.vista==='pers'&&!R.yo?vPers():R.vista==='cal'?vCal():R.vista==='docs'?vDocs():R.vista==='grupo'?vGrupoT():R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+tabs()}
+ const v=R.vista==='refs'?vRefs():R.vista==='fic'?vFic():R.vista==='pers'&&!R.yo?vPers():R.vista==='cal'?vCal():R.vista==='docs'?vDocs():R.vista==='grupo'?vGrupoT():R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+tabs()}
 let ultVista='';
 function pintar(){const app=$('app'),cl=R.vista+'|'+R.sel+(R.vista==='ficha'?R.ft+(R.sf?'sf'+R.sf.k:''):'')+(R.vista==='ftests'?TS.clave(R.tv):'')+(R.vista==='tests'?R.tsg.ver+R.tsg.filtro:'')+(R.vista==='fantro'?JSON.stringify(R.av):'')+(R.vista==='tform'&&R.tf?R.tf.tipo:'')+(R.vista==='cal'?R.cv.pest+(R.cv.f?'f':'')+(R.cv.sf?'s':'')+(R.cv.stf?'t':''):'')+(R.vista==='fic'&&R.ff?'ff'+(R.ff.id||'n'):''),y=window.scrollY;app.innerHTML=vista();window.scrollTo(0,cl===ultVista?y:0);ultVista=cl}
 
@@ -1650,8 +1688,8 @@ async function nuevoAntro(id){if(R.an[id]===undefined||R.anErr[id]){aviso('Carga
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]');if(!t||t.disabled)return;const a=t.dataset.act,g=t.dataset.arg||'';
  if(a==='entrar'){const v=($('cl')||{}).value,p=codPer(v);if(p){escr(LS_PER,{clave:p});R.cfg={url:ALMACEN,clave:p,per:true};R.err='';pintar();cargar();return}const k=claveDe(v);if(!k){R.err='clave';pintar();return}R.cfg={url:ALMACEN,clave:k};escr(LS_CFG,R.cfg);R.err='';pintar();cargar();return}
  if(a==='recargar'){cargar();return}
- if(await ficAcc(a,g))return;if(await accH(a,g,t))return;
- if(a==='vista'){R.ab=null;R.cv.f=R.cv.sf=R.cv.stf=null;R.vista=g;if(g==='hoy')R.dia=R.dia||R.hoy;if(g==='pers'){R.pf=null;cargarPer()}if(g==='fic'){R.ff=null;cargarFic()}pintar();return}
+ if(await ficAcc(a,g))return;if(await refAcc(a,g))return;if(await accH(a,g,t))return;
+ if(a==='vista'){R.ab=null;R.cv.f=R.cv.sf=R.cv.stf=null;R.vista=g;if(g==='hoy')R.dia=R.dia||R.hoy;if(g==='pers'){R.pf=null;cargarPer()}if(g==='fic'){R.ff=null;cargarFic()}if(g==='refs')cargarRefs();pintar();return}
  if(await accN(a,g))return;
  if(a==='dia'){const nd=addDays(R.dia,+g);if(nd>R.hoy||nd<addDays(R.hoy,-14))return;R.dia=nd;R.ab=null;pintar();return}
  if(a==='filtro'){R.filtro=R.filtro===g&&g!=='todo'?'todo':g;pintar();return}

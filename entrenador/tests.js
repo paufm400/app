@@ -433,6 +433,133 @@ function compeInforme(it, corto) {
   return o;
 }
 
+// ---------- comparar con otra carrera (paso P) ----------
+// Con otra competición suya o con una carrera de referencia {id, aid, n, prueba, tramo, marca, t: [acumulados], dia, src, pn}
+// (una final, un rival…). Se compara en los metros que tienen las dos: tiempo, % del tiempo total y velocidad de cada tramo.
+function curva(d) {   // acumulados; la marca manda en la meta
+  const P = puntos(d), acu = P.map((_, i) => tiempo((d.t || [])[i])), fin = tiempo(d.marca) || acu[acu.length - 1] || null;
+  if (fin) acu[acu.length - 1] = fin;
+  return { P, acu, fin };
+}
+function compara(da, db) {
+  const A = curva(da || {}), B = curva(db || {});
+  if (!A.fin || !B.fin) return { A, B, T: [], mal: 'marca' };
+  const T = []; let pd = 0, ta0 = 0, tb0 = 0;
+  A.P.forEach((x, i) => {
+    const j = B.P.indexOf(x), ta = A.acu[i], tb = j >= 0 ? B.acu[j] : null;
+    if (ta == null || tb == null || !(ta > ta0) || !(tb > tb0)) return;
+    const s = { de: pd, a: x, ta: ta - ta0, tb: tb - tb0, ca: ta, cb: tb };
+    s.pa = s.ta / A.fin * 100; s.pb = s.tb / B.fin * 100; s.dp = s.pa - s.pb; s.dt = s.ta - s.tb;
+    s.va = (x - pd) / s.ta; s.vb = (x - pd) / s.tb; s.dv = (s.va / s.vb - 1) * 100;
+    T.push(s); pd = x; ta0 = ta; tb0 = tb;
+  });
+  return { A, B, T };
+}
+const hNom = x => { const i = VALLA_M.indexOf(x); return x === 0 ? 'Salida' : i >= 0 ? VALLAS[i] : x + ' m'; };
+const tramoNom = (s, vallas) => vallas ? hNom(s.de) + '–' + hNom(s.a) : s.de + '–' + s.a;
+const colDif = x => Math.abs(x) < 0.005 ? 'inherit' : x < 0 ? '#16a34a' : '#dc2626';
+function pares(F, o) {   // barras por parejas, en horizontal: azul esta carrera y naranja la otra, con los números y la escala ajustada
+  o = o || {};
+  const vs = []; F.forEach(f => [f.a, f.b].forEach(v => { if (v != null && isFinite(v)) vs.push(v); }));
+  if (!vs.length) return '';
+  const fmt = o.fmt || (v => n(v, 1)), W = 340, fh = 32, pt = 4, pl = 70, pr = 46, H = pt + F.length * fh + 16;
+  const [lo, hi] = escala(vs, { suelo: 0 }), x = v => pl + (W - pl - pr) * (v - lo) / (hi - lo);
+  let s = '<svg class="ts-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.titulo || 'Comparación') + '">';
+  s += '<line x1="' + pl + '" x2="' + pl + '" y1="' + pt + '" y2="' + (H - 14) + '" stroke="#9aa1ae"/>';
+  F.forEach((f, i) => {
+    const y0 = pt + i * fh;
+    s += '<text x="' + (pl - 6) + '" y="' + (y0 + fh / 2 + 3) + '" font-size="10.5" text-anchor="end" fill="currentColor"' + (f.dest ? ' font-weight="800"' : ' opacity=".8"') + '>' + esc(f.l) + '</text>';
+    [[f.a, AZ], [f.b, NA]].forEach(([v, c], j) => {
+      if (v == null || !isFinite(v)) return;
+      const yy = y0 + 4 + j * 12, w = Math.max(3, x(v) - pl);
+      s += '<rect x="' + pl + '" y="' + yy + '" width="' + w.toFixed(1) + '" height="10" rx="3" fill="' + c + '"/>';
+      s += '<text x="' + (pl + w + 4).toFixed(1) + '" y="' + (yy + 9) + '" font-size="10.5" font-weight="800" fill="currentColor">' + esc(fmt(v)) + '</text>';
+    });
+  });
+  s += '<text x="' + pl + '" y="' + (H - 3) + '" font-size="10" text-anchor="middle" fill="currentColor" opacity=".7">' + esc(fmt(lo)) + '</text>';
+  return s + '</svg>';
+}
+const refSub = (r, at, opts) => [r.aid ? (at ? 'Tuya' : opts && opts.nomAt ? 'De ' + opts.nomAt : 'Para una sola persona') : 'Del grupo', r.src, r.dia ? fDia(r.dia) : ''].filter(Boolean).join(' · ');
+function cmpCard(it, items, opts, V) {
+  const d = it.d || {}, pr = d.prueba || '', vallas = pr === '400 m vallas', at = opts.quien === 'at';
+  const otras = ordena(items.filter(x => x.tipo === 'compe' && x.id !== it.id && x.est !== 'rech' && (x.d || {}).prueba === pr && curva(x.d || {}).fin)).reverse().slice(0, 12);
+  const refs = (opts.refs || []).filter(r => r && r.prueba === pr).sort((a, b) => (a.aid ? 1 : 0) - (b.aid ? 1 : 0) || String(a.n || '').localeCompare(String(b.n || ''), 'es'));
+  const sel = String((V && V.cmp) || ''), k = sel.slice(0, 2), id = sel.slice(2);
+  const otro = k === 'c:' ? items.find(x => x.id === id && x.id !== it.id && x.tipo === 'compe' && (x.d || {}).prueba === pr) : k === 'r:' ? refs.find(r => r.id === id) : null;
+  let o = '<div class="ts-card ts-cmp" id="tsCmp"><div class="ts-ch"><h3>Comparar con otra carrera</h3>' + (otro ? '<button class="ts-lnk" data-act="tsv" data-arg="cmp:">Cambiar</button>' : '') + '</div>';
+  if (!otro) {
+    o += '<p class="ts-sub">' + (at ? 'En qué tramo gastas más parte de tu tiempo que en otra carrera: otra tuya, una final, un rival…' : 'En qué tramo gasta más parte de su tiempo que en otra carrera: otra suya, una final, un rival…') + '</p>';
+    if (otras.length) o += '<p class="ts-st">' + (at ? 'Tus' : 'Sus') + ' otras competiciones de ' + esc(pr) + '</p>' + otras.map(x => { const dd = x.d || {}; return '<button class="ts-fila" data-act="tsv" data-arg="cmp:c:' + esc(x.id) + '"><span class="ts-fi"><b>' + esc(fDiaL(x.dia)) + '</b><small>' + esc([dd.compe, dd.ronda].filter(Boolean).join(' · ') || pr) + '</small></span><span class="ts-fd"><b>' + esc(C(x).marca) + '</b></span></button>'; }).join('');
+    if (refs.length) o += '<p class="ts-st">Carreras de referencia de ' + esc(pr) + '</p>' + refs.map(r => '<button class="ts-fila" data-act="tsv" data-arg="cmp:r:' + esc(r.id) + '"><span class="ts-fi"><b>' + esc(r.n) + '</b><small>' + esc(refSub(r, at, opts)) + '</small></span><span class="ts-fd"><b>' + esc(fT(curva(r).fin)) + '</b></span></button>').join('');
+    if (!otras.length && !refs.length) o += '<p class="ts-vacio">Aún no hay otra carrera de ' + esc(pr) + ' para comparar.</p>';
+    if (opts.refPuede) o += '<button class="ts-add" data-act="tsRefNueva" data-arg="' + esc(pr + '|' + (d.tramo || '')) + '">+ Añadir una carrera de referencia</button>';
+    else if (opts.refAviso) o += '<p class="ts-ayuda">' + esc(opts.refAviso) + '</p>';
+    return o + '</div>';
+  }
+  const esRef = k === 'r:', X = compara(d, esRef ? otro : otro.d || {});
+  const nomB = esRef ? otro.n : (at ? 'Tu ' : 'Su ') + pr + ' del ' + fDiaL(otro.dia);
+  o += '<div class="ts-cmpq"><span><i style="background:' + AZ + '"></i><span>Esta carrera · <b>' + esc(fT(X.A.fin)) + '</b></span></span><span><i style="background:' + NA + '"></i><span>' + esc(nomB) + ' · <b>' + esc(fT(X.B.fin)) + '</b></span></span></div>';
+  if (esRef) o += '<p class="ts-sub">' + esc(refSub(otro, at, opts)) + (otro.pn ? ' · la metió ' + esc(otro.pn) : '') + '</p>';
+  if (X.mal) o += nota('Para comparar hace falta la marca (o el tiempo en meta) de las dos.');
+  else if (X.T.length < 2) o += nota('No tienen parciales en los mismos metros. Pon los de las dos en los mismos puntos (por ejemplo, cada 100 m) y sale la comparación tramo a tramo.');
+  else {
+    const T = X.T, dt = X.A.fin - X.B.fin, peor = T.reduce((a, b) => b.dp > a.dp ? b : a), mejor = T.reduce((a, b) => b.dp < a.dp ? b : a);
+    o += kpi([['Diferencia', '<span style="color:' + colDif(dt) + '">' + (Math.abs(dt) < 0.005 ? 'igual' : sg(dt, 2) + ' s') + '</span>', dt < -0.004 ? 'esta, más rápida' : dt > 0.004 ? 'esta, más lenta' : ''], ['Tramos', String(T.length), vallas ? 'de valla a valla' : 'cada ' + (T.every(s => s.a - s.de === T[0].a - T[0].de) ? (T[0].a - T[0].de) + ' m' : 'tramo')]]);
+    if (T.length < puntos(d).length) o += '<p class="ts-ayuda">Comparadas en los metros que tienen las dos: ' + T.map(s => vallas ? hNom(s.a) : s.a + ' m').join(', ') + '.</p>';
+    o += '<p class="ts-st">% del tiempo total en cada tramo</p>' + pares(T.map(s => ({ l: tramoNom(s, vallas), a: s.pa, b: s.pb, dest: s === peor && peor.dp > 0.05 })), { fmt: v => n(v, 1) + ' %', titulo: '% del tiempo total en cada tramo' });
+    o += '<p class="ts-ley">Azul: esta carrera. Naranja: ' + esc(nomB) + '. La escala no empieza en 0.</p>';
+    if (peor.dp - mejor.dp < 0.3) o += nota('El reparto es casi igual: en ningún tramo se separan más de 0,3 puntos.');
+    else {
+      if (peor.dp > 0.05) o += nota((at ? 'Donde más te alejas: <b>' : 'Donde más se aleja: <b>') + esc(tramoNom(peor, vallas)) + '</b>. ' + (at ? 'Ahí gastas' : 'Ahí gasta') + ' el <b>' + n(peor.pa, 1) + '\u00a0%</b> ' + (at ? 'de tu tiempo' : 'de su tiempo') + ' y la otra, el <b>' + n(peor.pb, 1) + '\u00a0%</b> (' + sg(peor.dp, 1) + ' puntos).');
+      if (mejor.dp < -0.05) o += nota((at ? 'Donde mejor repartes: <b>' : 'Donde mejor reparte: <b>') + esc(tramoNom(mejor, vallas)) + '</b> (' + n(mejor.pa, 1) + '\u00a0% frente a ' + n(mejor.pb, 1) + '\u00a0%).');
+    }
+    o += '<div class="ts-tab ts-t6 ts-t6c"><div><span>Tramo</span><b class="ts-ca">Esta s</b><b class="ts-ca">%</b><b class="ts-cb">Otra s</b><b class="ts-cb">%</b><b>Dif. s</b></div>' + T.map(s => '<div><span>' + esc(tramoNom(s, vallas)) + '</span><b>' + n(s.ta, 2) + '</b><b>' + n(s.pa, 1) + '</b><b>' + n(s.tb, 2) + '</b><b>' + n(s.pb, 1) + '</b><b style="color:' + colDif(s.dt) + '">' + sg(s.dt, 2) + '</b></div>').join('') + '</div>';
+    o += '<p class="ts-st">Velocidad en cada tramo (m/s)</p><div class="ts-tab ts-t4 ts-t6c"><div><span>Tramo</span><b class="ts-ca">Esta</b><b class="ts-cb">Otra</b><b>Dif.</b></div>' + T.map(s => '<div><span>' + esc(tramoNom(s, vallas)) + '</span><b>' + n(s.va, 2) + '</b><b>' + n(s.vb, 2) + '</b><b style="color:' + colDif(-s.dv) + '">' + sg(s.dv, 1) + ' %</b></div>').join('') + '</div>';
+    const obj = T.slice(0, -1).map(s => [s.a, X.A.fin * s.cb / X.B.fin]);
+    if (obj.length) o += nota((at ? 'Con tu marca (' : 'Con esta marca (') + esc(fT(X.A.fin)) + ') y el reparto de la otra, los pasos serían: ' + obj.map(([m, t]) => '<b>' + esc(vallas ? hNom(m) : m + ' m') + '</b> ' + esc(fT(t))).join(' · ') + '.');
+  }
+  if (esRef && opts.refEdita && opts.refEdita(otro)) o += '<div class="ts-dos"><button class="ts-btn ts-sec" data-act="tsRefBorrar" data-arg="' + esc(otro.id) + '">Borrar la referencia</button><button class="ts-btn" data-act="tsRefEditar" data-arg="' + esc(otro.id) + '">Cambiar</button></div>';
+  return o + '</div>';
+}
+// formulario de una carrera de referencia: F = {tipo: 'ref', id?, dia, d: {n, prueba, tramo, marca, t, src, aid}}
+function formRef(F, opts) {
+  const d = F.d || (F.d = {}), vallas = d.prueba === '400 m vallas', P = puntos(d);
+  let o = '';
+  if (opts.para && opts.para.length > 1) o += grupo('¿Para quién?', ops('aid', opts.para, d.aid || '', 'ts-ops2'));
+  o += '<label class="ts-campo">Nombre<input data-tk="n" inputmode="text" maxlength="80" value="' + esc(d.n || '') + '" placeholder="Final del Mundial · 1.º"></label>';
+  o += grupo('Prueba', ops('prueba', PRUEBAS, d.prueba, 'ts-ops3'));
+  o += grupo('La carrera', campo(F, 'marca', 'Marca', vallas ? '47,50' : '44,20', 'text') + '<label class="ts-campo">Fecha · opcional<input type="date" data-tf="dia" value="' + esc(F.dia || '') + '" max="' + esc(opts.hoy || '') + '"></label>', 'ts-dos');
+  if (!vallas) o += grupo('Parciales cada', ops('tramo', (TRAMOS[d.prueba] || []).map(x => [x, x + ' m']), d.tramo, 'ts-ops3'));
+  o += grupo(vallas ? 'Tiempo acumulado en cada valla (s)' : 'Tiempo acumulado (s)', P.map((x, i) => campo(F, 't.' + i, vallas ? VALLAS[i] : x + ' m', '', 'text')).join(''), 'ts-tres');
+  o += '<p class="ts-ayuda">Los tiempos de paso desde la salida. Si el análisis da el tiempo de cada tramo, súmalos. No hace falta rellenarlos todos: se compara en los metros que tengan las dos carreras. Más de un minuto: 1:45,20.</p>';
+  o += campo(F, 'src', 'De dónde sale · opcional', 'Análisis del Mundial', 'text');
+  return o;
+}
+function validaRef(F) {
+  const d = F.d || {};
+  if (!String(d.n || '').trim()) return 'Ponle un nombre: por ejemplo, «Final del Mundial · 1.º».';
+  if (F.dia && !/^\d{4}-\d{2}-\d{2}$/.test(F.dia)) return 'La fecha no es válida.';
+  const raw = puntos(d).map((_, i) => tiempo((d.t || [])[i])), c = curva(d);
+  if (!c.fin) return 'Pon la marca (o el tiempo en meta).';
+  const v = c.acu.filter(x => x != null);
+  if (v.length < 2) return 'Pon al menos un tiempo de paso: sin parciales no hay nada que comparar.';
+  for (let i = 1; i < v.length; i++) if (!(v[i] > v[i - 1])) return 'Los tiempos van de menos a más: son acumulados desde la salida.';
+  const tm = tiempo(d.marca), ul = raw[raw.length - 1];
+  if (tm && ul && Math.abs(tm - ul) > 0.5) return 'La marca y el tiempo en meta no cuadran.';
+  return null;
+}
+function limpiaRef(F) {
+  const d = F.d || {}, t = puntos(d).map((_, i) => String((d.t || [])[i] == null ? '' : d.t[i]).trim().slice(0, 12));
+  while (t.length && !t[t.length - 1]) t.pop();
+  return { id: F.id || ('r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)), aid: d.aid || '', n: String(d.n || '').trim().slice(0, 80), prueba: d.prueba,
+    tramo: d.prueba === '400 m vallas' ? 0 : +d.tramo || (TRAMOS[d.prueba] || [0])[0], marca: String(d.marca || '').trim().slice(0, 12), t, dia: /^\d{4}-\d{2}-\d{2}$/.test(F.dia || '') ? F.dia : '', src: String(d.src || '').trim().slice(0, 120) };
+}
+function nuevaRef(prueba, tramo, aid) {
+  const pr = PRUEBAS.indexOf(prueba) >= 0 ? prueba : '400 m', L = TRAMOS[pr] || [0], tr = L.indexOf(+tramo) >= 0 ? +tramo : L[0];
+  return { tipo: 'ref', dia: '', d: { n: '', prueba: pr, tramo: pr === '400 m vallas' ? 0 : tr, marca: '', t: [], src: '', aid: aid || '' } };
+}
+const refDesde = r => ({ tipo: 'ref', id: r.id, dia: r.dia || '', d: { n: r.n || '', prueba: r.prueba, tramo: r.tramo, marca: r.marca || '', t: (r.t || []).slice(), src: r.src || '', aid: r.aid || '' } });
+
 // ---------- vistas ----------
 // V = {sec, sub, det, evo, hist, filtro}; opts = {quien: 'at'|'ent', puede: true}
 const SUBS = { carrera: [['resumen', 'Resumen'], ['vel', 'Velocidad'], ['series', '150 · 300 · 600'], ['vam', 'VAM']], fuerza: [['resumen', 'Resumen'], ['saltos', 'Saltos'], ['iso', 'Isometría'], ['horiz', 'Horizontales'], ['pesas', 'Pesas']], compe: [] };
@@ -445,7 +572,7 @@ function cabSec(V, items) {
 function vista(items, V, opts) {
   opts = opts || {};
   items = items || [];
-  if (V.det) { const it = items.find(x => x.id === V.det); if (it) return detalle(it, items, opts); V.det = null; }
+  if (V.det) { const it = items.find(x => x.id === V.det); if (it) return detalle(it, items, opts, V); V.det = null; }
   if (V.evo) return evolucion(items, V.evo, opts);
   if (V.hist) return historial(items, V, opts);
   const sec = V.sec || 'carrera', subs = SUBS[sec], sub = subs.length ? (subs.some(s => s[0] === V.sub) ? V.sub : 'resumen') : '';
@@ -523,7 +650,7 @@ function vista(items, V, opts) {
   }
   return o;
 }
-function detalle(it, items, opts) {
+function detalle(it, items, opts, V) {
   const R = C(it), tt = TT[it.tipo] || {}, mio = opts.quien === 'at';
   let o = '<div class="ts-top"><button class="ts-lnk" data-act="tsv" data-arg="volver">‹ Volver</button></div>';
   o += '<div class="ts-card"><div class="ts-ch"><h3>' + esc(R.titulo) + '</h3>' + chipEst(it) + '</div><p class="ts-sub">' + esc(fDiaL(it.dia)) + ' · ' + esc(SEC[tt.sec] || '') + (it.por === 'ent' ? ' · lo metió ' + (it.pn ? esc(it.pn) : 'tu entrenador') : '') + (it.epn ? ' · cambiado por ' + esc(it.epn) : '') + '</p>';
@@ -533,6 +660,7 @@ function detalle(it, items, opts) {
   if (an) { const dif = m.m - an.m.m, mejor = m.mej === 'max' ? dif > 0 : dif < 0; o += nota('Frente al anterior (' + fDia(an.it.dia) + ', ' + esc(an.m.fmt(an.m.m)) + '): <b style="color:' + (dif === 0 ? 'inherit' : mejor ? '#16a34a' : '#dc2626') + '">' + (dif === 0 ? 'igual' : esc(fDif(m, dif))) + '</b>.'); }
   if (m) o += '<div class="ts-acc">' + verEvo(m.key, serie(items, m.key).length) + '</div>';
   o += '</div>';
+  if (it.tipo === 'compe' && opts.cmp !== false) o += cmpCard(it, items, opts, V || {});
   if (it.obs) o += '<div class="ts-card"><h3>Observaciones</h3><p>' + esc(it.obs) + '</p></div>';
   if (it.d && it.d.sens) o += '<div class="ts-card"><h3>Sensaciones</h3><p>' + esc(it.d.sens) + '</p></div>';
   if ((it.arch || []).length) o += '<div class="ts-card"><h3>Archivos</h3>' + it.arch.map(a => '<button class="ts-fila" data-act="tsArch" data-arg="' + esc(a.fid) + '"><span class="ts-fi"><b>' + esc(a.n) + '</b><small>' + (a.tipo === 'application/pdf' ? 'PDF' : 'Foto') + '</small></span><span class="ts-fd">Abrir</span></button>').join('') + '</div>';
@@ -625,10 +753,11 @@ function calendario(items, L, V, hoy, F) {
 }
 function nav(arg, V) {
   const i = arg.indexOf(':'), k = i < 0 ? arg : arg.slice(0, i), v = i < 0 ? '' : arg.slice(i + 1);
-  if (k === 'volver') { if (V.det) V.det = null; else if (V.evo) V.evo = null; else V.hist = false; return; }
+  if (k === 'volver') { if (V.det) { V.det = null; V.cmp = null; } else if (V.evo) V.evo = null; else V.hist = false; return; }
   if (k === 'sec') { V.sec = v; V.sub = 'resumen'; V.det = V.evo = null; V.hist = false; return; }
   if (k === 'sub') { V.sub = v; V.det = V.evo = null; V.hist = false; return; }
-  if (k === 'det') { V.det = v; return; }
+  if (k === 'det') { V.det = v; V.cmp = null; return; }
+  if (k === 'cmp') { V.cmp = /^[cr]:[A-Za-z0-9]+$/.test(v) ? v : null; return; }
   if (k === 'evo') { V.det = null; V.evo = v; return; }
   if (k === 'hist') { V.hist = true; V.filtro = v || 'todo'; V.det = V.evo = null; return; }
   if (k === 'hmodo') { V.hist = true; V.hmodo = v === 'cal' ? 'cal' : 'lista'; return; }
@@ -636,7 +765,7 @@ function nav(arg, V) {
   if (k === 'hdia' && /^\d{4}-\d{2}-\d{2}$/.test(v)) { V.hdia = v; V.hmes = v.slice(0, 7); }
 }
 // clave para saber si es la «misma pantalla» (no subir arriba al tocar un día o un mes del calendario)
-const clave = V => JSON.stringify(V, (k, v) => k === 'hdia' || k === 'hmes' ? undefined : v);
+const clave = V => JSON.stringify(V, (k, v) => k === 'hdia' || k === 'hmes' || k === 'cmp' ? undefined : v);
 
 // ---------- historial del grupo (Entrenador): días con tests y la clasificación de cada test ----------
 // porAt = {idAtleta: [items]} · nombre(id) → nombre · V = {filtro, dia, k} · acciones: data-act="tsg" (navG) y "verTest" (id|idTest)
@@ -718,6 +847,7 @@ const campo = (F, k, t, ph, modo) => '<label class="ts-campo">' + esc(t) + '<inp
 const grupo = (t, h, cls) => '<div class="ts-grupo"><span class="ts-gt">' + esc(t) + '</span>' + (cls ? '<div class="' + cls + '">' + h + '</div>' : h) + '</div>';
 function form(F, opts) {
   opts = opts || {};
+  if (F.tipo === 'ref') return formRef(F, opts);
   const d = F.d || (F.d = nuevoD(F.tipo)), tipo = F.tipo;
   let o = '';
   if (!F.id) o += grupo('Test', ops('tipo', ORDEN[F.sec].map(t => [t, TT[t].n]), tipo, 'ts-ops3'));
@@ -787,6 +917,7 @@ function input(el, F) {
   return false;
 }
 function valida(F) {   // null si se puede guardar; si no, qué falta
+  if (F.tipo === 'ref') return validaRef(F);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(F.dia || '')) return 'Pon la fecha.';
   const it = { tipo: F.tipo, d: F.d }, R = calc(it);
   if (!R.ms.length && F.tipo !== 'compe') return F.tipo === 'iso' ? 'Pon al menos la fuerza pico de una pierna.' : F.tipo === 'pesas' ? 'Pon al menos una carga.' : F.tipo === 'vam' ? 'Pon la duración y la distancia.' : 'Faltan los tiempos o las marcas.';
@@ -795,13 +926,15 @@ function valida(F) {   // null si se puede guardar; si no, qué falta
   return null;
 }
 function limpia(F) {   // registro listo para guardar
+  if (F.tipo === 'ref') return limpiaRef(F);
   const d = JSON.parse(JSON.stringify(F.d || {}));
   if (Array.isArray(d.filas)) d.filas = d.filas.filter(f => f && Object.values(f).some(v => String(v || '').trim()));
   return { id: F.id || ('t' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)), sec: (TT[F.tipo] || {}).sec, tipo: F.tipo, dia: F.dia, d, obs: String(F.obs || '').trim().slice(0, 2000), arch: (F.arch || []).slice(0, 10) };
 }
 function desde(it) { return { id: it.id, sec: it.sec, tipo: it.tipo, dia: it.dia, d: JSON.parse(JSON.stringify(it.d || {})), obs: it.obs || '', arch: (it.arch || []).slice() }; }
 function resumen(it) { const R = C(it); return R.titulo + ' · ' + R.marca + (R.sub && R.sub !== R.titulo ? ' · ' + R.sub : ''); }
-const CSS = '.ts-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--chip);border-radius:12px;padding:4px}.ts-seg button{min-height:42px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-size:14px;font-weight:800;cursor:pointer}.ts-seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(29,35,48,.18)}'
+const CSS = '.ts-cmpq{display:flex;flex-direction:column;gap:4px;font-size:13px}.ts-cmpq>span{display:flex;align-items:center;gap:8px}.ts-cmpq i{width:12px;height:12px;border-radius:3px;flex:none}.ts-ca{color:#2f5fd0}.ts-cb{color:#c2410c}.ts-cmp .ts-add{margin-top:2px}.ts-t6c div{grid-template-columns:1.3fr repeat(5,1fr)}.ts-t4.ts-t6c div{grid-template-columns:1.3fr 1fr 1fr 1fr}.ts-t6c span{white-space:nowrap}'
+  + '.ts-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--chip);border-radius:12px;padding:4px}.ts-seg button{min-height:42px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-size:14px;font-weight:800;cursor:pointer}.ts-seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(29,35,48,.18)}'
   + '.ts-pills{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.ts-pills::-webkit-scrollbar{display:none}.ts-pills button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;border:1px solid var(--line);background:var(--card);color:var(--ink)}.ts-pills button[aria-pressed=true]{background:#1d2330;color:#fff;border-color:#1d2330}'
   + '.ts-card{background:var(--card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 2px rgba(29,35,48,.06)}.ts-card h3{margin:0;font-size:16px;font-weight:800;line-height:1.3;flex:1}.ts-ch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ts-fe{font-size:12px;font-weight:700;color:var(--mut)}'
   + '.ts-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px}.ts-kpis div{background:var(--chip);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:1px}.ts-kpis span{font-size:12px;color:var(--mut);font-weight:700}.ts-kpis b{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}.ts-kpis small{font-size:11px;color:var(--mut)}'
@@ -855,5 +988,5 @@ function marcasUC(L, desde) {
   }
   return o;
 }
-G.TS = { TT, SEC, ORDEN, calc: C, clave, grupo: histGrupo, navG, marcasUC, vista, detalle, informe, nav, form, clic, input, valida, limpia, desde, resumen, nuevoD, CSS, tiempo, fT, fDia, fDiaL, perfilFV, barras, linea, chipEst, serie };
+G.TS = { TT, SEC, ORDEN, calc: C, clave, grupo: histGrupo, navG, marcasUC, vista, detalle, informe, nav, form, clic, input, valida, limpia, desde, resumen, nuevoD, CSS, tiempo, fT, fDia, fDiaL, perfilFV, barras, linea, chipEst, serie, curva, compara, nuevaRef, refDesde };
 })(typeof window !== 'undefined' ? window : globalThis);
