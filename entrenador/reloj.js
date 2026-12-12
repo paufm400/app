@@ -1,6 +1,7 @@
 /* Lo que trae el reloj (Garmin…) a través de Intervals.icu (almacén 3.9) · módulo compartido por la app del atleta y la del entrenador.
    D (lo que manda el almacén): {ath, que:{act, well, dia, carga}, ult, err, msg, nst,
-     act:{día:[{id, t, n, min, km, fc, fcx, carga, rpe, vu:[{d, t, fc, v}]}]}, well:{día:{h, sc, sq, hrv, sdnn, fcr}},
+     act:{día:[{id, t, n, min, km, fc, fcx, carga, rpe, vu:[{d, t, fc, v}]}]}, well:{día:{h, sc, sq, hrv, sdnn, fcr, rec, str}},
+     hist:{anos, res:{año:{n, km, min}}, desde, fin} (almacén 4.0: rec = recuperación o readiness 0–100; str = strain de WHOOP 0–21)
      dia:{día:[{q:'act'|'dia'|'nota', n, txt}]}, c:{día:{ctl, atl}}}
    HRV baja: la de ese día por debajo de su media de los 30 días anteriores menos una desviación (hacen falta 14 días con HRV). */
 (function (G) {
@@ -27,7 +28,8 @@ function actTxt(a) {
 const vuTxt = a => (a.vu || []).map(v => (v.d ? v.d + ' m ' : '') + seg(v.t) + (v.fc ? ' (FC ' + v.fc + ')' : '')).join(' · ');
 function wellTxt(w) {
   if (!w) return '';
-  return [w.h != null ? 'sueño ' + hm(w.h) + (w.sc != null ? ' (' + w.sc + ')' : '') : '', w.hrv != null ? 'HRV ' + coma(w.hrv, 0) + ' ms' : '', w.fcr != null ? 'pulso en reposo ' + w.fcr : ''].filter(Boolean).join(' · ');
+  return [w.h != null ? 'sueño ' + hm(w.h) + (w.sc != null ? ' (' + w.sc + ')' : '') : '', w.hrv != null ? 'HRV ' + coma(w.hrv, 0) + ' ms' : '', w.fcr != null ? 'pulso en reposo ' + w.fcr : '',
+    w.rec != null ? 'recuperación ' + w.rec + ' %' : '', w.str != null ? 'strain ' + coma(w.str, 1) : ''].filter(Boolean).join(' · ');
 }
 // su normal: media y desviación de los días anteriores (30), si hay al menos 14
 function base(D, iso, k, dias) {
@@ -47,6 +49,15 @@ function paraParte(D, iso, canal) {
   const c = canal === 'carrera' || canal === 'arrastre' ? L.filter(a => /Run|Walk/.test(a.t || '')) : canal === 'fuerza' ? L.filter(a => /Weight|Crossfit|Workout/.test(a.t || '')) : [];
   return c.length ? c : L;
 }
+// historial: un año (A = {act:{día:[…]}}) por meses, y las actividades de un mes, de la más nueva a la más vieja
+const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+function meses(A) {
+  const M = MES.map((l, i) => ({ l, m: String(i + 1).padStart(2, '0'), n: 0, km: 0, min: 0 }));
+  Object.keys((A && A.act) || {}).forEach(f => { const q = M[+f.slice(5, 7) - 1]; if (!q) return; (A.act[f] || []).forEach(a => { q.n++; q.min += a.min || 0; if (/Run/.test(a.t || '')) q.km += a.km || 0; }); });
+  M.forEach(q => { q.km = Math.round(q.km); });
+  return M;
+}
+const delMes = (A, m) => Object.keys((A && A.act) || {}).filter(f => f.slice(5, 7) === m).sort().reverse().flatMap(f => (A.act[f] || []).map(a => ({ f, a })));
 const ERR = { ivClave: 'Intervals.icu ya no acepta la clave: hay que volver a ponerla.', ivId: 'Intervals.icu no encuentra el ID de atleta.', ivEspera: 'Intervals.icu pide esperar un poco.', ivRed: 'Intervals.icu no ha respondido.' };
-G.RJ = { TIPO, ICO, tipo, hm, seg, coma, addD, act, well, notas, carga, forma, actTxt, vuTxt, wellTxt, base, hrvBaja, paraParte, ERR };
+G.RJ = { TIPO, ICO, tipo, hm, seg, coma, addD, act, well, notas, carga, forma, actTxt, vuTxt, wellTxt, base, hrvBaja, paraParte, MES, meses, delMes, ERR };
 })(typeof window !== 'undefined' ? window : globalThis);

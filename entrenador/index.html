@@ -149,7 +149,7 @@ table.cmpg em{font-style:normal;font-weight:800}
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.19';
+const VERSION='Entrenador v1.20';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -629,6 +629,7 @@ function fHoy(x){const d=R.dia||R.hoy,a=altaOk(x)?analiza(x,d):null,F=x.ficha||{
  o+=fMsgs(x);
  o+=salCompartido(x);
  o+=relojCard(x,d);
+ o+=relojHist(x);
  if(!a.salud&&R.yo&&pv(x,'les'))o+=fLesion(x,d);
  if(a.salud){
   o+=fLesion(x,d);
@@ -815,6 +816,7 @@ function vGrupoT(){const G=R.gv,act=(R.L||[]).filter(x=>x.activo!==false&&altaOk
     '<p class="mut">Todas las gráficas con la misma escala, para compararlas de un vistazo.</p>'+
     L.map(z=>'<div class="fila" style="margin-top:4px"><span class="dot" style="background:'+z.c+'"></span><b class="sp">'+esc(z.n)+'</b><span class="mut">'+z.ids.length+(z.ids.length===1?' atleta':' atletas')+'</span></div>'+lineas({c:z.c,pts:z.pts},{titulo:nom+' · '+z.n,fmt,paso,lim,linea:z.nor,lineaTxt:z.norTxt,lo,hi,alto:140})).join('')+'</div>'}}
  {const ids=G.modo==='uno'?sel(gs.indexOf(G.g)>=0?G.g:'',hs.some(y=>y[0]===G.h)?G.h:''):act.map(x=>x.id);o+=molRepite(ids)+enfSemana(ids)}
+ o+=relojesHoy(act);
  o+='<div class="card"><h2>Enfermos · últimos 7 días</h2><p class="mut">Llega con «Salud»: cuando los atletas apunten que están enfermos, aquí verás cuántos por día y un aviso si se juntan varios.</p></div>';
  return o+'</main>'}
 // ---------- salud (paso C): enfermedad, entrenamiento invisible, ciclo, ahora mismo, personales e informes ----------
@@ -842,7 +844,7 @@ const ivAct=a=>RJ.ICO(a.t)+' '+esc(RJ.actTxt(a))+(a.vu&&a.vu.length?'<small clas
 const ivNota=it=>'<div class="cita"><small>'+(it.q==='nota'?'Nota en Intervals.icu'+(it.n?' · '+esc(it.n):''):it.q==='act'?'Su diario de Intervals.icu · '+esc(it.n||'actividad'):'Su diario de Intervals.icu')+'</small>«'+esc(it.txt)+'»</div>';
 function ivDiaE(RA,RN){return (RA.length?'<div class="ivd">'+RA.map(a=>'<div>⌚ <b>Del reloj:</b> '+ivAct(a)+'</div>').join('')+'</div>':'')+RN.map(ivNota).join('')}
 function relojCard(x,d){const D=ivDe(x.id);if(!D)return'';const pl=pv(x,'plan'),oscuro=matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
- let o='<div class="card" id="freloj"><h2>Su reloj (Intervals.icu)</h2><p class="mut">'+(D.ult?'Traído '+cuando(D.ult):'Aún no se ha traído nada')+'. Lo que manda su Garmin (u otro reloj) a Intervals.icu.</p>';
+ let o='<div class="card" id="freloj"><h2>Su reloj (Intervals.icu)</h2><p class="mut">'+(D.ult?'Traído '+cuando(D.ult):'Aún no se ha traído nada')+'. Lo que manda su Garmin, WHOOP u otro reloj a Intervals.icu.</p>';
  if(D.err)o+='<p class="porq amar">'+esc(RJ.ERR[D.err]||'Intervals.icu ha fallado.')+(D.err==='ivClave'||D.err==='ivId'?' Se arregla en su app, Yo › Mi reloj.':'')+'</p>';
  if(D.nst&&pl)o+='<p class="mut">'+D.nst+(D.nst===1?' actividad viene':' actividades vienen')+' de Strava, e Intervals.icu no deja leerlas: tiene que conectar su Garmin directamente en Intervals.icu.</p>';
  const q=D.que||{},hayW=D.well&&Object.keys(D.well).length;
@@ -852,7 +854,10 @@ function relojCard(x,d){const D=ivDe(x.id);if(!D)return'';const pl=pv(x,'plan'),
   const hs=ivSerie(D,d,'h'),hv=ivSerie(D,d,'hrv'),fr=ivSerie(D,d,'fcr'),tt=t=>'<p class="mut" style="font-weight:700;color:inherit;margin-top:6px">'+t+'</p>';
   if(hs.some(p=>p.v!=null))o+=tt('Horas de sueño · 14 días')+lineas({pts:hs,c:oscuro?'#a5b4fc':'#3730a3'},{titulo:'Horas de sueño de su reloj, 14 días',fmt:v=>fH(Math.round(v*4)/4),paso:1,lim:[0,14]});
   if(hv.some(p=>p.v!=null))o+=tt('HRV (ms) · 14 días')+lineas({pts:hv,c:oscuro?'#5eead4':'#0f766e'},{titulo:'HRV de su reloj, 14 días',fmt:v=>String(Math.round(v)),paso:5,lim:[0,300],linea:B?B.m:null,lineaTxt:'lo normal'});
-  if(fr.some(p=>p.v!=null))o+=tt('Pulso en reposo · 14 días')+lineas({pts:fr,c:oscuro?'#fca5a5':'#b91c1c'},{titulo:'Pulso en reposo de su reloj, 14 días',fmt:v=>String(Math.round(v)),paso:2,lim:[25,130]})}
+  if(fr.some(p=>p.v!=null))o+=tt('Pulso en reposo · 14 días')+lineas({pts:fr,c:oscuro?'#fca5a5':'#b91c1c'},{titulo:'Pulso en reposo de su reloj, 14 días',fmt:v=>String(Math.round(v)),paso:2,lim:[25,130]});
+  const rc=ivSerie(D,d,'rec'),st=ivSerie(D,d,'str');
+  if(rc.some(p=>p.v!=null))o+=tt('Recuperación (%) · 14 días')+lineas({pts:rc,c:oscuro?'#86efac':'#15803d'},{titulo:'Recuperación de su reloj, 14 días',fmt:v=>String(Math.round(v)),paso:5,lim:[0,100]});
+  if(st.some(p=>p.v!=null))o+=tt('Strain del día · 14 días')+lineas({pts:st,c:oscuro?'#c4b5fd':'#7c3aed'},{titulo:'Strain de su reloj, 14 días',fmt:v=>RJ.coma(v,1),paso:1,lim:[0,21]})}
  else if(q.well||R.yo)o+='<p class="mut">'+(R.yo&&!pv(x,'bien')?'No te comparte su sueño ni su HRV.':x.anexo&&x.anexo.sal!=='si'?'Su sueño y su HRV no se ven: dijo que no a la 2 del anexo 3.':'Su reloj aún no ha mandado sueño ni HRV.')+'</p>';
  if(pl){const AC=RJ.act(D,d);
   if(AC.length)o+='<p style="margin-top:6px"><b>'+(d===R.hoy?'Hoy':fMed(d))+' en su reloj</b></p><div class="ivd">'+AC.map(a=>'<div>'+ivAct(a)+'</div>').join('')+'</div>';
@@ -862,11 +867,57 @@ function relojCard(x,d){const D=ivDe(x.id);if(!D)return'';const pl=pv(x,'plan'),
     if(fs.filter(p=>p.v!=null).length>1)o+=lineas({pts:fs,c:oscuro?'#fcd34d':'#a16207'},{titulo:'Forma (fitness menos fatiga) de Intervals.icu, 14 días',fmt:v=>String(Math.round(v)),paso:5,lim:[-150,150],linea:0,lineaTxt:'fitness igual a fatiga'})}}}
  if(!R.yo)o+='<div class="acc2" style="justify-content:flex-start"><button class="btn sec peq" data-act="ivSync"'+(R.ivTrae?' disabled':'')+'>'+(R.ivTrae?'Trayendo…':'Traer ahora')+'</button></div>';
  return o+'</div>'}
+// ---------- paso S (almacén 4.0): todo su historial de Intervals.icu, año a año ----------
+const IVA={},IVA_PID={};
+const ivMesTxt=iso=>RJ.MES[+iso.slice(5,7)-1]+' de '+iso.slice(0,4);
+function relojHist(x){const D=ivDe(x.id);if(!D||!D.hist||!(D.que||{}).act||!pv(x,'plan'))return'';
+ const H=D.hist,anos=H.anos||[],res=H.res||{},id=x.id,on=R.ivHistOn===id,ent=v=>String(Math.round(v)),tt=t=>'<p class="mut" style="font-weight:700;color:inherit;margin-top:6px">'+t+'</p>';
+ let o='<div class="card" id="fhist"><h2>Su historial del reloj</h2>';
+ if(!H.fin)o+='<p class="mut">'+(H.desde?'Traído hasta '+esc(ivMesTxt(H.desde))+'.':'Aún no se ha traído su historial: todo lo que su reloj haya mandado a Intervals.icu, año a año. Lo puede traer desde su app (Yo › Mi reloj)'+(R.yo?'':' o tú desde aquí')+'.')+'</p>'+
+  (R.yo?'':'<div class="acc2" style="justify-content:flex-start"><button class="btn sec peq" data-act="ivHistE" data-arg="'+esc(id)+'"'+(R.ivHistOn?' disabled':'')+'>'+(on?'Trayendo…'+(H.desde?' ya va por '+esc(ivMesTxt(H.desde)):''):H.desde?'Seguir trayendo':'Traer todo su historial')+'</button></div>');
+ else o+='<p class="mut">Todo traído'+(anos.length?', desde '+anos[0]:'')+'.'+(R.yo?'':' <button class="lnk" data-act="ivHistE" data-arg="'+esc(id)+'|mas"'+(R.ivHistOn?' disabled':'')+'>Buscar más atrás</button>')+'</p>';
+ if(!anos.length)return o+'</div>';
+ o+=tt('Sesiones por año')+barras(anos.map(a=>({l:a,v:(res[a]||{}).n||0})),{titulo:'Sesiones por año',desde0:true,fmt:ent});
+ const sa=(R.ivAnoE||{})[id],sel=sa&&anos.includes(sa)?sa:anos[anos.length-1],r=res[sel]||{};
+ o+='<div class="pills" role="group" aria-label="Año">'+anos.slice().reverse().map(a=>'<button class="pill" data-act="ivAnoE" data-arg="'+esc(id)+'|'+a+'" aria-pressed="'+(a===sel)+'">'+a+'</button>').join('')+'</div>';
+ o+='<p class="mut"><b>'+sel+':</b> '+(r.n||0)+(r.n===1?' sesión':' sesiones')+' · '+(r.km||0).toLocaleString('es-ES')+' km de carrera · '+Math.round((r.min||0)/60)+' h</p>';
+ const kk=id+'|'+sel,Y=IVA[kk];
+ if(!Y){if(!IVA_PID[kk])setTimeout(()=>cargaAnoE(id,sel),0);return o+'<p class="mut">'+(IVA_PID[kk]==='err'?'No se ha podido abrir ese año. <button class="lnk" data-act="ivAnoE" data-arg="'+esc(id)+'|'+sel+'">Reintentar</button>':'Cargando '+sel+'…')+'</p></div>'}
+ const M=RJ.meses(Y),ms=M.filter(q=>q.n);
+ if(!ms.length)return o+'<p class="mut">Sin sesiones ese año.</p></div>';
+ o+=tt('Sesiones por mes · '+sel)+barras(M.map(q=>({l:q.l,v:q.n})),{titulo:'Sesiones por mes de '+sel,desde0:true,fmt:ent});
+ if(M.some(q=>q.km))o+=tt('Km de carrera por mes · '+sel)+barras(M.map(q=>({l:q.l,v:q.km,c:'#0e7490'})),{titulo:'Km de carrera por mes de '+sel,desde0:true,fmt:ent});
+ const sm=(R.ivMesE||{})[id],mSel=sm&&ms.some(q=>q.m===sm)?sm:ms[ms.length-1].m;
+ o+='<div class="pills" role="group" aria-label="Mes">'+ms.map(q=>'<button class="pill" data-act="ivMesE" data-arg="'+esc(id)+'|'+q.m+'" aria-pressed="'+(q.m===mSel)+'">'+q.l+' ('+q.n+')</button>').join('')+'</div>';
+ return o+RJ.delMes(Y,mSel).map(({f,a})=>'<div class="ivd"><b>'+esc(fMed(f))+'</b><div>'+ivAct(a)+'</div></div>').join('')+'</div>'}
+function cargaAnoE(id,a){const kk=id+'|'+a;if(IVA_PID[kk]===true)return;IVA_PID[kk]=true;
+ api('g.ivAno',{id,ano:a},60000).then(r=>{IVA[kk]=r&&r.ano||{act:{}};IVA_PID[kk]=false;if(!tecleando())pintar()},()=>{IVA_PID[kk]='err';if(!tecleando())pintar()})}
+async function histE(id,mas){if(R.ivHistOn)return;R.ivHistOn=id;pintar();let n=0,primero=true;
+ try{while(n++<60){const r=await api('g.ivHist',primero&&mas?{id,mas:true}:{id},150000);primero=false;
+   if(r&&r.iv){R.iv=R.iv||{};R.iv[id]=r.iv}
+   for(const k in IVA)if(k.indexOf(id+'|')===0)delete IVA[k];
+   const D=ivDe(id),H=D&&D.hist;
+   if(D&&D.err){aviso(RJ.ERR[D.err]||'No se ha podido traer');break}
+   if(!H||H.fin){aviso('Historial traído');break}
+   if(!tecleando())pintar()}
+  guardaCache()}
+ catch(e){aviso(e&&e.code==='accion'?'Falta el almacén 4.0':'Sin conexión con tu Google')}
+ finally{R.ivHistOn=null;pintar()}}
+// «El grupo»: lo que han mandado esta noche sus relojes (solo quien comparte su salud)
+function relojesHoy(L){const ay=addDays(R.hoy,-1);
+ const F=L.map(x=>{const D=ivDe(x.id);if(!D||!D.well)return null;const W=RJ.well(D,R.hoy)||{},Wa=RJ.well(D,ay)||{};
+  if(W.h==null&&W.hrv==null&&W.rec==null&&Wa.str==null)return null;return{x,W,Wa,hb:W.hrv!=null&&RJ.hrvBaja(D,R.hoy)}}).filter(Boolean);
+ if(!F.length)return'';
+ const hayR=F.some(z=>z.W.rec!=null),hayS=F.some(z=>z.Wa.str!=null);
+ return '<div class="card" id="grelojes"><h2>Relojes hoy (Intervals.icu)</h2><p class="mut">Lo que han mandado esta noche sus relojes'+(hayR||hayS?'. La recuperación y el strain salen si su reloj los da (WHOOP).':'.')+'</p><div style="overflow-x:auto"><table class="cmpg"><thead><tr><th></th><th>Sueño</th><th>HRV</th>'+(hayR?'<th>Recuperación</th>':'')+(hayS?'<th>Strain ayer</th>':'')+'</tr></thead><tbody>'+
+  F.map(z=>'<tr><td>'+esc(z.x.nombre)+'</td><td>'+(z.W.h!=null?fH(Math.round(z.W.h*4)/4):'—')+'</td><td>'+(z.W.hrv!=null?(z.hb?'<em class="peor">':'')+RJ.coma(z.W.hrv,0)+' ms'+(z.hb?'</em>':''):'—')+'</td>'+(hayR?'<td>'+(z.W.rec!=null?Math.round(z.W.rec)+' %':'—')+'</td>':'')+(hayS?'<td>'+(z.Wa.str!=null?RJ.coma(z.Wa.str,1):'—')+'</td>':'')+'</tr>').join('')+
+  '</tbody></table></div>'+(F.some(z=>z.hb)?'<p class="mut">HRV en <em class="peor">rojo</em>: más baja de lo normal en su reloj.</p>':'')+'</div>'}
 function ivAju(){const L=(R.L||[]).filter(x=>x.activo!==false&&ivDe(x.id));
  let o='<div class="card" id="relojes"><h2>Relojes (Intervals.icu)</h2><p class="mut">Cada atleta conecta su Garmin (u otro reloj) en Intervals.icu, sin pasar por Strava, y luego en su app, en Yo › Mi reloj, pone su ID de atleta y su clave de la API. La clave se guarda en tu Google y no vuelve a salir de ahí. Elige qué trae: actividades, sueño y HRV (solo si comparte su salud), su diario y la carga. Se trae solo, cada 2 horas, al abrir las apps.</p>';
  if((R.verAlm&&R.verAlm<39)||R.ivErr==='accion')return o+'<div class="alarma">Pega el almacén 3.9 en Apps Script, ejecuta «permisoIntervals» una vez (para que pueda llamar a Intervals.icu) y haz «Nueva versión».</div></div>';
  o+=L.length?L.map(x=>{const D=ivDe(x.id);return '<p><b>'+esc(x.nombre)+'</b> · <span class="mut">'+(D.err?esc(RJ.ERR[D.err]||'Ha fallado'):D.ult?'traído '+cuando(D.ult):'sin traer')+'</span></p>'}).join(''):'<p class="mut">Aún no ha conectado nadie.</p>';
  if(R.ivQuedan)o+='<p class="mut">Quedan '+R.ivQuedan+' por traer: se traen de 4 en 4.</p>';
+ if(R.verAlm&&R.verAlm<40)o+='<p class="mut">Con el almacén 4.0 también trae la recuperación y el strain (WHOOP) y todo su historial, año a año.</p>';
  return o+'<button class="btn sec" data-act="ivSync"'+(R.ivTrae?' disabled':'')+'>'+(R.ivTrae?'Trayendo…':'Traer ahora')+'</button></div>'}
 function salCompartido(x){if(R.yo?!pv(x,'sal'):!conSalud(x))return'';const L=salAt(x.id),d0=addDays(R.hoy,-30);
  const D=(R.yo?SL.docs(L):SL.docs(L,{ent:true})).filter(it=>it.por==='at'&&String(it.dia||'')>=d0),A=L.filter(it=>it.tipo==='aho'&&it.por==='at'&&String(it.dia||'')>=d0);
@@ -1747,6 +1798,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='entrar'){const v=($('cl')||{}).value,p=codPer(v);if(p){escr(LS_PER,{clave:p});R.cfg={url:ALMACEN,clave:p,per:true};R.err='';pintar();cargar();return}const k=claveDe(v);if(!k){R.err='clave';pintar();return}R.cfg={url:ALMACEN,clave:k};escr(LS_CFG,R.cfg);R.err='';pintar();cargar();return}
  if(a==='recargar'){cargar();return}
  if(a==='ivSync'){cargarIv(true);return}
+ if(a==='ivHistE'){const [i,m]=String(g).split('|');histE(i,m==='mas');return}
+ if(a==='ivAnoE'){const [i,y]=String(g).split('|');R.ivAnoE=R.ivAnoE||{};R.ivAnoE[i]=y;R.ivMesE=R.ivMesE||{};R.ivMesE[i]=null;if(IVA_PID[i+'|'+y]==='err')IVA_PID[i+'|'+y]=false;pintar();return}
+ if(a==='ivMesE'){const [i,m]=String(g).split('|');R.ivMesE=R.ivMesE||{};R.ivMesE[i]=m;pintar();return}
  if(await ficAcc(a,g))return;if(await refAcc(a,g))return;if(await accH(a,g,t))return;
  if(a==='vista'){R.ab=null;R.cv.f=R.cv.sf=R.cv.stf=null;R.vista=g;if(g==='hoy')R.dia=R.dia||R.hoy;if(g==='pers'){R.pf=null;cargarPer()}if(g==='fic'){R.ff=null;cargarFic()}if(g==='refs')cargarRefs();pintar();return}
  if(await accN(a,g))return;
