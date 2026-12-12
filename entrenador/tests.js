@@ -526,7 +526,7 @@ function vista(items, V, opts) {
 function detalle(it, items, opts) {
   const R = C(it), tt = TT[it.tipo] || {}, mio = opts.quien === 'at';
   let o = '<div class="ts-top"><button class="ts-lnk" data-act="tsv" data-arg="volver">‹ Volver</button></div>';
-  o += '<div class="ts-card"><div class="ts-ch"><h3>' + esc(R.titulo) + '</h3>' + chipEst(it) + '</div><p class="ts-sub">' + esc(fDiaL(it.dia)) + ' · ' + esc(SEC[tt.sec] || '') + (it.por === 'ent' ? ' · lo metió tu entrenador' : '') + '</p>';
+  o += '<div class="ts-card"><div class="ts-ch"><h3>' + esc(R.titulo) + '</h3>' + chipEst(it) + '</div><p class="ts-sub">' + esc(fDiaL(it.dia)) + ' · ' + esc(SEC[tt.sec] || '') + (it.por === 'ent' ? ' · lo metió ' + (it.pn ? esc(it.pn) : 'tu entrenador') : '') + (it.epn ? ' · cambiado por ' + esc(it.epn) : '') + '</p>';
   if (it.tipo === 'compe') { const d = it.d || {}; o += '<p class="ts-sub">' + esc([d.compe, d.lugar, d.ronda].filter(Boolean).join(' · ')) + '</p>'; }
   o += informe(it, items, false);
   const m = R.ms[0], an = m && anterior(items, it, m.key);
@@ -536,12 +536,15 @@ function detalle(it, items, opts) {
   if (it.obs) o += '<div class="ts-card"><h3>Observaciones</h3><p>' + esc(it.obs) + '</p></div>';
   if (it.d && it.d.sens) o += '<div class="ts-card"><h3>Sensaciones</h3><p>' + esc(it.d.sens) + '</p></div>';
   if ((it.arch || []).length) o += '<div class="ts-card"><h3>Archivos</h3>' + it.arch.map(a => '<button class="ts-fila" data-act="tsArch" data-arg="' + esc(a.fid) + '"><span class="ts-fi"><b>' + esc(a.n) + '</b><small>' + (a.tipo === 'application/pdf' ? 'PDF' : 'Foto') + '</small></span><span class="ts-fd">Abrir</span></button>').join('') + '</div>';
-  if (it.est === 'rech') o += '<div class="ts-aviso ts-ro"><b>Rechazado por tu entrenador' + (it.val && it.val.nota ? ':' : '.') + '</b> ' + esc((it.val && it.val.nota) || '') + (mio ? ' Corrígelo y vuelve a enviarlo.' : '') + '</div>';
-  else if (it.val && it.val.nota) o += '<div class="ts-aviso">' + (mio ? '<b>Tu entrenador:</b> ' : '<b>Tu nota:</b> ') + esc(it.val.nota) + '</div>';
+  const vq = it.val && it.val.pn ? esc(it.val.pn) : '';
+  if (it.est === 'rech') o += '<div class="ts-aviso ts-ro"><b>Rechazado por ' + (vq || 'tu entrenador') + (it.val && it.val.nota ? ':' : '.') + '</b> ' + esc((it.val && it.val.nota) || '') + (mio ? ' Corrígelo y vuelve a enviarlo.' : '') + '</div>';
+  else if (it.val && it.val.nota) o += '<div class="ts-aviso">' + (mio ? '<b>' + (vq || 'Tu entrenador') + ':</b> ' : '<b>' + (vq ? vq + ':' : 'Tu nota:') + '</b> ') + esc(it.val.nota) + '</div>';
   if (it.est === 'pend' && mio) o += '<div class="ts-aviso">Pendiente de validar: tu entrenador ya lo tiene en su lista.</div>';
   if (mio) {
     if (it.por === 'at' && it.est !== 'ok') o += '<div class="ts-dos"><button class="ts-btn ts-sec" data-act="tsBorrar" data-arg="' + esc(it.id) + '">Borrar</button><button class="ts-btn" data-act="tsEditar" data-arg="' + esc(it.id) + '">Cambiar</button></div>';
-    else if (it.est === 'ok') o += '<p class="ts-sub">Validado' + (it.val && it.val.t ? ' el ' + new Date(it.val.t).toLocaleDateString('es-ES') : '') + '. Si algo está mal, díselo a tu entrenador.</p>';
+    else if (it.est === 'ok') o += '<p class="ts-sub">Validado' + (vq ? ' por ' + vq : '') + (it.val && it.val.t ? ' el ' + new Date(it.val.t).toLocaleDateString('es-ES') : '') + '. Si algo está mal, díselo a tu entrenador.</p>';
+  } else if (opts.lee) {
+    if (it.est === 'ok') o += '<p class="ts-sub">Validado' + (vq ? ' por ' + vq : '') + (it.val && it.val.t ? ' el ' + new Date(it.val.t).toLocaleDateString('es-ES') : '') + '.</p>';
   } else {
     o += '<div class="ts-acc3">' + (it.est !== 'ok' ? '<button class="ts-btn ts-ok" data-act="tsValidar" data-arg="' + esc(it.id) + '">Validar</button>' : '') + '<button class="ts-btn ts-sec" data-act="tsEditar" data-arg="' + esc(it.id) + '">Corregir</button>' + (it.est !== 'rech' ? '<button class="ts-btn ts-sec" data-act="tsRechazar" data-arg="' + esc(it.id) + '">Rechazar</button>' : '') + '</div><button class="ts-lnk" data-act="tsBorrar" data-arg="' + esc(it.id) + '">Borrar este registro</button>';
   }

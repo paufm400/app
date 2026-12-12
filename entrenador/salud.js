@@ -140,7 +140,7 @@
   }
   function ahoraHTML(a, h, o) {
     o = o || {};
-    const mio = o.quien === a.por || o.quien === 'ent';
+    const mio = !o.pid && (o.quien === a.por || o.quien === 'ent');
     return '<div class="sl-aho"><b>' + esc(a.que || 'Readaptación') + '</b><span class="sl-mut">' + ahoraSub(a, h) + (a.por === 'ent' && !o.ent ? ' · lo puso tu entrenador' : a.por === 'at' && o.ent ? ' · lo puso desde su app' : '') + '</span>'
       + (a.ind ? '<span>' + esc(a.ind) + '</span>' : '')
       + (mio && o.act ? '<div class="sl-fila"><button class="sl-lnk" data-act="' + o.act + '" data-arg="aho|' + a.id + '">Cambiar</button><button class="sl-lnk" data-act="' + o.fin + '" data-arg="' + a.id + '">Ya ha terminado</button></div>' : '') + '</div>';
@@ -153,8 +153,8 @@
   const diasTxt = d => !d || !d.length ? 'sin días' : d.length === 7 ? 'todos los días' : d.slice().sort().map(i => DIAS[i]).join(' · ');
   function perHTML(p, h, o) {
     o = o || {};
-    const mio = o.quien === p.por || o.quien === 'ent';
-    const quien = p.por === 'ent' ? (o.ent ? 'Lo pusiste tú' : 'Tu entrenador') : (o.ent ? 'Lo añadió desde su app' : 'Lo añadiste tú');
+    const mio = o.pid ? p.pid === o.pid : (o.quien === p.por || o.quien === 'ent');
+    const quien = p.por === 'ent' && p.pn ? (o.pid && p.pid === o.pid ? 'Lo pusiste tú' : esc(p.pn) + (p.pt ? ' (' + esc(String(p.pt).toLowerCase()) + ')' : '')) : p.por === 'ent' ? (o.ent && !o.pid ? 'Lo pusiste tú' : 'Tu entrenador') : (o.ent ? 'Lo añadió desde su app' : 'Lo añadiste tú');
     return '<div class="sl-per"><div class="sl-sp"><b>' + esc(p.n) + '</b>' + (p.dosis ? '<span>' + esc(p.dosis) + '</span>' : '')
       + '<span class="sl-mut">' + diasTxt(p.dias) + ' · ' + quien + (p.origen ? ' · ' + esc(p.origen) : '') + (p.hasta ? ' · hasta el ' + fC(p.hasta) : '') + '</span>'
       + (mio && o.act ? '<div class="sl-fila"><button class="sl-lnk" data-act="' + o.act + '" data-arg="per|' + p.id + '">Cambiar</button><button class="sl-lnk" data-act="' + o.fin + '" data-arg="' + p.id + '">Quitar</button></div>' : '') + '</div></div>';
@@ -173,7 +173,8 @@
     o = o || {};
     const c = catDe(d.cat), mio = o.quien === d.por || (o.quien === 'ent' && d.por === 'ent');
     const quien = o.ent ? (d.por === 'ent' ? 'Lo subiste tú' : 'Lo subió desde su app') : (d.por === 'ent' ? 'Lo subió tu entrenador' : 'Lo subiste tú');
-    const ver = o.ent ? '' : d.ver === 'yo' ? ' · solo lo ves tú' : ' · lo ve tu entrenador';
+    const vp = (d.verP || []).map(id => o.nomP ? o.nomP(id) : '').filter(Boolean);
+    const ver = o.ent ? '' : (d.ver === 'yo' ? (vp.length ? ' · lo ve ' + esc(lista(vp)) : ' · solo lo ves tú') : ' · lo ve tu entrenador' + (vp.length ? ' y ' + esc(lista(vp)) : ''));
     let s = '<div class="sl-doc"><span class="sl-ico" style="background:' + c[3] + '" aria-hidden="true">' + c[2] + '</span><div class="sl-sp"><b>' + esc(d.n || c[1]) + '</b><span class="sl-mut">' + (d.n ? c[1] + ' · ' : '') + fL(d.dia) + ' · ' + quien + ver + '</span>';
     if (d.nota) s += '<span>' + esc(d.nota) + '</span>';
     const V = (d.val || []).filter(v => v && v.n && num(v.v) != null);
@@ -262,7 +263,8 @@
     s += '<div class="sl-sec-esf"><span class="sl-lab">Resultados (si quieres)</span><div class="sl-2">' + [['vo2', 'VO2 máx (ml/kg/min)'], ['fc', 'FC máx (ppm)'], ['vu1', 'VU1 (ppm)'], ['vu1v', 'VU1 (km/h)'], ['vu2', 'VU2 (ppm)'], ['vu2v', 'VU2 (km/h)']].map(([k, n]) => '<div>' + inp('sl-e' + k, n, e[k] == null ? '' : coma(e[k]), ' inputmode="decimal"') + '</div>').join('') + '</div></div>';
     s += '<label class="sl-lab" for="sl-dt">Lo que dice, en corto (si quieres)</label><textarea id="sl-dt" class="sl-in" rows="2" maxlength="600" placeholder="Por ejemplo: sobrecarga, sin rotura">' + esc(d.nota || '') + '</textarea>';
     if (!o.ent) s += '<span class="sl-lab">Quién lo puede ver</span><label class="sl-chk"><input type="checkbox" id="sl-dv"' + (d.ver === 'yo' ? '' : ' checked') + '> Tu entrenador</label>'
-      + '<span class="sl-mut">Se guarda en el Google de tu entrenador, como todo lo de la app. Si quitas la marca, no le sale en su app. Más adelante podrás dárselo también a tu fisio, tu readaptador o tu médico.</span>';
+      + (o.staff || []).map(p => '<label class="sl-chk"><input type="checkbox" data-slp="' + esc(p.id) + '"' + ((d.verP || []).indexOf(p.id) >= 0 ? ' checked' : '') + '> ' + esc(p.nom) + (p.tipo ? ' (' + esc(String(p.tipo).toLowerCase()) + ')' : '') + '</label>').join('')
+      + '<span class="sl-mut">Se guarda en el Google de tu entrenador, como todo lo de la app. Si quitas su marca, no le sale en su app.' + ((o.staff || []).length ? ' Tu staff solo ve los documentos que marques aquí.' : ' Para dárselo también a tu fisio, tu readaptador o tu médico, dales tu salud en Yo › Quién ve mis datos.') + '</span>';
     return s + '</div>';
   }
   function leeDoc() {
@@ -275,7 +277,7 @@
     }
     if (cat === 'esf') { const e = {}; ['vo2', 'fc', 'vu1', 'vu1v', 'vu2', 'vu2v'].forEach(k => { const x = num(val('sl-e' + k)); if (x != null) e[k] = x; }); if (Object.keys(e).length) r.esf = e; }
     const v = typeof document !== 'undefined' && document.getElementById('sl-dv');
-    if (v) r.ver = v.checked ? 'ent' : 'yo';
+    if (v) { r.ver = v.checked ? 'ent' : 'yo'; r.verP = Array.from(document.querySelectorAll('[data-slp]')).filter(x => x.checked).map(x => x.getAttribute('data-slp')).slice(0, 10); }
     if (!r.n) delete r.n; if (!r.nota) delete r.nota;
     return r;
   }

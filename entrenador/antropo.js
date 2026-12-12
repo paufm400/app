@@ -136,8 +136,8 @@ function somaSvg(P, zoom) {   // P: [{xy, que:'ahora'|'comp'|'otro', l}]
 
 // ---------- vista ----------
 const btnV = (arg, t, on, cls) => '<button type="button" class="' + (cls || 'ts-lnk') + '" data-act="anv" data-arg="' + esc(arg) + '"' + (on != null ? ' aria-pressed="' + !!on + '"' : '') + '>' + t + '</button>';
-const quien = (it, o) => it.por === 'ent' ? (o.quien === 'ent' ? 'La apuntaste tú' : 'La apuntó tu entrenador') : (o.quien === 'ent' ? 'La apuntó el atleta' : 'La apuntaste tú');
-const puedeCambiar = (it, o) => o.quien === 'ent' || it.por !== 'ent';
+const quien = (it, o) => it.por === 'ent' ? (it.pn ? (o.pid && it.pid === o.pid ? 'La apuntaste tú' : 'La apuntó ' + it.pn) : o.quien === 'ent' && !o.pid ? 'La apuntaste tú' : 'La apuntó tu entrenador') : (o.quien === 'ent' ? 'La apuntó el atleta' : 'La apuntaste tú');
+const puedeCambiar = (it, o) => !o.lee && (o.quien === 'ent' ? !o.pid || it.pid === o.pid : it.por !== 'ent');
 function difCls(dif, mejor) { if (!mejor || r(dif, 1) === 0) return 'an-neu'; return (mejor === 'menos' ? dif < 0 : dif > 0) ? 'an-mej' : 'an-peor'; }
 function kp(t, va, vc, d, u, mejor, cFe, extra) {
   const v = va == null ? '—' : n(va, d) + u;
@@ -233,7 +233,7 @@ function vista(items, V, o) {
 function lista(L, o) {
   let h = '<div class="ts-acc">' + btnV('volver', '‹ Volver') + '</div><div class="ts-card"><h3>' + (o.quien === 'ent' ? 'Sus mediciones' : 'Tus mediciones') + '</h3>';
   h += L.slice().reverse().map(it => { const x = calc(it.d, it.dia, o.nac);
-    return '<button class="ts-fila" data-act="anv" data-arg="det:' + esc(it.id) + '"><span class="ts-fi"><b>' + esc(fDiaL(it.dia)) + '</b><small>' + esc((it.por === 'ent' ? (o.quien === 'ent' ? 'Tuya' : 'De tu entrenador') : (o.quien === 'ent' ? 'Del atleta' : 'Tuya')) + (x.faltan.length ? ' · faltan ' + x.faltan.length : '') + (it.sinEnviar ? ' · sin enviar' : '')) + '</small></span><span class="ts-fd"><b>' + (x.s6 != null ? 'Σ6 ' + n(x.s6, 1) : '—') + '</b><small>' + (x.peso ? n(x.peso, 1) + ' kg' : '') + '</small></span></button>'; }).join('');
+    return '<button class="ts-fila" data-act="anv" data-arg="det:' + esc(it.id) + '"><span class="ts-fi"><b>' + esc(fDiaL(it.dia)) + '</b><small>' + esc((it.por === 'ent' ? (it.pn ? (o.pid && it.pid === o.pid ? 'Tuya' : 'De ' + it.pn) : o.quien === 'ent' && !o.pid ? 'Tuya' : 'De tu entrenador') : (o.quien === 'ent' ? 'Del atleta' : 'Tuya')) + (x.faltan.length ? ' · faltan ' + x.faltan.length : '') + (it.sinEnviar ? ' · sin enviar' : '')) + '</small></span><span class="ts-fd"><b>' + (x.s6 != null ? 'Σ6 ' + n(x.s6, 1) : '—') + '</b><small>' + (x.peso ? n(x.peso, 1) + ' kg' : '') + '</small></span></button>'; }).join('');
   return h + '</div>' + anadir(o);
 }
 function detalle(it, L, o) {
@@ -254,7 +254,7 @@ function detalle(it, L, o) {
   h += '</div>';
   if (o.quien === 'ent') h += '<div class="ts-card"><h3>Pasarla a tu hoja</h3><p class="ts-nota">Copia las 26 medidas en el orden de la pestaña «Datos» y pégalas en la columna E (Altura) de una fila nueva. La fecha y el nombre van en A y B, y el sexo en AK' + (it.d.sx ? ' («' + (it.d.sx === 'h' ? 'Hombre' : 'Mujer') + '»)' : '') + '.</p><button class="ts-btn ts-sec" data-act="anCopiar" data-arg="' + esc(it.id) + '">Copiar para tu hoja</button></div>';
   if (o.puede && puedeCambiar(it, o)) h += '<div class="ts-acc3"><button class="ts-btn" data-act="anEditar" data-arg="' + esc(it.id) + '">Cambiar</button><button class="ts-btn ts-sec" data-act="anBorrar" data-arg="' + esc(it.id) + '">Borrar</button></div>';
-  else if (o.quien === 'at') h += '<p class="ts-sub">La apuntó tu entrenador. Si ves algún error, díselo.</p>';
+  else if (o.quien === 'at') h += '<p class="ts-sub">La apuntó ' + esc(it.pn || 'tu entrenador') + '. Si ves algún error, díselo a tu entrenador.</p>';
   return h;
 }
 function nav(arg, V) {

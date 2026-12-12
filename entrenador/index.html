@@ -66,6 +66,7 @@ button,input,select{font:inherit;color:inherit}
 .cita small{display:block;color:var(--mut);font-size:11.5px;font-weight:700;margin-bottom:2px}
 .hoyses{font-size:13px;line-height:1.4}
 .acc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rsp{margin-top:6px;padding:6px 10px;border-left:3px solid #2f5fd0;background:rgba(47,95,208,.08);border-radius:8px;font-size:14px}.rsp small{display:block;opacity:.75;font-size:12px}
 .acc2{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .r-msg{background:#fff4d6;color:#5c3d00}.r-ada{background:#e0ecff;color:#1e3a8a}.cita.c-msg{background:#fff4d6;color:#3d2a00}
 .movp{display:flex;flex-direction:column;gap:6px;background:#fff4d6;color:#5c3d00;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:600}
@@ -147,9 +148,10 @@ table.cmpg em{font-style:normal;font-weight:800}
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.14';
+const VERSION='Entrenador v1.15';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
+const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 // ---------- ayudas ----------
@@ -177,6 +179,8 @@ const hoyLocal=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth
 const ini=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase()||'?';
 const corto=n=>String(n||'').trim().split(/\s+/)[0]||'';
 let tAviso=null;function aviso(t){const a=$('aviso');a.textContent=t;a.classList.add('on');clearTimeout(tAviso);tAviso=setTimeout(()=>a.classList.remove('on'),String(t).length>70?5500:2600)}
+function codPer(t){const m=/[#&?]p=([A-Z0-9]{20})(?![A-Za-z0-9])/.exec(String(t||''))||/^\s*([A-Z0-9]{20})\s*$/.exec(String(t||''));return m?m[1]:''}
+const cacheK=()=>R.cfg&&R.cfg.per?LS_CACHE_P:LS_CACHE;
 function claveDe(t){const m=/(?:[#&?]k=)?([A-Za-z0-9]{24,64})\s*$/.exec(String(t||'').trim());return m?m[1]:''}
 
 // ---------- bienestar (mismas fórmulas que la app del atleta) ----------
@@ -211,7 +215,7 @@ function api(a,x,ms){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(
 const obj_=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 function normRev(d){d=d||{};return{off:obj_(d.off),foff:obj_(d.foff),abre:d.abre==='rojo'?'rojo':'todo',um:Object.assign({},UM0,d.um||{}),visto:d.visto&&typeof d.visto==='object'?d.visto:{},leido:d.leido&&typeof d.leido==='object'?d.leido:{},que:d.que&&typeof d.que==='object'?d.que:{}}}
 function guardaCache(){const lim=addDays(R.hoy||hoyLocal(),-43),rg={};for(const id in R.regs){const m={};for(const d in R.regs[id])if(d>=lim)m[d]=R.regs[id][d];rg[id]=m}
- const c={hoy:R.hoy,L:R.L,regs:rg,rev:R.rev,eq:R.eq,miFirma:R.miFirma,t:R.t,tests:R.tests,les:R.les,sal:R.sal,cal:R.cal,ag:R.ag,agvis:R.agvis,doc:R.doc,notas:R.notas};if(!escr(LS_CACHE,c)){try{localStorage.removeItem(LS_CACHE)}catch(e){}}}
+ const c={yo:R.yo||null,perN:R.perN||null,hoy:R.hoy,L:R.L,regs:rg,rev:R.rev,eq:R.eq,miFirma:R.miFirma,t:R.t,tests:R.tests,les:R.les,sal:R.sal,cal:R.cal,ag:R.ag,agvis:R.agvis,doc:R.doc,notas:R.notas};if(!escr(cacheK(),c)){try{localStorage.removeItem(cacheK())}catch(e){}}}
 
 async function cargar(){
  if(R.cargando)return;R.cargando=true;pintar();
@@ -230,7 +234,7 @@ async function cargar(){
   if(cc&&cc.at){R.cal=cc.at;R.calErr=''}else R.calErr=cc&&cc.err==='accion'?'accion':'red';
   if(ts&&ts.at){R.tests=ts.at;R.testsErr=''}else R.testsErr=ts&&ts.err==='accion'?'accion':'red';
   const g=await api('g.registros',{desde:addDays(l.hoy||hoyLocal(),-49),hasta:addDays(l.hoy||hoyLocal(),1)},90000);
-  const hoyAnt=R.hoy;R.hoy=l.hoy||hoyLocal();if(hoyAnt&&hoyAnt!==R.hoy&&R.dia===hoyAnt)R.dia=R.hoy;R.L=l.atletas||[];R.miFirma=!!l.miFirma;
+  const hoyAnt=R.hoy;R.hoy=l.hoy||hoyLocal();if(hoyAnt&&hoyAnt!==R.hoy&&R.dia===hoyAnt)R.dia=R.hoy;R.L=l.atletas||[];R.miFirma=!!l.miFirma;R.yo=l.yo||null;R.perN=l.per||null;
   if(rev&&rev.exists&&rev.data)R.rev=normRev(rev.data);
   if(!R.filtroPuesto){R.filtroPuesto=true;R.filtro=R.rev.abre}
   if(eq&&eq.exists&&eq.data&&!eqSucio)R.eq=normEq(eq.data);
@@ -238,9 +242,9 @@ async function cargar(){
   if(!R.dia||R.dia>R.hoy)R.dia=R.hoy;
   guardaCache();
   cargarPlanes();
-  if(R.ag&&!R.agErr&&!R.calErr&&R.verAlm>=34)agPublicar(false);
+  if(R.ag&&!R.agErr&&!R.calErr&&R.verAlm>=34&&!R.yo)agPublicar(false);
  }catch(e){R.err=e.code==='clave'?'clave':e.code==='accion'?'accion':'red';
-  if(R.err==='clave'){try{localStorage.removeItem(LS_CFG);localStorage.removeItem(LS_CACHE)}catch(_){};R.cfg=null}}
+  if(R.err==='clave'){const per=R.cfg&&R.cfg.per;try{if(per){localStorage.removeItem(LS_PER);localStorage.removeItem(LS_CACHE_P)}else{localStorage.removeItem(LS_CFG);localStorage.removeItem(LS_CACHE)}}catch(_){};R.cfg=null;R.yo=null;if(per)R.err='perClave'}}
  finally{R.cargando=false;pintar()}}
 
 // planes publicados: hacen falta para «sesión sin marcar» y para ver qué tiene hoy; se piden de 4 en 4
@@ -281,6 +285,12 @@ const bienDe=(id,d)=>{const r=regDe(id,d);return r&&r.bien||null};
 const rdDe=b=>b.rd!=null?num(b.rd):partes(b).rd;
 const conSalud=x=>!(x.anexo&&x.anexo.sal==='no');
 const altaOk=x=>!!(x.firma&&x.anexo);
+// ---------- equipo técnico y staff (paso N): con R.yo entras como otra persona y el almacén solo te manda lo que puedes ver ----------
+const pv=(x,k)=>!R.yo||((((typeof x==='string'?atDe(x):x)||{}).perm)||[]).indexOf(k)>=0;
+const PERM_N=[['plan','Plan, sesiones y notas de sesión'],['tests','Tests y competiciones'],['testsE','Añadir, corregir y validar tests y competiciones'],['adap','Adaptar la sesión de hoy'],['com','Objetivos y comentarios'],['bien','Cómo se levanta y molestias'],['les','Diario de lesión'],['sal','Salud: pruebas, informes, entrenamiento invisible y personales'],['ant','Antropometría']];
+const PERM_C={plan:'plan y sesiones',tests:'tests',testsE:'añade y valida tests',adap:'adapta la sesión',com:'objetivos y comentarios',bien:'bienestar',les:'diario de lesión',sal:'salud',ant:'antropometría'},PSAL=['bien','les','sal','ant'];
+const permTxt=L=>(L||[]).map(k=>PERM_C[k]).filter(Boolean).join(' · ');
+const ftOk=(x,k)=>!R.yo||k==='hoy'||(k==='semana'||k==='ritmos'?pv(x,'plan'):k==='tests'?pv(x,'tests'):k==='antro'?pv(x,'ant'):k==='salud'?pv(x,'sal'):false);
 function normalDe(id,d){   // su media de los 28 días anteriores (si tiene 3 respuestas o más)
  const K=['rd','h','des','vit','con','mol'].concat(PREG.map(p=>p[0])),acc={};K.forEach(k=>acc[k]=0);let n=0;
  for(let i=1;i<=28;i++){const b=bienDe(id,addDays(d,-i));if(!b)continue;n++;const P=partes(b);
@@ -371,6 +381,7 @@ function analiza(x,d){
  [ay,d].forEach(dd=>ntDia(x.id,dd).forEach(it=>{(o.adj||(o.adj=[])).push(it);o.tags.add('nota');o.k.add('msg');o.nuevoT=Math.max(o.nuevoT||0,it.t||0)}));
  ntK(x.id,'nd',d).forEach(it=>{if(String(it.txt||'').trim()){o.notas.push([d,String(it.txt).trim(),1]);o.tags.add('nota');o.k.add('msg')}});
  [ay,d].forEach(dd=>ntK(x.id,'lnk',dd).forEach(it=>{if(urlOkE(it.url)){(o.lnk||(o.lnk=[])).push(it);o.tags.add('nota');o.k.add('msg')}}));
+ if(R.yo)[ay,d].forEach(dd=>ntK(x.id,'rsp',dd).forEach(it=>{if(String(it.txt||'').trim()){(o.rsp||(o.rsp=[])).push(it);o.tags.add('nota');o.k.add('msg');o.nuevoT=Math.max(o.nuevoT||0,it.t||0)}}));
  if(o.tags.has('msg'))o.k.add('msg');if(o.tags.has('cal'))o.k.add('cal');
  // lo que apagas en «Qué me avisa» no te saca al atleta en la revisión (enfermo y calendario, siempre)
  o.algo=(o.estado==='rojo'&&avOn('rojo'))||(o.estado==='amar'&&avOn('amar'))||[...o.k].some(avOn);
@@ -412,7 +423,7 @@ const ICO={hoy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
  ts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
  gr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 8-8"/><path d="M3 21h18"/></svg>',
  aj:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>'};
-function tabs(){const t=[['hoy','Revisión',ICO.hoy],['grupo','Grupo',ICO.gr],['tests','Tests',ICO.ts],['atletas','Atletas',ICO.atl],['ajustes','Ajustes',ICO.aj]],v=R.vista==='ftests'&&R.volverFt==='tests'?'tests':R.vista==='ficha'||R.vista==='ftests'||R.vista==='fantro'||R.vista==='aform'?'atletas':R.vista==='tform'?(R.volverTf==='tests'?'tests':'atletas'):R.vista==='cal'||R.vista==='docs'?'hoy':R.vista,np=pendientes().length;
+function tabs(){const t=R.yo?[['hoy','Revisión',ICO.hoy]].concat((R.L||[]).some(x=>pv(x,'tests'))?[['tests','Tests',ICO.ts]]:[]).concat([['atletas','Atletas',ICO.atl],['ajustes','Tú',ICO.aj]]):[['hoy','Revisión',ICO.hoy],['grupo','Grupo',ICO.gr],['tests','Tests',ICO.ts],['atletas','Atletas',ICO.atl],['ajustes','Ajustes',ICO.aj]],v=R.vista==='ftests'&&R.volverFt==='tests'?'tests':R.vista==='ficha'||R.vista==='ftests'||R.vista==='fantro'||R.vista==='aform'?'atletas':R.vista==='tform'?(R.volverTf==='tests'?'tests':'atletas'):R.vista==='cal'||R.vista==='docs'?'hoy':R.vista==='pers'?'ajustes':R.vista,np=R.yo&&!(R.L||[]).some(x=>pv(x,'testsE'))?0:pendientes().length;
  return '<nav class="tabs" aria-label="Secciones">'+t.map(([k,n,i])=>'<button data-act="vista" data-arg="'+k+'"'+(v===k?' aria-current="page"':'')+'>'+i+n+(k==='tests'&&np?'<span class="bad" aria-label="'+np+' pendientes">'+np+'</span>':'')+'</button>').join('')+'</nav>'}
 function cab(peq,tit,der){return '<header class="top"><div class="tx"><small>'+peq+'</small><h1>'+tit+'</h1></div>'+(der||'')+'</header>'}
 const btnAct=()=>'<button class="ibtn" data-act="recargar" aria-label="Actualizar"'+(R.cargando?' disabled':'')+'>'+(R.cargando?'…':'↻')+'</button>';
@@ -420,9 +431,9 @@ const estPie=()=>R.t?(R.cargando?'actualizando…':'actualizado '+hora(R.t)):(R.
 
 function vClave(){
  return cab('App del grupo','Entrenador')+'<main class="wrap"><div class="card"><h2>Entra con tu enlace personal</h2>'+
-  '<p class="mut">Es el mismo enlace de tu Cuantificador (el que lleva <b>#k=</b>). Solo hace falta la primera vez en este dispositivo.</p>'+
+  '<p class="mut">Es el mismo enlace de tu Cuantificador (el que lleva <b>#k=</b>). Si eres del equipo técnico o del staff de un atleta, pega el enlace que te han pasado (lleva <b>#p=</b>). Solo hace falta la primera vez en este dispositivo.</p>'+
   '<input id="cl" class="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…/uc/#k=…" aria-label="Tu enlace personal">'+
-  (R.err==='clave'?'<p class="err" role="alert">Esa clave no es correcta. Pega otra vez tu enlace.</p>':'')+
+  (R.err==='clave'?'<p class="err" role="alert">Esa clave no es correcta. Pega otra vez tu enlace.</p>':'')+(R.err==='perClave'?'<p class="err" role="alert">Tu enlace ya no vale: te han quitado el acceso o hay uno nuevo. Pide el tuyo a quien te lo pasó.</p>':'')+
   '<button class="btn" data-act="entrar">Entrar</button></div></main>'}
 
 function vHoy(){
@@ -433,18 +444,19 @@ function vHoy(){
  const nuevo=a=>!!vis[a.id]&&(a.nuevoT||0)>vis[a.id],pend=A.filter(a=>a.algo&&(!vis[a.id]||nuevo(a))).sort((a,b)=>a.orden-b.orden),hechos=A.filter(a=>vis[a.id]&&!nuevo(a));
  const verdes=A.filter(a=>a.estado==='verde'&&!a.algo);
  const esHoy=d===R.hoy;
- let o=cab('Entrenador · '+fMed(d)+(estPie()?' · '+estPie():''),esHoy?'Revisión de la mañana':'Revisión del '+dia(d)+' de '+MES[new Date(d+'T12:00:00Z').getUTCMonth()],btnAct())+'<main class="wrap">';
+ let o=cab((R.yo?esc(R.yo.nom):'Entrenador')+' · '+fMed(d)+(estPie()?' · '+estPie():''),esHoy?'Revisión de la mañana':'Revisión del '+dia(d)+' de '+MES[new Date(d+'T12:00:00Z').getUTCMonth()],btnAct())+'<main class="wrap">';
  if(R.err==='red')o+='<div class="alarma">Sin conexión con tu Google: ves lo último que se cargó'+(R.t?' ('+hora(R.t)+')':'')+'.</div>';
  if(R.err==='accion')o+='<div class="alarma">Tu almacén de Google aún es el de antes: pega el código nuevo en Apps Script y haz «Nueva versión».</div>';
- if(esHoy&&R.verAlm&&R.verAlm<35)o+='<div class="alarma" style="background:#fff4d6;color:#5c3d00">Pega el almacén 3.5 en Apps Script y haz «Nueva versión»: así tus atletas pueden mandarte notas de voz y fotos de su libreta.</div>';
- if(esHoy&&R.L)o+=agBotones();
- {const np=pendientes().length;if(np&&esHoy&&avOn('tests'))o+='<button class="card" data-act="vista" data-arg="tests" style="border:0;text-align:left;cursor:pointer;color:inherit;font:inherit;flex-direction:row;align-items:center"><span style="font-size:22px" aria-hidden="true">🧪</span><span class="sp"><b>'+np+(np===1?' test pendiente':' tests pendientes')+' de revisar</b><br><span class="mut">Validar, corregir o rechazar</span></span><span aria-hidden="true">›</span></button>'}
+ if(esHoy&&R.verAlm&&R.verAlm<35&&!R.yo)o+='<div class="alarma" style="background:#fff4d6;color:#5c3d00">Pega el almacén 3.5 en Apps Script y haz «Nueva versión»: así tus atletas pueden mandarte notas de voz y fotos de su libreta.</div>';
+ if(esHoy&&R.L&&!R.yo)o+=agBotones();
+ if(esHoy&&!R.yo&&R.perN&&R.perN.pide)o+='<button class="card dcbtn" data-act="vista" data-arg="pers" style="width:100%"><span style="font-size:20px" aria-hidden="true">👥</span><span class="sp"><b>'+R.perN.pide+(R.perN.pide===1?' atleta quiere dar acceso a su staff':' accesos pedidos por tus atletas')+'</b><br><span class="mut">Dar acceso y crear su enlace, o no</span></span></button>';
+ {const np=pendientes().length;if(np&&esHoy&&avOn('tests')&&(!R.yo||(R.L||[]).some(x=>pv(x,'testsE'))))o+='<button class="card" data-act="vista" data-arg="tests" style="border:0;text-align:left;cursor:pointer;color:inherit;font:inherit;flex-direction:row;align-items:center"><span style="font-size:22px" aria-hidden="true">🧪</span><span class="sp"><b>'+np+(np===1?' test pendiente':' tests pendientes')+' de revisar</b><br><span class="mut">Validar, corregir o rechazar</span></span><span aria-hidden="true">›</span></button>'}
  if(!R.L){return o+'<div class="card"><div class="giro"></div><p class="mut" style="text-align:center">Cargando tu grupo…</p></div></main>'}
  o+=filtroEq();
  // resumen
  const nr=Object.keys(vis).filter(id=>A.some(a=>a.id===id)).length,tot=A.filter(a=>a.algo).length;
  o+='<div class="card"><div class="dnav"><button data-act="dia" data-arg="-1" aria-label="Día anterior"'+(d<=addDays(R.hoy,-14)?' disabled':'')+'>‹</button><b>'+(esHoy?'Hoy, ':'')+fLarga(d)+'</b><button data-act="dia" data-arg="1" aria-label="Día siguiente"'+(esHoy?' disabled':'')+'>›</button></div>';
- if(!alta.length)o+='<p class="mut">Todavía no hay ningún atleta con el alta hecha en la app. Cuando entren, firmen y respondan el anexo 3, salen aquí.</p>';
+ if(!alta.length)o+='<p class="mut">'+(R.yo?'Aún no tienes atletas: salen cuando el entrenador te asigne un grupo o cuando un atleta te dé acceso.':'Todavía no hay ningún atleta con el alta hecha en la app. Cuando entren, firmen y respondan el anexo 3, salen aquí.')+'</p>';
  else{o+='<div class="fila"><b class="sp">'+cont.length+' de '+conS.length+' han contestado</b><span class="lnk" style="padding:0">'+nr+' de '+tot+' revisados</span></div>'+
   '<div class="prog"><i style="width:'+(conS.length?Math.round(cont.length/conS.length*100):0)+'%"></i></div>'+
   '<div class="sem">'+[['rojo','en rojo'],['amar','en amarillo'],['verde','en verde'],['sin','sin contestar']].map(([k,t])=>'<button data-act="filtro" data-arg="'+k+'"><span class="dot d-'+k+'"></span>'+n[k]+' '+t+'</button>').join('')+'</div>'}
@@ -463,13 +475,13 @@ function vHoy(){
    L.forEach(a=>o+=tarjeta(a,d))}
   if((f==='todo'&&avOn('sin'))||f==='sin')o+=vSin(sin,d,esHoy);
   if(f==='todo'||f==='verde')o+=vVerdes(verdes,f==='verde');
-  if(noSal.length&&f==='todo')o+='<div class="card"><p class="mut"><b>Sin datos de salud:</b> '+noSal.map(a=>esc(a.x.nombre)).join(', ')+'. Dijeron que no a la 2 del anexo 3: no contestan el bienestar, pero ves sus sesiones y notas.</p></div>';
+  if(noSal.length&&f==='todo')o+='<div class="card"><p class="mut"><b>'+(R.yo?'Sin su bienestar':'Sin datos de salud')+':</b> '+noSal.map(a=>esc(a.x.nombre)).join(', ')+'. '+(R.yo?'No te comparten cómo se levantan: ves lo demás que te dejan ver.':'Dijeron que no a la 2 del anexo 3: no contestan el bienestar, pero ves sus sesiones y notas.')+'</p></div>';
   if(hechos.length)o+='<div class="card"><span class="sup">Revisados '+(esHoy?'hoy':'este día')+'</span>'+hechos.map(a=>'<div class="fl"><span class="tx"><b>✓ '+esc(a.x.nombre)+'</b><span class="mut">'+esc((R.rev.que[d]||{})[a.id]||'visto')+' a las '+hora(vis[a.id])+'</span></span><button class="lnk" data-act="deshacer" data-arg="'+a.id+'">Deshacer</button></div>').join('')+'</div>';
  }
  if(sinAlta.length)o+='<div class="card"><span class="sup">Aún sin alta completa ('+sinAlta.length+')</span><p class="mut">'+sinAlta.map(x=>esc(x.nombre)+' ('+estadoAlta(x)[0].toLowerCase()+')').join(' · ')+'</p></div>';
  const sinFirma=act.filter(x=>x.firma&&!x.firmaEnt).length;
- if(sinFirma)o+='<div class="card"><p class="mut"><b>Falta tu firma en '+sinFirma+' contrato'+(sinFirma>1?'s':'')+'.</b> Fírmalos en el Cuantificador › Grupo.</p></div>';
- o+='<p class="mut" style="text-align:center;padding:0 10px">Lo ves al abrir la app: no llega como notificación. Solo ves lo que cada atleta comparte contigo.</p>';
+ if(sinFirma&&!R.yo)o+='<div class="card"><p class="mut"><b>Falta tu firma en '+sinFirma+' contrato'+(sinFirma>1?'s':'')+'.</b> Fírmalos en el Cuantificador › Grupo.</p></div>';
+ o+='<p class="mut" style="text-align:center;padding:0 10px">Lo ves al abrir la app: no llega como notificación. '+(R.yo?'Solo ves lo que te deja ver el entrenador y lo que cada atleta comparte contigo.':'Solo ves lo que cada atleta comparte contigo.')+'</p>';
  return o+'</main>'}
 
 function vGrupo(A,d){   // el grupo de un vistazo: media de los que han contestado frente a lo normal (sus 4 semanas antes)
@@ -498,25 +510,27 @@ function hoyDe(x,d){const pl=diaAj(x.id,d);if(pl===undefined)return x.pub?'<span
 const notaDe=dd=>dd===R.hoy?'Nota de hoy':dd===addDays(R.hoy,-1)?'Nota de ayer ('+DIAS[dow(dd)]+')':'Nota del '+fMed(dd);
 function tarjeta(a,d){const x=a.x,est=a.estado,nom=x.nombre;
  let o='<div class="card tj b-'+est+'"><div class="fila" style="flex-wrap:nowrap"><span class="av">'+esc(ini(nom))+'</span>'+
-  '<button class="nm" data-act="ficha" data-arg="'+x.id+'"><b>'+esc(nom)+' <i>›</i></b><span class="mut">'+(a.rd!=null?'Readiness '+Math.round(a.rd)+(a.b?' · '+fH(a.b.h)+' de sueño':''):a.salud?'Sin contestar':'Sin datos de salud')+'</span></button>'+
+  '<button class="nm" data-act="ficha" data-arg="'+x.id+'"><b>'+esc(nom)+' <i>›</i></b><span class="mut">'+(a.rd!=null?'Readiness '+Math.round(a.rd)+(a.b?' · '+fH(a.b.h)+' de sueño':''):a.salud?'Sin contestar':R.yo?'Sin su bienestar':'Sin datos de salud')+'</span></button>'+
   '<span class="semtag t-'+(est==='nosal'?'sin':est)+'">'+SEMN[est]+'</span></div>';
  if(a.mot.length)o+='<div class="raz">'+a.mot.map(([t,c])=>'<span class="r r-'+c+'">'+esc(t)+'</span>').join('')+'</div>';
  a.notas.forEach(([dd,t,pa])=>o+='<div class="cita"><small>'+(pa?'Su nota para '+(dd===R.hoy?'hoy':'el '+fMed(dd)):notaDe(dd))+'</small>«'+esc(t.length>400?t.slice(0,400)+'…':t)+'»</div>');
  o+=adjE(a.adj,true);if(a.lnk)o+='<div class="adj">'+lnkE(a.lnk)+'</div>';
  (a.msgs||[]).forEach(m=>o+='<div class="cita c-msg"><small>Te ha escrito · '+cuando(m.t)+'</small>«'+esc(m.txt.length>400?m.txt.slice(0,400)+'…':m.txt)+'»</div>');
+ (a.rsp||[]).forEach(it=>o+='<div class="cita c-msg"><small>Te ha respondido · '+cuando(it.t)+'</small>«'+esc(String(it.txt||'').slice(0,400))+'»</div>');
  (a.movs||[]).forEach(m=>o+=movHTML(x,m));(a.evs||[]).forEach(m=>o+=evHTML(x,m));if(a.tem)o+=temAviso(x,a.tem);
- o+='<div class="hoyses"><b>'+(d===R.hoy?'Hoy':fCorta(d))+':</b> '+hoyDe(x,d)+'</div>';
+ if(pv(x,'plan'))o+='<div class="hoyses"><b>'+(d===R.hoy?'Hoy':fCorta(d))+':</b> '+hoyDe(x,d)+'</div>';
  const w=wa(x,'Hola '+corto(nom)+', ');
  if(a.animo)o+=animoBtn(x,a.animo);
  const hy=d===R.hoy;
- o+='<div class="acc">'+(hy?'<button class="btn sec peq" data-act="abAda" data-arg="'+x.id+'">Adaptar</button>':'<button class="btn sec peq" data-act="ficha" data-arg="'+x.id+'">Ver ficha</button>')+
-  '<button class="btn sec peq" data-act="abMsg" data-arg="'+x.id+'">Mensaje</button><button class="btn peq" data-act="visto" data-arg="'+x.id+'">Visto</button></div>'+
-  '<div class="acc2">'+(hy?'<button class="lnk" data-act="ficha" data-arg="'+x.id+'">Ver ficha ›</button>':'<span></span>')+
-  (w?'<a class="btn wa peq" href="'+esc(w)+'" target="_blank" rel="noopener">WhatsApp</a>':'<span class="btn sec peq" aria-disabled="true" title="Sin teléfono en su ficha">WhatsApp</span>')+'</div>';
+ const ad=hy&&pv(x,'adap');
+ o+='<div class="acc"'+(R.yo?' style="grid-template-columns:1fr 1fr"':'')+'>'+(ad?'<button class="btn sec peq" data-act="abAda" data-arg="'+x.id+'">Adaptar</button>':'<button class="btn sec peq" data-act="ficha" data-arg="'+x.id+'">Ver ficha</button>')+
+  (R.yo?'':'<button class="btn sec peq" data-act="abMsg" data-arg="'+x.id+'">Mensaje</button>')+'<button class="btn peq" data-act="visto" data-arg="'+x.id+'">Visto</button></div>'+
+  (R.yo?(ad?'<div class="acc2"><button class="lnk" data-act="ficha" data-arg="'+x.id+'">Ver ficha ›</button><span></span></div>':''):'<div class="acc2">'+(hy?'<button class="lnk" data-act="ficha" data-arg="'+x.id+'">Ver ficha ›</button>':'<span></span>')+
+  (w?'<a class="btn wa peq" href="'+esc(w)+'" target="_blank" rel="noopener">WhatsApp</a>':'<span class="btn sec peq" aria-disabled="true" title="Sin teléfono en su ficha">WhatsApp</span>')+'</div>');
  o+=panelDe(x,d);
  return o+'</div>'}
 
-function animoBtn(x,n){const w=wa(x,'Hola '+corto(x.nombre)+', he visto en tu diario de lesión que '+String(n).toLowerCase()+' va bajando. ¡Muy bien, sigue así!');
+function animoBtn(x,n){if(R.yo)return'';const w=wa(x,'Hola '+corto(x.nombre)+', he visto en tu diario de lesión que '+String(n).toLowerCase()+' va bajando. ¡Muy bien, sigue así!');
  return w?'<a class="btn wa peq" href="'+esc(w)+'" target="_blank" rel="noopener">💪 Enviar ánimo por WhatsApp</a>':'<p class="mut">Va bajando: buen momento para enviarle ánimo (no tiene teléfono en su ficha).</p>'}
 // ficha › Hoy: sus diarios de lesión (lo mismo que ve en su app) y los cerrados
 function fLesion(x,d){const L=lesAt(x.id),ab=LZ.abiertos(L),ce=L.filter(it=>it.fin).sort((a,b)=>String(b.fin).localeCompare(String(a.fin))),um=R.rev.um,Ls=LZ.fL(um.les);
@@ -546,21 +560,21 @@ function estadoAlta(x){if(x.activo===false)return['De baja','gri'];if(!x.entro)r
  if(!x.anexo)return['Falta el anexo 3','nar'];if(!x.firmaEnt)return['Falta tu firma','azu'];return['Alta completa','ver']}
 
 function vAtletas(){const d=R.hoy,L=(R.L||[]).slice().sort((a,b)=>(a.activo===false)-(b.activo===false)||String(a.nombre).localeCompare(String(b.nombre),'es'));
- let o=cab('Entrenador'+(estPie()?' · '+estPie():''),'Atletas',btnAct())+'<main class="wrap">';
+ let o=cab((R.yo?esc(R.yo.nom):'Entrenador')+(estPie()?' · '+estPie():''),R.yo?'Tus atletas':'Atletas',btnAct())+'<main class="wrap">';
  if(!R.L)return o+'<div class="card"><div class="giro"></div></div></main>';
- if(!L.length)return o+'<div class="card"><p class="mut">Aún no hay atletas en la app. Los añades en el Cuantificador › Grupo («Crear su código»).</p></div></main>';
+ if(!L.length)return o+'<div class="card"><p class="mut">'+(R.yo?'Aún no tienes atletas: salen cuando el entrenador te asigne un grupo o cuando un atleta te dé acceso.':'Aún no hay atletas en la app. Los añades en el Cuantificador › Grupo («Crear su código»).')+'</p></div></main>';
  o+='<div class="card">'+L.map(x=>{const e=estadoAlta(x),a=altaOk(x)&&x.activo!==false?analiza(x,d):null;
-  const st=a?(a.estado==='nosal'?'Sin salud':a.b?'Readiness '+Math.round(a.rd):'Sin contestar hoy'):'';
+  const st=a?(a.estado==='nosal'?(R.yo?'':'Sin salud'):a.b?'Readiness '+Math.round(a.rd):'Sin contestar hoy'):'';
   return '<div class="fl">'+(a?'<span class="dot d-'+a.estado+'"></span>':'<span class="dot" style="background:transparent"></span>')+
-   '<button class="nm2" data-act="ficha" data-arg="'+x.id+'"><b>'+esc(x.nombre)+'</b><span class="mut">'+esc([st,grupoDe(x),horDe(x)?HORN[horDe(x)]:''].filter(Boolean).join(' · ')||'—')+'</span></button><span class="chip c-'+e[1]+'">'+e[0]+'</span></div>'}).join('')+'</div>';
+   '<button class="nm2" data-act="ficha" data-arg="'+x.id+'"><b>'+esc(x.nombre)+'</b><span class="mut">'+esc([st,grupoDe(x),horDe(x)?HORN[horDe(x)]:''].filter(Boolean).join(' · ')||'—')+(R.yo?'<br>Ves: '+esc(permTxt(x.perm)):'')+'</span></button>'+(R.yo?'':'<span class="chip c-'+e[1]+'">'+e[0]+'</span>')+'</div>'}).join('')+'</div>';
  return o+'</main>'}
 
 // ---------- ficha del atleta: pestañas como en su app ----------
 const FT=[['hoy','Hoy'],['semana','Semana'],['tests','Tests'],['antro','Antropometría'],['salud','Salud'],['ritmos','Ritmos'],['datos','Datos']];
 function fichaNav(x,cur){const np=((R.tests&&R.tests[x.id])||[]).filter(t=>t.est==='pend').length;
- return '<div class="pills" role="group" aria-label="Su perfil">'+FT.map(([k,n])=>'<button class="pill" data-act="ft" data-arg="'+k+'" aria-pressed="'+(cur===k)+'">'+n+(k==='tests'&&np?' <span class="bd" aria-label="'+np+' pendientes">'+np+'</span>':'')+'</button>').join('')+'</div>'}
+ return '<div class="pills" role="group" aria-label="Su perfil">'+FT.filter(([k])=>ftOk(x,k)).map(([k,n])=>'<button class="pill" data-act="ft" data-arg="'+k+'" aria-pressed="'+(cur===k)+'">'+n+(k==='tests'&&np?' <span class="bd" aria-label="'+np+' pendientes">'+np+'</span>':'')+'</button>').join('')+'</div>'}
 function vFicha(){const x=(R.L||[]).find(y=>y.id===R.sel);if(!x){R.vista='atletas';return vAtletas()}
- const e=estadoAlta(x),ft=R.ft||'hoy',sub=[txtEq(x),e[1]==='ver'?'':e[0]].filter(Boolean).join(' · ')||e[0];
+ const e=estadoAlta(x),ft=ftOk(x,R.ft||'hoy')?R.ft||'hoy':'hoy',sub=R.yo?txtEq(x)||'Ves: '+permTxt(x.perm):[txtEq(x),e[1]==='ver'?'':e[0]].filter(Boolean).join(' · ')||e[0];
  let o='<header class="top"><button class="ibtn" data-act="volver" aria-label="Volver">‹</button><div class="tx"><small>'+esc(sub)+'</small><h1>'+esc(x.nombre)+'</h1></div>'+btnAct()+'</header><main class="wrap">'+fichaNav(x,ft);
  o+=ft==='semana'?fSemana(x):ft==='salud'?fSalud(x):ft==='ritmos'?fRitmos(x):ft==='datos'?temCard(x)+fDatos(x):fHoy(x);
  return o+'</main>'}
@@ -584,29 +598,30 @@ function estaManana(a){const b=a.b,P=partes(b),N=a.N,q=b.q||{},um=R.rev.um,cae=k
 function fHoy(x){const d=R.dia||R.hoy,a=altaOk(x)?analiza(x,d):null,F=x.ficha||{};
  // contacto
  const w=wa(x,'Hola '+corto(x.nombre)+', '),tel=String(F.tel||'').trim(),mail=String(F.mail||x.correo||'').trim();
- let o='<div class="card"><div class="acc">'+
+ let o=R.yo?'':'<div class="card"><div class="acc">'+
   (w?'<a class="btn wa peq" href="'+esc(w)+'" target="_blank" rel="noopener">WhatsApp</a>':'<span class="btn sec peq" aria-disabled="true">WhatsApp</span>')+
   (tel?'<a class="btn sec peq" href="tel:'+esc(tel.replace(/[^\d+]/g,''))+'">Llamar</a>':'<span class="btn sec peq" aria-disabled="true">Llamar</span>')+
   (mail?'<a class="btn sec peq" href="mailto:'+esc(mail)+'">Correo</a>':'<span class="btn sec peq" aria-disabled="true">Correo</span>')+'</div></div>';
  // o añade directamente: va al formulario y queda validado
  const sal=!!(x.anexo&&x.anexo.sal==='si');
- o+='<div class="card"><span class="sup">O añade directamente</span><div class="add2">'+[['compe','+ Competición'],['carrera','+ Test de carrera'],['fuerza','+ Test de fuerza']].map(([k,n])=>'<button class="btn sec peq" data-act="fAdd" data-arg="'+k+'">'+n+'</button>').join('')+
+ if(R.yo)o+=addStaff(x);else o+='<div class="card"><span class="sup">O añade directamente</span><div class="add2">'+[['compe','+ Competición'],['carrera','+ Test de carrera'],['fuerza','+ Test de fuerza']].map(([k,n])=>'<button class="btn sec peq" data-act="fAdd" data-arg="'+k+'">'+n+'</button>').join('')+
   (sal?'<button class="btn sec peq" data-act="fAdd" data-arg="antro">+ Antropometría</button>':'<span class="btn sec peq" aria-disabled="true">+ Antropometría</span>')+'</div>'+
   '<p class="mut">Lo que añades tú le sale validado y «de tu entrenador».'+(sal?'':' Antropometría: '+(x.anexo?'no comparte sus datos de salud.':'cuando responda el anexo 3.'))+'</p></div>';
  if(!a)return o+'<div class="card"><p class="mut">Cuando haga el alta (entrar, firmar el contrato y responder el anexo 3), aquí verás su bienestar, cómo está frente a su grupo y sus sesiones.</p></div>';
  // esta mañana
  o+='<div class="card"><div class="fila"><span class="sup sp">'+(d===R.hoy?'Esta mañana':fLarga(d))+'</span><span class="semtag t-'+(a.estado==='nosal'?'sin':a.estado)+'">'+SEMN[a.estado]+'</span></div>';
- if(!a.salud)o+='<p class="mut">Dijo que no a la 2 del anexo 3: no comparte su bienestar.</p>';
+ if(!a.salud)o+='<p class="mut">'+(R.yo?'No te comparte cómo se levanta.':'Dijo que no a la 2 del anexo 3: no comparte su bienestar.')+'</p>';
  else if(!a.b)o+='<p class="mut">No ha contestado el «¿Cómo te levantas hoy?».</p>';
  else{o+=estaManana(a)}
  o+=salLinea(x,d);
- o+='<div class="hoyses"><b>'+(d===R.hoy?'Hoy':fCorta(d))+':</b> '+hoyDe(x,d)+'</div>';
- if(d===R.hoy)o+='<div class="acc2" style="justify-content:flex-start"><button class="btn sec peq" data-act="abAda" data-arg="'+x.id+'">Adaptar hoy</button><button class="btn sec peq" data-act="abMsg" data-arg="'+x.id+'">Mensaje</button></div>';
+ if(pv(x,'plan'))o+='<div class="hoyses"><b>'+(d===R.hoy?'Hoy':fCorta(d))+':</b> '+hoyDe(x,d)+'</div>';
+ if(d===R.hoy&&(!R.yo||pv(x,'adap')))o+='<div class="acc2" style="justify-content:flex-start">'+(pv(x,'adap')?'<button class="btn sec peq" data-act="abAda" data-arg="'+x.id+'">Adaptar hoy</button>':'')+(R.yo?'':'<button class="btn sec peq" data-act="abMsg" data-arg="'+x.id+'">Mensaje</button>')+'</div>';
  (a.movs||[]).forEach(m=>o+=movHTML(x,m));(a.evs||[]).forEach(m=>o+=evHTML(x,m));if(a.tem)o+=temAviso(x,a.tem);(a.msgs||[]).forEach(m=>o+='<div class="cita c-msg"><small>Te ha escrito · '+cuando(m.t)+'</small>«'+esc(m.txt)+'»</div>');
  o+=panelDe(x,d);
  if(R.dia===d&&!(R.rev.visto[d]||{})[x.id]&&a.algo)o+='<button class="btn" data-act="visto" data-arg="'+x.id+'">Visto</button>';
  o+='</div>';
  o+=fMsgs(x);
+ if(!a.salud&&R.yo&&pv(x,'les'))o+=fLesion(x,d);
  if(a.salud){
   o+=fLesion(x,d);
   o+=frenteGrupo(x,a,d);
@@ -624,12 +639,15 @@ function fHoy(x){const d=R.dia||R.hoy,a=altaOk(x)?analiza(x,d):null,F=x.ficha||{
   o+='<div class="card"><h2>Molestias · 7 días</h2>'+(Z.length?Z.map(m=>'<p class="mut" style="font-weight:700;color:inherit">'+esc(molTxt(m))+'</p>'+barras(D7.map(dd=>{const b=bienDe(x.id,dd);if(!b)return{l:fCorta(dd),v:null};const p=(b.mol||[]).find(y=>molKey(y)===molKey(m));const v=p?num(p.v):0;return{l:fCorta(dd),v,c:colMol(v)}}),{titulo:'Molestia: '+molTxt(m),desde0:true,fmt:v=>String(Math.round(v)),alto:120})).join(''):'<p class="mut">Sin molestias en las últimas 2 semanas.</p>')+'</div>';
  }
  // sesiones
+ if(!pv(x,'plan'))return o+(R.yo&&pv(x,'com')?fCom(x):'')+(R.yo?docStaff(x):'');
  const faF=faE(x.id),CA=cargaAltaE(x.id,R.hoy);
  {const l=lunesDe(R.hoy),OS=ntK(x.id,'obj',l),ND=[];for(let i=0;i<7;i++){const dd=addDays(R.hoy,i);ntK(x.id,'nd',dd).forEach(it=>ND.push(it))}
   const ob=objE(x.id,R.hoy);
   o+='<div class="card" id="fobj"><h2>Objetivos y notas</h2>'+(ob?'<p class="mut"><b>Tus objetivos de hoy:</b> '+esc([ob.tec&&'técnico, '+ob.tec,ob.tac&&'táctico, '+ob.tac].filter(Boolean).join(' · '))+'</p>':'')
    +(OS.length?'<p><b>Sus objetivos de la semana</b></p>'+OS.map(it=>'<div class="cita">🎯 '+esc(it.txt)+'</div>').join(''):'<p class="mut">No ha puesto objetivos para esta semana.</p>')
-   +(ND.length?'<p><b>Sus notas para los próximos días</b></p>'+ND.map(it=>'<div class="cita"><small>'+(it.dia===R.hoy?'Hoy':fMed(it.dia))+'</small>«'+esc(it.txt)+'»</div>').join(''):'')+'</div>'}
+   +(ND.length?'<p><b>Sus notas para los próximos días</b></p>'+ND.map(it=>'<div class="cita"><small>'+(it.dia===R.hoy?'Hoy':fMed(it.dia))+'</small>«'+esc(it.txt)+'»</div>').join(''):'')+stHead(x)+'</div>'}
+ if(R.yo&&pv(x,'com'))o+=fCom(x);
+ if(R.yo)o+=docStaff(x);
  o+='<div class="card"><h2>Últimas sesiones</h2>'+(CA&&CA.alta?'<p class="porq amar">'+esc(CG.titEnt(CA))+'. Propón bajar un poco la de hoy.</p>':'');let hay=0;
  for(let i=0;i<10;i++){const dd=addDays(d,-i),pl=planDia(x.id,dd),r=regDe(x.id,dd)||{},bl=r.bloques||{};
   const ids=new Set((pl||[]).map(b=>b.id).concat(Object.keys(bl))),NT=ntDia(x.id,dd),ND=ntK(x.id,'nd',dd),LK=ntK(x.id,'lnk',dd);if(!ids.size&&!(r.sesion&&r.sesion.nota)&&!NT.length&&!ND.length&&!LK.length)continue;hay++;
@@ -793,7 +811,7 @@ function vGrupoT(){const G=R.gv,act=(R.L||[]).filter(x=>x.activo!==false&&altaOk
 // ---------- salud (paso C): enfermedad, entrenamiento invisible, ciclo, ahora mismo, personales e informes ----------
 const salAt=id=>(R.sal&&R.sal[id])||[];
 // la línea «Salud:» de la ficha (esta mañana): readaptación, si se encuentra mal, la regla y lo invisible del día
-function salLinea(x,d){if(!conSalud(x))return'';const L=salAt(x.id),P=[],sd=SL.diaDe(L,d),ci=SL.ciclo(L,d);
+function salLinea(x,d){if(R.yo?!pv(x,'sal'):!conSalud(x))return'';const L=salAt(x.id),P=[],sd=SL.diaDe(L,d),ci=SL.ciclo(L,d);
  SL.ahoras(L).forEach(a=>{const s=SL.ahoraSub(a,d);P.push(esc(a.que||'Readaptación')+' · '+s.charAt(0).toLowerCase()+s.slice(1))});
  if(sd&&SL.enfermo(sd.enf))P.push(esc(SL.enfTxt(sd.enf)));
  if(sd&&sd.regla===true&&ci)P.push('regla (día '+ci.dia+')'+(sd.sint&&sd.sint.length?': '+sd.sint.map(k=>(SL.SINT.find(z=>z[0]===k)||['',''])[1].toLowerCase()).join(', '):''));
@@ -803,15 +821,15 @@ async function guardaSalE(aid,it,txt){try{const r=await api('g.item',{col:'salud
  catch(e){aviso(e.code==='sinSalud'?'No comparte sus datos de salud':e.code==='accion'?'Pega el almacén 3 en tu Google':'No se ha podido guardar');return false}}
 // ficha › Salud
 function fSalud(x){const L=salAt(x.id),h=R.hoy,d=R.dia||h;
- if(!conSalud(x))return'<div class="card"><p class="mut">'+(x.anexo?'Dijo que no a la 2 del anexo 3: no comparte sus datos de salud.':'Cuando responda el anexo 3, aquí verás su salud si la comparte.')+'</p></div>';
+ if(R.yo?!pv(x,'sal'):!conSalud(x))return'<div class="card"><p class="mut">'+(R.yo?'No te comparte su salud.':x.anexo?'Dijo que no a la 2 del anexo 3: no comparte sus datos de salud.':'Cuando responda el anexo 3, aquí verás su salud si la comparte.')+'</p></div>';
  if(R.sf&&R.sf.at===x.id){const F=R.sf,it=F.id?L.find(y=>y.id===F.id):null;
   return'<div class="card"><h2>'+(F.k==='aho'?'Ahora mismo':'Sus personales')+'</h2>'+(F.k==='aho'?SL.formAho(it||{},h,{ent:true}):SL.formPer(it||{},h))
    +'<div class="fila"><button class="btn sec sp" data-act="sfCancelar">Cancelar</button><button class="btn sp" data-act="sfGuardar">Guardar</button></div><p class="mut">Le sale en su app, en Salud'+(F.k==='per'?' y en Hoy los días que tocan':'')+'.</p></div>'}
  let o=R.salErr==='red'&&!R.sal?'<div class="alarma">Sin conexión con tu Google: no se ha podido cargar su salud.</div>':'';
  const AH=SL.ahoras(L);
- o+='<div class="card"><h2>Ahora mismo</h2>'+(AH.length?AH.map(a=>SL.ahoraHTML(a,h,{ent:true,quien:'ent',act:'sfForm',fin:'sfFin'})).join(''):'<p class="mut">Nada en curso.</p>')+'<button class="btn sec" data-act="sfForm" data-arg="aho|">Apuntar una readaptación</button></div>';
+ o+='<div class="card"><h2>Ahora mismo</h2>'+(AH.length?AH.map(a=>SL.ahoraHTML(a,h,{ent:true,quien:'ent',act:'sfForm',fin:'sfFin',pid:R.yo&&R.yo.id})).join(''):'<p class="mut">Nada en curso.</p>')+(R.yo?'':'<button class="btn sec" data-act="sfForm" data-arg="aho|">Apuntar una readaptación</button>')+'</div>';
  const PE=SL.personales(L,h);
- o+='<div class="card"><h2>Sus personales</h2>'+(PE.length?PE.map(p=>SL.perHTML(p,h,{ent:true,quien:'ent',act:'sfForm',fin:'sfQuitar'})).join(''):'<p class="mut">Ninguno. Le salen en su app, en Hoy, los días que tocan.</p>')+'<button class="btn sec" data-act="sfForm" data-arg="per|">Añadir un ejercicio</button></div>';
+ o+='<div class="card"><h2>Sus personales</h2>'+(PE.length?PE.map(p=>SL.perHTML(p,h,{ent:true,quien:'ent',act:'sfForm',fin:'sfQuitar',pid:R.yo&&R.yo.id})).join(''):'<p class="mut">Ninguno. Le salen en su app, en Hoy, los días que tocan.</p>')+'<button class="btn sec" data-act="sfForm" data-arg="per|">Añadir un ejercicio</button></div>';
  // entrenamiento invisible, enfermedad y ciclo
  const rng=R.srng==='temp'?'temp':'mes',desde=rng==='mes'?SL.mesDe(h):SL.temporada(h),c=SL.recuento(L,lesAt(x.id),desde,h),ci=SL.ciclo(L,h),mes=SL.MESL[+h.slice(5,7)-1],ult=SL.enfUlt(L,h);
  const D14=[];for(let i=0;i<14;i++){const dd=addDays(h,-i),it=SL.diaDe(L,dd);if(!it)continue;const t=[];const iv=SL.invTxt(it);if(iv)t.push(esc(iv));if(SL.enfermo(it.enf))t.push(esc(SL.enfTxt(it.enf)));if(it.regla===true)t.push('regla');if(t.length)D14.push('<div class="fl"><span class="tx"><b>'+fCorta(dd)+'</b><span class="mut">'+t.join(' · ')+'</span></span></div>')}
@@ -820,7 +838,7 @@ function fSalud(x){const L=salAt(x.id),h=R.hoy,d=R.dia||h;
   +(ult?'<p class="mut">Última vez que se encontró mal: '+esc(ult)+'.</p>':'')
   +(D14.length?'<span class="sup" style="margin-top:6px">Últimos 14 días</span>'+D14.join(''):'<p class="mut">Nada apuntado en los últimos 14 días.</p>')+'</div>';
  if(ci)o+='<div class="card"><h2>Su ciclo</h2>'+SL.cicloHTML(ci,h,{ent:true})+'<p class="mut">Lo apunta si quiere. No es un consejo médico.</p></div>';
- const D=SL.docs(L,{ent:true});
+ const D=R.yo?SL.docs(L):SL.docs(L,{ent:true});
  o+='<div class="card"><h2>Pruebas e informes</h2><p class="mut">Lo que te comparte desde su app.</p>'+(D.length?D.map(dd=>SL.docHTML(dd,{ent:true,quien:'ent',arch:'sfArch'})).join('')+SL.analiticasHTML(L,{ent:true}):'<p class="mut">Nada compartido todavía.</p>')+'</div>';
  return o}
 // el grupo: quién se ha encontrado mal en los últimos 7 días, día a día
@@ -987,9 +1005,9 @@ function vAvisa(){const sw=(act,k,t,on,dis,sub)=>'<button class="swf" role="swit
   '<div class="card"><h2>Filtros de la revisión</h2><p class="mut">Elige cuáles ves arriba y con cuál se abre.</p>'+
   '<div class="fila"><b class="sp">Se abre en</b><div class="seg" role="group" aria-label="Se abre en"><button data-act="avAbre" data-arg="todo" aria-pressed="'+(R.rev.abre!=='rojo')+'">Con algo</button><button data-act="avAbre" data-arg="rojo" aria-pressed="'+(R.rev.abre==='rojo')+'">Rojo</button></div></div>'+
   FIL_N.map(([k,t])=>sw('fiT',k,t,!R.rev.foff[k],k===R.rev.abre)).join('')+'<p class="mut peq">«Con algo» sale siempre. El filtro con el que se abre no se puede quitar.</p></div>'}
-function vAjustes(){const u=R.rev.um;
+function vAjustes(){if(R.yo)return vTu();const u=R.rev.um;
  const c=(k,t,ayuda)=>'<label class="cmp"><span>'+t+(ayuda?'<br><small class="mut">'+ayuda+'</small>':'')+'</span><input type="number" inputmode="decimal" step="0.5" id="um-'+k+'" value="'+esc(u[k])+'"></label>';
- return cab('Entrenador','Ajustes')+'<main class="wrap"><div class="card"><h2>El semáforo</h2>'+
+ return cab('Entrenador','Ajustes')+'<main class="wrap">'+perCard()+'<div class="card"><h2>El semáforo</h2>'+
   c('rojo','Rojo: readiness por debajo de','')+c('amar','Amarillo: readiness por debajo de','')+
   c('molR','Rojo: una molestia de','o más (0–10)')+c('molA','Amarillo: una molestia de','o más, o una nueva')+
   c('sueno','Amarillo: menos horas de sueño que','')+c('les','Diario de lesión: adaptar por encima de','media del día (0–10). Rojo si pasa o si sube')+c('fie','Grupo: alarma de fiebre desde','atletas con fiebre el mismo día')+c('ci','Amarillo: carga interna alta','de sus últimas 5 sesiones, cuántas más de un 10 % más duras de lo previsto (de 2 a 5). A tus atletas les llega al volver a publicar en el Cuantificador')+
@@ -1003,6 +1021,100 @@ function vAjustes(){const u=R.rev.um;
   '<div class="card"><p class="mut">'+VERSION+'. Los datos vienen de tu Google (almacén «App del grupo»). En este dispositivo se guarda una copia para abrir rápido.</p>'+
   '<button class="btn sec" data-act="recargar">Actualizar ahora</button></div></main>'}
 
+
+// ---------- paso N: lo que añade alguien del equipo, sus objetivos y comentarios, y «Quién puede qué» ----------
+function addStaff(x){const tE=pv(x,'testsE'),aE=pv(x,'ant')&&R.yo.rol==='eq';if(!tE&&!aE)return'';
+ return '<div class="card"><span class="sup">O añade directamente</span><div class="add2">'+(tE?[['compe','+ Competición'],['carrera','+ Test de carrera'],['fuerza','+ Test de fuerza']].map(([k,n])=>'<button class="btn sec peq" data-act="fAdd" data-arg="'+k+'">'+n+'</button>').join(''):'')
+  +(aE?'<button class="btn sec peq" data-act="fAdd" data-arg="antro">+ Antropometría</button>':'')+'</div><p class="mut">Le sale validado y con tu nombre.</p></div>'}
+const rspDe=(id,cid)=>notasAt(id).filter(r=>r.k==='rsp'&&r.ref===cid).sort((a,b)=>(a.t||0)-(b.t||0)).map(r=>'<div class="rsp"><small>Su respuesta · '+cuando(r.t)+'</small>'+esc(r.txt)+'</div>').join('');
+const stQue=it=>it.k==='sob'?(it.sem?'Objetivo de la semana':'Objetivo para '+(it.dia===R.hoy?'hoy':'el '+fMed(it.dia))):'Comentario del '+fMed(it.dia);
+// tú ves lo que le ponen las personas de su staff (con su nombre) y lo que les responde
+function stHead(x){if(R.yo)return'';const l=lunesDe(R.hoy),lim=addDays(R.hoy,-14),L=notasAt(x.id).filter(it=>it.pn&&((it.k==='sob'&&it.dia>=(it.sem?l:R.hoy))||(it.k==='com'&&it.dia>=lim))).sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,8);if(!L.length)return'';
+ return '<p><b>De su staff</b></p>'+L.map(it=>'<div class="cita"><small>'+esc(it.pn+(it.pt?' ('+String(it.pt).toLowerCase()+')':''))+' · '+stQue(it).toLowerCase()+'</small>'+(it.k==='sob'?'🎯 ':'')+esc(it.txt)+rspDe(x.id,it.id)+'</div>').join('')}
+// alguien del staff con «Objetivos y comentarios»: le pone objetivos (de un día o de la semana) y comentarios en un día
+function fCom(x){const F=R.cm&&R.cm.at===x.id?R.cm:null,l=lunesDe(R.hoy),lim=addDays(R.hoy,-21);
+ const L=notasAt(x.id).filter(it=>it.pid===R.yo.id&&((it.k==='sob'&&it.dia>=(it.sem?l:R.hoy))||(it.k==='com'&&it.dia>=lim))).sort((a,b)=>a.dia<b.dia?1:a.dia>b.dia?-1:(b.t||0)-(a.t||0));
+ let o='<div class="card" id="fcom"><h2>Tus objetivos y comentarios</h2><p class="mut">Le salen en su app con tu nombre: los objetivos, en «Antes de empezar» (de un día o de toda la semana), y los comentarios, en ese día, donde te puede responder.</p>';
+ o+=L.length?L.map(it=>'<div class="cita"><small>'+stQue(it)+'</small>'+(it.k==='sob'?'🎯 ':'')+esc(it.txt)+rspDe(x.id,it.id)+'<button class="lnk" data-act="cmQuitar" data-arg="'+esc(it.id)+'" style="padding:4px 0;align-self:flex-start">Quitar</button></div>').join(''):'<p class="mut">Aún no le has puesto nada.</p>';
+ if(!F)return o+'<button class="btn sec" data-act="cmAbrir" data-arg="'+x.id+'">+ Objetivo o comentario</button></div>';
+ o+='<div class="seg" role="group" aria-label="Qué es" style="flex-wrap:wrap">'+[['dia','Objetivo de un día'],['sem','De la semana'],['com','Comentario']].map(([k,t])=>'<button data-act="cmK" data-arg="'+k+'" aria-pressed="'+(F.k===k)+'">'+t+'</button>').join('')+'</div>';
+ if(F.k!=='sem')o+='<label class="mut" for="cmDia">'+(F.k==='com'?'Para el día':'Qué día')+'</label><input id="cmDia" class="inp" type="date" value="'+esc(F.dia)+'">';
+ o+='<textarea id="cmTxt" class="inp" rows="3" maxlength="600" aria-label="Texto" placeholder="'+(F.k==='com'?'Por ejemplo: muy bien la rutina antes de la serie':'Por ejemplo: respiración 4-4 antes de cada serie')+'">'+esc(F.txt)+'</textarea>';
+ return o+'<div class="fila"><button class="btn sec sp" data-act="cmCerrar">Cancelar</button><button class="btn sp" data-act="cmGuardar">Guardar</button></div></div>'}
+// lo que ves si entras como alguien del equipo o del staff
+function docStaff(x){const L=((R.doc||{})[x.id]||[]).filter(it=>it.k==='otro'),CAR={med:'Pruebas médicas',test:'Test',nut:'Nutrición',carga:'Control de carga',per:'Personal'};if(!L.length)return'';
+ return '<div class="card"><h2>Documentos que te comparte</h2>'+L.map(it=>'<div class="cita" style="display:flex;flex-direction:column;gap:4px"><b>'+esc(it.n||'Documento')+'</b><span class="mut">'+esc(CAR[it.car]||'Otro')+(it.dia?' · '+fMed(it.dia):'')+'</span>'
+  +(it.url&&/^https:\/\/[^\s"'<>]+$/i.test(it.url)?'<a href="'+esc(it.url)+'" target="_blank" rel="noopener">Ver el enlace</a>':'')+(it.arch||[]).map(a=>'<button class="lnk" data-act="dcArch" data-arg="'+esc(a.fid)+'" style="align-self:flex-start;padding:2px 0">📎 '+esc(a.n||'Archivo')+'</button>').join('')+'</div>').join('')+'<p class="mut">Solo los que te marca en su app.</p></div>'}
+function vTu(){const Y=R.yo,L=(R.L||[]).slice().sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
+ return cab(esc(Y.tipo||'Equipo'),esc(Y.nom||''))+'<main class="wrap"><div class="card"><h2>Tu acceso</h2><p class="mut">Entras como <b>'+esc(Y.nom)+'</b> ('+(Y.rol==='eq'?'equipo técnico':'staff de '+(L.length===1?esc(L[0].nombre):'un atleta'))+'). Lo que ves lo decide el entrenador y, lo de salud, cada atleta desde su app.</p>'
+  +(L.length?L.map(x=>'<div class="fl"><span class="tx"><b>'+esc(x.nombre)+'</b><span class="mut">'+esc(permTxt(x.perm))+'</span></span></div>').join(''):'<p class="mut">Ahora mismo no tienes ningún atleta.</p>')
+  +'<p class="mut peq">No ves su DNI, teléfono, correo, licencia, domicilio ni fecha de nacimiento, ni su documentación, ni sus mensajes con el entrenador.</p></div>'
+  +vAvisa()
+  +'<div class="card"><p class="mut">'+VERSION+'. Los datos vienen del Google del entrenador. En este dispositivo se guarda una copia para abrir rápido.</p><button class="btn sec" data-act="recargar">Actualizar ahora</button><button class="btn sec" data-act="perSalir">Salir en este dispositivo</button></div></main>'}
+// tú: «Quién puede qué»
+const TIPOS_P=['Entrenador','Readaptación','Fisioterapia','Psicología','Nutrición','Medicina','Otro'];
+const ENT_URL=(()=>{try{return location.href.split('#')[0].split('?')[0]}catch(e){return'https://paufm400.github.io/app/entrenador/'}})();
+function perCard(){const P=R.perN||{n:0,pide:0};return '<button class="card dcbtn" data-act="vista" data-arg="pers" style="width:100%"><span style="font-size:20px" aria-hidden="true">👥</span><span class="sp"><b>Quién puede qué</b><br><span class="mut">'+(P.pide?P.pide+(P.pide===1?' acceso pedido por un atleta':' accesos pedidos por tus atletas'):P.n?P.n+(P.n===1?' persona con acceso':' personas con acceso'):'Tu equipo técnico y el staff de tus atletas')+'</span></span></button>'}
+async function cargarPer(){R.perErr='';try{const r=await api('g.personas',{},45000);perPon(r)}catch(e){R.perErr=e.code||'red'}pintar()}
+function perPon(r){R.pers=r;const L=(r&&r.L)||[];R.perN={n:L.filter(p=>p.est==='ok').length,pide:L.filter(p=>p.rol==='st'&&p.est==='pide').length};guardaCache()}
+const llevaTxt=l=>{const n=(R.L||[]).filter(x=>x.activo!==false&&(!l.g.length||l.g.includes(grupoDe(x)))&&(!l.h.length||l.h.includes(horDe(x)))).length,algo=l.g.length||l.h.length;
+ return (algo?'Lleva a los atletas '+[l.g.length?'del grupo '+l.g.join(' o '):'',l.h.length?'de '+l.h.map(h=>HORN[h]||h).join(' o '):''].filter(Boolean).join(' y ')+': ':'Sin marcar nada, lleva a todos: ')+n+(n===1?' atleta ahora.':' atletas ahora.')};
+function vPers(){let o='<header class="top"><button class="ibtn" data-act="vista" data-arg="ajustes" aria-label="Volver">‹</button><div class="tx"><small>Entrenador · Ajustes</small><h1>Quién puede qué</h1></div>'+btnAct()+'</header><main class="wrap">';
+ if(R.verAlm&&R.verAlm<36)return o+'<div class="alarma">Pega el almacén 3.6 en Apps Script y haz «Nueva versión»: es el que da a cada persona su enlace y solo le manda lo que puede ver.</div></main>';
+ if(R.pf)return o+vPerForm()+'</main>';
+ const D=R.pers;if(!D)return o+(R.perErr?'<div class="card"><p class="mut">No se ha podido cargar'+(R.perErr==='accion'?': pega el almacén 3.6 en Apps Script.':'. Comprueba la conexión.')+'</p><button class="btn sec" data-act="vista" data-arg="pers">Reintentar</button></div>':'<div class="card"><div class="giro"></div></div>')+'</main>';
+ const L=D.L||[],acc=D.acc||{},eq=L.filter(p=>p.rol==='eq'),st=L.filter(p=>p.rol==='st'&&p.est!=='pide'),pide=L.filter(p=>p.rol==='st'&&p.est==='pide');
+ if(pide.length)o+='<div class="card"><h2>Piden acceso</h2>'+pide.map(p=>'<div class="cita" style="display:flex;flex-direction:column;gap:6px"><b>'+esc(atDe(p.at).nombre||'Un atleta')+' quiere dar acceso a '+esc(p.nom)+' ('+esc(String(p.tipo||'').toLowerCase())+')</b><span class="mut">Le deja ver: '+esc(permTxt((acc[p.id]||{})[p.at])||'nada todavía')+'</span><div class="fila"><button class="btn sec peq sp" data-act="perNo" data-arg="'+p.id+'">No</button><button class="btn peq sp" data-act="perSi" data-arg="'+p.id+'">Dar acceso</button></div></div>').join('')+'<p class="mut">Si das acceso, te sale su enlace para que se lo mandes tú (WhatsApp o correo). El atleta lo puede quitar cuando quiera.</p></div>';
+ o+='<div class="card"><h2>Equipo técnico</h2><p class="mut">Entran en esta app con su enlace y ven solo los grupos u horarios que llevan y lo que marques. Lo de salud, además, solo si cada atleta se lo da desde su app.</p>'+(eq.length?eq.map(p=>perFila(p,acc)).join(''):'<p class="mut">Nadie todavía.</p>')+'<button class="btn sec" data-act="perNuevo">+ Añadir a alguien del equipo técnico</button></div>';
+ o+='<div class="card"><h2>Staff de tus atletas</h2><p class="mut">Su psicóloga, su fisio… Los pide cada atleta desde su app (Yo › Quién ve mis datos) con lo que les deja ver; tú das el acceso y les mandas su enlace.</p>'+(st.length?st.map(p=>perFila(p,acc)).join(''):'<p class="mut">Nadie todavía.</p>')+'</div>';
+ o+='<div class="card"><h2>Lo que nunca ven</h2><p class="mut">DNI, teléfono, correo, licencia, domicilio y fecha de nacimiento; las firmas y la documentación; tus mensajes con cada atleta; tu calendario; el ciclo; tu Cuantificador. Tampoco pueden dar de alta ni de baja, ni cambiar tus ajustes.</p></div>';
+ return o+'</main>'}
+function perFila(p,acc){const A=acc[p.id]||{},on=p.activo!==false&&p.est==='ok',ab=R.plink===p.id;let sub;
+ if(p.rol==='eq'){const l=p.lleva||{},g=l.g||[],h=(l.h||[]).map(k=>HORN[k]||k);sub='Lleva: '+(g.length||h.length?g.map(x=>'grupo '+x).concat(h).join(', '):'a todos')+' · '+(permTxt(PERM_N.map(([k])=>k).filter(k=>(p.perm||{})[k]))||'nada marcado');
+  if(PSAL.some(k=>(p.perm||{})[k])){const n=Object.keys(A).filter(id=>(A[id]||[]).some(k=>PSAL.includes(k))).length;sub+=' · salud: '+(n?n+(n===1?' atleta se la da':' atletas se la dan'):'ningún atleta se la da aún')}}
+ else sub='De '+(atDe(p.at).nombre||'un atleta')+' · ve: '+(permTxt(A[p.at])||'nada');
+ let o='<div class="cita" style="display:flex;flex-direction:column;gap:6px"><div class="fila"><b class="sp">'+esc(p.nom)+' <span class="mut">('+esc(String(p.tipo||'').toLowerCase())+')</span></b><span class="chip c-'+(on?(p.entro?'ver':'azu'):'gri')+'">'+(on?(p.entro?'Ha entrado':'Sin entrar'):p.est==='no'?'Sin acceso':'Sin acceso')+'</span></div><span class="mut">'+esc(sub)+'</span>';
+ o+='<div class="fila" style="gap:8px;flex-wrap:wrap">'+(on?'<button class="btn sec peq" data-act="perLink" data-arg="'+p.id+'">'+(ab?'Ocultar el enlace':'Su enlace')+'</button>':'')+(p.rol==='eq'?'<button class="btn sec peq" data-act="perEd" data-arg="'+p.id+'">Cambiar</button>':on?'<button class="btn sec peq" data-act="perNo" data-arg="'+p.id+'">Quitar acceso</button>':'<button class="btn sec peq" data-act="perSi" data-arg="'+p.id+'">Dar acceso</button>')+'</div>';
+ if(ab&&on&&p.cod){const u=ENT_URL+'#p='+p.cod,txt='Hola, '+p.nom+'. Para entrar en la app del grupo, abre este enlace (es personal: no lo compartas): '+u;
+  o+='<div class="cita" style="display:flex;flex-direction:column;gap:8px"><code style="word-break:break-all;font-size:12px">'+esc(u)+'</code><div class="fila" style="gap:8px;flex-wrap:wrap"><button class="btn peq" data-act="copiar" data-arg="'+esc(u)+'">Copiar</button><a class="btn wa peq" href="https://wa.me/?text='+encodeURIComponent(txt)+'" target="_blank" rel="noopener">WhatsApp</a><a class="btn sec peq" href="mailto:?subject='+encodeURIComponent('Tu acceso a la app del grupo')+'&body='+encodeURIComponent(txt)+'">Correo</a></div><button class="lnk" data-act="perCod" data-arg="'+p.id+'" style="align-self:flex-start">Crear otro enlace (el de ahora deja de valer)</button></div>'}
+ return o+'</div>'}
+function vPerForm(){const F=R.pf,gs=R.eq.grupos,ed=!!F.id;
+ const chip=(act,k,t,on)=>'<button class="pill" data-act="'+act+'" data-arg="'+esc(k)+'" aria-pressed="'+!!on+'">'+esc(t)+'</button>';
+ const sw=(k,t)=>'<button class="swf" role="switch" aria-checked="'+!!F.perm[k]+'" data-act="pfP" data-arg="'+k+'"><span class="tx"><b>'+esc(t)+'</b>'+(PSAL.includes(k)?'<small class="mut">Solo de los atletas que se lo den desde su app</small>':k==='testsE'?'<small class="mut">Queda validado y con su nombre</small>':k==='adap'?'<small class="mut">Le llega con su nombre</small>':k==='plan'?'<small class="mut">Sus sesiones, lo que marca, sus notas y su calendario</small>':'')+'</span><i class="sw" aria-hidden="true"></i></button>';
+ return '<div class="card"><h2>'+(ed?'Cambiar':'Añadir a alguien del equipo técnico')+'</h2>'
+  +'<label class="mut" for="pfNom">Nombre</label><input id="pfNom" class="inp" maxlength="60" value="'+esc(F.nom)+'" placeholder="Por ejemplo: Entrenador B" autocomplete="off">'
+  +'<span class="sup">Qué hace</span><div class="pills" role="group" aria-label="Qué hace">'+TIPOS_P.map(t=>chip('pfT',t,t,F.tipo===t)).join('')+'</div>'
+  +'<span class="sup">Qué atletas lleva</span>'+(gs.length?'<div class="pills" role="group" aria-label="Grupos">'+gs.map(g=>chip('pfG',g,'Grupo '+g,F.lleva.g.includes(g))).join('')+'</div>':'')
+  +'<div class="pills" role="group" aria-label="Horario">'+[['m','Mañana'],['t','Tarde'],['x','Mañana y tarde']].map(([k,t])=>chip('pfH',k,t,F.lleva.h.includes(k))).join('')+'</div>'
+  +'<p class="mut">'+esc(llevaTxt(F.lleva))+'</p>'
+  +'<span class="sup">Qué puede ver y hacer</span>'+PERM_N.map(([k,t])=>sw(k,t)).join('')
+  +'<div class="fila"><button class="btn sec sp" data-act="pfCerrar">Cancelar</button><button class="btn sp" data-act="pfGuardar">'+(ed?'Guardar':'Guardar y crear su enlace')+'</button></div>'
+  +(ed?'<div class="fila" style="gap:14px"><button class="lnk" data-act="pfActivo">'+(F.activo===false?'Volver a darle acceso':'Quitarle el acceso (sin borrar)')+'</button><button class="lnk" data-act="pfBorrar" style="color:#b91c1c">Borrar</button></div>':'')+'</div>'}
+async function perG(acc,x,txt){try{const r=await api(acc,x,45000);perPon(r);aviso(txt);return r}catch(e){aviso(e.code==='accion'?'Pega el almacén 3.6 en Apps Script':'No se ha podido guardar. Prueba otra vez.');return null}finally{pintar()}}
+async function accN(a,g){
+ if(a==='cmAbrir'){R.cm={at:g,k:'dia',dia:R.hoy,txt:''};pintar();return true}
+ if(a==='cmK'){if(R.cm)R.cm.k=g;pintar();return true}
+ if(a==='cmCerrar'){R.cm=null;pintar();return true}
+ if(a==='cmGuardar'){const F=R.cm;if(!F||R.ocup)return true;const tx=String(F.txt||'').trim();if(!tx){aviso('Escribe algo');return true}const dd=F.k==='sem'?lunesDe(R.hoy):F.dia;if(!/^\d{4}-\d{2}-\d{2}$/.test(dd||'')){aviso('Elige el día');return true}
+  const it={id:(F.k==='com'?'cm':'sb')+Date.now().toString(36)+Math.random().toString(36).slice(2,6).padEnd(4,'0'),dia:dd,k:F.k==='com'?'com':'sob',txt:tx.slice(0,600)};if(F.k==='sem')it.sem=true;
+  R.ocup=true;try{const r=await api('g.item',{col:'notas',id:F.at,it},60000);(R.notas||(R.notas={}))[F.at]=r.items||[];R.cm=null;guardaCache();aviso('Le sale en su app')}catch(e){aviso(e.code==='permiso'?'Ya no tienes permiso para esto':'No se ha podido guardar. Prueba otra vez.')}finally{R.ocup=false}pintar();return true}
+ if(a==='cmQuitar'){if(!confirm('¿Quitarlo? Ya no le saldrá.'))return true;try{const r=await api('g.itemDel',{col:'notas',id:R.sel,iid:g},60000);(R.notas||(R.notas={}))[R.sel]=r.items||[];guardaCache();aviso('Quitado')}catch(e){aviso('No se ha podido quitar')}pintar();return true}
+ if(a==='perSalir'){if(!confirm('¿Salir en este dispositivo? Para volver a entrar necesitarás tu enlace.'))return true;try{localStorage.removeItem(LS_PER);localStorage.removeItem(LS_CACHE_P)}catch(_){}location.reload();return true}
+ if(R.yo)return false;
+ if(a==='perNuevo'){R.pf={nom:'',tipo:'Entrenador',lleva:{g:[],h:[]},perm:{plan:true,tests:true},activo:true};pintar();return true}
+ if(a==='perEd'){const p=((R.pers||{}).L||[]).find(z=>z.id===g);if(!p)return true;R.pf={id:p.id,nom:p.nom,tipo:p.tipo,lleva:{g:((p.lleva||{}).g||[]).slice(),h:((p.lleva||{}).h||[]).slice()},perm:Object.assign({},p.perm||{}),activo:p.activo!==false};pintar();return true}
+ if(a==='pfT'){if(R.pf)R.pf.tipo=g;pintar();return true}
+ if(a==='pfG'||a==='pfH'){if(R.pf){const L=R.pf.lleva[a==='pfG'?'g':'h'],i=L.indexOf(g);if(i>=0)L.splice(i,1);else L.push(g)}pintar();return true}
+ if(a==='pfP'){const P=R.pf&&R.pf.perm;if(P){if(P[g])delete P[g];else P[g]=true;if(g==='testsE'&&P.testsE)P.tests=true;if(g==='tests'&&!P.tests)delete P.testsE;if(g==='adap'&&P.adap)P.plan=true;if(g==='plan'&&!P.plan)delete P.adap}pintar();return true}
+ if(a==='pfCerrar'){R.pf=null;pintar();return true}
+ if(a==='pfGuardar'){const F=R.pf;if(!F)return true;F.nom=String(F.nom||'').trim();if(!F.nom){aviso('Escribe su nombre');return true}
+  const r=await perG('g.persona',{p:{id:F.id,nom:F.nom,tipo:F.tipo,lleva:F.lleva,perm:F.perm}},F.id?'Guardado':'Ya tiene su enlace: mándaselo');if(r){if(!F.id)R.plink=r.nuevo;R.pf=null;pintar()}return true}
+ if(a==='pfActivo'){const F=R.pf;if(!F||!F.id)return true;const r=await perG('g.persona',{p:{id:F.id,activo:F.activo===false}},F.activo===false?'Ya tiene acceso otra vez':'Ya no puede entrar');if(r){R.pf=null;pintar()}return true}
+ if(a==='pfBorrar'){const F=R.pf;if(!F||!F.id||!confirm('¿Borrar a '+F.nom+'? Su enlace deja de valer.'))return true;const r=await perG('g.personaBorrar',{id:F.id},'Borrado');if(r){R.pf=null;pintar()}return true}
+ if(a==='perSi'||a==='perNo'){if(a==='perNo'&&!confirm('¿Seguro? No podrá entrar con su enlace.'))return true;const r=await perG('g.persona',{p:{id:g,est:a==='perSi'?'ok':'no'}},a==='perSi'?'Acceso dado: mándale su enlace':'Sin acceso');if(r&&a==='perSi'){R.plink=g;pintar()}return true}
+ if(a==='perLink'){R.plink=R.plink===g?null:g;pintar();return true}
+ if(a==='perCod'){if(!confirm('¿Crear otro enlace? El de ahora deja de valer.'))return true;const r=await perG('g.personaCod',{id:g},'Enlace nuevo: mándaselo');if(r){R.plink=g;pintar()}return true}
+ return false}
 
 // ---------- Calendario (paso H): tus ausencias, el equipo técnico y lo que te han dicho tus atletas ----------
 // Tu calendario entero va en «grupo/agenda» (solo lo ves tú). Lo que ve cada atleta va en «grupo/agpub»: se prepara aquí al guardar,
@@ -1386,15 +1498,15 @@ function vTests(){const P=pendientes(),rech=[],G=R.tsg.ver==='hist';if(R.tests)f
  P.forEach(({id,it})=>{const R2=TS.calc(it);
   o+='<div class="card"><div class="fila"><button class="nm2 sp" data-act="verTest" data-arg="'+id+'|'+esc(it.id)+'"><b>'+esc(atDe(id).nombre)+'</b><span class="mut">'+esc(R2.titulo)+' · '+esc(TS.fDia(it.dia))+(it.antes?' · lo ha corregido':'')+'</span></button><b style="font-size:18px">'+esc(R2.marca)+'</b></div>'
    +(R2.sub?'<p class="mut">'+esc(R2.sub)+'</p>':'')+(it.obs?'<div class="cita">«'+esc(it.obs)+'»</div>':'')+((it.arch||[]).length?'<p class="mut">📎 '+it.arch.length+(it.arch.length===1?' archivo':' archivos')+'</p>':'')
-   +'<div class="acc" style="grid-template-columns:repeat(4,1fr)"><button class="btn peq" style="background:#16a34a" data-act="tvValidar" data-arg="'+id+'|'+esc(it.id)+'">Validar</button><button class="btn sec peq" data-act="tvCorregir" data-arg="'+id+'|'+esc(it.id)+'">Corregir</button><button class="btn sec peq" data-act="tvRechazar" data-arg="'+id+'|'+esc(it.id)+'">Rechazar</button><button class="btn sec peq" data-act="verTest" data-arg="'+id+'|'+esc(it.id)+'">Ver</button></div></div>'});
+   +(!pv(id,'testsE')?'<div class="acc2"><button class="lnk" data-act="verTest" data-arg="'+id+'|'+esc(it.id)+'">Ver ›</button><span></span></div></div>':'<div class="acc" style="grid-template-columns:repeat(4,1fr)"><button class="btn peq" style="background:#16a34a" data-act="tvValidar" data-arg="'+id+'|'+esc(it.id)+'">Validar</button><button class="btn sec peq" data-act="tvCorregir" data-arg="'+id+'|'+esc(it.id)+'">Corregir</button><button class="btn sec peq" data-act="tvRechazar" data-arg="'+id+'|'+esc(it.id)+'">Rechazar</button><button class="btn sec peq" data-act="verTest" data-arg="'+id+'|'+esc(it.id)+'">Ver</button></div></div>')});
  if(rech.length)o+='<div class="card"><h2>Rechazados · esperando al atleta</h2>'+rech.map(({id,it})=>'<button class="nm2" data-act="verTest" data-arg="'+id+'|'+esc(it.id)+'"><b>'+esc(atDe(id).nombre)+' · '+esc(TS.calc(it).titulo)+'</b><span class="mut">'+esc((it.val&&it.val.nota)||'')+'</span></button>').join('')+'</div>';
  return o+'</main>'}
 function vFTests(){const x=atDe(R.sel),items=(R.tests&&R.tests[R.sel])||[];
- return '<header class="top"><button class="ibtn" data-act="volverFicha" aria-label="Volver">‹</button><div class="tx"><small>Tests y competiciones</small><h1>'+esc(x.nombre)+'</h1></div><button class="ibtn" data-act="tsNuevo" data-arg="'+R.tv.sec+':" aria-label="Añadir un test" style="background:var(--pri);color:#fff;border:0">+</button></header><main class="wrap">'+(R.volverFt==='ficha'&&x.id?fichaNav(x,'tests'):'')+(!R.tv.hist&&!R.tv.det&&!R.tv.evo&&items.length?'<button class="ts-lnk" data-act="tsv" data-arg="hist:todo">Historial por fechas: lista o calendario ›</button>':'')+TS.vista(items,R.tv,{quien:'ent',hoy:R.hoy})+'</main>'}
+ return '<header class="top"><button class="ibtn" data-act="volverFicha" aria-label="Volver">‹</button><div class="tx"><small>Tests y competiciones</small><h1>'+esc(x.nombre)+'</h1></div>'+(pv(x,'testsE')?'<button class="ibtn" data-act="tsNuevo" data-arg="'+R.tv.sec+':" aria-label="Añadir un test" style="background:var(--pri);color:#fff;border:0">+</button>':'')+'</header><main class="wrap">'+(R.volverFt==='ficha'&&x.id?fichaNav(x,'tests'):'')+(!R.tv.hist&&!R.tv.det&&!R.tv.evo&&items.length?'<button class="ts-lnk" data-act="tsv" data-arg="hist:todo">Historial por fechas: lista o calendario ›</button>':'')+TS.vista(items,R.tv,{quien:'ent',hoy:R.hoy,puede:pv(x,'testsE'),lee:!pv(x,'testsE')})+'</main>'}
 function vTForm(){const F=R.tf,x=atDe(R.tfAt),ed=!!F.id;
  return '<header class="top"><button class="ibtn" data-act="tfCerrar" aria-label="Cerrar">‹</button><div class="tx"><small>'+esc(x.nombre)+'</small><h1>'+(ed?'Corregir':'Añadir')+' · '+esc((TS.TT[F.tipo]||{}).n||'')+'</h1></div></header><main class="wrap"><div class="card">'+TS.form(F,{hoy:R.hoy})+'</div>'
   +((F.arch||[]).length?'<div class="card"><h2>Archivos del atleta</h2>'+F.arch.map(a=>'<button class="nm2" data-act="tsArch" data-arg="'+esc(a.fid)+'"><b>📎 '+esc(a.n)+'</b><span class="mut">Abrir</span></button>').join('')+'</div>':'')
-  +'<div class="card"><button class="btn" data-act="tfGuardar"'+(R.ocupado?' aria-disabled="true"':'')+'>'+(R.ocupado?'Guardando…':ed?'Guardar y validar':'Guardar (validado)')+'</button><p class="mut">'+(ed?'Le saldrá como «corregido por tu entrenador».':'Lo que metes tú queda validado.')+'</p></div></main>'}
+  +'<div class="card"><button class="btn" data-act="tfGuardar"'+(R.ocupado?' aria-disabled="true"':'')+'>'+(R.ocupado?'Guardando…':ed?'Guardar y validar':'Guardar (validado)')+'</button><p class="mut">'+(R.yo?'Queda validado y le sale con tu nombre.':ed?'Le saldrá como «corregido por tu entrenador».':'Lo que metes tú queda validado.')+'</p></div></main>'}
 async function guardaItem(aid,it,txt){try{const r=await api('g.item',{col:'tests',id:aid,it},60000);(R.tests||(R.tests={}))[aid]=r.items||[];guardaCache();aviso(txt);return true}catch(e){aviso(e.code==='accion'?'Pega el almacén 3 en tu Google':'No se ha podido guardar. Prueba otra vez.');return false}finally{pintar()}}
 const itemDe=(aid,iid)=>((R.tests&&R.tests[aid])||[]).find(x=>x.id===iid);
 // marca nueva al validar (paso I): si el test mejora la marca que tiene publicada, a él le sale ya en «Mis marcas»; tú la pasas en el Cuantificador
@@ -1404,17 +1516,17 @@ function txtMarca(aid,it,txt){try{const N=TS.marcasUC([Object.assign({},it,{est:
 function validar(aid,iid){const it=itemDe(aid,iid);if(!it)return;const nv=Object.assign({},it,{est:'ok',val:{nota:''}});guardaItem(aid,nv,txtMarca(aid,nv,'Validado'))}
 function rechazar(aid,iid){const it=itemDe(aid,iid);if(!it)return;const m=prompt('¿Por qué lo rechazas? Se lo verá en su app.','');if(m==null)return;guardaItem(aid,Object.assign({},it,{est:'rech',val:{nota:m.trim().slice(0,1000)}}),'Rechazado')}
 function corregir(aid,iid,volver){const it=itemDe(aid,iid);if(!it)return;R.tf=TS.desde(it);R.tfAt=aid;R.tfPor=it.por;R.volverTf=volver;R.vista='tform';pintar()}
-function vFAntro(){const x=atDe(R.sel),its=R.an[R.sel],err=R.anErr[R.sel],sal=!!(x.anexo&&x.anexo.sal==='si');
- let o='<header class="top"><button class="ibtn" data-act="anVolver" aria-label="Volver">‹</button><div class="tx"><small>Antropometría</small><h1>'+esc(x.nombre)+'</h1></div>'+(sal?'<button class="ibtn" data-act="anNuevo" data-arg="mano" aria-label="Añadir una medición" style="background:var(--pri);color:#fff;border:0">+</button>':'')+'</header><main class="wrap">'+(x.id?fichaNav(x,'antro'):'');
+function vFAntro(){const x=atDe(R.sel),its=R.an[R.sel],err=R.anErr[R.sel],sal=R.yo?pv(x,'ant'):!!(x.anexo&&x.anexo.sal==='si'),anE=!R.yo||R.yo.rol==='eq';
+ let o='<header class="top"><button class="ibtn" data-act="anVolver" aria-label="Volver">‹</button><div class="tx"><small>Antropometría</small><h1>'+esc(x.nombre)+'</h1></div>'+(sal&&anE?'<button class="ibtn" data-act="anNuevo" data-arg="mano" aria-label="Añadir una medición" style="background:var(--pri);color:#fff;border:0">+</button>':'')+'</header><main class="wrap">'+(x.id?fichaNav(x,'antro'):'');
  if(!sal)return o+'<div class="card"><h2>Antropometría</h2><p class="mut">'+(x.anexo?'No comparte sus datos de salud (pregunta 2 del anexo 3): no se guarda su antropometría.':'Aún no ha respondido el anexo 3. Cuando diga que sí a la pregunta 2 (datos de salud), aquí verás y añadirás sus mediciones, con la somatocarta y el perfil de pliegues.')+'</p></div></main>';
  if(!its){if(!err&&!R.anCar[R.sel])setTimeout(()=>cargarAntro(R.sel),0);
   return o+(err?'<div class="card"><p>'+(err==='accion'?'Pega el almacén 3 en tu Google.':err==='sinSalud'?'No comparte sus datos de salud.':'No se ha podido cargar. Comprueba la conexión.')+'</p><button class="btn sec" data-act="verAntro" data-arg="'+x.id+'">Reintentar</button></div>':'<p class="mut" style="text-align:center">Cargando sus mediciones…</p>')+'</main>'}
- return o+AN.vista(its,R.av,{quien:'ent',puede:true,nac:(x.ficha||{}).nac})+'</main>'}
+ return o+AN.vista(its,R.av,{quien:'ent',puede:anE,nac:(x.ficha||{}).nac,pid:R.yo?R.yo.id:null})+'</main>'}
 function aOpts(){return Object.assign({hoy:R.hoy,nac:(atDe(R.afAt).ficha||{}).nac},AN.antesDe(R.an[R.afAt]||[],R.af))}
 function vAForm(){const F=R.af,x=atDe(R.afAt),ed=!!F.id;
  return '<header class="top"><button class="ibtn" data-act="anCerrar" aria-label="Cerrar">‹</button><div class="tx"><small>'+esc(x.nombre)+' · antropometría</small><h1>'+(ed?'Cambiar la medición':'Añadir una medición')+'</h1></div></header><main class="wrap"><div class="card">'+AN.form(F,aOpts())+'</div>'
   +((F.arch||[]).length?'<div class="card"><h2>Archivos del atleta</h2>'+F.arch.map(a=>'<button class="nm2" data-act="anArch" data-arg="'+esc(a.fid)+'"><b>📎 '+esc(a.n)+'</b><span class="mut">Abrir</span></button>').join('')+'</div>':'')
-  +'<div class="card"><button class="btn" data-act="anGuardar"'+(R.ocupado?' aria-disabled="true"':'')+'>'+(R.ocupado?'Guardando…':'Guardar la medición')+'</button><p class="mut">'+(ed&&F.por!=='ent'?'Es suya: le saldrá con tu cambio.':'Al atleta le sale como «de tu entrenador» y no la puede cambiar.')+' Se puede guardar a medias.</p></div></main>'}
+  +'<div class="card"><button class="btn" data-act="anGuardar"'+(R.ocupado?' aria-disabled="true"':'')+'>'+(R.ocupado?'Guardando…':'Guardar la medición')+'</button><p class="mut">'+(ed&&F.por!=='ent'?'Es suya: le saldrá con tu cambio.':R.yo?'Le sale con tu nombre y no la puede cambiar.':'Al atleta le sale como «de tu entrenador» y no la puede cambiar.')+' Se puede guardar a medias.</p></div></main>'}
 async function cargarAntro(id){R.anCar[id]=1;delete R.anErr[id];
  try{const r=await api('g.col',{col:'antropo',id},45000);R.an[id]=r.items||[]}catch(e){R.anErr[id]=e.code||'error'}finally{delete R.anCar[id]}
  if(R.sel===id&&(R.vista==='fantro'||R.vista==='ficha'))pintar()}
@@ -1431,7 +1543,7 @@ async function abrirArch(fid){const w=window.open('','_blank');aviso('Abriendo e
 function vista(){if(!R.cfg)return vClave();
  if(R.vista==='tform'&&R.tf)return vTForm();
  if(R.vista==='aform'&&R.af)return vAForm();
- const v=R.vista==='cal'?vCal():R.vista==='docs'?vDocs():R.vista==='grupo'?vGrupoT():R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+tabs()}
+ const v=R.vista==='pers'&&!R.yo?vPers():R.vista==='cal'?vCal():R.vista==='docs'?vDocs():R.vista==='grupo'?vGrupoT():R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+tabs()}
 let ultVista='';
 function pintar(){const app=$('app'),cl=R.vista+'|'+R.sel+(R.vista==='ficha'?R.ft+(R.sf?'sf'+R.sf.k:''):'')+(R.vista==='ftests'?TS.clave(R.tv):'')+(R.vista==='tests'?R.tsg.ver+R.tsg.filtro:'')+(R.vista==='fantro'?JSON.stringify(R.av):'')+(R.vista==='tform'&&R.tf?R.tf.tipo:'')+(R.vista==='cal'?R.cv.pest+(R.cv.f?'f':'')+(R.cv.sf?'s':'')+(R.cv.stf?'t':''):''),y=window.scrollY;app.innerHTML=vista();window.scrollTo(0,cl===ultVista?y:0);ultVista=cl}
 
@@ -1440,15 +1552,16 @@ function nuevoTest(g){const[sec,tipo]=g.split(':'),tp=tipo||TS.ORDEN[sec][0];R.t
 async function nuevoAntro(id){if(R.an[id]===undefined||R.anErr[id]){aviso('Cargando sus mediciones…');await cargarAntro(id);if(R.anErr[id]){aviso('No se han podido cargar sus mediciones');return}}
  R.sel=id;R.av={};R.ft='antro';R.af=AN.nuevo(R.an[id]||[],R.hoy,'mano');R.afAt=id;R.vista='aform';pintar()}
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]');if(!t||t.disabled)return;const a=t.dataset.act,g=t.dataset.arg||'';
- if(a==='entrar'){const k=claveDe(($('cl')||{}).value);if(!k){R.err='clave';pintar();return}R.cfg={url:ALMACEN,clave:k};escr(LS_CFG,R.cfg);R.err='';pintar();cargar();return}
+ if(a==='entrar'){const v=($('cl')||{}).value,p=codPer(v);if(p){escr(LS_PER,{clave:p});R.cfg={url:ALMACEN,clave:p,per:true};R.err='';pintar();cargar();return}const k=claveDe(v);if(!k){R.err='clave';pintar();return}R.cfg={url:ALMACEN,clave:k};escr(LS_CFG,R.cfg);R.err='';pintar();cargar();return}
  if(a==='recargar'){cargar();return}
  if(await accH(a,g,t))return;
- if(a==='vista'){R.ab=null;R.cv.f=R.cv.sf=R.cv.stf=null;R.vista=g;if(g==='hoy')R.dia=R.dia||R.hoy;pintar();return}
+ if(a==='vista'){R.ab=null;R.cv.f=R.cv.sf=R.cv.stf=null;R.vista=g;if(g==='hoy')R.dia=R.dia||R.hoy;if(g==='pers'){R.pf=null;cargarPer()}pintar();return}
+ if(await accN(a,g))return;
  if(a==='dia'){const nd=addDays(R.dia,+g);if(nd>R.hoy||nd<addDays(R.hoy,-14))return;R.dia=nd;R.ab=null;pintar();return}
  if(a==='filtro'){R.filtro=R.filtro===g&&g!=='todo'?'todo':g;pintar();return}
  if(a==='verdes'){R.verVerdes=!R.verVerdes;pintar();return}
  if(a==='ficha'){if(R.vista!=='ficha')R.volverA=R.vista;R.sf=null;R.ab=null;R.sel=g;R.ft='hoy';R.semF=0;R.vista='ficha';pintar();return}
- if(a==='ft'){R.ft=g;R.sf=null;if(g==='tests'){R.tv={sec:'carrera',sub:'resumen'};R.volverFt='ficha';R.vista='ftests'}else if(g==='antro'){R.av={};R.vista='fantro';const x=atDe(R.sel);if(x.anexo&&x.anexo.sal==='si'&&(R.an[R.sel]===undefined||R.anErr[R.sel])&&!R.anCar[R.sel])cargarAntro(R.sel)}else R.vista='ficha';pintar();return}
+ if(a==='ft'){R.ft=g;R.sf=null;if(g==='tests'){R.tv={sec:'carrera',sub:'resumen'};R.volverFt='ficha';R.vista='ftests'}else if(g==='antro'){R.av={};R.vista='fantro';const x=atDe(R.sel);if((R.yo?pv(x,'ant'):x.anexo&&x.anexo.sal==='si')&&(R.an[R.sel]===undefined||R.anErr[R.sel])&&!R.anCar[R.sel])cargarAntro(R.sel)}else R.vista='ficha';pintar();return}
  if(a==='fAdd'){if(g==='antro'){nuevoAntro(R.sel);return}R.tv={sec:g,sub:'resumen'};R.volverFt='ficha';nuevoTest(g+':');return}
  if(a==='semF'){R.semF=Math.max(-12,Math.min(4,R.semF+(+g)));pintar();return}
  if(a==='rzf'){R.rzf=g;pintar();return}
@@ -1525,7 +1638,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
   it.est='ok';it.val={nota:'',corr:ed&&R.tfPor==='at'};R.ocupado=true;const okk=await guardaItem(R.tfAt,it,txtMarca(R.tfAt,it,ed?'Corregido y validado':'Guardado'));R.ocupado=false;
   if(okk){if(R.volverTf==='tests')R.volverFt='tests';R.tf=null;R.sel=R.tfAt;R.tv={sec:TS.TT[it.tipo].sec,sub:'resumen',det:it.id};R.vista='ftests'}pintar();return}
 });
-document.addEventListener('input',e=>{inputH(e);if(R.ab&&e.target.id==='abtx')R.ab.msg=e.target.value;if(R.ab&&e.target.id==='abotro')R.ab.txt=e.target.value;if(R.vista==='tform'&&R.tf)TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&AN.input(e.target,R.af)&&e.target.dataset.ak)AN.refresca(document,R.af,aOpts())});
+document.addEventListener('input',e=>{inputH(e);if(R.cm&&e.target.id==='cmTxt')R.cm.txt=e.target.value;if(R.cm&&e.target.id==='cmDia')R.cm.dia=e.target.value;if(R.pf&&e.target.id==='pfNom')R.pf.nom=e.target.value;if(R.ab&&e.target.id==='abtx')R.ab.msg=e.target.value;if(R.ab&&e.target.id==='abotro')R.ab.txt=e.target.value;if(R.vista==='tform'&&R.tf)TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&AN.input(e.target,R.af)&&e.target.dataset.ak)AN.refresca(document,R.af,aOpts())});
 document.addEventListener('keydown',e=>{if(R.vista==='aform')AN.tecla(e)});
 document.addEventListener('change',e=>{changeH(e);if(R.vista==='tform'&&R.tf&&e.target.tagName==='SELECT')TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&e.target.dataset.af==='dia'){R.af.dia=e.target.value;pintar()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cl'){const b=document.querySelector('[data-act=entrar]');if(b)b.click()}});
@@ -1533,11 +1646,13 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 // ---------- arranque ----------
 (function(){
- const k=claveDe((location.hash||'').indexOf('k=')>=0?location.hash:'');
- if(k){escr(LS_CFG,{url:ALMACEN,clave:k});try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
- const c=leer(LS_CFG);R.cfg=c&&c.clave?{url:ALMACEN,clave:c.clave}:null;
- const ca=leer(LS_CACHE);
- if(R.cfg&&ca&&ca.L){R.hoy=ca.hoy;R.L=ca.L;R.regs=ca.regs||{};R.rev=normRev(ca.rev);R.miFirma=ca.miFirma;R.t=ca.t||0;R.dia=ca.hoy;R.tests=ca.tests||null;R.les=ca.les||null;R.sal=ca.sal||null;R.cal=ca.cal||null;if(ca.eq)R.eq=normEq(ca.eq);if(ca.ag)R.ag=agNorm(ca.ag);R.agvis=ca.agvis||{};R.doc=ca.doc||null;R.notas=ca.notas||null;R.filtroPuesto=true;R.filtro=R.rev.abre}
+ const k=claveDe((location.hash||'').indexOf('k=')>=0?location.hash:''),p=codPer(location.hash||'');
+ if(k){escr(LS_CFG,{url:ALMACEN,clave:k});try{localStorage.removeItem(LS_PER)}catch(e){}}
+ if(p)escr(LS_PER,{clave:p});
+ if(k||p){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+ const cp=leer(LS_PER),c=leer(LS_CFG);R.cfg=cp&&cp.clave?{url:ALMACEN,clave:cp.clave,per:true}:c&&c.clave?{url:ALMACEN,clave:c.clave}:null;
+ const ca=leer(cacheK());
+ if(R.cfg&&ca&&ca.L){R.yo=ca.yo||null;R.perN=ca.perN||null;R.hoy=ca.hoy;R.L=ca.L;R.regs=ca.regs||{};R.rev=normRev(ca.rev);R.miFirma=ca.miFirma;R.t=ca.t||0;R.dia=ca.hoy;R.tests=ca.tests||null;R.les=ca.les||null;R.sal=ca.sal||null;R.cal=ca.cal||null;if(ca.eq)R.eq=normEq(ca.eq);if(ca.ag)R.ag=agNorm(ca.ag);R.agvis=ca.agvis||{};R.doc=ca.doc||null;R.notas=ca.notas||null;R.filtroPuesto=true;R.filtro=R.rev.abre}
  pintar();if(R.cfg)cargar();
 })();
 })();
