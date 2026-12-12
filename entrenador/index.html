@@ -148,7 +148,7 @@ table.cmpg em{font-style:normal;font-weight:800}
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.15';
+const VERSION='Entrenador v1.16';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -423,7 +423,7 @@ const ICO={hoy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
  ts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
  gr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 8-8"/><path d="M3 21h18"/></svg>',
  aj:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>'};
-function tabs(){const t=R.yo?[['hoy','Revisión',ICO.hoy]].concat((R.L||[]).some(x=>pv(x,'tests'))?[['tests','Tests',ICO.ts]]:[]).concat([['atletas','Atletas',ICO.atl],['ajustes','Tú',ICO.aj]]):[['hoy','Revisión',ICO.hoy],['grupo','Grupo',ICO.gr],['tests','Tests',ICO.ts],['atletas','Atletas',ICO.atl],['ajustes','Ajustes',ICO.aj]],v=R.vista==='ftests'&&R.volverFt==='tests'?'tests':R.vista==='ficha'||R.vista==='ftests'||R.vista==='fantro'||R.vista==='aform'?'atletas':R.vista==='tform'?(R.volverTf==='tests'?'tests':'atletas'):R.vista==='cal'||R.vista==='docs'?'hoy':R.vista==='pers'?'ajustes':R.vista,np=R.yo&&!(R.L||[]).some(x=>pv(x,'testsE'))?0:pendientes().length;
+function tabs(){const t=R.yo?[['hoy','Revisión',ICO.hoy]].concat((R.L||[]).some(x=>pv(x,'tests'))?[['tests','Tests',ICO.ts]]:[]).concat([['atletas','Atletas',ICO.atl],['ajustes','Tú',ICO.aj]]):[['hoy','Revisión',ICO.hoy],['grupo','Grupo',ICO.gr],['tests','Tests',ICO.ts],['atletas','Atletas',ICO.atl],['ajustes','Ajustes',ICO.aj]],v=R.vista==='ftests'&&R.volverFt==='tests'?'tests':R.vista==='ficha'||R.vista==='ftests'||R.vista==='fantro'||R.vista==='aform'?'atletas':R.vista==='tform'?(R.volverTf==='tests'?'tests':'atletas'):R.vista==='cal'||R.vista==='docs'?'hoy':R.vista==='pers'||R.vista==='fic'?'ajustes':R.vista,np=R.yo&&!(R.L||[]).some(x=>pv(x,'testsE'))?0:pendientes().length;
  return '<nav class="tabs" aria-label="Secciones">'+t.map(([k,n,i])=>'<button data-act="vista" data-arg="'+k+'"'+(v===k?' aria-current="page"':'')+'>'+i+n+(k==='tests'&&np?'<span class="bad" aria-label="'+np+' pendientes">'+np+'</span>':'')+'</button>').join('')+'</nav>'}
 function cab(peq,tit,der){return '<header class="top"><div class="tx"><small>'+peq+'</small><h1>'+tit+'</h1></div>'+(der||'')+'</header>'}
 const btnAct=()=>'<button class="ibtn" data-act="recargar" aria-label="Actualizar"'+(R.cargando?' disabled':'')+'>'+(R.cargando?'…':'↻')+'</button>';
@@ -1007,7 +1007,7 @@ function vAvisa(){const sw=(act,k,t,on,dis,sub)=>'<button class="swf" role="swit
   FIL_N.map(([k,t])=>sw('fiT',k,t,!R.rev.foff[k],k===R.rev.abre)).join('')+'<p class="mut peq">«Con algo» sale siempre. El filtro con el que se abre no se puede quitar.</p></div>'}
 function vAjustes(){if(R.yo)return vTu();const u=R.rev.um;
  const c=(k,t,ayuda)=>'<label class="cmp"><span>'+t+(ayuda?'<br><small class="mut">'+ayuda+'</small>':'')+'</span><input type="number" inputmode="decimal" step="0.5" id="um-'+k+'" value="'+esc(u[k])+'"></label>';
- return cab('Entrenador','Ajustes')+'<main class="wrap">'+perCard()+'<div class="card"><h2>El semáforo</h2>'+
+ return cab('Entrenador','Ajustes')+'<main class="wrap">'+perCard()+ficCard()+'<div class="card"><h2>El semáforo</h2>'+
   c('rojo','Rojo: readiness por debajo de','')+c('amar','Amarillo: readiness por debajo de','')+
   c('molR','Rojo: una molestia de','o más (0–10)')+c('molA','Amarillo: una molestia de','o más, o una nueva')+
   c('sueno','Amarillo: menos horas de sueño que','')+c('les','Diario de lesión: adaptar por encima de','media del día (0–10). Rojo si pasa o si sube')+c('fie','Grupo: alarma de fiebre desde','atletas con fiebre el mismo día')+c('ci','Amarillo: carga interna alta','de sus últimas 5 sesiones, cuántas más de un 10 % más duras de lo previsto (de 2 a 5). A tus atletas les llega al volver a publicar en el Cuantificador')+
@@ -1049,7 +1049,7 @@ function vTu(){const Y=R.yo,L=(R.L||[]).slice().sort((a,b)=>String(a.nombre).loc
  return cab(esc(Y.tipo||'Equipo'),esc(Y.nom||''))+'<main class="wrap"><div class="card"><h2>Tu acceso</h2><p class="mut">Entras como <b>'+esc(Y.nom)+'</b> ('+(Y.rol==='eq'?'equipo técnico':'staff de '+(L.length===1?esc(L[0].nombre):'un atleta'))+'). Lo que ves lo decide el entrenador y, lo de salud, cada atleta desde su app.</p>'
   +(L.length?L.map(x=>'<div class="fl"><span class="tx"><b>'+esc(x.nombre)+'</b><span class="mut">'+esc(permTxt(x.perm))+'</span></span></div>').join(''):'<p class="mut">Ahora mismo no tienes ningún atleta.</p>')
   +'<p class="mut peq">No ves su DNI, teléfono, correo, licencia, domicilio ni fecha de nacimiento, ni su documentación, ni sus mensajes con el entrenador.</p></div>'
-  +vAvisa()
+  +(Y.fic?ficCard():'')+vAvisa()
   +'<div class="card"><p class="mut">'+VERSION+'. Los datos vienen del Google del entrenador. En este dispositivo se guarda una copia para abrir rápido.</p><button class="btn sec" data-act="recargar">Actualizar ahora</button><button class="btn sec" data-act="perSalir">Salir en este dispositivo</button></div></main>'}
 // tú: «Quién puede qué»
 const TIPOS_P=['Entrenador','Readaptación','Fisioterapia','Psicología','Nutrición','Medicina','Otro'];
@@ -1080,7 +1080,7 @@ function perFila(p,acc){const A=acc[p.id]||{},on=p.activo!==false&&p.est==='ok',
  return o+'</div>'}
 function vPerForm(){const F=R.pf,gs=R.eq.grupos,ed=!!F.id;
  const chip=(act,k,t,on)=>'<button class="pill" data-act="'+act+'" data-arg="'+esc(k)+'" aria-pressed="'+!!on+'">'+esc(t)+'</button>';
- const sw=(k,t)=>'<button class="swf" role="switch" aria-checked="'+!!F.perm[k]+'" data-act="pfP" data-arg="'+k+'"><span class="tx"><b>'+esc(t)+'</b>'+(PSAL.includes(k)?'<small class="mut">Solo de los atletas que se lo den desde su app</small>':k==='testsE'?'<small class="mut">Queda validado y con su nombre</small>':k==='adap'?'<small class="mut">Le llega con su nombre</small>':k==='plan'?'<small class="mut">Sus sesiones, lo que marca, sus notas y su calendario</small>':'')+'</span><i class="sw" aria-hidden="true"></i></button>';
+ const sw=(k,t)=>'<button class="swf" role="switch" aria-checked="'+!!F.perm[k]+'" data-act="pfP" data-arg="'+k+'"><span class="tx"><b>'+esc(t)+'</b>'+(PSAL.includes(k)?'<small class="mut">Solo de los atletas que se lo den desde su app</small>':k==='testsE'?'<small class="mut">Queda validado y con su nombre</small>':k==='adap'?'<small class="mut">Le llega con su nombre</small>':k==='plan'?'<small class="mut">Sus sesiones, lo que marca, sus notas y su calendario. Y hacer fichas de ejercicio</small>':'')+'</span><i class="sw" aria-hidden="true"></i></button>';
  return '<div class="card"><h2>'+(ed?'Cambiar':'Añadir a alguien del equipo técnico')+'</h2>'
   +'<label class="mut" for="pfNom">Nombre</label><input id="pfNom" class="inp" maxlength="60" value="'+esc(F.nom)+'" placeholder="Por ejemplo: Entrenador B" autocomplete="off">'
   +'<span class="sup">Qué hace</span><div class="pills" role="group" aria-label="Qué hace">'+TIPOS_P.map(t=>chip('pfT',t,t,F.tipo===t)).join('')+'</div>'
@@ -1397,7 +1397,7 @@ const CSS_H='.seg3{display:flex;background:var(--chip);border-radius:12px;paddin
  +'.agat{display:flex;flex-wrap:wrap;gap:6px}.agprev{background:var(--soft);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;font-size:13.5px}.agprev small{color:var(--mut);font-weight:700}'
  +'.agab{width:100%;border-top:1px solid var(--line)!important}.agdet{display:flex;flex-direction:column;gap:6px;padding:4px 0 10px;font-size:13.5px}.agdet h3{margin:8px 0 0;font-size:14px}.agcp{margin-left:auto}.agcp.on,.btn.on{background:#dcfce7;color:#15803d;border-color:#86efac}'
  +'table.dct{width:100%;border-collapse:collapse;font-size:13px}table.dct th{font-size:11px;color:var(--mut);font-weight:800;text-align:center;padding:4px 2px}table.dct th:first-child{text-align:left}table.dct td{border-top:1px solid var(--line);padding:6px 2px;text-align:center;font-weight:800}table.dct td:first-child{text-align:left}table.dct td.dok{color:#15803d}table.dct td.dmal{color:#b91c1c}table.dct td.desp{color:#1e40af}table.dct td[colspan]{text-align:left;font-weight:500}'
- +'.dcbtn{border:0;text-align:left;cursor:pointer;color:inherit;font:inherit;flex-direction:row;align-items:center}'
+ +'.ff-ta{font-family:inherit;line-height:1.4}.ff-fotos{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}.ff-foto{display:flex;flex-direction:column;align-items:center;gap:2px}.ff-foto img{width:88px;height:88px;object-fit:cover;border-radius:10px;border:1px solid var(--bd)}.ff-ver{width:88px;height:88px;border-radius:10px;border:1px solid var(--bd);background:var(--soft);color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.dcbtn{border:0;text-align:left;cursor:pointer;color:inherit;font:inherit;flex-direction:row;align-items:center}'
  +'@media (prefers-color-scheme:dark){.agch{background:#3d2f0a;color:#fde68a}.agch .mut{color:#fcd34d}}';
 (function(){const s=document.createElement('style');s.textContent=CSS_H;document.head.appendChild(s)})();
 
@@ -1540,12 +1540,108 @@ async function abrirArch(fid){const w=window.open('','_blank');aviso('Abriendo e
   const url=URL.createObjectURL(new Blob([u],{type:r.tipo}));if(w)w.location.href=url;else{const a=document.createElement('a');a.href=url;a.download=r.n;document.body.appendChild(a);a.click();a.remove()}}
  catch(e){if(w)w.close();aviso('No se ha podido abrir el archivo')}}
 
+// ---------- fichas de ejercicio (paso O) ----------
+const CAN_FIC=[['','En cualquier parte'],['carrera','Carrera'],['fuerza','Fuerza'],['saltos','Saltos'],['lanzamientos','Lanzamientos'],['complementario','Complementario'],['rehab','Rehabilitación']];
+const CAN_FIC_N=Object.fromEntries(CAN_FIC.filter(x=>x[0]));
+const EJ_FUE=['Sentadilla','Media sentadilla','Cargada','Arrancada','Press banca','Dominadas','Hip thrust','Peso muerto'];
+const fNorm=s=>String(s==null?'':s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,'');
+const ficPuedo=()=>!R.yo||!!R.yo.fic;
+function ficCard(){const L=R.fic&&R.fic.L;return '<button class="card dcbtn" data-act="vista" data-arg="fic" style="width:100%"><span style="font-size:20px" aria-hidden="true">📋</span><span class="sp"><b>Fichas de ejercicio</b><br><span class="mut">'+(L?(L.length?L.length+(L.length===1?' ficha':' fichas')+' · ':'')+'cómo se hace cada ejercicio':'Cómo se hace cada ejercicio: claves, vídeos y fotos')+'</span></span></button>'}
+async function cargarFic(){R.ficErr='';try{R.fic=await api('g.fichas',{},45000)}catch(e){R.ficErr=e.code||'red'}if(R.vista==='fic'&&!R.ff&&!tecleando())pintar()}
+const ficDe=id=>((R.fic&&R.fic.L)||[]).find(f=>f.id===id);
+const fPal=s=>' '+String(s==null?'':s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ñ]+/g,' ').trim()+' ';
+const ficTiene=n=>{const t=fPal(n);return((R.fic&&R.fic.L)||[]).some(f=>[f.n].concat(f.al||[]).some(x=>{const k=fPal(x);return k.trim().length>=3&&t.includes(k)}))};
+// ejercicios de los planes publicados que aún no tienen ficha
+function ficSin(){const vis={},out=[];let fue=false;const gen=['saltos','lanzamientos','complementario','rehabilitacion','rehab','fuerza'];
+ Object.values(R.planes||{}).forEach(p=>{Object.values((p&&p.semanas)||{}).forEach(w=>((w&&w.dias)||[]).forEach(d=>((d&&d.bloques)||[]).forEach(b=>{
+  if(b.canal==='fuerza'){fue=true;return}
+  if(!['saltos','lanzamientos','complementario','rehab'].includes(b.canal))return;const n=String(b.tit||'').trim(),k=fNorm(n);
+  if(!n||n.length>40||gen.includes(k)||vis[k])return;vis[k]=1;out.push(n)})))});
+ if(fue)EJ_FUE.forEach(n=>{const k=fNorm(n);if(!vis[k]){vis[k]=1;out.push(n)}});
+ return out.filter(n=>!ficTiene(n)).slice(0,16)}
+function ficLista(){const L=(R.fic&&R.fic.L)||[],q=fNorm(R.ficQ||''),V=q?L.filter(f=>[f.n].concat(f.al||[]).some(x=>fNorm(x).includes(q))):L;
+ if(!L.length)return '<p class="mut">Aún no hay ninguna.</p>';if(!V.length)return '<p class="mut">Ninguna con ese nombre.</p>';
+ return V.map(f=>{const tx=[f.cl.length?f.cl.length+(f.cl.length===1?' clave':' claves'):'',f.vid.length?f.vid.length+(f.vid.length===1?' vídeo':' vídeos'):'',f.fot.length?f.fot.length+(f.fot.length===1?' foto':' fotos'):''].filter(Boolean).join(' · ')||'Vacía';
+  return '<button class="fl dcbtn" data-act="ficAbrir" data-arg="'+esc(f.id)+'" style="width:100%;background:none"><span class="tx sp"><b>'+esc(f.n)+'</b><span class="mut">'+esc((f.can?CAN_FIC_N[f.can]+' · ':'')+tx+(f.al.length?' · también «'+f.al.join('», «')+'»':'')+(f.pn?' · '+f.pn:''))+'</span></span><span class="mut" aria-hidden="true">›</span></button>'}).join('')}
+function vFic(){let o='<header class="top"><button class="ibtn" data-act="vista" data-arg="ajustes" aria-label="Volver">‹</button><div class="tx"><small>'+(R.yo?esc(R.yo.nom||'')+' · Tú':'Entrenador · Ajustes')+'</small><h1>Fichas de ejercicio</h1></div>'+btnAct()+'</header><main class="wrap">';
+ if(!ficPuedo())return o+'<div class="card"><p class="mut">Las fichas las hace el entrenador.</p></div></main>';
+ if(R.verAlm&&R.verAlm<37)return o+'<div class="alarma">Pega el almacén 3.7 en Apps Script y haz «Nueva versión»: es el que guarda las fichas de ejercicio.</div></main>';
+ if(R.ff)return o+vFicForm()+'</main>';
+ if(!R.fic)return o+(R.ficErr?'<div class="card"><p class="mut">No se han podido cargar'+(R.ficErr==='accion'?': pega el almacén 3.7 en Apps Script.':'. Comprueba la conexión.')+'</p><button class="btn sec" data-act="vista" data-arg="fic">Reintentar</button></div>':'<div class="card"><div class="giro"></div></div>')+'</main>';
+ const sin=ficSin();
+ o+='<div class="card"><p class="mut">Cómo se hace cada ejercicio: claves técnicas, vídeos (por enlace) y fotos. A '+(R.yo?'los atletas':'tus atletas')+' les sale «Cómo se hace ›» en el ejercicio de su sesión que tenga ficha, con lo que les toca ese día. También las tienen todas en Yo › Ejercicios.</p><button class="btn" data-act="ficNueva" data-arg="">+ Nueva ficha</button></div>';
+ if(sin.length)o+='<div class="card"><h2>En el plan y sin ficha</h2><p class="mut peq">Toca uno para hacerle la ficha.</p><div class="pills" style="flex-wrap:wrap;margin:0;padding:0">'+sin.map(n=>'<button class="pill" data-act="ficNueva" data-arg="'+esc(n)+'">+ '+esc(n)+'</button>').join('')+'</div></div>';
+ o+='<div class="card"><h2>Fichas'+(R.fic.L.length?' ('+R.fic.L.length+')':'')+'</h2>'+(R.fic.L.length>6?'<input id="ficQ" class="inp" placeholder="Buscar un ejercicio" value="'+esc(R.ficQ||'')+'" autocomplete="off" aria-label="Buscar un ejercicio">':'')+'<div id="fic-lista">'+ficLista()+'</div></div>';
+ o+='<div class="card"><h2>Pegar tu videoteca</h2><p class="mut peq">Copia de tu hoja dos columnas (ejercicio y enlace) y pégalas aquí, una por línea. Cada vídeo va a la ficha de su ejercicio; si no la tiene, se crea.</p><textarea id="ficImp" class="inp ff-ta" rows="4" placeholder="Sentadilla&#9;https://youtu.be/…"></textarea><button class="btn sec" data-act="ficImp"'+(R.ffOcup?' disabled':'')+'>Añadir los vídeos</button></div>';
+ return o+'</main>'}
+function vFicForm(){const F=R.ff,ed=!!F.id,f=ed?ficDe(F.id):null,borra=ed&&(!R.yo||(f&&f.hecha===R.yo.id)),nf=F.fot.length+F.nue.length;
+ return '<div class="card"><h2>'+(ed?'Cambiar la ficha':'Nueva ficha')+'</h2>'
+  +'<label class="mut" for="ffN">Ejercicio</label><input id="ffN" class="inp" maxlength="60" value="'+esc(F.n)+'" placeholder="Por ejemplo: Skipping" autocomplete="off">'
+  +'<label class="mut" for="ffAl">Otros nombres (separados por comas)</label><input id="ffAl" class="inp" maxlength="300" value="'+esc(F.al)+'" placeholder="Por si en el plan lo llamas distinto" autocomplete="off">'
+  +'<span class="sup">Dónde sale</span><div class="pills" role="group" aria-label="Dónde sale">'+CAN_FIC.map(([k,t])=>'<button class="pill" data-act="ffCan" data-arg="'+k+'" aria-pressed="'+(F.can===k)+'">'+esc(t)+'</button>').join('')+'</div>'
+  +'<p class="mut peq">Le sale en el ejercicio de su sesión que lleve este nombre'+(F.can?', solo en '+esc(CAN_FIC_N[F.can].toLowerCase()):'')+'.</p>'
+  +'<label class="mut" for="ffCl">Claves técnicas (una por línea)</label><textarea id="ffCl" class="inp ff-ta" rows="5" placeholder="Tronco recto&#10;Rodilla alta, pie en flexión">'+esc(F.cl)+'</textarea>'
+  +'<span class="sup">Vídeos</span><p class="mut peq">Por enlace: YouTube oculto, Drive («cualquiera con el enlace») o Vimeo. Se abren fuera de la app.</p>'
+  +F.vid.map((v,i)=>'<div class="cita" style="display:flex;flex-direction:column;gap:6px;margin-bottom:6px"><input class="inp" data-ffv="'+i+'|u" value="'+esc(v.u)+'" placeholder="https://…" inputmode="url" autocomplete="off" aria-label="Enlace del vídeo '+(i+1)+'"><div class="fila"><input class="inp sp" data-ffv="'+i+'|n" value="'+esc(v.n)+'" maxlength="60" placeholder="Qué se ve (opcional)" autocomplete="off" aria-label="Qué se ve en el vídeo '+(i+1)+'"><button class="lnk" data-act="ffVidQuita" data-arg="'+i+'">Quitar</button></div></div>').join('')
+  +(F.vid.length<6?'<button class="btn sec peq" data-act="ffVidMas">+ Añadir un vídeo</button>':'')
+  +'<span class="sup">Fotos</span>'
+  +(nf?'<div class="ff-fotos">'+F.fot.map((x,i)=>'<div class="ff-foto"><button class="ff-ver" data-act="ffFotoVer" data-arg="'+esc(x.fid)+'">📷 Foto '+(i+1)+'</button><button class="lnk" data-act="ffFotoQuita" data-arg="v|'+i+'">Quitar</button></div>').join('')
+   +F.nue.map((x,i)=>'<div class="ff-foto"><img src="'+x.url+'" alt="Foto nueva '+(i+1)+'"><button class="lnk" data-act="ffFotoQuita" data-arg="n|'+i+'">Quitar</button></div>').join('')+'</div>':'')
+  +(nf<4?'<button class="btn sec peq" data-act="ffFoto">📷 Añadir una foto</button>':'<p class="mut peq">Hasta 4 fotos.</p>')
+  +'<p class="mut peq">🔒 Pedir un dibujo de la posición al asistente: cuando actives el asistente.</p>'
+  +(ed&&f&&f.pn?'<p class="mut peq">Último cambio: '+esc(f.pn)+'.</p>':'')
+  +'<div class="fila"><button class="btn sec sp" data-act="ffCerrar">Cancelar</button><button class="btn sp" data-act="ffGuardar"'+(R.ffOcup?' disabled':'')+'>'+(R.ffOcup?'Guardando…':'Guardar')+'</button></div>'
+  +(borra?'<div class="fila"><button class="lnk" data-act="ffBorrar" style="color:#b91c1c">Borrar esta ficha</button></div>':'')+'</div>'}
+function ffSync(){const F=R.ff;if(!F)return;const v=id=>{const e=$(id);return e?e.value:null};
+ const n=v('ffN'),al=v('ffAl'),cl=v('ffCl');if(n!=null)F.n=n;if(al!=null)F.al=al;if(cl!=null)F.cl=cl;
+ document.querySelectorAll('[data-ffv]').forEach(i=>{const[ix,k]=i.dataset.ffv.split('|'),x=F.vid[+ix];if(x)x[k]=i.value})}
+// selector de foto fijo, fuera de la pantalla que se repinta
+function ffPide(cb){let f=$('ffPick');if(f)f.remove();f=document.createElement('input');f.type='file';f.accept='image/*';f.id='ffPick';f.hidden=true;
+ f.addEventListener('change',()=>{const x=f.files&&f.files[0];f.remove();if(x)cb(x)});document.body.appendChild(f);f.click()}
+function ffAchica(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();
+ im.onload=()=>{const m=1600,k=Math.min(1,m/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+  const cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);cx.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);const d=c.toDataURL('image/jpeg',0.82);ok({url:d,b64:d.split(',')[1],tipo:'image/jpeg',n:String(file.name||'foto').replace(/\.[^.]*$/,'').slice(0,60)+'.jpg'})};
+ im.onerror=()=>{URL.revokeObjectURL(u);ko({code:'img'})};im.src=u})}
+async function ffVer(fid){const w=window.open('','_blank');aviso('Abriendo la foto…');
+ try{const r=await api('g.ficArch',{fid},120000),bin=atob(r.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  const url=URL.createObjectURL(new Blob([u],{type:r.tipo}));if(w)w.location.href=url;else{const a=document.createElement('a');a.href=url;a.download=r.n;document.body.appendChild(a);a.click();a.remove()}}
+ catch(e){if(w)w.close();aviso('No se ha podido abrir la foto')}}
+const ffUrlOk=u=>/^https:\/\/[^\s<>"'`\\]{4,500}$/i.test(u);
+async function ffGuardar(){const F=R.ff;if(!F||R.ffOcup)return;ffSync();const n=F.n.trim();if(!n){aviso('Ponle nombre al ejercicio');return}
+ const vid=F.vid.map(v=>({u:String(v.u||'').trim(),n:String(v.n||'').trim()})).filter(v=>v.u);if(vid.some(v=>!ffUrlOk(v.u))){aviso('Los enlaces de vídeo tienen que empezar por https://');return}
+ R.ffOcup=true;pintar();
+ try{for(let i=0;i<F.nue.length;){const x=F.nue[i];aviso('Subiendo la foto…');const r=await api('g.ficSubir',{n:x.n,tipo:x.tipo,b64:x.b64},180000);F.fot.push({fid:r.fid,n:r.n,tipo:r.tipo});F.nue.splice(i,1)}   // ya subida: si luego falla, no se sube otra vez
+  const f={id:F.id||'',n,al:F.al.split(',').map(x=>x.trim()).filter(Boolean),can:F.can,cl:F.cl.split('\n').map(x=>x.trim()).filter(Boolean),vid,fot:F.fot};
+  R.fic=await api('g.ficha',{f},60000);R.ff=null;aviso('Ficha guardada')}
+ catch(e){aviso(e&&e.code==='red'?'No se ha podido guardar. Comprueba la conexión.':e&&e.code==='permiso'?'No tienes permiso para esto':e&&e.msg?e.msg:'No se ha podido guardar')}
+ finally{R.ffOcup=false;pintar()}}
+function ficImpLineas(t){return String(t||'').split(/\r?\n/).map(l=>{const m=/https:\/\/\S+/i.exec(l);if(!m)return null;const n=l.slice(0,m.index).replace(/[\t;,|·–—:\-\s]+$/,'').replace(/^[\s"']+|[\s"']+$/g,'').trim();return n?{n,u:m[0].replace(/[),;"']+$/,'')}:null}).filter(Boolean)}
+async function ficAcc(a,g){
+ if(a==='ficNueva'){if(!ficPuedo())return true;R.ff={n:g||'',al:'',can:EJ_FUE.includes(g)?'fuerza':'',cl:'',vid:[{u:'',n:''}],fot:[],nue:[]};pintar();return true}
+ if(a==='ficAbrir'){const f=ficDe(g);if(!f)return true;R.ff={id:f.id,n:f.n,al:(f.al||[]).join(', '),can:f.can||'',cl:(f.cl||[]).join('\n'),vid:f.vid.length?f.vid.map(v=>({u:v.u,n:v.n||''})):[{u:'',n:''}],fot:f.fot.map(x=>Object.assign({},x)),nue:[]};pintar();return true}
+ if(!R.ff&&a!=='ficImp')return a.startsWith('ff');
+ if(a==='ffCerrar'){R.ff=null;pintar();return true}
+ if(a==='ffCan'){ffSync();R.ff.can=g;pintar();return true}
+ if(a==='ffVidMas'){ffSync();if(R.ff.vid.length<6)R.ff.vid.push({u:'',n:''});pintar();return true}
+ if(a==='ffVidQuita'){ffSync();R.ff.vid.splice(+g,1);if(!R.ff.vid.length)R.ff.vid.push({u:'',n:''});pintar();return true}
+ if(a==='ffFoto'){ffSync();ffPide(async file=>{if(!/^image\//.test(file.type||'')){aviso('Solo fotos');return}try{const x=await ffAchica(file);if(R.ff&&R.ff.fot.length+R.ff.nue.length<4){ffSync();R.ff.nue.push(x);pintar()}}catch(e){aviso('No se ha podido leer la foto')}});return true}
+ if(a==='ffFotoQuita'){ffSync();const[k,i]=g.split('|');(k==='v'?R.ff.fot:R.ff.nue).splice(+i,1);pintar();return true}
+ if(a==='ffFotoVer'){ffVer(g);return true}
+ if(a==='ffGuardar'){ffGuardar();return true}
+ if(a==='ffBorrar'){if(!confirm('¿Borrar la ficha de «'+R.ff.n+'»? También se borran sus fotos.'))return true;R.ffOcup=true;pintar();
+  try{R.fic=await api('g.ficBorrar',{id:R.ff.id},60000);R.ff=null;aviso('Ficha borrada')}catch(e){aviso(e&&e.msg?e.msg:'No se ha podido borrar')}finally{R.ffOcup=false;pintar()}return true}
+ if(a==='ficImp'){const t=$('ficImp'),L=ficImpLineas(t&&t.value);if(!L.length){aviso('Pega líneas con el ejercicio y su enlace (https://…)');return true}
+  R.ffOcup=true;pintar();try{const r=await api('g.ficImport',{L},90000);R.fic=r;aviso((r.con?r.con+(r.con===1?' vídeo añadido':' vídeos añadidos'):'Ningún vídeo nuevo')+(r.nuevas?' · '+r.nuevas+(r.nuevas===1?' ficha nueva':' fichas nuevas'):'')+(r.mal?' · '+r.mal+' sin poder añadir':''))}
+  catch(e){aviso(e&&e.msg?e.msg:'No se ha podido añadir')}finally{R.ffOcup=false;pintar()}return true}
+ return false}
+document.addEventListener('input',e=>{if(e.target.id==='ficQ'){R.ficQ=e.target.value;const l=$('fic-lista');if(l)l.innerHTML=ficLista()}});
+
 function vista(){if(!R.cfg)return vClave();
  if(R.vista==='tform'&&R.tf)return vTForm();
  if(R.vista==='aform'&&R.af)return vAForm();
- const v=R.vista==='pers'&&!R.yo?vPers():R.vista==='cal'?vCal():R.vista==='docs'?vDocs():R.vista==='grupo'?vGrupoT():R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+tabs()}
+ const v=R.vista==='fic'?vFic():R.vista==='pers'&&!R.yo?vPers():R.vista==='cal'?vCal():R.vista==='docs'?vDocs():R.vista==='grupo'?vGrupoT():R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+tabs()}
 let ultVista='';
-function pintar(){const app=$('app'),cl=R.vista+'|'+R.sel+(R.vista==='ficha'?R.ft+(R.sf?'sf'+R.sf.k:''):'')+(R.vista==='ftests'?TS.clave(R.tv):'')+(R.vista==='tests'?R.tsg.ver+R.tsg.filtro:'')+(R.vista==='fantro'?JSON.stringify(R.av):'')+(R.vista==='tform'&&R.tf?R.tf.tipo:'')+(R.vista==='cal'?R.cv.pest+(R.cv.f?'f':'')+(R.cv.sf?'s':'')+(R.cv.stf?'t':''):''),y=window.scrollY;app.innerHTML=vista();window.scrollTo(0,cl===ultVista?y:0);ultVista=cl}
+function pintar(){const app=$('app'),cl=R.vista+'|'+R.sel+(R.vista==='ficha'?R.ft+(R.sf?'sf'+R.sf.k:''):'')+(R.vista==='ftests'?TS.clave(R.tv):'')+(R.vista==='tests'?R.tsg.ver+R.tsg.filtro:'')+(R.vista==='fantro'?JSON.stringify(R.av):'')+(R.vista==='tform'&&R.tf?R.tf.tipo:'')+(R.vista==='cal'?R.cv.pest+(R.cv.f?'f':'')+(R.cv.sf?'s':'')+(R.cv.stf?'t':''):'')+(R.vista==='fic'&&R.ff?'ff'+(R.ff.id||'n'):''),y=window.scrollY;app.innerHTML=vista();window.scrollTo(0,cl===ultVista?y:0);ultVista=cl}
 
 // ---------- acciones ----------
 function nuevoTest(g){const[sec,tipo]=g.split(':'),tp=tipo||TS.ORDEN[sec][0];R.tf={sec,tipo:tp,dia:R.hoy,d:TS.nuevoD(tp),obs:'',arch:[]};R.tfAt=R.sel;R.tfPor='ent';R.volverTf='ftests';R.vista='tform';pintar()}
@@ -1554,8 +1650,8 @@ async function nuevoAntro(id){if(R.an[id]===undefined||R.anErr[id]){aviso('Carga
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]');if(!t||t.disabled)return;const a=t.dataset.act,g=t.dataset.arg||'';
  if(a==='entrar'){const v=($('cl')||{}).value,p=codPer(v);if(p){escr(LS_PER,{clave:p});R.cfg={url:ALMACEN,clave:p,per:true};R.err='';pintar();cargar();return}const k=claveDe(v);if(!k){R.err='clave';pintar();return}R.cfg={url:ALMACEN,clave:k};escr(LS_CFG,R.cfg);R.err='';pintar();cargar();return}
  if(a==='recargar'){cargar();return}
- if(await accH(a,g,t))return;
- if(a==='vista'){R.ab=null;R.cv.f=R.cv.sf=R.cv.stf=null;R.vista=g;if(g==='hoy')R.dia=R.dia||R.hoy;if(g==='pers'){R.pf=null;cargarPer()}pintar();return}
+ if(await ficAcc(a,g))return;if(await accH(a,g,t))return;
+ if(a==='vista'){R.ab=null;R.cv.f=R.cv.sf=R.cv.stf=null;R.vista=g;if(g==='hoy')R.dia=R.dia||R.hoy;if(g==='pers'){R.pf=null;cargarPer()}if(g==='fic'){R.ff=null;cargarFic()}pintar();return}
  if(await accN(a,g))return;
  if(a==='dia'){const nd=addDays(R.dia,+g);if(nd>R.hoy||nd<addDays(R.hoy,-14))return;R.dia=nd;R.ab=null;pintar();return}
  if(a==='filtro'){R.filtro=R.filtro===g&&g!=='todo'?'todo':g;pintar();return}
