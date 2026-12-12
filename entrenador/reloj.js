@@ -1,0 +1,52 @@
+/* Lo que trae el reloj (Garmin…) a través de Intervals.icu (almacén 3.9) · módulo compartido por la app del atleta y la del entrenador.
+   D (lo que manda el almacén): {ath, que:{act, well, dia, carga}, ult, err, msg, nst,
+     act:{día:[{id, t, n, min, km, fc, fcx, carga, rpe, vu:[{d, t, fc, v}]}]}, well:{día:{h, sc, sq, hrv, sdnn, fcr}},
+     dia:{día:[{q:'act'|'dia'|'nota', n, txt}]}, c:{día:{ctl, atl}}}
+   HRV baja: la de ese día por debajo de su media de los 30 días anteriores menos una desviación (hacen falta 14 días con HRV). */
+(function (G) {
+const TIPO = { Run: 'Carrera', TrailRun: 'Carrera por montaña', VirtualRun: 'Cinta', Walk: 'Caminar', Hike: 'Senderismo', Ride: 'Bici', VirtualRide: 'Bici (rodillo)',
+  GravelRide: 'Bici (gravel)', MountainBikeRide: 'Bici de montaña', EBikeRide: 'Bici eléctrica', Swim: 'Natación', OpenWaterSwim: 'Natación (aguas abiertas)',
+  WeightTraining: 'Fuerza', Workout: 'Entreno', Yoga: 'Yoga', Pilates: 'Pilates', Elliptical: 'Elíptica', Rowing: 'Remo', VirtualRow: 'Remo (máquina)',
+  Crossfit: 'Crossfit', StairStepper: 'Escaleras', Other: 'Otro' };
+const ICO = t => /Run/.test(t || '') ? '🏃' : /Ride/.test(t || '') ? '🚴' : /Swim/.test(t || '') ? '🏊' : /Weight|Crossfit|Workout/.test(t || '') ? '🏋️' : /Walk|Hike/.test(t || '') ? '🚶' : '⌚';
+const coma = (v, d) => { const p = Math.pow(10, d == null ? 1 : d); return String(Math.round(v * p) / p).replace('.', ','); };
+const tipo = t => TIPO[t] || t || 'Actividad';
+const hm = h => { if (h == null) return ''; const m = Math.round(h * 60); return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + "'"; };
+const seg = t => t == null ? '' : t < 60 ? coma(t, 1) + ' s' : Math.floor(t / 60) + "'" + String(Math.round(t % 60)).padStart(2, '0') + '"';
+const addD = (s, n) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const act = (D, iso) => (D && D.act && D.act[iso]) || [];
+const well = (D, iso) => (D && D.well && D.well[iso]) || null;
+const notas = (D, iso) => (D && D.dia && D.dia[iso]) || [];
+const carga = (D, iso) => (D && D.c && D.c[iso]) || null;
+const forma = c => c && c.ctl != null && c.atl != null ? c.ctl - c.atl : null;
+function actTxt(a) {
+  const t = tipo(a.t);
+  return [t + (a.n && a.n !== t && a.n !== a.t ? ' «' + a.n + '»' : ''), a.min != null ? a.min + "'" : '', a.km ? coma(a.km, a.km < 10 ? 2 : 1) + ' km' : '',
+    a.fc ? 'FC ' + a.fc : '', a.carga != null ? 'carga ' + a.carga : '', a.rpe != null ? 'RPE ' + coma(a.rpe) : ''].filter(Boolean).join(' · ');
+}
+const vuTxt = a => (a.vu || []).map(v => (v.d ? v.d + ' m ' : '') + seg(v.t) + (v.fc ? ' (FC ' + v.fc + ')' : '')).join(' · ');
+function wellTxt(w) {
+  if (!w) return '';
+  return [w.h != null ? 'sueño ' + hm(w.h) + (w.sc != null ? ' (' + w.sc + ')' : '') : '', w.hrv != null ? 'HRV ' + coma(w.hrv, 0) + ' ms' : '', w.fcr != null ? 'pulso en reposo ' + w.fcr : ''].filter(Boolean).join(' · ');
+}
+// su normal: media y desviación de los días anteriores (30), si hay al menos 14
+function base(D, iso, k, dias) {
+  const L = []; for (let i = 1; i <= (dias || 30); i++) { const w = well(D, addD(iso, -i)); if (w && w[k] != null) L.push(+w[k]); }
+  if (L.length < 14) return null;
+  const m = L.reduce((a, b) => a + b, 0) / L.length, sd = Math.sqrt(L.reduce((a, b) => a + (b - m) * (b - m), 0) / (L.length - 1));
+  return { m, sd, n: L.length };
+}
+function hrvBaja(D, iso) {
+  const w = well(D, iso); if (!w || w.hrv == null) return null;
+  const B = base(D, iso, 'hrv'); if (!B || !(B.sd > 0)) return null;
+  return w.hrv < B.m - B.sd ? { v: w.hrv, m: B.m, sd: B.sd, pct: w.hrv / B.m - 1 } : null;
+}
+// actividades del día que pueden ser esa parte (carrera ↔ correr, fuerza ↔ fuerza; si no hay, todas)
+function paraParte(D, iso, canal) {
+  const L = act(D, iso).filter(a => a.min > 0);
+  const c = canal === 'carrera' || canal === 'arrastre' ? L.filter(a => /Run|Walk/.test(a.t || '')) : canal === 'fuerza' ? L.filter(a => /Weight|Crossfit|Workout/.test(a.t || '')) : [];
+  return c.length ? c : L;
+}
+const ERR = { ivClave: 'Intervals.icu ya no acepta la clave: hay que volver a ponerla.', ivId: 'Intervals.icu no encuentra el ID de atleta.', ivEspera: 'Intervals.icu pide esperar un poco.', ivRed: 'Intervals.icu no ha respondido.' };
+G.RJ = { TIPO, ICO, tipo, hm, seg, coma, addD, act, well, notas, carga, forma, actTxt, vuTxt, wellTxt, base, hrvBaja, paraParte, ERR };
+})(typeof window !== 'undefined' ? window : globalThis);
