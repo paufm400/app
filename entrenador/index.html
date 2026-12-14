@@ -149,7 +149,7 @@ table.cmpg em{font-style:normal;font-weight:800}
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.20';
+const VERSION='Entrenador v1.21';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -307,6 +307,8 @@ const lesAt=id=>(R.les&&R.les[id])||[];
 function partesE(id,d){const pl=diaAj(id,d);if(!Array.isArray(pl))return[];const bl=(regDe(id,d)||{}).bloques||{};return pl.map(b=>({b,r:bl[b.id]||null}))}
 const faE=id=>CG.factor(R.hoy,d=>partesE(id,d));
 const cerradaE=id=>dd=>+(((regDe(id,dd)||{}).sesion)||{}).fin===1;
+// carga interna alta: «la de hoy» si hoy tiene sesión sin cerrar; si no (descanso o ya hecha), «la próxima»
+const bajarE=(id,d)=>d===R.hoy&&partesE(id,d).some(p=>p.b&&p.b.rpe!==false)&&!cerradaE(id)(d)?'la de hoy':'la próxima';
 function prevE(id,d){const V=calVivos(id),ad=V.C.find(x=>x.tipo==='ada'&&x.dia===d);return V.adV(ad)&&['menos','suave','otro'].includes(ad.op)?null:CG.prev(partesE(id,d))}
 function cargaAltaE(id,d){return CG.alta(d,dd=>partesE(id,dd),cerradaE(id),faE(id),R.rev.um.ci)}
 // ---------- «Qué me avisa» (106): interruptores y filtros. Se guardan en tu Google con la revisión ----------
@@ -380,7 +382,7 @@ function analiza(x,d){
  const rmax=Object.values(bl).reduce((m,b)=>Math.max(m,b&&+b.h===1?num(b.rpe):0),0),PV=prevE(x.id,ay),PM=PV&&PV.max.d>=CG.DPREV?PV.max:null;
  if(PM){o.mot.push(['Ayer RPE '+CG.coma(PM.rpe)+' en '+(PM.b.tit||'una parte')+': '+CG.dTxt(PM.d)+' sobre lo previsto ('+CG.coma(PM.prev)+')','ses']);o.tags.add('ses');o.k.add('rpe')}
  if(rmax>=9&&!(PM&&PM.rpe>=rmax)){o.mot.push(['Ayer RPE '+rmax,'ses']);o.tags.add('ses');o.k.add('rpe')}
- {const C=cargaAltaE(x.id,d);if(C&&C.alta){const t=CG.titEnt(C);o.cargaAlta=C;o.mot.push([t+' · propón bajar un poco la de hoy','fat',1]);o.tags.add('ses');o.k.add('rpe');
+ {const C=cargaAltaE(x.id,d);if(C&&C.alta){const t=CG.titEnt(C);o.cargaAlta=C;o.mot.push([t+' · propón bajar un poco '+bajarE(x.id,d),'fat',1]);o.tags.add('ses');o.k.add('rpe');
   o.por.push(['amar',t.charAt(0).toLowerCase()+t.slice(1)+' (amarillo desde '+C.u+' de 5)']);if(o.estado==='verde'||o.estado==='nosal')o.estado='amar'}}
  if(d===R.hoy){calNuevo(x,o);calEv(x,o)}
  [ay,d].forEach(dd=>{const s=(regDe(x.id,dd)||{}).sesion;if(s&&String(s.nota||'').trim()){o.notas.push([dd,String(s.nota).trim()]);o.tags.add('nota');o.k.add('msg')}});
@@ -657,7 +659,7 @@ function fHoy(x){const d=R.dia||R.hoy,a=altaOk(x)?analiza(x,d):null,F=x.ficha||{
    +(ND.length?'<p><b>Sus notas para los próximos días</b></p>'+ND.map(it=>'<div class="cita"><small>'+(it.dia===R.hoy?'Hoy':fMed(it.dia))+'</small>«'+esc(it.txt)+'»</div>').join(''):'')+stHead(x)+'</div>'}
  if(R.yo&&pv(x,'com'))o+=fCom(x);
  if(R.yo)o+=docStaff(x);
- o+='<div class="card"><h2>Últimas sesiones</h2>'+(Object.keys(R.planes[x.id]&&R.planes[x.id].semanas||{}).length?'<p class="mut">El RPE previsto es el que pones en el Cuantificador (complementario y técnica; en fuerza, el de sus metodologías). La carrera, los saltos y los lanzamientos no lo llevan, y los días que bajas o cambias al adaptar no se comparan.</p>':'')+(CA&&CA.alta?'<p class="porq amar">'+esc(CG.titEnt(CA))+'. Propón bajar un poco la de hoy.</p>':'');let hay=0;
+ o+='<div class="card"><h2>Últimas sesiones</h2>'+(Object.keys(R.planes[x.id]&&R.planes[x.id].semanas||{}).length?'<p class="mut">El RPE previsto es el que pones en el Cuantificador (complementario y técnica; en fuerza, el de sus metodologías). La carrera, los saltos y los lanzamientos no lo llevan, y los días que bajas o cambias al adaptar no se comparan.</p>':'')+(CA&&CA.alta?'<p class="porq amar">'+esc(CG.titEnt(CA))+'. Propón bajar un poco '+bajarE(x.id,d)+'.</p>':'');let hay=0;
  for(let i=0;i<10;i++){const dd=addDays(d,-i),pl=planDia(x.id,dd),r=regDe(x.id,dd)||{},bl=r.bloques||{};
   const ids=new Set((pl||[]).map(b=>b.id).concat(Object.keys(bl))),NT=ntDia(x.id,dd),ND=ntK(x.id,'nd',dd),LK=ntK(x.id,'lnk',dd),IV=ivDe(x.id),RA=RJ.act(IV,dd),RN=RJ.notas(IV,dd);if(!ids.size&&!(r.sesion&&r.sesion.nota)&&!NT.length&&!ND.length&&!LK.length&&!RA.length&&!RN.length)continue;hay++;
   const bs=[...ids].map(id=>{const p=(pl||[]).find(b=>b.id===id)||{tit:'Parte',canal:''},g=bl[id];return{p,g}});
