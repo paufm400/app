@@ -140,6 +140,26 @@ table.cmpg em{font-style:normal;font-weight:800}
 .dato span{width:42%;color:var(--mut);font-size:13px;flex:none}
 .dato b{flex:1;font-weight:600;overflow-wrap:anywhere}
 .btn:focus-visible,.pill:focus-visible,.lnk:focus-visible,.nm:focus-visible,.tabs button:focus-visible,.ibtn:focus-visible{outline:3px solid #93b4ff;outline-offset:2px}
+.fab{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:20;border:0;border-radius:999px;padding:12px 16px;background:var(--pri);color:#fff;font:inherit;font-weight:800;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;min-height:48px}
+.fab:focus-visible{outline:3px solid #93b4ff;outline-offset:2px}
+.wrap{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+.ia-h{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.ia-m{font-size:15px;line-height:1.45;border-radius:12px;padding:9px 12px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:92%}
+.ia-u{align-self:flex-end;background:var(--pri);color:#fff}
+.ia-a{align-self:flex-start;background:var(--soft)}
+.ia-e{align-self:flex-start;background:#fde8e8;color:#7a1414}
+.ia-m small{display:block;font-size:12px;opacity:.75;margin-top:4px}
+.ia-bor{background:var(--card);border:1px dashed var(--bd);border-radius:10px;padding:8px 10px;margin-top:8px;color:var(--ink);white-space:normal}
+.ia-bor p{margin:4px 0 8px}
+.bz{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding:10px 0}
+.bz .sp{flex:1;min-width:0;overflow-wrap:anywhere}
+.bz small{display:block;margin-top:2px}
+.bz.hecho .sp{opacity:.55;text-decoration:line-through}
+.bzc{width:30px;height:30px;flex:none;border-radius:8px;border:2px solid var(--bd);background:var(--card);color:var(--pri);font-weight:900;cursor:pointer}
+.pasos{margin:6px 0 10px 18px;padding:0;line-height:1.5}
+.mic.on{background:#dc2626;color:#fff;border-color:#dc2626}
+.ia-prop{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.giro.peq{display:inline-block;width:14px;height:14px;border-width:2px;margin:0 6px 0 0;vertical-align:-2px}
 </style>
 </head><body>
 <div id="app"><div class="wrap" style="padding-top:40vh;text-align:center"><div class="giro"></div></div></div>
@@ -149,7 +169,7 @@ table.cmpg em{font-style:normal;font-weight:800}
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.25';
+const VERSION='Entrenador v1.26';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -465,6 +485,7 @@ function vHoy(){
  {const np=pendientes().length;if(np&&esHoy&&avOn('tests')&&(!R.yo||(R.L||[]).some(x=>pv(x,'testsE'))))o+='<button class="card" data-act="vista" data-arg="tests" style="border:0;text-align:left;cursor:pointer;color:inherit;font:inherit;flex-direction:row;align-items:center"><span style="font-size:22px" aria-hidden="true">🧪</span><span class="sp"><b>'+np+(np===1?' test pendiente':' tests pendientes')+' de revisar</b><br><span class="mut">Validar, corregir o rechazar</span></span><span aria-hidden="true">›</span></button>'}
  if(!R.L){return o+'<div class="card"><div class="giro"></div><p class="mut" style="text-align:center">Cargando tu grupo…</p></div></main>'}
  o+=filtroEq();
+ o+=iaResCard(esHoy);
  // resumen
  const nr=Object.keys(vis).filter(id=>A.some(a=>a.id===id)).length,tot=A.filter(a=>a.algo).length;
  o+='<div class="card"><div class="dnav"><button data-act="dia" data-arg="-1" aria-label="Día anterior"'+(d<=addDays(R.hoy,-14)?' disabled':'')+'>‹</button><b>'+(esHoy?'Hoy, ':'')+fLarga(d)+'</b><button data-act="dia" data-arg="1" aria-label="Día siguiente"'+(esHoy?' disabled':'')+'>›</button></div>';
@@ -630,6 +651,7 @@ function fHoy(x){const d=R.dia||R.hoy,a=altaOk(x)?analiza(x,d):null,F=x.ficha||{
  if(d===R.hoy&&(!R.yo||pv(x,'adap')))o+='<div class="acc2" style="justify-content:flex-start">'+(pv(x,'adap')?'<button class="btn sec peq" data-act="abAda" data-arg="'+x.id+'">Adaptar hoy</button>':'')+(R.yo?'':'<button class="btn sec peq" data-act="abMsg" data-arg="'+x.id+'">Mensaje</button>')+'</div>';
  (a.movs||[]).forEach(m=>o+=movHTML(x,m));(a.evs||[]).forEach(m=>o+=evHTML(x,m));if(a.tem)o+=temAviso(x,a.tem);(a.msgs||[]).forEach(m=>o+='<div class="cita c-msg"><small>Te ha escrito · '+cuando(m.t)+'</small>«'+esc(m.txt)+'»</div>');
  o+=panelDe(x,d);
+ if(!R.yo)o+=iaPropHTML(x,d);
  if(R.dia===d&&!(R.rev.visto[d]||{})[x.id]&&a.algo)o+='<button class="btn" data-act="visto" data-arg="'+x.id+'">Visto</button>';
  o+='</div>';
  o+=fMsgs(x);
@@ -1193,7 +1215,7 @@ const enFiltro=x=>(!R.gf.g||grupoDe(x)===R.gf.g)&&(!R.gf.h||horDe(x)===R.gf.h);
 function vAvisa(){const sw=(act,k,t,on,dis,sub)=>'<button class="swf" role="switch" aria-checked="'+on+'" data-act="'+act+'" data-arg="'+k+'"'+(dis?' disabled':'')+'><span class="tx"><b>'+esc(t)+'</b>'+(sub?'<small class="mut">'+esc(sub)+'</small>':'')+'</span><i class="sw" aria-hidden="true"></i></button>';
  const nOff=AVS.filter(([k])=>k!=='ia'&&R.rev.off[k]).length;
  return '<div class="card" id="avisa"><h2>Qué me avisa</h2><p class="mut">Lo que apagues ya no te saca al atleta en la revisión. Su color y sus datos siguen en su ficha, y quien se encuentra mal te sale siempre.</p>'+
-  AVS.map(([k,t])=>k==='ia'?sw('avT',k,t,false,true,'Llega con el asistente'):sw('avT',k,k==='les'?'Diario de lesión: pasa de '+LZ.fL(R.rev.um.les)+', sube o baja':t,!R.rev.off[k])).join('')+
+  AVS.map(([k,t])=>k==='ia'?(iaListo()?sw('avT',k,'Resumen del asistente en la revisión',IA.resOn,false,'2 o 3 líneas arriba al abrirla, con sus borradores. Gasta un poco de tu saldo de Anthropic'):sw('avT',k,t,false,true,'Llega con el almacén 4.5')):sw('avT',k,k==='les'?'Diario de lesión: pasa de '+LZ.fL(R.rev.um.les)+', sube o baja':t,!R.rev.off[k])).join('')+
   '<p class="mut peq">'+(nOff?nOff+(nOff===1?' apagado':' apagados'):'Todos encendidos')+'. Se guarda en tu Google al momento.</p></div>'+
   '<div class="card"><h2>Filtros de la revisión</h2><p class="mut">Elige cuáles ves arriba y con cuál se abre.</p>'+
   '<div class="fila"><b class="sp">Se abre en</b><div class="seg" role="group" aria-label="Se abre en"><button data-act="avAbre" data-arg="todo" aria-pressed="'+(R.rev.abre!=='rojo')+'">Con algo</button><button data-act="avAbre" data-arg="rojo" aria-pressed="'+(R.rev.abre==='rojo')+'">Rojo</button></div></div>'+
@@ -1209,7 +1231,7 @@ function vAjustes(){if(R.yo)return vTu();const u=R.rev.um;
   vAvisa()+
   '<div class="card"><h2>Qué sale en la revisión</h2><p class="mut">Rojo y amarillo (semáforo), molestias (nuevas o que suben, y los días seguidos), el diario de lesión, quién se encuentra mal (y la alarma de fiebre), lo que te comparte de su salud, mal sueño, la HRV baja de su reloj (Intervals.icu), la sesión de ayer sin marcar o sin hacer, RPE de 9 o 10 o 2 puntos por encima de lo previsto, carga interna alta (sesiones más duras de lo previsto), las notas de sesión, sus mensajes, lo que mueve de día (Vale o Mejor no) y quién no ha contestado. «Visto» se guarda en tu Google, así que lo ves igual en el móvil y en el ordenador.</p>'+
   '<p class="mut">«Adaptar» y «Mensaje» le llegan en su app, arriba en su Hoy (no por Telegram ni como notificación). Tu plan del Cuantificador no cambia: si mueve una parte a otro día de la misma semana, sigue enlazada.</p>'+
-  '<p class="mut">Todavía no está: el resumen del asistente.</p></div>'+
+  '<p class="mut">El resumen del asistente sale arriba si lo enciendes en «Qué me avisa». El asistente, en el botón de abajo a la derecha.</p></div>'+
   '<div class="card"><h2>Grupos</h2><p class="mut">Para comparar y filtrar. A cada atleta se le pone en su ficha › Datos.</p>'+R.eq.grupos.map(g=>{const n=Object.keys(R.eq.at).filter(id=>R.eq.at[id].g===g).length;return '<div class="fl"><span class="dot" style="background:'+colG(g)+'"></span><span class="tx"><b>'+esc(g)+'</b><span class="mut">'+n+(n===1?' atleta':' atletas')+'</span></span>'+(n?'':'<button class="lnk" data-act="eqQuitar" data-arg="'+esc(g)+'">Quitar</button>')+'</div>'}).join('')+'<button class="btn sec peq" data-act="eqNuevo">+ Añadir un grupo</button></div>'+
   ivAju()+
   '<div class="card"><p class="mut">'+VERSION+'. Los datos vienen de tu Google (almacén «App del grupo»). En este dispositivo se guarda una copia para abrir rápido.</p>'+
@@ -1871,9 +1893,160 @@ document.addEventListener('input',e=>{if(e.target.id==='ficQ'){R.ficQ=e.target.v
 function vista(){if(!R.cfg)return vClave();
  if(R.vista==='tform'&&R.tf)return vTForm();
  if(R.vista==='aform'&&R.af)return vAForm();
- const v=R.vista==='refs'?vRefs():R.vista==='fic'?vFic():R.vista==='pers'&&!R.yo?vPers():R.vista==='cal'?vCal():R.vista==='docs'?vDocs():R.vista==='grupo'?vGrupoT():R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+tabs()}
+ const v=R.vista==='asis'?vAsis():R.vista==='refs'?vRefs():R.vista==='fic'?vFic():R.vista==='pers'&&!R.yo?vPers():R.vista==='cal'?vCal():R.vista==='docs'?vDocs():R.vista==='grupo'?vGrupoT():R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+fab()+tabs()}
 let ultVista='';
 function pintar(){const app=$('app'),cl=R.vista+'|'+R.sel+(R.vista==='ficha'?R.ft+(R.sf?'sf'+R.sf.k:''):'')+(R.vista==='ftests'?TS.clave(R.tv):'')+(R.vista==='tests'?R.tsg.ver+R.tsg.filtro:'')+(R.vista==='fantro'?JSON.stringify(R.av):'')+(R.vista==='tform'&&R.tf?R.tf.tipo:'')+(R.vista==='cal'?R.cv.pest+(R.cv.f?'f':'')+(R.cv.sf?'s':'')+(R.cv.stf?'t':''):'')+(R.vista==='fic'&&R.ff?'ff'+(R.ff.id||'n'):''),y=window.scrollY;app.innerHTML=vista();window.scrollTo(0,cl===ultVista?y:0);ultVista=cl}
+
+// ---------- El asistente (25, 69, 88, 93–95, 118) · almacén 4.5 ----------
+// Tú le hablas o escribes; tu Google quita los nombres y los datos personales y se lo pasa a Claude (API de Anthropic).
+// La conversación solo vive en esta pantalla. Lo que te apunta y los borradores van a tu bandeja. Nada le llega a un atleta sin que lo revises y lo envíes tú.
+const IA={h:[],txt:'',est:null,ocup:false,bz:null,bzTxt:'',tok:null,rec:null,res:{},resPid:false,prop:{},propPid:null,
+ voz:(()=>{try{return localStorage.getItem('ent-ia-voz')==='1'}catch(e){return false}})(),
+ auto:(()=>{try{return localStorage.getItem('ent-ia-auto')!=='0'}catch(e){return true}})(),
+ resOn:(()=>{try{return localStorage.getItem('ent-ia-res')==='1'}catch(e){return false}})()};
+const iaListo=()=>!R.yo&&R.verAlm>=45;
+// lo que va: sus entrenos (si dijo sí a la 1) y su salud (si además dijo sí a la 2 y a la 3). Sin DNI, teléfono, correo ni domicilio (nunca salen de aquí)
+function iaCtx(solo){const d=R.hoy,at={},tit=p=>Array.isArray(p)?p.map(b=>b&&b.tit).filter(Boolean):typeof p==='string'?[p]:[];
+ (R.L||[]).filter(x=>x.activo!==false&&altaOk(x)&&x.anexo.ent==='si'&&(!solo||x.id===solo)).forEach(x=>{let a=null;try{a=analiza(x,d)}catch(e){}
+  const ent={hoy:tit(diaAj(x.id,d)),ayer:tit(diaAj(x.id,addDays(d,-1)))};
+  if(a){const E=a.mot.filter(m=>m[1]==='ses'||/carga interna/i.test(m[0])).map(m=>m[0]);if(E.length)ent.avisos=E}
+  const ad=typeof adaAt==='function'?adaAt(x.id,d):null;if(ad)ent.adaptadaHoy=adaCorto(ad);
+  const c={ent};
+  if(a&&conSalud(x)&&x.anexo.salIa==='si'){const S={estado:{rojo:'rojo',amar:'amarillo',verde:'verde',sin:'no ha contestado'}[a.estado]||a.estado};
+   if(a.rd!=null)S.readiness=Math.round(a.rd);if(a.por.length)S.porque=a.por.map(p=>p[1]);
+   const M=a.mot.filter(m=>m[1]!=='ses'&&!/carga interna/i.test(m[0])).map(m=>m[0]);if(M.length)S.avisos=M;
+   if(a.notas.length)S.notas=a.notas.map(n=>n[1]);
+   try{const D=ivDe(x.id),W=D&&RJ.well(D,d),t=W&&RJ.wellTxt(W);if(t)S.reloj=t}catch(e){}
+   c.sal=S}
+  at[x.id]=c});
+ return{hoy:d,at}}
+function iaErr(e){return e&&e.code==='accion'?'Tu almacén aún no tiene el asistente: pega el almacén 4.5 y haz «Nueva versión».':e&&e.msg?e.msg:'Sin conexión con tu Google: prueba otra vez.'}
+function iaHabla(t){if(!IA.voz||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(t).replace(/[«»]/g,''));u.lang='es-ES';speechSynthesis.speak(u)}catch(e){}}
+async function iaEstado(){try{IA.est=await api('g.iaEstado',{},30000)}catch(e){IA.est={err:iaErr(e)}}if(R.vista==='asis'&&!tecleando())pintar()}
+async function iaBz(){try{IA.bz=await api('g.bz',{},30000)}catch(e){IA.bz=IA.bz||{err:iaErr(e),L:[]}}if(R.vista==='asis'&&!tecleando())pintar()}
+async function iaEnviar(tarea,txt){if(IA.ocup)return;tarea=tarea||'charla';txt=String(txt!=null?txt:IA.txt||'').trim();
+ if(tarea==='charla'&&!txt){aviso('Dime algo');return}
+ const hist=IA.h.filter(m=>m.r==='u'||m.r==='a').slice(-8).map(m=>({r:m.r,t:m.t}));
+ IA.h.push({r:'u',t:tarea==='bandeja'?'Ordena mi bandeja':txt});IA.txt='';IA.ocup=true;pintar();
+ try{const r=await api('g.ia',{tarea,txt,hist,ctx:iaCtx()},120000);
+  IA.h.push({r:'a',t:r.respuesta||'',msj:r.msj||[],ap:r.apuntados||0});if(r.bz)IA.bz=r.bz;if(r.uso&&IA.est)IA.est.uso=r.uso;iaHabla(r.respuesta||'')}
+ catch(e){IA.h.push({r:'e',t:iaErr(e)});if(e&&e.code==='iaSinClave'&&IA.est)IA.est.clave=false}
+ finally{IA.ocup=false;pintar();const el=document.querySelector('.ia-h .ia-m:last-child');if(el)el.scrollIntoView({block:'nearest'})}}
+function iaEscucha(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(IA.rec){try{IA.rec.stop()}catch(e){}return}
+ if(!SR){aviso('Aquí no puedo escucharte: usa el micrófono de tu teclado');const el=$('iaTxt');if(el)el.focus();return}
+ const r=new SR();r.lang='es-ES';r.interimResults=true;r.continuous=false;IA.rec=r;let fin='';
+ r.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;fin=t;IA.txt=t;const el=$('iaTxt');if(el)el.value=t};
+ r.onend=()=>{IA.rec=null;pintar();if(fin.trim()&&IA.auto)iaEnviar('charla',fin)};
+ r.onerror=e=>{IA.rec=null;if(e.error!=='aborted'&&e.error!=='no-speech')aviso(e.error==='not-allowed'?'Deja que Entrenador use el micrófono para dictar':'No te he oído bien: prueba otra vez');pintar()};
+ try{if('speechSynthesis' in window)speechSynthesis.cancel();r.start()}catch(e){IA.rec=null;aviso('No se ha podido abrir el micrófono')}pintar()}
+// «Revisar y enviar»: abre su ficha con el mensaje escrito (lo cambias si quieres y lo envías tú)
+function iaRevisar(id,txt){if(!(R.L||[]).some(x=>x.id===id)){aviso('Ese atleta ya no está en tu grupo');return}
+ R.volverA='asis';R.sel=id;R.dia=R.hoy;R.ft='hoy';R.sf=null;R.ab={id,d:R.hoy,modo:'msg',msg:String(txt||'').slice(0,1000)};R.vista='ficha';pintar();
+ setTimeout(()=>{const el=$('abtx');if(el)el.scrollIntoView({block:'center'})},50)}
+const iaNom=id=>{const x=(R.L||[]).find(y=>y.id===id);return x?x.nombre:''};
+function iaMsjHTML(m,i,j){return'<div class="ia-bor"><small>Borrador para '+esc(m.nom||iaNom(m.at)||'tu atleta')+' (no se ha enviado)</small><p>'+esc(m.txt)+'</p><button class="btn sec peq" data-act="iaRev" data-arg="'+i+'|'+j+'">Revisar y enviar</button></div>'}
+const BZ_DE={app:'a mano',atajo:'desde el atajo',ia:'del asistente'};
+function bzLista(){const B=IA.bz;if(!B)return'<p class="mut">Cargando tu bandeja…</p>';if(B.err&&!(B.L||[]).length)return'<p class="porq amar">'+esc(B.err)+'</p>';
+ const L=(B.L||[]).slice().sort((a,b)=>(!!a.hecho-!!b.hecho)||((a.p||999)-(b.p||999))||(b.t-a.t));
+ if(!L.length)return'<p class="mut">Vacía. Lo que le pidas que te apunte, o lo que dictes con el atajo del móvil, sale aquí.</p>';
+ return L.slice(0,80).map(it=>'<div class="bz'+(it.hecho?' hecho':'')+'"><button class="bzc" role="checkbox" aria-checked="'+!!it.hecho+'" aria-label="Hecho" data-act="bzHecho" data-arg="'+it.id+'">'+(it.hecho?'✓':'')+'</button><div class="sp">'
+  +(it.p&&!it.hecho?'<b class="chip" style="background:var(--chip)">'+it.p+'.º</b> ':'')+esc(it.txt)
+  +'<small class="mut">'+[it.k==='msg'?'borrador para '+esc(iaNom(it.at)||'un atleta'):it.at?esc(iaNom(it.at)):'',it.dia?'para el '+esc(fMed(it.dia)):'',BZ_DE[it.de]||'',cuando(it.t)].filter(Boolean).join(' · ')+(it.por&&!it.hecho?' · '+esc(it.por):'')+'</small>'
+  +(it.k==='msg'&&it.at&&!it.hecho?'<button class="btn sec peq" data-act="bzRev" data-arg="'+it.id+'">Revisar y enviar</button>':'')+'</div>'
+  +'<button class="ibtn" aria-label="Borrar" data-act="bzBorrar" data-arg="'+it.id+'">✕</button></div>').join('')
+  +((B.L||[]).some(it=>it.hecho)?'<button class="lnk" data-act="bzLimpia">Quitar los hechos</button>':'')}
+function iaAtajoHTML(){const B=IA.bz||{};let o='<div class="card"><h2>Dictar desde el coche</h2><p class="mut">Con un atajo del móvil dices «Oye Siri, apunta en la bandeja» y lo que dictes llega aquí, sin abrir la app. Luego, con calma, «Ordena mi bandeja».</p>';
+ if(!IA.tok)return o+(B.atajo?'<p>Tienes un atajo creado.</p><button class="btn sec" data-act="bzTok">Ver cómo se configura</button><button class="lnk" data-act="bzTokQuita">Quitar el atajo</button>':'<button class="btn sec" data-act="bzTok">Crear mi atajo</button>')+'</div>';
+ const body='{"a":"bz.add","t":"'+IA.tok+'","txt":"…"}';
+ return o+'<ol class="pasos"><li>En el iPhone, abre <b>Atajos</b> › <b>+</b>. Añade <b>Dictar texto</b> (idioma: español).</li>'
+  +'<li>Añade <b>Obtener contenido de URL</b>. URL: la de abajo. Método: <b>POST</b>. Cuerpo de la solicitud: <b>JSON</b>, con tres campos de texto: <b>a</b> = bz.add · <b>t</b> = tu token · <b>txt</b> = «Texto dictado».</li>'
+  +'<li>Llámalo <b>Apunta en la bandeja</b>. Ya puedes decir «Oye Siri, apunta en la bandeja».</li></ol>'
+  +'<p class="mut">En Android, la app «HTTP Shortcuts» hace lo mismo (y se abre con el Asistente de Google).</p>'
+  +'<label class="cmp"><span>URL</span></label><input class="inp" readonly value="'+esc(ALMACEN)+'"><button class="btn sec peq" data-act="iaCopia" data-arg="url">Copiar la URL</button>'
+  +'<label class="cmp"><span>Tu token (no lo compartas: con él se puede escribir en tu bandeja)</span></label><input class="inp" readonly value="'+esc(IA.tok)+'"><button class="btn sec peq" data-act="iaCopia" data-arg="tok">Copiar el token</button>'
+  +'<p class="mut peq">Lo que envía: '+esc(body)+'</p>'
+  +'<button class="lnk" data-act="bzTokNuevo">Cambiar el token (el atajo viejo deja de valer)</button><button class="lnk" data-act="bzTokQuita">Quitar el atajo</button></div>'}
+function iaVeHTML(){const U=IA.est&&IA.est.uso;
+ return'<div class="card" id="iave"><h2>Lo que ve el asistente</h2>'
+  +'<p><b>Va, sin nombres</b> (cada atleta es un código: AT1, AT2…): de quien ha firmado y ha dicho sí a la 1, su plan de hoy y de ayer, si no hizo algo, el RPE alto y la carga interna. Si además dijo sí a la 2 y a la 3: su semáforo y readiness, molestias, sueño, diario de lesión, su reloj y sus notas.</p>'
+  +'<p><b>No va nunca:</b> nombres, DNI, teléfono, correo, domicilio, licencia, contratos, firmas, fotos, notas de voz ni archivos. Quien dijo que no a la 1 no sale: si lo nombras, se cambia por «[atleta sin IA]».</p>'
+  +'<p><b>Lo que dictas:</b> tu móvil pasa la voz a texto (Apple o Google). Antes de enviarlo, tu Google quita los nombres y los datos personales. No le dictes la salud de quien no ha dicho sí a la 3.</p>'
+  +'<p><b>Adónde va:</b> lo envía tu Google (el almacén) a Anthropic, con tu clave de la API. El asistente resume y propone; nunca diagnostica y no envía nada a nadie: los mensajes son borradores que revisas tú.</p>'
+  +(U?'<p class="mut">Este mes: '+U.n+(U.n===1?' consulta':' consultas')+' · unos '+String(U.usd).replace('.',',')+' $ (aproximado; lo exacto, en la consola de Anthropic).</p>':'')+'</div>'}
+function iaClaveHTML(){return'<div class="card"><h2>Falta la clave del asistente</h2><ol class="pasos">'
+ +'<li>Entra en <b>console.anthropic.com</b> con tu cuenta y pon saldo (Billing).</li><li><b>API keys</b> › <b>Create key</b>. Cópiala.</li>'
+ +'<li>En tu Google: el Apps Script del almacén › <b>Configuración del proyecto</b> (⚙️) › <b>Propiedades del script</b> › Añadir: <b>ANTHROPIC_API_KEY</b> = la clave › Guardar.</li>'
+ +'<li>Vuelve aquí y toca «Comprobar».</li></ol><p class="mut">No la pegues en la app ni en ningún chat: solo en las Propiedades del script.</p><button class="btn" data-act="iaComprobar">Comprobar</button></div>'}
+function vAsis(){let o=cab('Entrenador','Asistente')+'<main class="wrap">';
+ if(R.yo)return o+'<div class="card"><p class="mut">El asistente es del entrenador principal.</p></div></main>';
+ if(!(R.verAlm>=45))return o+'<div class="card"><h2>Llega con el almacén 4.5</h2><p class="mut">Pega el código nuevo en Apps Script y haz «Nueva versión». Luego pon tu clave de la API de Anthropic en las Propiedades del script.</p></div>'+iaVeHTML()+'</main>';
+ if(!IA.est){if(!IA.estPid){IA.estPid=true;iaEstado().finally(()=>{IA.estPid=false});iaBz()}return o+'<div class="card"><div class="giro"></div></div></main>'}
+ if(IA.est.err)o+='<div class="alarma">'+esc(IA.est.err)+'</div>';
+ if(IA.est.clave===false)o+=iaClaveHTML();
+ const SR=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+ o+='<div class="card"><div class="ia-h" aria-live="polite">'+(IA.h.length?IA.h.map((m,i)=>'<div class="ia-m ia-'+m.r+'">'+esc(m.t)
+   +(m.ap?'<small>'+(m.ap===1?'Apuntado en tu bandeja':'Apuntados en tu bandeja: '+m.ap)+'</small>':'')+((m.msj||[]).map((b,j)=>iaMsjHTML(b,i,j)).join(''))+'</div>').join('')
+   :'<p class="mut">Pregúntale por tu grupo, pídele que te apunte algo o que le escriba a un atleta. Contesta corto, para oírlo sin mirar la pantalla. Conduciendo, mejor el atajo de Siri (más abajo): manos libres.</p>')
+  +(IA.ocup?'<div class="ia-m ia-a"><span class="giro peq"></span> Pensando…</div>':'')+'</div>'
+  +'<div class="fila" style="gap:6px;flex-wrap:wrap">'+[['Resúmeme la mañana','Resúmeme la mañana: quién está mal y qué cambio hoy, en tres frases.'],['¿Quién está en rojo?','¿Quién está en rojo o amarillo hoy, y por qué?'],['¿Quién no ha contestado?','¿Quién no ha hecho o no ha marcado la sesión de ayer?']].map(([t,q])=>'<button class="pill" data-act="iaRapida" data-arg="'+esc(q)+'"'+(IA.ocup?' disabled':'')+'>'+esc(t)+'</button>').join('')
+  +'<button class="pill" data-act="iaBandeja"'+(IA.ocup?' disabled':'')+'>Ordena mi bandeja</button></div>'
+  +'<textarea id="iaTxt" class="inp" rows="2" maxlength="4000" placeholder="Escribe o dicta…" aria-label="Lo que le dices al asistente">'+esc(IA.txt)+'</textarea>'
+  +'<div class="ab-b"><button class="btn sec mic'+(IA.rec?' on':'')+'" data-act="iaMic" aria-pressed="'+!!IA.rec+'">'+(IA.rec?'■ Te escucho… (toca para parar)':'🎤 Hablar')+'</button><button class="btn" data-act="iaEnviar"'+(IA.ocup?' disabled':'')+'>Enviar</button></div>'
+  +'<button class="swf" role="switch" aria-checked="'+IA.voz+'" data-act="iaVoz"><span class="tx"><b>Leer las respuestas en voz alta</b></span><i class="sw" aria-hidden="true"></i></button>'
+  +(SR?'<button class="swf" role="switch" aria-checked="'+IA.auto+'" data-act="iaAuto"><span class="tx"><b>Enviar al acabar de hablar</b></span><i class="sw" aria-hidden="true"></i></button>':'<p class="mut peq">Para dictar, usa el micrófono de tu teclado.</p>')
+  +(IA.h.length?'<button class="lnk" data-act="iaBorra">Empezar de nuevo</button>':'')+'</div>';
+ o+='<div class="card"><h2>Tu bandeja</h2>'+bzLista()+'<div class="fila" style="gap:6px;margin-top:8px"><input id="bzTxt" class="inp sp" maxlength="2000" placeholder="Apuntar algo…" value="'+esc(IA.bzTxt)+'"><button class="btn sec" data-act="bzAdd">Apuntar</button></div></div>';
+ return o+iaAtajoHTML()+iaVeHTML()+'</main>'}
+// 69 y 88: el resumen de la mañana arriba en la revisión (si lo enciendes en «Qué me avisa»)
+function iaResCard(esHoy){if(!esHoy||!iaListo()||!IA.resOn)return'';const r=IA.res[R.hoy];
+ if(!r&&!IA.resPid&&R.t)setTimeout(iaResumen,0);
+ return'<div class="card ia-res"><div class="fila"><h2 class="sp">El asistente</h2>'+(r&&!IA.resPid?'<button class="lnk" data-act="iaResOtra">Otra vez</button>':'')+'</div>'
+  +(IA.resPid===true?'<p class="mut"><span class="giro peq"></span> Resumiendo la mañana…</p>':r&&r.err?'<p class="porq amar">'+esc(r.err)+'</p>':r?'<p>'+esc(r.t)+'</p>'+(r.msj||[]).map((b,j)=>iaMsjHTML(b,'r',j)).join(''):'')
+  +'<p class="mut peq">Resume y propone. No diagnostica ni envía nada.</p></div>'}
+async function iaResumen(){if(IA.resPid===true)return;IA.resPid=true;if(R.vista==='hoy'&&!tecleando())pintar();
+ try{const r=await api('g.ia',{tarea:'charla',txt:'Resúmeme la mañana en 2 o 3 frases: quién está peor, qué conviene cambiar hoy y a quién escribir. Si conviene escribir a alguien, prepara el borrador.',hist:[],ctx:iaCtx()},120000);
+  IA.res[R.hoy]={t:r.respuesta||'',msj:r.msj||[]};if(r.bz)IA.bz=r.bz}
+ catch(e){IA.res[R.hoy]={err:iaErr(e)}}
+ finally{IA.resPid=false;if(R.vista==='hoy'&&!tecleando())pintar()}}
+// 93–95: en su ficha, «Propuesta del asistente» para hoy
+function iaPropHTML(x,d){if(d!==R.hoy||!iaListo())return'';
+ if(!(altaOk(x)&&x.anexo.ent==='si'))return'<p class="mut peq">Dijo que no a la IA con sus entrenos: aquí no hay propuesta del asistente.</p>';
+ const P=IA.prop[x.id];
+ return'<div class="ia-prop">'+(IA.propPid===x.id?'<p class="mut"><span class="giro peq"></span> Pensando…</p>':P&&P.err?'<p class="porq amar">'+esc(P.err)+'</p>':P?'<p><b>El asistente propone:</b> '+esc(P.t)+'</p>'+(P.msj||[]).map((b,j)=>iaMsjHTML(b,'p'+x.id,j)).join(''):'')
+  +(IA.propPid===x.id?'':'<button class="btn sec peq" data-act="iaProp" data-arg="'+x.id+'">'+(P?'Otra propuesta':'Propuesta del asistente')+'</button>')+'</div>'}
+async function iaPropon(id){if(IA.propPid)return;IA.propPid=id;pintar();
+ try{const r=await api('g.ia',{tarea:'charla',txt:'Mira solo al atleta del contexto. Propón qué hago hoy con su sesión (mantenerla, bajar el volumen, hacerla suave, pasarla a otro día o descanso) y por qué, en dos frases. Si conviene escribirle, prepara un mensaje corto.',hist:[],ctx:iaCtx(id)},120000);
+  IA.prop[id]={t:r.respuesta||'',msj:r.msj||[]};if(r.bz)IA.bz=r.bz}
+ catch(e){IA.prop[id]={err:iaErr(e)}}finally{IA.propPid=null;pintar()}}
+const fab=()=>!R.cfg||R.yo||R.vista==='asis'||R.vista==='tform'||R.vista==='aform'?'':'<button class="fab" data-act="vista" data-arg="asis" aria-label="Asistente"><span aria-hidden="true">✦</span> Asistente</button>';
+function iaBorLoc(g){const[i,j]=String(g).split('|');const L=i==='r'?(IA.res[R.hoy]||{}).msj:i.indexOf('p')===0?(IA.prop[i.slice(1)]||{}).msj:(IA.h[+i]||{}).msj;return(L||[])[+j]}
+async function bzOp(a,x,ok){try{IA.bz=await api(a,x,30000);if(ok)aviso(ok)}catch(e){aviso(iaErr(e))}pintar()}
+async function iaAcc(a,g){
+ if(a==='iaEnviar'){iaEnviar('charla');return true}
+ if(a==='iaRapida'){iaEnviar('charla',g);return true}
+ if(a==='iaBandeja'){iaEnviar('bandeja','');return true}
+ if(a==='iaMic'){iaEscucha();return true}
+ if(a==='iaVoz'){IA.voz=!IA.voz;try{localStorage.setItem('ent-ia-voz',IA.voz?'1':'0')}catch(e){}if(!IA.voz&&'speechSynthesis' in window)speechSynthesis.cancel();pintar();return true}
+ if(a==='iaAuto'){IA.auto=!IA.auto;try{localStorage.setItem('ent-ia-auto',IA.auto?'1':'0')}catch(e){}pintar();return true}
+ if(a==='iaBorra'){IA.h=[];pintar();return true}
+ if(a==='iaComprobar'){IA.est=null;pintar();return true}
+ if(a==='iaRev'){const m=iaBorLoc(g);if(m)iaRevisar(m.at,m.txt);return true}
+ if(a==='iaProp'){iaPropon(g);return true}
+ if(a==='iaResOtra'){delete IA.res[R.hoy];iaResumen();return true}
+ if(a==='avT'&&g==='ia'){if(!iaListo())return true;IA.resOn=!IA.resOn;try{localStorage.setItem('ent-ia-res',IA.resOn?'1':'0')}catch(e){}pintar();return true}
+ if(a==='bzAdd'){const t=String(IA.bzTxt||'').trim();if(!t){aviso('Escribe qué apuntar');return true}IA.bzTxt='';await bzOp('g.bzAdd',{txt:t},'Apuntado');return true}
+ if(a==='bzHecho'){const it=((IA.bz||{}).L||[]).find(z=>z.id===g);await bzOp('g.bzHecho',{id:g,hecho:!(it&&it.hecho)});return true}
+ if(a==='bzBorrar'){await bzOp('g.bzBorrar',{id:g});return true}
+ if(a==='bzLimpia'){await bzOp('g.bzBorrar',{hechos:true},'Quitados los hechos');return true}
+ if(a==='bzRev'){const it=((IA.bz||{}).L||[]).find(z=>z.id===g);if(it)iaRevisar(it.at,it.txt);return true}
+ if(a==='bzTok'||a==='bzTokNuevo'){if(a==='bzTokNuevo'&&!confirm('¿Cambiar el token? El atajo que ya tienes deja de funcionar hasta que pongas el nuevo.'))return true;
+  try{const r=await api('g.bzAtajo',a==='bzTokNuevo'?{nuevo:true}:{},30000);IA.tok=r.token;if(IA.bz)IA.bz.atajo=true}catch(e){aviso(iaErr(e))}pintar();return true}
+ if(a==='bzTokQuita'){if(!confirm('¿Quitar el atajo? Dejará de apuntar en tu bandeja.'))return true;try{await api('g.bzAtajo',{quitar:true},30000);IA.tok=null;if(IA.bz)IA.bz.atajo=false;aviso('Atajo quitado')}catch(e){aviso(iaErr(e))}pintar();return true}
+ if(a==='iaCopia'){const v=g==='url'?ALMACEN:IA.tok||'';try{await navigator.clipboard.writeText(v);aviso('Copiado')}catch(e){aviso('Mantén el dedo encima para copiarlo')}return true}
+ return false}
+document.addEventListener('input',e=>{if(e.target.id==='iaTxt')IA.txt=e.target.value;if(e.target.id==='bzTxt')IA.bzTxt=e.target.value});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){if(e.target.id==='iaTxt'){e.preventDefault();iaEnviar('charla')}else if(e.target.id==='bzTxt'){e.preventDefault();iaAcc('bzAdd','')}}});
 
 // ---------- acciones ----------
 function nuevoTest(g){const[sec,tipo]=g.split(':'),tp=tipo||TS.ORDEN[sec][0];R.tf={sec,tipo:tp,dia:R.hoy,d:TS.nuevoD(tp),obs:'',arch:[]};R.tfAt=R.sel;R.tfPor='ent';R.volverTf='ftests';R.vista='tform';pintar()}
@@ -1889,6 +2062,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='ivAnoE'){const [i,y]=String(g).split('|');R.ivAnoE=R.ivAnoE||{};R.ivAnoE[i]=y;R.ivMesE=R.ivMesE||{};R.ivMesE[i]=null;if(IVA_PID[i+'|'+y]==='err')IVA_PID[i+'|'+y]=false;pintar();return}
  if(a==='ivMesE'){const [i,m]=String(g).split('|');R.ivMesE=R.ivMesE||{};R.ivMesE[i]=m;pintar();return}
  if(pasEAcc(a,g))return;if(await egAcc(a,g,t))return;if(await ficAcc(a,g))return;if(await refAcc(a,g))return;if(await accH(a,g,t))return;
+ if(await iaAcc(a,g))return;
  if(a==='vista'){R.ab=null;R.cv.f=R.cv.sf=R.cv.stf=null;R.vista=g;if(g==='hoy')R.dia=R.dia||R.hoy;if(g==='pers'){R.pf=null;cargarPer()}if(g==='fic'){R.ff=null;cargarFic()}if(g==='refs')cargarRefs();pintar();return}
  if(await accN(a,g))return;
  if(a==='dia'){const nd=addDays(R.dia,+g);if(nd>R.hoy||nd<addDays(R.hoy,-14))return;R.dia=nd;R.ab=null;pintar();return}
