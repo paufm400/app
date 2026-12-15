@@ -29,7 +29,7 @@ const vuTxt = a => (a.vu || []).map(v => (v.d ? v.d + ' m ' : '') + seg(v.t) + (
 function wellTxt(w) {
   if (!w) return '';
   return [w.h != null ? 'sueño ' + hm(w.h) + (w.sc != null ? ' (' + w.sc + ')' : '') : '', w.hrv != null ? 'HRV ' + coma(w.hrv, 0) + ' ms' : '', w.fcr != null ? 'pulso en reposo ' + w.fcr : '',
-    w.rec != null ? 'recuperación ' + w.rec + ' %' : '', w.str != null ? 'strain ' + coma(w.str, 1) : ''].filter(Boolean).join(' · ');
+    w.rec != null ? 'recuperación ' + w.rec + ' %' : '', w.str != null ? 'strain ' + coma(w.str, 1) + (w.sp ? ' (provisional)' : '') : ''].filter(Boolean).join(' · ');
 }
 // su normal: media y desviación de los días anteriores (30), si hay al menos 14
 function base(D, iso, k, dias) {
@@ -58,6 +58,8 @@ function meses(A) {
   return M;
 }
 const delMes = (A, m) => Object.keys((A && A.act) || {}).filter(f => f.slice(5, 7) === m).sort().reverse().flatMap(f => (A.act[f] || []).map(a => ({ f, a })));
-const ERR = { ivClave: 'Intervals.icu ya no acepta la clave: hay que volver a ponerla.', ivId: 'Intervals.icu no encuentra el ID de atleta.', ivEspera: 'Intervals.icu pide esperar un poco.', ivRed: 'Intervals.icu no ha respondido.' };
-G.RJ = { TIPO, ICO, tipo, hm, seg, coma, addD, act, well, notas, carga, forma, actTxt, vuTxt, wellTxt, base, hrvBaja, paraParte, MES, meses, delMes, ERR };
+const ERR = { ivClave: 'Intervals.icu ya no acepta la clave: hay que volver a ponerla.', ivId: 'Intervals.icu no encuentra el ID de atleta.', ivEspera: 'Intervals.icu pide esperar un poco.', ivRed: 'Intervals.icu no ha respondido.', whHoja: 'No se ha podido leer la hoja de WHOOP (¿ha cambiado de sitio o se ha borrado?).', whSalud: 'El WHOOP no entra en la app sin el sí a la 2 del anexo 3 (datos de salud).' };
+// de dónde viene lo de su reloj (almacén 4.4: también de una hoja de WHOOP)
+const fuente = D => D && D.ath && D.wh ? 'Intervals.icu y WHOOP' : D && D.wh ? 'WHOOP' : 'Intervals.icu';
+G.RJ = { TIPO, ICO, tipo, hm, seg, coma, addD, act, well, notas, carga, forma, actTxt, vuTxt, wellTxt, base, hrvBaja, paraParte, MES, meses, delMes, ERR, fuente };
 })(typeof window !== 'undefined' ? window : globalThis);
