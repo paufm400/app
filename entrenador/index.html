@@ -144,12 +144,12 @@ table.cmpg em{font-style:normal;font-weight:800}
 </head><body>
 <div id="app"><div class="wrap" style="padding-top:40vh;text-align:center"><div class="giro"></div></div></div>
 <div id="aviso" role="status" aria-live="polite"></div>
-<script src="tests.js"></script><script src="carga.js"></script>
+<script src="tests.js"></script><script src="entrenos.js"></script><script src="carga.js"></script>
 <script src="antropo.js"></script><script src="lesion.js"></script><script src="salud.js"></script><script src="reloj.js"></script>
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.21';
+const VERSION='Entrenador v1.22';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -203,7 +203,7 @@ const mes=s=>new Date(s+'T12:00:00Z').getUTCMonth(),avg=L=>L.reduce((a,v)=>a+v,0
 const colSeg=c=>/^#[0-9a-fA-F]{3,8}$/.test(String(c||''))?c:'#94a3b8';
 
 // ---------- estado ----------
-(function(){const st=document.createElement('style');st.textContent=TS.CSS+AN.CSS+LZ.CSS+SL.CSS;document.head.appendChild(st)})();
+(function(){const st=document.createElement('style');st.textContent=TS.CSS+AN.CSS+LZ.CSS+SL.CSS+EG.CSS;document.head.appendChild(st)})();
 const R={cfg:null,L:null,hoy:null,regs:{},planes:{},rev:{off:{},foff:{},abre:'todo',um:Object.assign({},UM0),visto:{},leido:{},que:{}},miFirma:true,tests:null,testsErr:'',les:null,lesErr:'',sal:null,salErr:'',cal:null,calErr:'',ab:null,ocup:false,sf:null,srng:'mes',tsg:{ver:'rev',filtro:'todo',dia:null,k:null},tv:{sec:'carrera',sub:'resumen'},eq:{v:1,grupos:GR0.slice(),at:{}},ft:'hoy',semF:0,rzf:'todas',gf:{g:'',h:''},gv:{modo:'uno',dato:'rd',per:'d14',g:'',h:''},regsDesde:null,regsErr:null,tf:null,tfAt:null,an:{},anErr:{},anCar:{},av:{},af:null,afAt:null,
  dia:null,filtro:'todo',vista:'hoy',sel:null,verVerdes:false,cargando:false,err:'',t:0,
  ag:null,agErr:'',agvis:{},agpub0:null,doc:null,docErr:'',iv:{},ivErr:'',ivQuedan:0,verAlm:0,cv:{pest:'yo',mes:null,sel:null,sem:0,at:null,f:null,sf:null,stf:null,gcal:null,cop:null},dcv:{f:'todo',at:null}};
@@ -292,7 +292,7 @@ const pv=(x,k)=>!R.yo||((((typeof x==='string'?atDe(x):x)||{}).perm)||[]).indexO
 const PERM_N=[['plan','Plan, sesiones y notas de sesión'],['tests','Tests y competiciones'],['testsE','Añadir, corregir y validar tests y competiciones'],['adap','Adaptar la sesión de hoy'],['com','Objetivos y comentarios'],['bien','Cómo se levanta y molestias'],['les','Diario de lesión'],['sal','Salud: pruebas, informes, entrenamiento invisible y personales'],['ant','Antropometría']];
 const PERM_C={plan:'plan y sesiones',tests:'tests',testsE:'añade y valida tests',adap:'adapta la sesión',com:'objetivos y comentarios',bien:'bienestar',les:'diario de lesión',sal:'salud',ant:'antropometría'},PSAL=['bien','les','sal','ant'];
 const permTxt=L=>(L||[]).map(k=>PERM_C[k]).filter(Boolean).join(' · ');
-const ftOk=(x,k)=>!R.yo||k==='hoy'||(k==='semana'||k==='ritmos'?pv(x,'plan'):k==='tests'?pv(x,'tests'):k==='antro'?pv(x,'ant'):k==='salud'?pv(x,'sal'):false);
+const ftOk=(x,k)=>!R.yo||k==='hoy'||(k==='semana'||k==='ritmos'||k==='ent'?pv(x,'plan'):k==='tests'?pv(x,'tests'):k==='antro'?pv(x,'ant'):k==='salud'?pv(x,'sal'):false);
 function normalDe(id,d){   // su media de los 28 días anteriores (si tiene 3 respuestas o más)
  const K=['rd','h','des','vit','con','mol'].concat(PREG.map(p=>p[0])),acc={};K.forEach(k=>acc[k]=0);let n=0;
  for(let i=1;i<=28;i++){const b=bienDe(id,addDays(d,-i));if(!b)continue;n++;const P=partes(b);
@@ -313,7 +313,7 @@ function prevE(id,d){const V=calVivos(id),ad=V.C.find(x=>x.tipo==='ada'&&x.dia==
 function cargaAltaE(id,d){return CG.alta(d,dd=>partesE(id,dd),cerradaE(id),faE(id),R.rev.um.ci)}
 // ---------- «Qué me avisa» (106): interruptores y filtros. Se guardan en tu Google con la revisión ----------
 const AVS=[['rojo','Semáforo rojo'],['amar','Semáforo amarillo'],['mol','Molestias nuevas o que suben'],['les','Diario de lesión: pasa del límite, sube o baja'],['grupo','Alarmas del grupo (la misma molestia, fiebre, la media que baja)'],
- ['sue','Ha dormido mal'],['hrv','HRV baja en su reloj (Intervals.icu)'],['sin','Sin contestar'],['msg','Mensajes y notas de sesión (con notas de voz y fotos)'],['tests','Tests por validar'],['sal','Salud que te comparten'],['rpe','RPE alto (9 o 10), 2 puntos por encima de lo previsto y carga interna alta'],['ses','Sesión de ayer sin marcar o sin hacer'],['ia','Propuestas y borradores del asistente']];
+ ['sue','Ha dormido mal'],['hrv','HRV baja en su reloj (Intervals.icu)'],['sin','Sin contestar'],['msg','Mensajes y notas de sesión (con notas de voz y fotos)'],['tests','Tests por validar'],['sal','Salud que te comparten'],['rpe','RPE alto (9 o 10), 2 puntos por encima de lo previsto y carga interna alta'],['ci','Carga interna: su última sesión, más de un 10 % más dura de lo previsto'],['ses','Sesión de ayer sin marcar o sin hacer'],['ia','Propuestas y borradores del asistente']];
 const avOn=k=>k==='enf'||k==='cal'||!R.rev.off[k];
 const FIL_N=[['rojo','Rojo'],['amar','Amarillo'],['mol','Molestias'],['les','Lesión'],['enf','Enfermo'],['sal','Salud'],['sue','Sueño'],['ses','RPE alto o sin hacer'],['nota','Notas'],['msg','Mensajes'],['cal','Calendario'],['sin','Sin contestar'],['verde','En verde']];
 // ---------- notas de voz y fotos de su libreta (almacén 3.5) ----------
@@ -384,6 +384,10 @@ function analiza(x,d){
  if(rmax>=9&&!(PM&&PM.rpe>=rmax)){o.mot.push(['Ayer RPE '+rmax,'ses']);o.tags.add('ses');o.k.add('rpe')}
  {const C=cargaAltaE(x.id,d);if(C&&C.alta){const t=CG.titEnt(C);o.cargaAlta=C;o.mot.push([t+' · propón bajar un poco '+bajarE(x.id,d),'fat',1]);o.tags.add('ses');o.k.add('rpe');
   o.por.push(['amar',t.charAt(0).toLowerCase()+t.slice(1)+' (amarillo desde '+C.u+' de 5)']);if(o.estado==='verde'||o.estado==='nosal')o.estado='amar'}}
+ // carga interna de su última sesión (la del día si ya la cerró; si no, la más reciente de los 3 días anteriores): más de un 10 % más dura de lo previsto → nota de aviso (paso U)
+ if(!o.cargaAlta){const fa=faE(x.id);let dd=null,SS=null;
+  if(fa)for(let i=0;i<=3&&!SS;i++){const q=addDays(d,-i);if(i===0&&!cerradaE(x.id)(q))continue;const s0=CG.sesion(partesE(x.id,q),fa);if(s0.dif!=null){dd=q;SS=s0}}
+  if(SS&&SS.dif>CG.DIF){o.ci={dia:dd,s:SS};o.mot.push(['Carga interna '+(dd===d?(d===R.hoy?'de hoy':'de ese día'):dd===ay?'de ayer':'del '+fMed(dd))+': '+CG.pct(SS.dif)+' sobre lo previsto · '+Math.round(SS.sent)+' UC sentidas frente a '+Math.round(SS.uc)+' programadas'+(SS.rpe!=null?' · RPE de la sesión '+CG.coma(SS.rpe):''),'fat']);o.tags.add('ses');o.k.add('ci')}}
  if(d===R.hoy){calNuevo(x,o);calEv(x,o)}
  [ay,d].forEach(dd=>{const s=(regDe(x.id,dd)||{}).sesion;if(s&&String(s.nota||'').trim()){o.notas.push([dd,String(s.nota).trim()]);o.tags.add('nota');o.k.add('msg')}});
  [ay,d].forEach(dd=>ntDia(x.id,dd).forEach(it=>{(o.adj||(o.adj=[])).push(it);o.tags.add('nota');o.k.add('msg');o.nuevoT=Math.max(o.nuevoT||0,it.t||0)}));
@@ -578,13 +582,13 @@ function vAtletas(){const d=R.hoy,L=(R.L||[]).slice().sort((a,b)=>(a.activo===fa
  return o+'</main>'}
 
 // ---------- ficha del atleta: pestañas como en su app ----------
-const FT=[['hoy','Hoy'],['semana','Semana'],['tests','Tests'],['antro','Antropometría'],['salud','Salud'],['ritmos','Ritmos'],['datos','Datos']];
+const FT=[['hoy','Hoy'],['semana','Semana'],['ent','Entrenos'],['tests','Tests'],['antro','Antropometría'],['salud','Salud'],['ritmos','Ritmos'],['datos','Datos']];
 function fichaNav(x,cur){const np=((R.tests&&R.tests[x.id])||[]).filter(t=>t.est==='pend').length;
  return '<div class="pills" role="group" aria-label="Su perfil">'+FT.filter(([k])=>ftOk(x,k)).map(([k,n])=>'<button class="pill" data-act="ft" data-arg="'+k+'" aria-pressed="'+(cur===k)+'">'+n+(k==='tests'&&np?' <span class="bd" aria-label="'+np+' pendientes">'+np+'</span>':'')+'</button>').join('')+'</div>'}
 function vFicha(){const x=(R.L||[]).find(y=>y.id===R.sel);if(!x){R.vista='atletas';return vAtletas()}
  const e=estadoAlta(x),ft=ftOk(x,R.ft||'hoy')?R.ft||'hoy':'hoy',sub=R.yo?txtEq(x)||'Ves: '+permTxt(x.perm):[txtEq(x),e[1]==='ver'?'':e[0]].filter(Boolean).join(' · ')||e[0];
  let o='<header class="top"><button class="ibtn" data-act="volver" aria-label="Volver">‹</button><div class="tx"><small>'+esc(sub)+'</small><h1>'+esc(x.nombre)+'</h1></div>'+btnAct()+'</header><main class="wrap">'+fichaNav(x,ft);
- o+=ft==='semana'?fSemana(x):ft==='salud'?fSalud(x):ft==='ritmos'?fRitmos(x):ft==='datos'?temCard(x)+fDatos(x):fHoy(x);
+ o+=ft==='ent'?fEnt(x):ft==='semana'?fSemana(x):ft==='salud'?fSalud(x):ft==='ritmos'?fRitmos(x):ft==='datos'?temCard(x)+fDatos(x):fHoy(x);
  return o+'</main>'}
 
 function estaManana(a){const b=a.b,P=partes(b),N=a.N,q=b.q||{},um=R.rev.um,cae=k=>N&&q[k]!=null&&N[k]-num(q[k])>=3,bajo=k=>q[k]!=null&&num(q[k])<=3;
@@ -703,6 +707,34 @@ function frenteGrupo(x,a,d){
   (falta?'<p class="mut">Ponle '+falta+' en <button class="lnk" data-act="ft" data-arg="datos" style="padding:0">Datos</button> para compararlo también con los suyos.</p>':'')+'</div>'}
 
 // ---------- su semana: el plan publicado y lo que ha marcado ----------
+// ---------- Entrenos (paso U): sus tiempos y cargas de «Hoy»; buscar, parecidos y comparar (suyos o con otra persona del grupo) ----------
+const egS=()=>R.eg||(R.eg={k:'car',q:'',cmp:[],pt:null,ej:null,par:null,todos:false});
+async function cargarEnt(id){R.ent=R.ent||{};R.entErr=R.entErr||{};if(R.entCarg===id)return;R.entCarg=id;R.entErr[id]='';
+ try{const r=await api('g.ent',{id},60000);R.ent[id]=r.L||[]}catch(e){R.entErr[id]=(e&&e.code)||'red'}
+ R.entCarg=null;if(R.vista==='ficha'&&R.ft==='ent'&&!tecleando())pintar()}
+async function cargarEntT(){if(R.entTCarg)return;R.entTCarg=true;R.entTErr='';
+ try{const r=await api('g.ent',{},90000);R.entT=r.T||{};R.ent=R.ent||{};Object.keys(R.entT).forEach(id=>{R.ent[id]=R.entT[id]})}catch(e){R.entTErr=(e&&e.code)||'red'}
+ R.entTCarg=false;if(R.vista==='ficha'&&R.ft==='ent'&&!tecleando())pintar()}
+function egDatos(x){const S=egS(),nom=id=>((R.L||[]).find(y=>y.id===id)||{}).nombre||'';
+ if(S.todos&&R.entT){const L=[];Object.keys(R.entT).forEach(id=>{if(!(R.L||[]).some(y=>y.id===id&&pv(y,'plan')))return;(R.entT[id]||[]).forEach(it=>L.push(Object.assign({aid:id,an:nom(id)},it)))});return{L,o:{hoy:R.hoy,varios:true,aid:x.id,cargando:R.entTCarg}}}
+ return{L:(R.ent&&R.ent[x.id])||[],o:{hoy:R.hoy,cargando:R.entCarg===x.id||(R.ent&&R.ent[x.id]===undefined)}}}
+function egLista(){const x=(R.L||[]).find(y=>y.id===R.sel);if(!x)return'';const D=egDatos(x);return EG.vista(D.L,egS(),D.o)}
+function fEnt(x){const S=egS();R.ent=R.ent||{};R.entErr=R.entErr||{};
+ if(R.ent[x.id]===undefined&&!R.entErr[x.id])cargarEnt(x.id);if(S.todos&&!R.entT&&!R.entTErr)cargarEntT();
+ const err=R.entErr[x.id]||(S.todos&&R.entTErr);
+ return '<div class="card"><p class="mut" style="margin-top:0">Los tiempos y las cargas que apunta en «Hoy». Busca, mira los parecidos y compara dos: suyos o con los de otra persona del grupo.</p>'+EG.cab(S,{grupo:(R.L||[]).filter(y=>pv(y,'plan')).length>1})+'</div>'
+  +(err?'<div class="card"><p class="mut">'+(err==='accion'?'Tu almacén aún no tiene esta parte: pega el código nuevo en Apps Script y haz «Nueva versión».':'No se han podido traer sus entrenos.')+' <button class="lnk" data-act="egRe">Reintentar</button></p></div>':'')
+  +'<div id="eg-lista">'+egLista()+'</div>'}
+async function egAcc(a,g,t){if(!/^eg[A-Z]/.test(a))return false;const S=egS();
+ if(a==='egK'){S.k=g;S.cmp=[];S.par=null;S.pt=null;S.ej=null}
+ else if(a==='egCmp'){S.cmp=S.cmp.includes(g)?S.cmp.filter(u=>u!==g):S.cmp.concat(g).slice(-2)}
+ else if(a==='egCmpX')S.cmp=[];
+ else if(a==='egPt')S.pt=g;else if(a==='egEj')S.ej=g;
+ else if(a==='egPar'){S.par=g;window.scrollTo(0,0)}else if(a==='egParX')S.par=null;
+ else if(a==='egTodos'){S.todos=!!(t&&t.checked);S.cmp=S.cmp.filter(u=>u.indexOf(':')<0||u.indexOf(R.sel+':')===0);S.par=null}
+ else if(a==='egRe'){if(R.entErr)R.entErr[R.sel]='';R.entTErr='';if(R.ent)delete R.ent[R.sel]}
+ else return false;
+ pintar();return true}
 function fSemana(x){const lun=addDays(lunesDe(R.hoy),7*R.semF),dom=addDays(lun,6),P=R.planes[x.id],W=P&&P.semanas&&P.semanas[lun];
  const falta=!!R.regsDesde&&lun<R.regsDesde;if(falta)asegurarRegs(lun);
  let o='<div class="card"><div class="dnav"><button data-act="semF" data-arg="-1" aria-label="Semana anterior"'+(R.semF<=-12?' disabled':'')+'>‹</button><b>'+(R.semF===0?'Esta semana · ':'')+dia(lun)+' '+MESC[mes(lun)]+' – '+dia(dom)+' '+MESC[mes(dom)]+'</b><button data-act="semF" data-arg="1" aria-label="Semana siguiente"'+(R.semF>=4?' disabled':'')+'>›</button></div>';
@@ -1803,13 +1835,13 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='ivHistE'){const [i,m]=String(g).split('|');histE(i,m==='mas');return}
  if(a==='ivAnoE'){const [i,y]=String(g).split('|');R.ivAnoE=R.ivAnoE||{};R.ivAnoE[i]=y;R.ivMesE=R.ivMesE||{};R.ivMesE[i]=null;if(IVA_PID[i+'|'+y]==='err')IVA_PID[i+'|'+y]=false;pintar();return}
  if(a==='ivMesE'){const [i,m]=String(g).split('|');R.ivMesE=R.ivMesE||{};R.ivMesE[i]=m;pintar();return}
- if(await ficAcc(a,g))return;if(await refAcc(a,g))return;if(await accH(a,g,t))return;
+ if(await egAcc(a,g,t))return;if(await ficAcc(a,g))return;if(await refAcc(a,g))return;if(await accH(a,g,t))return;
  if(a==='vista'){R.ab=null;R.cv.f=R.cv.sf=R.cv.stf=null;R.vista=g;if(g==='hoy')R.dia=R.dia||R.hoy;if(g==='pers'){R.pf=null;cargarPer()}if(g==='fic'){R.ff=null;cargarFic()}if(g==='refs')cargarRefs();pintar();return}
  if(await accN(a,g))return;
  if(a==='dia'){const nd=addDays(R.dia,+g);if(nd>R.hoy||nd<addDays(R.hoy,-14))return;R.dia=nd;R.ab=null;pintar();return}
  if(a==='filtro'){R.filtro=R.filtro===g&&g!=='todo'?'todo':g;pintar();return}
  if(a==='verdes'){R.verVerdes=!R.verVerdes;pintar();return}
- if(a==='ficha'){if(R.vista!=='ficha')R.volverA=R.vista;R.sf=null;R.ab=null;R.sel=g;R.ft='hoy';R.semF=0;R.vista='ficha';pintar();return}
+ if(a==='ficha'){if(R.sel!==g&&R.eg){R.eg.q='';R.eg.cmp=[];R.eg.par=null;R.eg.pt=null;R.eg.ej=null}if(R.vista!=='ficha')R.volverA=R.vista;R.sf=null;R.ab=null;R.sel=g;R.ft='hoy';R.semF=0;R.vista='ficha';pintar();return}
  if(a==='ft'){R.ft=g;R.sf=null;if(g==='tests'){R.tv={sec:'carrera',sub:'resumen'};R.volverFt='ficha';R.vista='ftests'}else if(g==='antro'){R.av={};R.vista='fantro';const x=atDe(R.sel);if((R.yo?pv(x,'ant'):x.anexo&&x.anexo.sal==='si')&&(R.an[R.sel]===undefined||R.anErr[R.sel])&&!R.anCar[R.sel])cargarAntro(R.sel)}else R.vista='ficha';pintar();return}
  if(a==='fAdd'){if(g==='antro'){nuevoAntro(R.sel);return}R.tv={sec:g,sub:'resumen'};R.volverFt='ficha';nuevoTest(g+':');return}
  if(a==='semF'){R.semF=Math.max(-12,Math.min(4,R.semF+(+g)));pintar();return}
@@ -1887,7 +1919,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
   it.est='ok';it.val={nota:'',corr:ed&&R.tfPor==='at'};R.ocupado=true;const okk=await guardaItem(R.tfAt,it,txtMarca(R.tfAt,it,ed?'Corregido y validado':'Guardado'));R.ocupado=false;
   if(okk){if(R.volverTf==='tests')R.volverFt='tests';R.tf=null;R.sel=R.tfAt;R.tv={sec:TS.TT[it.tipo].sec,sub:'resumen',det:it.id};R.vista='ftests'}pintar();return}
 });
-document.addEventListener('input',e=>{inputH(e);if(R.cm&&e.target.id==='cmTxt')R.cm.txt=e.target.value;if(R.cm&&e.target.id==='cmDia')R.cm.dia=e.target.value;if(R.pf&&e.target.id==='pfNom')R.pf.nom=e.target.value;if(R.ab&&e.target.id==='abtx')R.ab.msg=e.target.value;if(R.ab&&e.target.id==='abotro')R.ab.txt=e.target.value;if(R.vista==='tform'&&R.tf)TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&AN.input(e.target,R.af)&&e.target.dataset.ak)AN.refresca(document,R.af,aOpts())});
+document.addEventListener('input',e=>{inputH(e);if(e.target.id==='egq'&&R.eg){R.eg.q=e.target.value;R.eg.par=null;const el=$('eg-lista');if(el)el.innerHTML=egLista()}if(R.cm&&e.target.id==='cmTxt')R.cm.txt=e.target.value;if(R.cm&&e.target.id==='cmDia')R.cm.dia=e.target.value;if(R.pf&&e.target.id==='pfNom')R.pf.nom=e.target.value;if(R.ab&&e.target.id==='abtx')R.ab.msg=e.target.value;if(R.ab&&e.target.id==='abotro')R.ab.txt=e.target.value;if(R.vista==='tform'&&R.tf)TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&AN.input(e.target,R.af)&&e.target.dataset.ak)AN.refresca(document,R.af,aOpts())});
 document.addEventListener('keydown',e=>{if(R.vista==='aform')AN.tecla(e)});
 document.addEventListener('change',e=>{changeH(e);if(R.vista==='tform'&&R.tf&&e.target.tagName==='SELECT')TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&e.target.dataset.af==='dia'){R.af.dia=e.target.value;pintar()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cl'){const b=document.querySelector('[data-act=entrar]');if(b)b.click()}});
