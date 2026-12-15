@@ -160,7 +160,7 @@ table.cmpg em{font-style:normal;font-weight:800}
 .mic.on{background:#dc2626;color:#fff;border-color:#dc2626}
 .ia-prop{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
 .giro.peq{display:inline-block;width:14px;height:14px;border-width:2px;margin:0 6px 0 0;vertical-align:-2px}
-.iaf-f{margin:8px 0 4px}.iaf-tapa{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:10px;overflow:hidden;line-height:0;border:1px solid rgba(127,127,127,.35);cursor:crosshair}.iaf-tapa img{width:100%;height:auto;display:block;pointer-events:none;-webkit-user-drag:none}.iaf-tapa i{position:absolute;display:block;background:#000}.iaf-tapa i.nuevo{background:rgba(0,0,0,.7);outline:2px dashed #fff}.iaf-ok{display:flex;gap:8px;align-items:flex-start;margin:10px 0;line-height:1.35}.iaf-ok input{margin-top:3px;width:18px;height:18px;flex:none}.iaf-tb{overflow-x:auto;margin:6px 0}.iaf-tb table{border-collapse:collapse;font-size:.88em;min-width:100%}.iaf-tb th,.iaf-tb td{border:1px solid rgba(127,127,127,.35);padding:4px 6px;text-align:left;line-height:1.3;vertical-align:top}.iaf-tb th{font-weight:600}
+.iaf-f{margin:8px 0 4px}.iaf-tapa{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:10px;overflow:hidden;line-height:0;border:1px solid rgba(127,127,127,.35);cursor:crosshair}.iaf-tapa img{width:100%;height:auto;display:block;pointer-events:none;-webkit-user-drag:none}.iaf-tapa i{position:absolute;display:block;background:#000}.iaf-tapa i.nuevo{background:rgba(0,0,0,.7);outline:2px dashed #fff}.iaf-tapa i span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:700 11px/1 system-ui,sans-serif;overflow:hidden;white-space:nowrap}.iaf-tapa i.sel{outline:2px solid #a78bfa}.fl-txt{font:12px/1.55 ui-monospace,Menlo,monospace;background:rgba(127,127,127,.08);border-radius:10px;padding:8px;max-height:46vh;overflow:auto;white-space:pre-wrap;word-break:break-word;margin:8px 0}.fl-txt>div{min-height:1em}.flw{cursor:pointer;border-radius:3px}.flw:hover,.flw.sel{background:rgba(124,58,237,.18)}.flc{display:inline;border:0;border-radius:5px;padding:0 4px;font:inherit;font-weight:700;cursor:pointer;margin:0 1px}.flc.ok{background:#ede9fe;color:#5b21b6}.flc.tapa{background:#111;color:#fff}.flc.duda{background:#fef3c7;color:#92400e}.flc.sel{outline:2px solid #7c3aed}.fl-pick{border:1px solid rgba(124,58,237,.45);border-radius:10px;padding:8px;margin:6px 0}.fl-ps{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.fl-ps span{background:#ede9fe;color:#5b21b6;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:600}.fl-ps .tp{background:#111;color:#fff}.fl-al{margin:8px 0;font-size:13px}.fl-al summary{cursor:pointer}.fl-a{background:rgba(127,127,127,.12);border-radius:6px;padding:0 4px;margin-right:4px}.fl-r{margin-top:8px}.fl-g{margin-top:8px}.fl-f{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-top:1px solid rgba(127,127,127,.2)}.fl-f>.mut,.fl-f>.porq{flex-basis:100%;margin:0}.fl-f select.inp{width:auto;min-width:0;padding:4px 6px}.fl-f.hecho{opacity:.65}.fl-ok{color:#15803d;font-weight:600;font-size:13px}.iaf-ok{display:flex;gap:8px;align-items:flex-start;margin:10px 0;line-height:1.35}.iaf-ok input{margin-top:3px;width:18px;height:18px;flex:none}.iaf-tb{overflow-x:auto;margin:6px 0}.iaf-tb table{border-collapse:collapse;font-size:.88em;min-width:100%}.iaf-tb th,.iaf-tb td{border:1px solid rgba(127,127,127,.35);padding:4px 6px;text-align:left;line-height:1.3;vertical-align:top}.iaf-tb th{font-weight:600}
 .inv{padding:8px 0;border-top:1px solid rgba(127,127,127,.2)}.inv .fila{margin:2px 0}
 </style>
 </head><body>
@@ -171,7 +171,7 @@ table.cmpg em{font-style:normal;font-weight:800}
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.27';
+const VERSION='Entrenador v1.28';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -1711,6 +1711,7 @@ function vTests(){const P=pendientes(),rech=[],G=R.tsg.ver==='hist';if(R.tests)f
  if(R.testsErr==='accion')return o+'<div class="alarma">Tu almacén de Google aún es el de antes: pega el código nuevo (almacén 3) en Apps Script y haz «Nueva versión».</div></main>';
  if(R.tests==null)return o+'<div class="card"><p class="mut">'+(R.cargando?'Cargando…':'Sin conexión con tu Google.')+'</p></div></main>';
  o+='<div class="ts-seg ts-seg2" role="group" aria-label="Qué ver"><button data-act="tsgVer" data-arg="rev" aria-pressed="'+!G+'">Por revisar'+(P.length?' ('+P.length+')':'')+'</button><button data-act="tsgVer" data-arg="hist" aria-pressed="'+G+'">Historial del grupo</button></div>';
+ if(!G&&iaListo()&&R.verAlm>=47)o+='<button class="ts-lnk" data-act="flAbre">⏱ Leer el PDF o una captura de MyFreelap (varios atletas) ›</button>';
  if(G){const por={};(R.L||[]).filter(x=>x.activo!==false&&enFiltro(x)).forEach(x=>{if(R.tests[x.id])por[x.id]=R.tests[x.id]});
   return o+filtroEq()+TS.grupo(por,id=>atDe(id).nombre||'Atleta',R.tsg,{hoy:R.hoy})+'</main>'}
  if(!P.length)o+='<div class="card"><h2>Todo revisado</h2><p class="mut">Cuando un atleta añada un test o una competición, te saldrá aquí para validarlo.</p></div>';
@@ -1974,6 +1975,7 @@ function iaVeHTML(){const U=IA.est&&IA.est.uso;
  return'<div class="card" id="iave"><h2>Lo que ve el asistente</h2>'
   +'<p><b>Va, sin nombres</b> (cada atleta es un código: AT1, AT2…): de quien ha firmado y ha dicho sí a la 1, su plan de hoy y de ayer, si no hizo algo, el RPE alto y la carga interna. Si además dijo sí a la 2 y a la 3: su semáforo y readiness, molestias, sueño, diario de lesión, su reloj y sus notas.</p>'
   +'<p><b>No va nunca:</b> nombres, DNI, teléfono, correo, domicilio, licencia, contratos, firmas, notas de voz ni sus archivos (salvo la foto que tú le pases). Quien dijo que no a la 1 no sale: si lo nombras, se cambia por «[atleta sin IA]».</p>'+'<p><b>Fotos:</b> solo las que le pasas tú con 📷 o con «Leer con el asistente», en copia pequeña y con los recuadros negros que pones encima (tapa nombres y datos personales). De quien dijo sí a la 1; pantallas del reloj y documentos médicos, también sí a la 2 y a la 3; sus notas de la libreta, sí a la 4. La foto no se guarda: solo el texto que se lee, si lo guardas en tu bandeja.</p>'
+  +(R.verAlm>=47?'<p class="mut"><b>Resultados de varios (MyFreelap):</b> el PDF se lee en tu móvil y cada nombre, inicial o mote de tus atletas se cambia por una etiqueta (P1, P2…) antes de enviarlo; quien no dio el sí a la 1 va tapado. En una captura, tapas cada nombre con un recuadro y dices de quién es. A la IA no le llega ningún nombre; lo que lee vuelve por atleta y lo revisas antes de guardarlo en sus tests. Cómo sale cada uno (sus iniciales o motes) se queda guardado en tu almacén para la próxima vez.</p>':'')
   +'<p><b>Lo que dictas:</b> tu móvil pasa la voz a texto (Apple o Google). Antes de enviarlo, tu Google quita los nombres y los datos personales. No le dictes la salud de quien no ha dicho sí a la 3.</p>'
   +'<p><b>Adónde va:</b> lo envía tu Google (el almacén) a Anthropic, con tu clave de la API. El asistente resume y propone; nunca diagnostica y no envía nada a nadie: los mensajes son borradores que revisas tú.</p>'
   +(U?'<p class="mut">Este mes: '+U.n+(U.n===1?' consulta':' consultas')+' · unos '+String(U.usd).replace('.',',')+' $ (aproximado; lo exacto, en la consola de Anthropic).</p>':'')+'</div>'}
@@ -1987,16 +1989,16 @@ function vAsis(){let o=cab('Entrenador','Asistente')+'<main class="wrap">';
  if(!IA.est){if(!IA.estPid){IA.estPid=true;iaEstado().finally(()=>{IA.estPid=false});iaBz()}return o+'<div class="card"><div class="giro"></div></div></main>'}
  if(IA.est.err)o+='<div class="alarma">'+esc(IA.est.err)+'</div>';
  if(IA.est.clave===false)o+=iaClaveHTML();
- o+=iafHTML();
+ o+=iafHTML()+flPdfHTML()+flHTML();
  const SR=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
- o+='<div class="card"><div class="ia-h" aria-live="polite">'+(IA.h.length?IA.h.map((m,i)=>'<div class="ia-m ia-'+m.r+'">'+esc(m.t)+(m.foto?iafResHTML(m,i):'')
+ o+='<div class="card"><div class="ia-h" aria-live="polite">'+(IA.h.length?IA.h.map((m,i)=>'<div class="ia-m ia-'+m.r+'">'+esc(m.t)+(m.foto?iafResHTML(m,i):'')+(m.res?flResHTML(m,i):'')
    +(m.ap?'<small>'+(m.ap===1?'Apuntado en tu bandeja':'Apuntados en tu bandeja: '+m.ap)+'</small>':'')+((m.msj||[]).map((b,j)=>iaMsjHTML(b,i,j)).join(''))+'</div>').join('')
-   :'<p class="mut">Pregúntale por tu grupo, pídele que te apunte algo o que le escriba a un atleta, o pásale una foto con 📷 (series, reloj, un informe). Contesta corto, para oírlo sin mirar la pantalla. Conduciendo, mejor el atajo de Siri (más abajo): manos libres.</p>')
+   :'<p class="mut">Pregúntale por tu grupo, pídele que te apunte algo o que le escriba a un atleta, o pásale una foto o un PDF con 📷 (series, reloj, un informe, los resultados de MyFreelap). Contesta corto, para oírlo sin mirar la pantalla. Conduciendo, mejor el atajo de Siri (más abajo): manos libres.</p>')
   +(IA.ocup?'<div class="ia-m ia-a"><span class="giro peq"></span> Pensando…</div>':'')+'</div>'
   +'<div class="fila" style="gap:6px;flex-wrap:wrap">'+[['Resúmeme la mañana','Resúmeme la mañana: quién está mal y qué cambio hoy, en tres frases.'],['¿Quién está en rojo?','¿Quién está en rojo o amarillo hoy, y por qué?'],['¿Quién no ha contestado?','¿Quién no ha hecho o no ha marcado la sesión de ayer?']].map(([t,q])=>'<button class="pill" data-act="iaRapida" data-arg="'+esc(q)+'"'+(IA.ocup?' disabled':'')+'>'+esc(t)+'</button>').join('')
   +'<button class="pill" data-act="iaBandeja"'+(IA.ocup?' disabled':'')+'>Ordena mi bandeja</button></div>'
   +'<textarea id="iaTxt" class="inp" rows="2" maxlength="4000" placeholder="Escribe o dicta…" aria-label="Lo que le dices al asistente">'+esc(IA.txt)+'</textarea>'
-  +'<div class="ab-b" style="grid-template-columns:1fr 1fr 1fr"><button class="btn sec mic'+(IA.rec?' on':'')+'" data-act="iaMic" aria-pressed="'+!!IA.rec+'">'+(IA.rec?'■ Te escucho…':'🎤 Hablar')+'</button><button class="btn sec" data-act="iafNueva"'+(IA.ocup||IA.foto?' disabled':'')+' aria-label="Pasarle una foto o una captura">📷 Foto</button><button class="btn" data-act="iaEnviar"'+(IA.ocup?' disabled':'')+'>Enviar</button></div>'
+  +'<div class="ab-b" style="grid-template-columns:1fr 1fr 1fr"><button class="btn sec mic'+(IA.rec?' on':'')+'" data-act="iaMic" aria-pressed="'+!!IA.rec+'">'+(IA.rec?'■ Te escucho…':'🎤 Hablar')+'</button><button class="btn sec" data-act="iafNueva"'+(IA.ocup||IA.foto||IA.fl||IA.pdf?' disabled':'')+' aria-label="Pasarle una foto, una captura o un PDF">📷 Foto</button><button class="btn" data-act="iaEnviar"'+(IA.ocup?' disabled':'')+'>Enviar</button></div>'
   +'<button class="swf" role="switch" aria-checked="'+IA.voz+'" data-act="iaVoz"><span class="tx"><b>Leer las respuestas en voz alta</b></span><i class="sw" aria-hidden="true"></i></button>'
   +(SR?'<button class="swf" role="switch" aria-checked="'+IA.auto+'" data-act="iaAuto"><span class="tx"><b>Enviar al acabar de hablar</b></span><i class="sw" aria-hidden="true"></i></button>':'<p class="mut peq">Para dictar, usa el micrófono de tu teclado.</p>')
   +(IA.h.length?'<button class="lnk" data-act="iaBorra">Empezar de nuevo</button>':'')+'</div>';
@@ -2027,7 +2029,7 @@ const fab=()=>!R.cfg||R.yo||R.vista==='asis'||R.vista==='tform'||R.vista==='afor
 function iaBorLoc(g){const[i,j]=String(g).split('|');const L=i==='r'?(IA.res[R.hoy]||{}).msj:i.indexOf('p')===0?(IA.prop[i.slice(1)]||{}).msj:(IA.h[+i]||{}).msj;return(L||[])[+j]}
 async function bzOp(a,x,ok){try{IA.bz=await api(a,x,30000);if(ok)aviso(ok)}catch(e){aviso(iaErr(e))}pintar()}
 async function iaAcc(a,g){
- if(await iafAcc(a,g)||await invAcc(a,g))return true;
+ if(await iafAcc(a,g)||await flAcc(a,g)||await invAcc(a,g))return true;
  if(a==='iaEnviar'){iaEnviar('charla');return true}
  if(a==='iaRapida'){iaEnviar('charla',g);return true}
  if(a==='iaBandeja'){iaEnviar('bandeja','');return true}
@@ -2056,47 +2058,52 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isCo
 // ---------- el asistente lee fotos y capturas (almacén 4.6) ----------
 // Hoja de series, pantalla del reloj, documento médico, sus notas de la libreta u otra cosa. Antes de enviarla tapas con el dedo los nombres
 // y los datos personales: a la IA le llega una copia pequeña ya tapada, nunca el original, y la foto no se guarda (solo lo que se lee, si lo guardas).
-const IAF_T=[['series','Hoja de series','🏃'],['reloj','Pantalla del reloj','⌚'],['medico','Documento médico','🩺'],['otro','Otra cosa','📄']],IAF_MAX=4,IAF_LADO=1568;
+const IAF_T=[['series','Hoja de series','🏃'],['reloj','Pantalla del reloj','⌚'],['medico','Documento médico','🩺'],['otro','Otra cosa','📄']],IAF_V=['varios','Resultados de varios (MyFreelap)','⏱'],IAF_MAX=4,IAF_LADO=1568;
 const iafSal=k=>k==='reloj'||k==='medico',iafNomT=k=>k==='notas'?'Sus notas de la libreta':(IAF_T.find(t=>t[0]===k)||['','Foto'])[1];
 // quién puede ir: el sí a la 1 del anexo; reloj y médico, también el sí a la 2 y a la 3; sus notas de la libreta, también el sí a la 4
 function iafPuede(x,k){if(!x||x.activo===false||!altaOk(x)||x.anexo.ent!=='si')return false;
  if(iafSal(k))return x.anexo.sal==='si'&&x.anexo.salIa==='si';if(k==='notas')return x.anexo.voz==='si';return true}
 const iafAt=id=>(R.L||[]).find(x=>x.id===id);
 function iafNueva(files,pre){const L=[...files].filter(f=>/^image\//.test(f.type||'')||/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name||''));
- if(!L.length){aviso('Elige una foto o una captura. Si es un PDF, haz una captura de cada página.');return}
+ if(!L.length){aviso('Elige una foto o una captura. O un PDF.');return}
  const F=IA.foto||(IA.foto=Object.assign({imgs:[],tipo:'',at:'',txt:'',ok:false},pre||{}));
  const caben=IAF_MAX-F.imgs.length;if(L.length>caben)aviso('Como mucho '+IAF_MAX+' fotos a la vez');
  L.slice(0,Math.max(0,caben)).forEach(f=>F.imgs.push({url:URL.createObjectURL(f),r:[]}));
  R.vista='asis';pintar();setTimeout(()=>{const el=$('iaf');if(el)el.scrollIntoView({block:'start'})},50)}
-function iafPide(){const f=document.createElement('input');f.type='file';f.accept='image/*';f.multiple=true;f.hidden=true;
- f.addEventListener('change',()=>{const L=f.files?[...f.files]:[];f.remove();if(L.length)iafNueva(L)});document.body.appendChild(f);f.click()}
+function iafPide(){const f=document.createElement('input');f.type='file';f.accept='image/*,application/pdf';f.multiple=true;f.hidden=true;
+ f.addEventListener('change',()=>{const L=f.files?[...f.files]:[];f.remove();if(!L.length)return;const pdf=L.find(flEsPdf);
+  if(pdf){if(IA.foto){aviso('Un PDF va solo: lee o cancela antes la foto');return}flPdfAbre(pdf,false);return}iafNueva(L)});document.body.appendChild(f);f.click()}
 function iafCierra(){const F=IA.foto;if(F)F.imgs.forEach(f=>{if(f.propia!==false)try{URL.revokeObjectURL(f.url)}catch(e){}});IA.foto=null}
-function iafHTML(){const F=IA.foto;if(!F)return'';const tipos=F.de==='notas'?[['notas','Sus notas de la libreta','📓']]:IAF_T;
+function iafHTML(){const F=IA.foto;if(!F)return'';const tipos=F.de==='notas'?[['notas','Sus notas de la libreta','📓']]:F.de||!(R.verAlm>=47)?IAF_T:IAF_T.concat([IAF_V]),V=F.tipo==='varios';
  const L=(R.L||[]).filter(x=>x.activo!==false),ok=F.tipo?L.filter(x=>iafPuede(x,F.tipo)):[],xa=iafAt(F.at),vale=!!(xa&&F.tipo&&iafPuede(xa,F.tipo));
- let o='<div class="card" id="iaf"><h2>Leer una foto</h2><p class="mut">Tapa con el dedo los nombres, el DNI y cualquier dato personal: arrastra para hacer un recuadro negro. A la IA solo le llega una copia pequeña ya tapada, y la foto no se guarda.</p>';
+ let o='<div class="card" id="iaf"><h2>'+(V?'⏱ Resultados de varios':'Leer una foto')+'</h2><p class="mut">'+(V?'Tapa cada nombre con un recuadro (arrastra) y di de quién es: en la copia que sale, el recuadro lleva una etiqueta (P1, P2…), no el nombre. Tapa también el DNI y cualquier dato personal («Solo tapar»). A la IA solo le llega una copia pequeña ya tapada, y la foto no se guarda.':'Tapa con el dedo los nombres, el DNI y cualquier dato personal: arrastra para hacer un recuadro negro. A la IA solo le llega una copia pequeña ya tapada, y la foto no se guarda.')+'</p>';
  o+=F.imgs.map((im,i)=>'<div class="iaf-f"><div class="iaf-tapa" data-i="'+i+'"><img src="'+im.url+'" alt="Foto '+(i+1)+' para tapar" draggable="false">'
-   +im.r.map(r=>'<i style="left:'+(r[0]*100).toFixed(2)+'%;top:'+(r[1]*100).toFixed(2)+'%;width:'+(r[2]*100).toFixed(2)+'%;height:'+(r[3]*100).toFixed(2)+'%"></i>').join('')+'</div>'
+   +im.r.map((r,j)=>'<i data-j="'+j+'"'+(V&&F.pick&&F.pick.i===i&&F.pick.j===j?' class="sel"':'')+' style="left:'+(r[0]*100).toFixed(2)+'%;top:'+(r[1]*100).toFixed(2)+'%;width:'+(r[2]*100).toFixed(2)+'%;height:'+(r[3]*100).toFixed(2)+'%">'+(V?flRectEt(r):'')+'</i>').join('')+'</div>'+(V?flRectHTML(F,i):'')
    +'<div class="fila" style="gap:14px"><button class="lnk" data-act="iafDeshaz" data-arg="'+i+'"'+(im.r.length?'':' disabled')+'>Deshacer el último recuadro</button><button class="lnk" data-act="iafQuita" data-arg="'+i+'">Quitar esta foto</button></div></div>').join('');
  if(F.imgs.length<IAF_MAX&&F.de!=='notas')o+='<button class="btn sec peq" data-act="iafMas">+ Otra página o captura</button>';
  o+='<p style="margin-top:10px"><b>¿Qué es?</b></p><div class="seg" role="group" aria-label="Qué es" style="flex-wrap:wrap">'+tipos.map(([k,t,e])=>'<button data-act="iafTipo" data-arg="'+k+'" aria-pressed="'+(F.tipo===k)+'">'+e+' '+t+'</button>').join('')+'</div>';
- if(F.tipo){o+='<p style="margin-top:10px"><b>¿De quién?</b></p>';
+ if(V){const nd=F.imgs.reduce((n,im)=>n+im.r.filter(r=>r[4]===undefined).length,0),ps=[];F.imgs.forEach(im=>im.r.forEach(r=>{if(r[4]&&ps.indexOf(r[4])<0)ps.push(r[4])}));
+  o+='<p class="mut peq" style="margin-top:8px">'+(ps.length?ps.map((id,k)=>'P'+(k+1)+' · '+esc(atDe(id).nombre)).join(' · '):'Aún no has dicho de quién es ningún recuadro.')+'</p>'+(nd?'<p class="porq amar">'+(nd===1?'Falta un recuadro':'Faltan '+nd+' recuadros')+' por decir de quién es: tócalo.</p>':'')
+   +'<label class="mut peq" for="iafPrueba" style="display:block;margin-top:8px">¿Qué test es?</label><select id="iafPrueba" class="inp">'+FL_T.map(([k,t])=>'<option value="'+k+'"'+((F.prueba||'')===k?' selected':'')+'>'+t+'</option>').join('')+'</select>'}
+ else if(F.tipo){o+='<p style="margin-top:10px"><b>¿De quién?</b></p>';
   if(F.fijo)o+='<p>'+esc(xa?xa.nombre:'Ya no está en tu grupo')+'</p>'+(xa&&!vale?'<p class="porq amar">'+(iafSal(F.tipo)?'No ha dado el sí a la IA con sus datos de salud (preguntas 2 y 3 del anexo): esto no se lee.':F.tipo==='notas'?'No ha dado el sí a pasar sus notas a texto con IA (pregunta 4 del anexo).':'No ha dado el sí a la IA (pregunta 1 del anexo).')+'</p>':'');
   else{o+='<select id="iafAt" class="inp" aria-label="De quién es"><option value="">Elige…</option>'+ok.map(x=>'<option value="'+esc(x.id)+'"'+(F.at===x.id?' selected':'')+'>'+esc(x.nombre)+'</option>').join('')+'</select>';
    if(ok.length<L.length)o+='<p class="mut peq">'+(iafSal(F.tipo)?'Solo salen quienes dieron el sí a la IA con sus datos de salud (preguntas 2 y 3 del anexo).':'Solo salen quienes dieron el sí a la IA (pregunta 1 del anexo).')+' No salen '+(L.length-ok.length)+'.</p>'}}
  if(F.tipo==='medico')o+='<p class="porq amar">Cuenta lo que dice el documento, con sus palabras. No diagnostica: lo de salud, con el médico o el readaptador.</p>';
- o+='<textarea id="iafTxt" class="inp" rows="2" maxlength="1000" placeholder="¿Algo en concreto? (opcional) Por ejemplo: ¿bajó el ritmo en las últimas?" aria-label="Qué quieres saber de la foto">'+esc(F.txt)+'</textarea>';
- o+='<label class="iaf-ok"><input type="checkbox" id="iafOk"'+(F.ok?' checked':'')+'> <span>He tapado los nombres, el DNI y los datos personales (o no hay)</span></label>';
- const listo=F.imgs.length&&vale&&F.ok&&!IA.ocup;
+ o+='<textarea id="iafTxt" class="inp" rows="2" maxlength="1000" placeholder="'+(V?'¿Algo más? (opcional) Por ejemplo: el primer intento no cuenta':'¿Algo en concreto? (opcional) Por ejemplo: ¿bajó el ritmo en las últimas?')+'" aria-label="Qué quieres saber de la foto">'+esc(F.txt)+'</textarea>';
+ o+='<label class="iaf-ok"><input type="checkbox" id="iafOk"'+(F.ok?' checked':'')+'> <span>'+(V?'He tapado todos los nombres (cada uno con su recuadro) y los datos personales':'He tapado los nombres, el DNI y los datos personales (o no hay)')+'</span></label>';
+ const listo=F.imgs.length&&(V?F.imgs.every(im=>im.r.every(r=>r[4]!==undefined)):vale)&&F.ok&&!IA.ocup;
  return o+'<div class="ab-b"><button class="btn sec" data-act="iafCancela">Cancelar</button><button class="btn" data-act="iafLeer"'+(listo?'':' disabled')+'>Leer</button></div></div>'}
 // la copia que sale: pequeña (1568 px el lado largo) y con los recuadros negros pintados encima
 function iafCarga(url){return new Promise((ok,ko)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ko;im.src=url})}
-async function iafJpeg(f){const im=await iafCarga(f.url),W=im.naturalWidth,H=im.naturalHeight;if(!W||!H)throw new Error('foto');
+async function iafJpeg(f,lab){const im=await iafCarga(f.url),W=im.naturalWidth,H=im.naturalHeight;if(!W||!H)throw new Error('foto');
  const k=Math.min(1,IAF_LADO/Math.max(W,H)),w=Math.max(1,Math.round(W*k)),h=Math.max(1,Math.round(H*k)),c=document.createElement('canvas');c.width=w;c.height=h;
  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(im,0,0,w,h);g.fillStyle='#000';
  f.r.forEach(r=>g.fillRect(Math.floor(r[0]*w)-1,Math.floor(r[1]*h)-1,Math.ceil(r[2]*w)+2,Math.ceil(r[3]*h)+2));
+ if(lab){g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';f.r.forEach(r=>{const l=r[4]&&lab[r[4]];if(!l)return;const fs=Math.max(9,Math.min(r[3]*h*0.8,r[2]*w/(l.length*0.62),64));g.font='bold '+Math.round(fs)+'px sans-serif';g.fillText(l,(r[0]+r[2]/2)*w,(r[1]+r[3]/2)*h)})}
  return c.toDataURL('image/jpeg',0.85).split(',')[1]}
 const iafErr=e=>e&&e.code==='accion'?'Tu almacén aún no lee fotos: pega el almacén 4.6 y haz «Nueva versión».':iaErr(e);
-async function iafLeer(){const F=IA.foto;if(!F||IA.ocup)return;const x=iafAt(F.at);
+async function iafLeer(){const F=IA.foto;if(!F||IA.ocup)return;if(F.tipo==='varios')return flLeerImgs();const x=iafAt(F.at);
  if(!F.ok){aviso('Marca que has tapado los datos personales');return}
  if(!x||!iafPuede(x,F.tipo)){aviso('Elige de quién es');return}
  IA.ocup=true;pintar();const imgs=[];
@@ -2122,15 +2129,16 @@ function iafNotaBtn(fid){if(!iaListo()||!(R.verAlm>=46))return'';const id=Object
  return'<button class="lnk" data-act="iafNota" data-arg="'+esc(fid)+'">🔎 Pasar a texto con el asistente</button>'}
 function iafArchBtn(x,a,it){if(!iaListo()||!(R.verAlm>=46)||!a)return'';const k=it&&(it.k==='rec'||it.car==='med')?'medico':'otro';if(!iafPuede(x,k))return'';
  const n=String(a.n||''),t=String(a.tipo||'');
- if(/pdf/i.test(t)||/\.pdf$/i.test(n))return' <button class="lnk" data-act="iafPdf">🔎 Leer</button>';
+ if(/pdf/i.test(t)||/\.pdf$/i.test(n))return' <button class="lnk" data-act="flArchPdf" data-arg="'+esc(a.fid+'|'+x.id+'|'+k)+'">🔎 Leer con el asistente</button>';
  if(!/^image\/(jpeg|png|webp)/i.test(t)&&!/\.(jpe?g|png|webp)$/i.test(n))return'';
  return' <button class="lnk" data-act="iafArch" data-arg="'+esc(a.fid+'|'+x.id+'|'+k)+'">🔎 Leer con el asistente</button>'}
 async function iafAcc(a,g){
+ if(a==='flAbre'){if(!(R.verAlm>=47)){aviso('Leer resultados de varios llega con el almacén 4.7: pégalo y haz «Nueva versión»');return true}flPideArch();return true}
  if(a==='iafNueva'){if(!(R.verAlm>=46)){aviso('Leer fotos llega con el almacén 4.6: pégalo y haz «Nueva versión»');return true}iafPide();return true}
  if(a==='iafMas'){iafPide();return true}
- if(a==='iafTipo'){const F=IA.foto;if(!F)return true;F.tipo=g;if(F.at&&!F.fijo&&!iafPuede(iafAt(F.at),g))F.at='';pintar();return true}
- if(a==='iafDeshaz'){const im=IA.foto&&IA.foto.imgs[+g];if(im)im.r.pop();pintar();return true}
- if(a==='iafQuita'){const F=IA.foto;if(!F)return true;const im=F.imgs.splice(+g,1)[0];if(im&&im.propia!==false)try{URL.revokeObjectURL(im.url)}catch(e){}if(!F.imgs.length)IA.foto=null;pintar();return true}
+ if(a==='iafTipo'){const F=IA.foto;if(!F)return true;F.tipo=g;F.pick=null;if(F.at&&!F.fijo&&!iafPuede(iafAt(F.at),g))F.at='';pintar();return true}
+ if(a==='iafDeshaz'){const im=IA.foto&&IA.foto.imgs[+g];if(im)im.r.pop();if(IA.foto)IA.foto.pick=null;pintar();return true}
+ if(a==='iafQuita'){const F=IA.foto;if(!F)return true;F.pick=null;const im=F.imgs.splice(+g,1)[0];if(im&&im.propia!==false)try{URL.revokeObjectURL(im.url)}catch(e){}if(!F.imgs.length)IA.foto=null;pintar();return true}
  if(a==='iafCancela'){iafCierra();pintar();return true}
  if(a==='iafLeer'){iafLeer();return true}
  if(a==='iafBz'){const m=IA.h[+g];if(!m||m.bzOk||!m.foto)return true;
@@ -2149,14 +2157,235 @@ async function iafAcc(a,g){
 // tapar con el dedo: arrastras y sale un recuadro negro (se guarda en proporción a la foto)
 let IAFD=null;
 document.addEventListener('pointerdown',e=>{const t=e.target&&e.target.closest&&e.target.closest('.iaf-tapa');if(!t||!IA.foto)return;e.preventDefault();
+ const rj=IA.foto.tipo==='varios'&&e.target.closest('i[data-j]');if(rj){IA.foto.pick={i:+t.dataset.i,j:+rj.dataset.j};pintar();setTimeout(()=>{const s=$('iafRQ');if(s)s.scrollIntoView({block:'nearest'})},30);return}
  const b=t.getBoundingClientRect(),d=document.createElement('i');d.className='nuevo';t.appendChild(d);
  IAFD={b,d,i:+t.dataset.i,x:(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height,r:null};try{t.setPointerCapture(e.pointerId)}catch(_){}});
 document.addEventListener('pointermove',e=>{if(!IAFD)return;e.preventDefault();const{b,d,x,y}=IAFD,cx=Math.min(1,Math.max(0,(e.clientX-b.left)/b.width)),cy=Math.min(1,Math.max(0,(e.clientY-b.top)/b.height));
  const r=[Math.min(x,cx),Math.min(y,cy),Math.abs(cx-x),Math.abs(cy-y)];IAFD.r=r;d.style.cssText='left:'+r[0]*100+'%;top:'+r[1]*100+'%;width:'+r[2]*100+'%;height:'+r[3]*100+'%'});
-const iafSuelta=()=>{if(!IAFD)return;const D=IAFD;IAFD=null;const im=IA.foto&&IA.foto.imgs[D.i];if(im&&D.r&&D.r[2]>0.01&&D.r[3]>0.005)im.r.push(D.r);pintar()};
+const iafSuelta=()=>{if(!IAFD)return;const D=IAFD;IAFD=null;const im=IA.foto&&IA.foto.imgs[D.i];if(im&&D.r&&D.r[2]>0.01&&D.r[3]>0.005){im.r.push(D.r);if(IA.foto.tipo==='varios')IA.foto.pick={i:D.i,j:im.r.length-1}}pintar()};
 document.addEventListener('pointerup',iafSuelta);document.addEventListener('pointercancel',iafSuelta);
 document.addEventListener('input',e=>{if(e.target.id==='iafTxt'&&IA.foto)IA.foto.txt=e.target.value});
 document.addEventListener('change',e=>{if(!IA.foto)return;if(e.target.id==='iafAt'){IA.foto.at=e.target.value;pintar()}else if(e.target.id==='iafOk'){IA.foto.ok=e.target.checked;pintar()}});
+
+// ---------- resultados de varios: el PDF o la captura de MyFreelap (u otro cronómetro) · almacén 4.7 ----------
+// El PDF se lee aquí, en tu móvil (pdf.js). Cada nombre, inicial o mote de tus atletas se cambia por una etiqueta (P1, P2…) antes de enviarlo,
+// y quien no dio el sí a la IA va tapado. En una captura, cada nombre se tapa con un recuadro que lleva su etiqueta. A la IA no le llega ningún nombre.
+// Lo leído vuelve por atleta: lo revisas y «Guardar en cada atleta» lo pone en sus tests, validado y con «🟣 Leído por el asistente».
+// Un PDF que no son resultados (un informe, de un atleta) pasa a fotos, página a página, y sigue como «Leer una foto».
+const FL_T=[['','No lo sé (que lo vea el asistente)'],['l30','30 m lanzado'],['l20','20 m lanzado'],['p30','30 m desde parado'],['c30','30 m con carga'],['s150','150 m'],['s300','300 m'],['s350','350 m'],['s600','600 m'],['compe','Competición']];
+const FL_SER={s150:[150,50],s300:[300,50],s350:[350,50],s600:[600,100]},FL_GUARDA=['l30','l20','p30','c30','s150','s300','s350','s600','compe'],FL_MAX=38000;
+const FL_NO=new Set(['atleta','atletas','entrenador','entrenadora','grupo','equipo','del','las','los','por','con','para','san','santa','club','lap','laps','split','splits','total','time','tiempo','vuelta','sesion','session']);
+const FL_SIGLAS=new Set(['PB','SB','WR','NR','CR','ER','DQ','DNF','DNS','KM','MS','OK','ID','NO','SI','MAX','MIN','AVG','TOT','FC','HR','RT','TS','LAP','PDF','UTC','AM','PM','VS']);
+const FL_B=/[\p{L}\p{N}]/u,FL_PAL=/[\p{L}][\p{L}\p{N}'’.-]*/gu;
+const flPuede=x=>iafPuede(x,'series'),flEsPdf=f=>/pdf/i.test((f&&f.type)||'')||/\.pdf$/i.test((f&&f.name)||'');
+const flNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const flEsc=s=>s.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&');
+let PDFJS=null;
+async function flPdfjs(){if(PDFJS)return PDFJS;const b=new URL('pdfjs/',location.href).href,m=await import(b+'pdf.min.mjs');m.GlobalWorkerOptions.workerSrc=b+'pdf.worker.min.mjs';return PDFJS=m}
+async function flAlias(){try{const r=await api('g.alias',{},30000);R.alias=r.alias||{}}catch(e){R.alias={}}}
+function flPideArch(){const f=document.createElement('input');f.type='file';f.accept='application/pdf,image/*';f.multiple=true;f.hidden=true;
+ f.addEventListener('change',()=>{const L=f.files?[...f.files]:[];f.remove();if(!L.length)return;const pdf=L.find(flEsPdf);if(pdf){flPdfAbre(pdf,true);return}
+  iafCierra();flCierra();iafNueva(L,{tipo:'varios'});if(R.alias==null)flAlias()});document.body.appendChild(f);f.click()}
+function flCierra(){if(IA.pdf&&IA.pdf.doc)try{IA.pdf.doc.destroy()}catch(e){}IA.pdf=null;IA.fl=null}
+async function flPdfAbre(file,res){iafCierra();flCierra();IA.pdf={n:String(file.name||'PDF').slice(0,80),car:true};R.vista='asis';pintar();
+ try{const pj=await flPdfjs(),doc=await pj.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;IA.pdf={n:IA.pdf.n,doc,pags:doc.numPages}}
+ catch(e){IA.pdf=null;pintar();aviso('No he podido abrir ese PDF: haz una captura de cada página y pásalas con 📷 Foto');return}
+ if(res)return flTexto();
+ if(!(R.verAlm>=47))return flPaginas('');
+ pintar();setTimeout(()=>{const el=$('flp');if(el)el.scrollIntoView({block:'start'})},50)}
+function flPdfHTML(){const P=IA.pdf;if(!P)return'';
+ if(P.car)return'<div class="card" id="flp"><h2>'+esc(P.n||'PDF')+'</h2><p class="mut"><span class="giro peq"></span> Abriendo el PDF en tu móvil…</p></div>';
+ return'<div class="card" id="flp"><h2>'+esc(P.n)+'</h2><p class="mut">'+P.pags+(P.pags===1?' página':' páginas')+'. ¿Qué es?</p><div class="ab-b"><button class="btn" data-act="flTexto">⏱ Resultados de varios (MyFreelap)</button><button class="btn sec" data-act="flPaginas">📄 Otra cosa, de un atleta</button></div><button class="lnk" data-act="flCancela">Cancelar</button></div>'}
+// el texto, línea a línea, como se ve en el PDF (las columnas, separadas)
+async function flLineas(doc){const L=[];let n=0,corto=false;
+ for(let p=1;p<=Math.min(doc.numPages,40)&&!corto;p++){const pg=await doc.getPage(p),tc=await pg.getTextContent(),F=[];
+  for(const it of tc.items){if(!it.str||!it.str.trim())continue;const y=it.transform[5];let f=F.find(z=>Math.abs(z.y-y)<=2.5);if(!f){f={y,its:[]};F.push(f)}f.its.push({x:it.transform[4],s:it.str,w:it.width||0})}
+  F.sort((a,b)=>b.y-a.y).forEach(f=>{if(corto)return;let s='',fin=null;f.its.sort((a,b)=>a.x-b.x).forEach(t=>{if(fin!=null&&t.x-fin>1.5)s+=t.x-fin>12?'\t':' ';s+=t.s;fin=t.x+t.w});
+   const tx=s.replace(/ {2,}/g,' ').trim();if(!tx)return;if(n+tx.length>FL_MAX){corto=true;return}L.push(tx);n+=tx.length+1});
+  if(p<doc.numPages&&!corto)L.push('— página '+(p+1)+' —')}
+ return{L,corto:corto||doc.numPages>40}}
+async function flTexto(){const P=IA.pdf;if(!P||!P.doc)return;P.car=true;pintar();let T={L:[],corto:false};
+ try{T=await flLineas(P.doc)}catch(e){}
+ if(T.L.join('').replace(/[\s—]|página|\d/g,'').length<20){aviso('Este PDF es una imagen: tapa cada nombre y di de quién es');return flPaginas('varios')}
+ try{P.doc.destroy()}catch(e){}IA.pdf=null;if(R.alias==null)await flAlias();
+ IA.fl={n:P.n,L:T.L,corto:T.corto,man:{},sel:null,prueba:'',nota:'',ok:false};R.vista='asis';pintar();setTimeout(()=>{const el=$('fl');if(el)el.scrollIntoView({block:'start'})},50)}
+async function flPagImg(doc,p){const pg=await doc.getPage(p),v0=pg.getViewport({scale:1}),k=Math.min(3,IAF_LADO/Math.max(v0.width,v0.height)),v=pg.getViewport({scale:k}),c=document.createElement('canvas');
+ c.width=Math.round(v.width);c.height=Math.round(v.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+ await pg.render({canvas:c,viewport:v}).promise;const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.9));return URL.createObjectURL(b)}
+async function flPaginas(tipo,extra){const P=IA.pdf;if(!P||!P.doc)return;P.car=true;pintar();const imgs=[];
+ try{for(let p=1;p<=Math.min(P.pags,IAF_MAX);p++)imgs.push({url:await flPagImg(P.doc,p),r:[]})}catch(e){}
+ try{P.doc.destroy()}catch(e){}IA.pdf=null;
+ if(!imgs.length){pintar();aviso('No he podido abrir ese PDF: haz una captura de cada página');return}
+ if(P.pags>IAF_MAX)aviso('Van las '+IAF_MAX+' primeras páginas');
+ if(tipo==='varios'&&R.alias==null)flAlias();
+ iafCierra();IA.foto=Object.assign({imgs,tipo:tipo||'',at:'',txt:'',ok:false},extra||{});R.vista='asis';pintar();setTimeout(()=>{const el=$('iaf');if(el)el.scrollIntoView({block:'start'})},50)}
+// ---- quién es quién en el texto: alias guardados, sus nombres (completo, nombre y apellido, iniciales) y lo que marcas tú
+function flPat(t,sig){if(sig)return Array.from(t).map(flEsc).join('\\.?\\s?')+'\\.?';
+ const M={a:'[aáàäâ]',e:'[eéèëê]',i:'[iíìïî]',o:'[oóòöô]',u:'[uúùüû]',n:'[nñ]',c:'[cç]'};
+ return Array.from(flNorm(t)).map(ch=>M[ch]||(ch===' '?'\\s+':flEsc(ch))).join('')}
+function flReglas(){const F=IA.fl,E=new Map(),add=(t,id,prio,sig,man)=>{t=String(t||'').trim();if(!t||(!sig&&flNorm(t).length<2))return;const k=man?'M:'+flNorm(t):(sig?'S:'+t:flNorm(t));
+  let e=E.get(k);if(!e){e={t,ids:new Set(),prio,sig:!!sig,man};E.set(k,e)}if(id)e.ids.add(id);if(prio>e.prio)e.prio=prio};
+ (R.L||[]).filter(x=>x.activo!==false).forEach(x=>{const n=String(x.nombre||'').trim(),w=n.split(/\s+/).filter(Boolean);
+  add(n,x.id,5);add((x.ficha||{}).nom,x.id,5);add(x.uc,x.id,5);
+  if(w.length>=2){const a=w[0],b=w[1];add(a+' '+b,x.id,4);add(a+' '+b[0]+'.',x.id,4);add(b+' '+a,x.id,4);add(b+', '+a,x.id,4);
+   const s2=(a[0]+b[0]).toUpperCase();if(/^\p{Lu}{2}$/u.test(s2)&&!FL_SIGLAS.has(s2))add(s2,x.id,2,true);
+   if(w.length>=3){const s3=(a[0]+b[0]+w[2][0]).toUpperCase();if(/^\p{Lu}{3}$/u.test(s3)&&!FL_SIGLAS.has(s3))add(s3,x.id,3,true)}}
+  w.forEach(z=>{if(z.length>=3&&!FL_NO.has(flNorm(z))&&!/\d/.test(z))add(z,x.id,1)});
+  ((R.alias||{})[x.id]||[]).forEach(t=>add(t,x.id,8,String(t).length<=3&&/^\p{Lu}+$/u.test(t)))});
+ Object.keys(F.man).forEach(k=>{const v=F.man[k];add(k,v==='tapar'||v==='nada'?'':v,9,false,v==='tapar'||v==='nada'?v:'id')});
+ return[...E.values()].map(e=>Object.assign(e,{re:new RegExp(flPat(e.t,e.sig),e.sig?'gu':'giu')}))}
+function flQue(e){if(e.man==='nada')return{k:'nada'};if(e.man==='tapar')return{k:'tapa'};const ids=[...e.ids];
+ if(ids.length===1){const x=iafAt(ids[0]);return x&&flPuede(x)?{k:'ok',id:x.id}:{k:'tapa',sinIa:true}}
+ if(ids.length&&ids.every(id=>!flPuede(iafAt(id)||{})))return{k:'tapa',sinIa:true};return{k:'duda',ids}}
+function flSeg(line,Rg){const M=[];
+ Rg.forEach(e=>{e.re.lastIndex=0;let m;while((m=e.re.exec(line))){const a=m.index,b=a+m[0].length;if(!m[0].length){e.re.lastIndex++;continue}
+  if((a>0&&FL_B.test(line[a-1]))||(b<line.length&&FL_B.test(line[b]))){e.re.lastIndex=a+1;continue}M.push({a,b,e})}});
+ M.sort((x,y)=>y.e.prio-x.e.prio||(y.b-y.a)-(x.b-x.a)||x.a-y.a);
+ const us=new Uint8Array(line.length),O=[];M.forEach(m=>{for(let i=m.a;i<m.b;i++)if(us[i])return;for(let i=m.a;i<m.b;i++)us[i]=1;O.push(m)});
+ O.sort((x,y)=>x.a-y.a);const S=[];let p=0;
+ O.forEach(m=>{if(m.a>p)S.push({tx:line.slice(p,m.a),a:p});S.push({tx:line.slice(m.a,m.b),a:m.a,b:m.b,q:flQue(m.e)});p=m.b});if(p<line.length)S.push({tx:line.slice(p),a:p});
+ return S}
+function flAnaliza(){const F=IA.fl,Rg=flReglas(),A={lineas:[],etiq:new Map(),n:{},tapa:0,duda:0};
+ F.L.forEach(l=>{const S=flSeg(l,Rg);S.forEach(s=>{if(!s.q)return;if(s.q.k==='ok'){if(!A.etiq.has(s.q.id))A.etiq.set(s.q.id,'P'+(A.etiq.size+1));A.n[s.q.id]=(A.n[s.q.id]||0)+1}else if(s.q.k==='tapa')A.tapa++;else if(s.q.k==='duda')A.duda++});A.lineas.push(S)});
+ return A}
+const flTxtDe=A=>A.lineas.map(S=>S.map(s=>!s.q||s.q.k==='nada'?s.tx:s.q.k==='ok'?'['+A.etiq.get(s.q.id)+']':'[tapado]').join('')).join('\n');
+function flPals(tx,li,a0){const F=IA.fl,s=F.sel;let o='',p=0;FL_PAL.lastIndex=0;let m;
+ while((m=FL_PAL.exec(tx))){const a=a0+m.index,b=a+m[0].length,on=s&&s.li===li&&a>=s.a&&b<=s.b;o+=esc(tx.slice(p,m.index))+'<span class="flw'+(on?' sel':'')+'" data-act="flPal" data-arg="'+li+'|'+a+'|'+b+'">'+esc(m[0])+'</span>';p=m.index+m[0].length}
+ return o+esc(tx.slice(p))}
+function flPrevHTML(A){const F=IA.fl,s=F.sel;
+ return'<div class="fl-txt" aria-label="El texto del PDF, con las etiquetas">'+A.lineas.map((S,li)=>'<div>'+S.map(x=>{
+  if(!x.q||x.q.k==='nada')return flPals(x.tx,li,x.a);const on=s&&s.li===li&&s.a===x.a&&s.b===x.b,arg=li+'|'+x.a+'|'+x.b;
+  if(x.q.k==='ok')return'<button class="flc ok'+(on?' sel':'')+'" data-act="flPal" data-arg="'+arg+'">'+A.etiq.get(x.q.id)+' '+esc(corto(atDe(x.q.id).nombre))+'</button>';
+  if(x.q.k==='tapa')return'<button class="flc tapa'+(on?' sel':'')+'" data-act="flPal" data-arg="'+arg+'" title="'+(x.q.sinIa?'No dio el sí a la IA':'Tapado')+'">■ tapado</button>';
+  return'<button class="flc duda'+(on?' sel':'')+'" data-act="flPal" data-arg="'+arg+'">¿'+esc(x.tx)+'?</button>'}).join('')+'</div>').join('')+'</div>'}
+function flPickHTML(){const F=IA.fl,s=F.sel;if(!s||!F.L[s.li])return'';const tx=F.L[s.li].slice(s.a,s.b),ok=(R.L||[]).filter(x=>x.activo!==false&&flPuede(x));
+ return'<div class="fl-pick"><p style="margin:0 0 6px"><b>«'+esc(tx)+'»</b> es…</p><select id="flQuien" class="inp" aria-label="De quién es"><option value="">Elige quién es…</option>'+ok.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nombre)+'</option>').join('')+'</select>'
+  +'<div class="fila" style="gap:12px;flex-wrap:wrap;margin-top:6px"><button class="lnk" data-act="flTapa">Tapar sin decir quién</button><button class="lnk" data-act="flNada">No es nadie</button><button class="lnk" data-act="flMas">+ la palabra siguiente</button><button class="lnk" data-act="flSelNo">Cancelar</button></div>'
+  +(ok.length<(R.L||[]).filter(x=>x.activo!==false).length?'<p class="mut peq" style="margin:6px 0 0">Solo salen quienes dieron el sí a la IA (pregunta 1 del anexo). A los demás, «Tapar».</p>':'')+'</div>'}
+function flAliasHTML(){const A=R.alias||{},L=Object.keys(A).filter(id=>(A[id]||[]).length&&iafAt(id));if(!L.length)return'';
+ return'<details class="fl-al"><summary>Cómo sale cada uno (alias guardados)</summary>'+L.map(id=>'<div><b>'+esc(atDe(id).nombre)+':</b> '+A[id].map((t,j)=>'<span class="fl-a">'+esc(t)+' <button class="lnk" data-act="flAliasQuita" data-arg="'+esc(id)+'|'+j+'" aria-label="Quitar el alias '+esc(t)+'">✕</button></span>').join(' ')+'</div>').join('')+'</details>'}
+function flHTML(){const F=IA.fl;if(!F)return'';const A=flAnaliza(),ps=[...A.etiq.entries()];
+ let o='<div class="card" id="fl"><h2>⏱ Resultados de varios</h2><p class="mut">'+esc(F.n)+'. Lo he leído en tu móvil y he cambiado cada nombre por una etiqueta (P1, P2…): a la IA solo le llegan las etiquetas. Toca una palabra si es un nombre que se me ha escapado, o una etiqueta si está mal.</p>';
+ o+='<div class="fl-ps">'+(ps.length?ps.map(([id,l])=>'<span>'+l+' · '+esc(atDe(id).nombre)+' ('+A.n[id]+')</span>').join(''):'<em class="mut peq">Aún no he encontrado a nadie: toca sus nombres en el texto.</em>')+(A.tapa?'<span class="tp">■ '+A.tapa+(A.tapa===1?' tapado':' tapados')+'</span>':'')+'</div>';
+ if(A.duda)o+='<p class="porq amar">'+(A.duda===1?'Hay un nombre que puede ser':'Hay '+A.duda+' nombres que pueden ser')+' de más de una persona: tócalo y di de quién es. Si no, va tapado.</p>';
+ o+=flPrevHTML(A)+flPickHTML();
+ if(F.corto)o+='<p class="mut peq">El PDF es muy largo: va hasta donde cabe. Si falta algo, pásalo por partes.</p>';
+ o+='<label class="mut peq" for="flPrueba" style="display:block;margin-top:10px">¿Qué test es?</label><select id="flPrueba" class="inp">'+FL_T.map(([k,t])=>'<option value="'+k+'"'+(F.prueba===k?' selected':'')+'>'+t+'</option>').join('')+'</select>';
+ o+='<textarea id="flNota" class="inp" rows="2" maxlength="1000" placeholder="¿Algo más? (opcional) Por ejemplo: el primer intento no cuenta" aria-label="Algo más para el asistente">'+esc(F.nota)+'</textarea>';
+ o+='<label class="iaf-ok"><input type="checkbox" id="flOk"'+(F.ok?' checked':'')+'> <span>He mirado el texto: no queda ningún nombre ni dato personal sin marcar</span></label>'+flAliasHTML();
+ return o+'<div class="ab-b"><button class="btn sec" data-act="flCancela">Cancelar</button><button class="btn" data-act="flLeer"'+(F.ok&&!IA.ocup?'':' disabled')+'>Leer</button></div></div>'}
+function flMan(v){const F=IA.fl;if(!F||!F.sel)return;const tx=F.L[F.sel.li].slice(F.sel.a,F.sel.b).trim();if(tx)F.man[flNorm(tx)]=v;F.sel=null;pintar()}
+async function flAsigna(id){const F=IA.fl;if(!F||!F.sel)return;const tx=F.L[F.sel.li].slice(F.sel.a,F.sel.b).replace(/\s+/g,' ').trim();if(!tx)return;
+ F.man[flNorm(tx)]=id;F.sel=null;const A=R.alias||(R.alias={}),L=A[id]||[];
+ if(!L.some(t=>flNorm(t)===flNorm(tx))){A[id]=L.concat([tx]).slice(-12);pintar();try{await api('g.alias',{set:{[id]:A[id]}},30000)}catch(e){aviso('No se ha podido guardar cómo sale: vale para esta vez')}}
+ else pintar()}
+// ---- enviar y lo que vuelve
+const flErr=e=>e&&e.code==='accion'?'Tu almacén aún no lee resultados de varios: pega el almacén 4.7 y haz «Nueva versión».':iaErr(e);
+async function flLeer(){const F=IA.fl;if(!F||IA.ocup)return;if(!F.ok){aviso('Marca que has mirado el texto');return}
+ const A=flAnaliza(),quien={};A.etiq.forEach((l,id)=>{quien[l]=id});const txt=flTxtDe(A);
+ if(txt.length>40000){aviso('El PDF tiene demasiado texto: pásalo por partes');return}
+ const prueba=F.prueba||'',nota=String(F.nota||'').trim();
+ IA.ocup=true;IA.h.push({r:'u',t:'⏱ Resultados de varios: '+F.n+' ('+A.etiq.size+(A.etiq.size===1?' atleta':' atletas')+')'+(nota?'. '+nota:'')});IA.fl=null;pintar();
+ await flPide({txt,quien,prueba,nota})}
+async function flLeerImgs(){const F=IA.foto;if(!F||IA.ocup)return;if(!F.ok){aviso('Marca que has tapado los nombres y los datos personales');return}
+ if(F.imgs.some(im=>im.r.some(r=>r[4]===undefined))){aviso('Di de quién es cada recuadro (o «Solo tapar»)');return}
+ const ids=[];F.imgs.forEach(im=>im.r.forEach(r=>{if(r[4]&&ids.indexOf(r[4])<0)ids.push(r[4])}));const lab={},quien={};ids.forEach((id,i)=>{lab[id]='P'+(i+1);quien['P'+(i+1)]=id});
+ IA.ocup=true;pintar();const imgs=[];
+ try{for(const f of F.imgs)imgs.push(await iafJpeg(f,lab))}catch(e){IA.ocup=false;pintar();aviso('No he podido abrir esa foto: haz una captura de pantalla de ella y pásala');return}
+ const prueba=F.prueba||'',nota=String(F.txt||'').trim();
+ IA.h.push({r:'u',t:'⏱ Resultados de varios ('+imgs.length+(imgs.length>1?' capturas, ':' captura, ')+ids.length+(ids.length===1?' atleta)':' atletas)')+(nota?'. '+nota:'')});iafCierra();pintar();
+ await flPide({imgs,quien,prueba,nota})}
+async function flPide(q){IA.ocup=true;try{const r=await api('g.iaRes',q,180000);flRes(r)}
+ catch(e){IA.h.push({r:'e',t:flErr(e)});if(e&&e.code==='iaSinClave'&&IA.est)IA.est.clave=false}
+ finally{IA.ocup=false;pintar();const el=document.querySelector('.ia-h .ia-m:last-child');if(el)el.scrollIntoView({block:'nearest'})}}
+function flRes(r){const dia=/^\d{4}-\d{2}-\d{2}$/.test(r.fecha||'')?r.fecha:(R.hoy||hoyLocal());
+ IA.h.push({r:'a',t:r.respuesta||'',que:r.que||'',fecha:r.fecha||'',vio:!!r.vio,res:{dia,filas:(r.filas||[]).map(f=>{const g=FL_GUARDA.indexOf(f.prueba)>=0;return Object.assign({},f,{tipo:g?f.prueba:'no',si:g&&!!f.id,sinId:!f.id,hecho:false})})}});
+ if(r.uso&&IA.est)IA.est.uso=r.uso;iaHabla(r.respuesta||'')}
+// ---- de lo leído al test, como si lo metieras a mano
+const flNomT=t=>t==='no'?'No guardar':(TS.TT[t]||{}).n||t;
+const flF=x=>{let s=(Math.round(x*1000)/1000).toFixed(3);if(s.endsWith('0'))s=s.slice(0,-1);return s.replace('.',',')};
+function flPts(f){let pa=0;return(f.p||[]).map(p=>{const acu=p.acu>0?p.acu:(pa!=null&&p.par>0?pa+p.par:null),par=p.par>0?p.par:(acu!=null&&pa!=null?acu-pa:null);pa=acu;return{m:p.m,acu,par}})}
+const flEn=(P,m)=>P.find(p=>Math.abs(p.m-m)<0.01);
+function flTot(f,P){return f.total>0?f.total:P.length&&P[P.length-1].acu!=null?P[P.length-1].acu:null}
+function flTiempos(f){const P=flPts(f),t=flTot(f,P),u=P[P.length-1];
+ return P.map((p,i)=>p.m+' m '+(p.acu!=null?flF(p.acu):'—')+(i&&p.par!=null?' ('+flF(p.par)+')':'')).join(' · ')+(t!=null&&!(u&&u.acu!=null&&Math.abs(u.acu-t)<0.001)?(P.length?' · ':'')+'total '+flF(t):'')}
+function flD(f,tipo){const P=flPts(f),tot=flTot(f,P),pa=m=>{const p=flEn(P,m);return p&&p.par!=null?flF(p.par):''},ac=m=>{const p=flEn(P,m);return p&&p.acu!=null?flF(p.acu):''},it=f.int?String(f.int):'';
+ if(tipo==='l30')return{t:[10,20,30].map(pa),sup:'Pista',sis:'Freelap',int:it};
+ if(tipo==='l20'){const t=ac(20)||(tot!=null?flF(tot):'');return{t:t?[t]:[],sup:'Pista',sis:'Freelap'}}
+ if(tipo==='p30'||tipo==='c30'){const d={t:[5,10,15,20,25,30].map(ac),sup:'Pista',sis:'Freelap'};if(!d.t[5]&&tot!=null&&(!f.dist||f.dist===30))d.t[5]=flF(tot);if(tipo==='p30')d.int=it;return d}
+ if(FL_SER[tipo]){const[D,s]=FL_SER[tipo],t=[];for(let x=s;x<=D;x+=s)t.push(ac(x));if(!t[t.length-1]&&tot!=null&&(!f.dist||f.dist===D))t[t.length-1]=flF(tot);return{fmt:'acu',t}}
+ if(tipo==='compe'){const D=f.dist,pr={60:'60 m',100:'100 m',200:'200 m',400:'400 m',800:'800 m'}[D];if(!pr)return null;const tr=P.length>1&&P[0].m<D?P[0].m:D,Ps=[];
+  for(let x=tr;x<=D+1e-9;x+=tr)Ps.push(x);if(Ps[Ps.length-1]!==D)Ps.push(D);return{prueba:pr,tramo:tr,t:Ps.map(ac),marca:tot!=null?flF(tot):'',pasos:false,p:[],at:[]}}
+ return null}
+function flMal(f,dia){if(f.tipo==='no')return'';if(!f.id)return'Elige de quién es';const d=flD(f,f.tipo);
+ if(!d)return f.tipo==='compe'?'En competición, solo 60, 100, 200, 400 u 800 m':'No se puede guardar como este test';return TS.valida({tipo:f.tipo,dia:dia||R.hoy,d})||''}
+function flResHTML(m,i){const Rr=m.res;let o='';
+ if(m.que||m.fecha)o+='<small>'+esc([m.que,m.fecha?fMed(m.fecha):''].filter(Boolean).join(' · '))+'</small>';
+ if(m.vio)o+='<p class="porq amar">Se veía algún nombre o dato personal sin tapar. No lo ha copiado, pero la próxima vez tápalo.</p>';
+ if(!Rr.filas.length)return o+'<p class="mut peq">No ha sacado ningún tiempo.</p>';
+ const ok=(R.L||[]).filter(x=>x.activo!==false&&flPuede(x)),por={},orden=[];
+ Rr.filas.forEach((f,j)=>{const k=f.sinId?'':f.id;if(!(k in por)){por[k]=[];orden.push(k)}por[k].push(j)});orden.sort((a,b)=>(a==='')-(b===''));
+ o+='<div class="fl-r"><label class="mut peq">Fecha de los tests <input type="date" class="inp" data-flr="'+i+'" data-k="dia" value="'+esc(Rr.dia)+'" max="'+esc(R.hoy||'')+'"></label>';
+ orden.forEach(k=>{o+='<div class="fl-g"><b>'+(k?esc(atDe(k).nombre):'Sin saber de quién')+'</b>'+por[k].map(j=>{const f=Rr.filas[j],e=f.hecho||!f.si?'':flMal(f,Rr.dia);
+  return'<div class="fl-f'+(f.hecho?' hecho':'')+'">'+(f.hecho?'<span class="fl-ok">Guardado ✓</span>':'<input type="checkbox" aria-label="Guardar esta fila" data-flr="'+i+'" data-j="'+j+'" data-k="si"'+(f.si?' checked':'')+'>')
+   +'<select class="inp" data-flr="'+i+'" data-j="'+j+'" data-k="tipo" aria-label="Qué test es"'+(f.hecho?' disabled':'')+'>'+FL_GUARDA.concat(['no']).map(t=>'<option value="'+t+'"'+(f.tipo===t?' selected':'')+'>'+esc(flNomT(t))+'</option>').join('')+'</select>'
+   +(f.int?'<span class="mut peq">intento '+f.int+'</span>':'')
+   +(k===''&&!f.hecho?'<select class="inp" data-flr="'+i+'" data-j="'+j+'" data-k="id" aria-label="De quién es"><option value="">¿De quién es?</option>'+ok.map(x=>'<option value="'+esc(x.id)+'"'+(f.id===x.id?' selected':'')+'>'+esc(x.nombre)+'</option>').join('')+'</select>':'')
+   +'<div class="mut peq">'+esc(flTiempos(f))+(f.nota?' · '+esc(f.nota):'')+'</div>'+(e?'<div class="porq amar">'+esc(e)+'</div>':'')+'</div>'}).join('')+'</div>'});
+ const n=Rr.filas.filter(f=>f.si&&!f.hecho&&f.tipo!=='no'&&!flMal(f,Rr.dia)).length,hechos=Rr.filas.filter(f=>f.hecho).length;
+ o+=n?'<button class="btn" data-act="flGuarda" data-arg="'+i+'"'+(IA.ocup?' disabled':'')+'>Guardar en cada atleta ('+n+')</button><p class="mut peq">Quedan validados, con «🟣 Leído por el asistente» en sus observaciones. Míralos antes: lo que no quieras, quítale la marca.</p>'
+  :hechos?'<p class="mut peq">Hecho: '+hechos+(hechos===1?' fila guardada':' filas guardadas')+' en sus tests.</p>':'';
+ return o+'<div class="fila" style="gap:14px"><button class="lnk" data-act="flCopia" data-arg="'+i+'">Copiar</button></div></div>'}
+async function flGuarda(i){const m=IA.h[+i];if(!m||!m.res||IA.ocup)return;const Rr=m.res,dia=Rr.dia;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(dia||'')){aviso('Pon la fecha');return}
+ // un test por fila; los 20 m lanzados del mismo atleta van juntos (hasta 3 intentos por test)
+ const its=[],l20={};
+ Rr.filas.forEach((f,j)=>{if(!f.si||f.hecho||f.tipo==='no'||flMal(f,dia))return;const d=flD(f,f.tipo);
+  if(f.tipo==='l20'){let g=l20[f.id];if(!g||g.d.t.length>=3){g=l20[f.id]={id:f.id,tipo:'l20',d:{t:[],sup:'Pista',sis:'Freelap'},js:[],nota:[]};its.push(g)}g.d.t.push(d.t[0]);g.js.push(j);if(f.nota)g.nota.push(f.nota);return}
+  its.push({id:f.id,tipo:f.tipo,d,js:[j],nota:f.nota?[f.nota]:[]})});
+ if(!its.length){aviso('No hay nada que guardar: marca alguna fila');return}
+ IA.ocup=true;pintar();let n=0;const quien=new Set();
+ try{for(const g of its){const it={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),sec:TS.TT[g.tipo].sec,tipo:g.tipo,dia,d:g.d,
+    obs:('🟣 Leído por el asistente'+(m.que?' ('+m.que+')':'')+(g.nota.length?' · '+g.nota.join(' · '):'')).slice(0,2000),arch:[],est:'ok',val:{nota:'',corr:false},ia:1};
+   const r=await api('g.item',{col:'tests',id:g.id,it},60000);(R.tests||(R.tests={}))[g.id]=r.items||[];g.js.forEach(j=>{Rr.filas[j].hecho=true});n++;quien.add(g.id)}
+  aviso('Guardado: '+n+(n===1?' test':' tests')+' en '+quien.size+(quien.size===1?' atleta':' atletas'))}
+ catch(e){aviso((n?'Guardados '+n+' de '+its.length+'. ':'')+(e&&e.code==='permiso'?'Ya no tienes permiso para esto':'No se ha podido guardar el resto: prueba otra vez'))}
+ finally{IA.ocup=false;guardaCache();pintar()}}
+function flTexto2(m){return(m.que?m.que+(m.fecha?' ('+fMed(m.fecha)+')':'')+'. ':'')+(m.t||'')+'\n'+m.res.filas.map(f=>(f.id?atDe(f.id).nombre:'¿?')+' · '+flNomT(f.tipo)+(f.int?' '+f.int:'')+': '+flTiempos(f)).join('\n')}
+// los recuadros de una captura de varios: de quién es cada uno
+function flRectHTML(F,i){const P=F.pick;if(!P||P.i!==i)return'';const r=(F.imgs[i]||{r:[]}).r[P.j];if(!r)return'';const ok=(R.L||[]).filter(x=>x.activo!==false&&flPuede(x));
+ return'<div class="fl-pick"><p style="margin:0 0 6px"><b>¿De quién es este nombre?</b></p><select id="iafRQ" class="inp" aria-label="De quién es el recuadro"><option value="">Elige quién es…</option>'+ok.map(x=>'<option value="'+esc(x.id)+'"'+(r[4]===x.id?' selected':'')+'>'+esc(x.nombre)+'</option>').join('')+'</select>'
+  +'<div class="fila" style="gap:12px;flex-wrap:wrap;margin-top:6px"><button class="lnk" data-act="flRTapa">Solo tapar (no es de los míos o no dio el sí)</button><button class="lnk" data-act="flRQuita">Quitar este recuadro</button></div></div>'}
+const flRectEt=r=>r[4]?'<span>'+esc(corto(atDe(r[4]).nombre))+'</span>':r[4]===undefined?'<span>?</span>':'';
+async function flAcc(a,g){
+ if(a==='flTexto'){flTexto();return true}
+ if(a==='flPaginas'){flPaginas('');return true}
+ if(a==='flCancela'){flCierra();pintar();return true}
+ if(a==='flPal'){const[li,x,y]=String(g).split('|').map(Number);if(IA.fl){IA.fl.sel={li,a:x,b:y};pintar();setTimeout(()=>{const el=$('flQuien');if(el)el.scrollIntoView({block:'nearest'})},30)}return true}
+ if(a==='flTapa'||a==='flNada'){flMan(a==='flTapa'?'tapar':'nada');return true}
+ if(a==='flMas'){const F=IA.fl;if(F&&F.sel){const l=F.L[F.sel.li]||'',re=new RegExp(FL_PAL.source,'gu');re.lastIndex=F.sel.b;const m=re.exec(l);if(m)F.sel.b=m.index+m[0].length}pintar();return true}
+ if(a==='flSelNo'){if(IA.fl)IA.fl.sel=null;pintar();return true}
+ if(a==='flLeer'){flLeer();return true}
+ if(a==='flGuarda'){flGuarda(g);return true}
+ if(a==='flCopia'){const m=IA.h[+g];if(m&&m.res)try{await navigator.clipboard.writeText(flTexto2(m));aviso('Copiado')}catch(e){aviso('No se ha podido copiar')}return true}
+ if(a==='flAliasQuita'){const[id,j]=String(g).split('|'),A=R.alias||{},L=(A[id]||[]).slice();if(!L[+j])return true;const t=L.splice(+j,1)[0];A[id]=L;
+  if(IA.fl)Object.keys(IA.fl.man).forEach(k=>{if(k===flNorm(t))delete IA.fl.man[k]});pintar();
+  try{await api('g.alias',{set:{[id]:L}},30000);aviso('Quitado')}catch(e){aviso('No se ha podido quitar: prueba otra vez')}return true}
+ if(a==='flRTapa'||a==='flRQuita'){const F=IA.foto;if(!F||!F.pick)return true;const im=F.imgs[F.pick.i];if(im&&im.r[F.pick.j]){if(a==='flRTapa')im.r[F.pick.j][4]='';else im.r.splice(F.pick.j,1)}F.pick=null;pintar();return true}
+ if(a==='flArchPdf'){const[fid,id,k]=String(g).split('|');aviso('Abriendo el PDF…');
+  try{const r=await api('g.archivo',{fid},120000),bin=atob(r.b64),u=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j);
+   const pj=await flPdfjs(),doc=await pj.getDocument({data:u}).promise;iafCierra();flCierra();IA.pdf={n:'PDF',doc,pags:doc.numPages};
+   await flPaginas(k,{at:id,fijo:true,de:'arch'});window.scrollTo(0,0)}
+  catch(e){aviso('No se ha podido abrir el PDF: haz una captura de cada página y pásalas con 📷 Foto')}return true}
+ return false}
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset&&t.dataset.flr!=null){const m=IA.h[+t.dataset.flr];if(!m||!m.res)return;const k=t.dataset.k;
+  if(k==='dia')m.res.dia=t.value;else{const f=m.res.filas[+t.dataset.j];if(!f)return;if(k==='si')f.si=t.checked;else if(k==='tipo'){f.tipo=t.value;f.si=f.tipo!=='no'&&!!f.id}else if(k==='id'){f.id=t.value;f.si=!!t.value&&f.tipo!=='no'}}
+  pintar();return}
+ if(t.id==='iafRQ'&&IA.foto&&IA.foto.pick){const F=IA.foto,r=(F.imgs[F.pick.i]||{r:[]}).r[F.pick.j];if(r&&t.value){r[4]=t.value;F.pick=null;if(R.alias==null)flAlias()}pintar();return}
+ if(t.id==='iafPrueba'&&IA.foto){IA.foto.prueba=t.value;return}
+ if(!IA.fl)return;if(t.id==='flOk'){IA.fl.ok=t.checked;pintar()}else if(t.id==='flPrueba')IA.fl.prueba=t.value;else if(t.id==='flQuien'&&t.value)flAsigna(t.value)});
+document.addEventListener('input',e=>{if(e.target.id==='flNota'&&IA.fl)IA.fl.nota=e.target.value});
 
 // ---------- enviar los enlaces de la app (Documentación del grupo) ----------
 // Cada enlace es personal y lo envías tú (WhatsApp, correo o copiar). Se queda en tu móvil a quién se lo has enviado.
