@@ -42,13 +42,17 @@ const SEC = { carrera: 'Carrera', fuerza: 'Fuerza', compe: 'Competiciones' };
 const SERIES = { s150: [150, 50], s300: [300, 50], s350: [350, 50], s600: [600, 100] };
 const TT = {
   vam: { sec: 'carrera', n: 'VAM' }, s150: { sec: 'carrera', n: '150 m' }, s300: { sec: 'carrera', n: '300 m' }, s350: { sec: 'carrera', n: '350 m' }, s600: { sec: 'carrera', n: '600 m' },
-  l30: { sec: 'carrera', n: '30 m lanzado' }, l20: { sec: 'carrera', n: '20 m lanzado' }, p30: { sec: 'carrera', n: '30 m parado' }, c30: { sec: 'carrera', n: '30 m con carga' },
+  l30: { sec: 'carrera', n: '30 m lanzado' }, l20: { sec: 'carrera', n: '20 m lanzado' }, p30: { sec: 'carrera', n: '30 m parado' }, c30: { sec: 'carrera', n: '30 m con carga' }, x1080: { sec: 'carrera', n: '1080 Sprint' }, lact: { sec: 'carrera', n: 'Lactato' }, umb: { sec: 'carrera', n: 'Umbrales y zonas' }, smo2: { sec: 'carrera', n: 'SmO2 (Moxy)' },
   salto: { sec: 'fuerza', n: 'Salto vertical' }, horiz: { sec: 'fuerza', n: 'Saltos horizontales' }, iso: { sec: 'fuerza', n: 'Isometría' }, pesas: { sec: 'fuerza', n: 'Pesas' },
   compe: { sec: 'compe', n: 'Competición' }
 };
-const ORDEN = { carrera: ['vam', 's150', 's300', 's350', 's600', 'l30', 'l20', 'p30', 'c30'], fuerza: ['salto', 'horiz', 'iso', 'pesas'], compe: ['compe'] };
+const ORDEN = { carrera: ['vam', 's150', 's300', 's350', 's600', 'l30', 'l20', 'p30', 'c30', 'x1080', 'lact', 'umb', 'smo2'], fuerza: ['salto', 'horiz', 'iso', 'pesas'], compe: ['compe'] };
 const SUP = ['Pista', 'Otra superficie'], SIS = ['Freelap', 'Vídeo', 'Fotocélulas', 'Cronómetro'];
 const SALTOS = ['SJ', 'CMJ', 'AK', 'DJ'], MODS = ['Bilateral', 'Izquierda', 'Derecha'], CARGAS = ['0', '25', '50', '75', '100'], CAIDAS = ['20', '40', '60', '80'];
+const LMIN = ['B', 0, 1, 3, 5, 7, 10, 15, 20, 25, 30];
+const UMB = [['vt1', 'Umbral ventilatorio (VT1)'], ['vt2', 'Umbral anaeróbico (VT2)'], ['z2', 'Zona 2'], ['z4', 'Zona 4']];
+const MUSC = ['Vasto lateral', 'Gemelo', 'Otro'];
+const METODOS = ['Plataforma de fuerza', 'Plataforma de contacto', 'App de móvil', 'Otro'];
 const HORIZ = [['pp', 'Pie parado'], ['bi', 'Bicuple izq.'], ['bd', 'Bicuple der.'], ['tr', 'Triple'], ['trl', 'Triple lanzado'], ['pe', 'Penta'], ['pel', 'Penta lanzado'], ['de', 'Décuple'], ['del', 'Décuple lanzado']];
 // isometrías: objetivo en × tu peso (los KPI de la hoja «2. TEST DE FUERZA»); sin objetivo, sin semáforo
 const ISO = [['tob', 'Tobillo · iso-push de carrera', 3.25], ['rod', 'Rodilla · iso-push de carrera', 4.5], ['cad', 'Cadera · iso-push de carrera', 0.68], ['flex', 'Flexión de rodilla (supino)', 0.55],
@@ -78,6 +82,10 @@ function nuevoD(tipo) {
   if (tipo === 'horiz') return { v: {} };
   if (tipo === 'iso') return { pr: 'tob' };
   if (tipo === 'pesas') return { ej: 'Sentadilla', mod: 'Bilateral', filas: [{}, {}, {}] };
+  if (tipo === 'x1080') return { modo: 'Resistido', pf: {}, filas: [{}, {}, {}] };
+  if (tipo === 'lact') return { nombre: '', rec: 'Pasiva', l: {} };
+  if (tipo === 'umb') return { org: 'Campo', z: { vt1: {}, vt2: {}, z2: {}, z4: {} } };
+  if (tipo === 'smo2') return { mus: 'Vasto lateral' };
   if (tipo === 'compe') return { prueba: '400 m', tramo: 50, t: [], pasos: true, p: [], at: [] };
   return {};
 }
@@ -179,10 +187,15 @@ function calc(it) {
     const h = (d.h || []).map(num).filter(x => x > 0), dj = d.s === 'DJ';
     if (h.length) { R.h = Math.max(...h); R.hi = (d.h || []).map(num).indexOf(R.h); }
     if (dj && R.h) { const tc = num((d.tc || [])[R.hi]); if (tc > 0) { R.tc = tc; R.rsi = R.h / 100 / (tc / 1000); } }
+    R.met = d.met || ''; R.base = d.s === 'CMJ' && (d.mod || 'Bilateral') === 'Bilateral' && (d.carga || '0') === '0';
+    if (d.s === 'CMJ' && R.h) { let td = num(d.td); if (td > 0 && td < 5) td *= 1000; if (td > 0) R.td = td; const pr = num((d.pl || {}).rsim); R.rsim = pr > 0 ? pr : R.td ? R.h / 100 / (R.td / 1000) : null; }
     R.nombre = d.s + (d.mod && d.mod !== 'Bilateral' ? ' ' + d.mod.toLowerCase() : '') + (d.s === 'CMJ' && d.carga && d.carga !== '0' ? ' con ' + d.carga + ' %' : '') + (dj ? ' ' + (d.caida || 20) + ' cm' : '');
     R.marca = R.h ? n(R.h, 1) + ' cm' : '—';
     R.sub = R.nombre + (R.rsi ? ' · RSI ' + n(R.rsi, 2) : '');
-    M('salto:' + d.s + ':' + (d.mod || 'Bilateral') + ':' + (d.s === 'CMJ' ? d.carga || '0' : '0') + ':' + (dj ? d.caida || '20' : ''), R.nombre, R.h, 'max', x => n(x, 1) + ' cm');
+    const kS = d.s + ':' + (d.mod || 'Bilateral') + ':' + (d.s === 'CMJ' ? d.carga || '0' : '0') + ':' + (dj ? d.caida || '20' : '');
+    M('salto:' + kS, R.nombre, R.h, 'max', x => n(x, 1) + ' cm');
+    if (R.rsim) M('rsim:' + kS, R.nombre + ' · RSI-mod', R.rsim, 'max', x => n(x, 2));
+    if (R.rsi) M('rsi:' + kS, R.nombre + ' · RSI', R.rsi, 'max', x => n(x, 2));
   } else if (tipo === 'horiz') {
     const v = d.v || {}; R.v = {};
     HORIZ.forEach(([k, nm]) => { const x = num(v[k]); if (x > 0) { R.v[k] = x; M('horiz:' + k, nm, x, 'max', y => n(y, 2) + ' m'); } });
@@ -205,10 +218,49 @@ function calc(it) {
     R.filas = F;
     if (F.length) R.max = Math.max(...F.map(f => f.kg));
     const P = F.filter(f => f.vm > 0).map(f => [f.kg, f.vm]), L = new Set(P.map(p => p[0])).size >= 2 ? recta(P) : null;
-    if (L && L.b < 0) { R.lv = L; R.est = [1, 0.85, 0.5].map(v => ({ v, kg: Math.round((v - L.a) / L.b / 2.5) * 2.5 })).filter(x => x.kg > 0); }
+    if (L && L.b < 0) { R.lv = L; R.est = [1, 0.85, 0.5].map(v => ({ v, kg: Math.round((v - L.a) / L.b / 2.5) * 2.5 })).filter(x => x.kg > 0); R.p10 = -L.b * 10; R.p10pct = R.p10 / L.a * 100; const v1 = V1RM[d.ej]; if (v1 && L.a > v1) R.rm = (v1 - L.a) / L.b; R.pot = potDe(L); }
     R.marca = R.max != null ? n(R.max, 1) + ' kg' : '—';
     R.sub = (d.ej || '') + (F.length ? ' · ' + F.length + (F.length === 1 ? ' carga' : ' cargas') : '');
     M('pesas:' + d.ej, d.ej, R.max, 'max', x => n(x, 1) + ' kg');
+    if (R.p10 != null) M('pesas:' + d.ej + ':p10', d.ej + ' · pérdida cada 10 kg', R.p10, 'min', x => n(x, 3) + ' m/s');
+    if (R.rm > 0) M('pesas:' + d.ej + ':1rm', d.ej + ' · 1RM estimado', R.rm, 'max', x => n(x, 1) + ' kg');
+    if (R.pot) M('pesas:' + d.ej + ':pmax', d.ej + ' · potencia máxima', R.pot.P, 'max', x => n(x) + ' W');
+  } else if (tipo === 'lact') {
+    const L = d.l || {}; R.bas = num(L.B); R.pts = LMIN.slice(1).map(mi => ({ mi, v: num(L['m' + mi]) })).filter(p => p.v != null && p.v >= 0);
+    if (R.pts.length) { R.pico = R.pts.reduce((a, b) => b.v > a.v ? b : a); const ul = R.pts[R.pts.length - 1]; if (ul.mi > R.pico.mi) { R.ult = ul; R.acl = (R.pico.v - ul.v) / (R.pico.v - (R.bas || 0)) * 100; } if (R.bas != null) R.delta = R.pico.v - R.bas; }
+    R.nombre = String(d.nombre || '').trim() || 'Test de lactato';
+    R.marca = R.pico ? n(R.pico.v, 1) + ' mmol/L' : '—';
+    R.sub = R.nombre + (R.pico ? ' · pico en el minuto ' + R.pico.mi : '');
+    M('lact:' + R.nombre.toLowerCase(), R.nombre + ' · lactato pico', R.pico && R.pico.v, 'max', x => n(x, 1) + ' mmol/L');
+  } else if (tipo === 'umb') {
+    R.Z = UMB.map(([k, nm]) => { const z = (d.z || {})[k] || {}, r = tiempo(z.rit); return { k, nm, rit: r, v: r ? 1000 / r : null, fc: num(z.fc), lac: num(z.lac), smo2: num(z.smo2) }; }).filter(z => z.rit || z.fc || z.lac || z.smo2);
+    const g = k => R.Z.find(z => z.k === k);
+    if (g('vt2') && g('vt2').v) M('umb:vt2', 'Umbral anaeróbico · velocidad', g('vt2').v, 'max', x => n(x, 2) + ' m/s');
+    if (g('vt1') && g('vt1').v) M('umb:vt1', 'Umbral ventilatorio · velocidad', g('vt1').v, 'max', x => n(x, 2) + ' m/s');
+    const pr = R.Z.find(z => z.rit); R.marca = pr ? fT(pr.rit, true) + '/km' : R.Z.length ? R.Z.length + (R.Z.length === 1 ? ' zona' : ' zonas') : '—';
+    R.sub = (pr ? pr.nm + ' · ' : '') + (d.org || '');
+  } else if (tipo === 'smo2') {
+    R.bas = num(d.bas); R.min = num(d.min); R.rec = num(d.rec); R.t12 = num(d.t12); R.thb = num(d.thb); R.mus = d.mus || 'Vasto lateral';
+    if (R.bas != null && R.min != null) R.desat = R.bas - R.min;
+    if (R.desat > 0 && R.rec != null) R.reox = (R.rec - R.min) / R.desat * 100;
+    M('smo2:' + R.mus, 'SmO2 · ' + R.mus.toLowerCase() + ' · desaturación', R.desat, 'max', x => n(x, 1) + ' puntos');
+    if (R.t12) M('smo2:t12:' + R.mus, 'SmO2 · ' + R.mus.toLowerCase() + ' · media recuperación', R.t12, 'min', x => n(x) + ' s');
+    R.marca = R.min != null ? n(R.min, 1) + ' % mín.' : '—';
+    R.sub = R.mus + (R.desat != null ? ' · baja ' + n(R.desat, 1) + ' puntos' : '') + (d.esf ? ' · ' + d.esf : '');
+  } else if (tipo === 'x1080') {
+    const pf = d.pf || {}, Pf = {}; ['F0', 'V0', 'Pmax', 'DRF', 'RFmax', 'vmax'].forEach(k => { const x = num(pf[k]); if (x != null) Pf[k] = x; }); R.pf = Pf; R.modo = d.modo || 'Resistido';
+    const F = (d.filas || []).map(f => ({ kg: num(f.kg), v: num(f.v), t: num(f.t), dist: num(f.dist) })).filter(f => f.kg != null && f.v > 0);
+    F.forEach(f => { f.vm = f.v; }); R.filas = F;
+    const L = R.modo === 'Resistido' && new Set(F.map(f => f.kg)).size >= 2 ? recta(F.map(f => [f.kg, f.v])) : null;
+    if (L && L.b < 0 && L.a > 0) { R.lv = L; R.p10 = -L.b * 10; R.p10pct = R.p10 / L.a * 100; R.kgOpt = -0.5 * L.a / L.b; R.kg10 = -0.1 * L.a / L.b; F.forEach(f => { f.dec = (1 - f.v / L.a) * 100; }); }
+    if (Pf.Pmax) M('x1080', '1080 · Pmax', Pf.Pmax, 'max', x => n(x, 1) + ' W/kg');
+    if (Pf.F0) M('x1080:f0', '1080 · F0', Pf.F0, 'max', x => n(x, 2) + ' N/kg');
+    if (Pf.V0) M('x1080:v0', '1080 · V0', Pf.V0, 'max', x => n(x, 2) + ' m/s');
+    if (Pf.DRF != null) M('x1080:drf', '1080 · DRF', Pf.DRF, 'max', x => sg(x, 1) + ' %');
+    if (R.p10 != null) M('x1080:p10', '1080 · pérdida cada 10 kg', R.p10pct, 'min', x => n(x, 1) + ' %');
+    if (!R.ms.length && F.length) M('x1080:v', '1080 · vel. máx.', Math.max(...F.map(f => f.v)), 'max', x => n(x, 2) + ' m/s');
+    R.marca = Pf.Pmax ? n(Pf.Pmax, 1) + ' W/kg' : R.p10 != null ? '−' + n(R.p10pct, 1) + ' % cada 10 kg' : F.length ? n(Math.max(...F.map(f => f.v)), 2) + ' m/s' : '—';
+    R.sub = R.modo + (F.length ? ' · ' + F.length + (F.length === 1 ? ' carga' : ' cargas') : '') + (Pf.F0 ? ' · F0 ' + n(Pf.F0, 2) + ' N/kg' : '') + (Pf.DRF != null ? ' · DRF ' + sg(Pf.DRF, 1) + ' %' : '');
   } else if (tipo === 'compe') {
     const P = puntos(d), acu = P.map((_, i) => tiempo((d.t || [])[i])), vallas = d.prueba === '400 m vallas';
     R.P = P; R.T = tramosDe(P, acu);
@@ -310,6 +362,208 @@ function fvSvg(fv, punto) {   // recta fuerza–velocidad
   return s + '</svg>';
 }
 
+// ---------- Paso V: semáforos con bibliografía, «¿Qué es?», perfil de salto, potencia de cada ejercicio y 1080 ----------
+const CV = { az: '#2563eb', ve: '#16a34a', vo: '#15803d', am: '#eab308', na: '#f97316', ro: '#dc2626' };
+const G0 = 9.81;
+// Z: [[hasta (sin incluir), nombre, color, qué hacer?], …] de menos a más; el último, hasta Infinity
+const nivel = (v, Z) => v == null || !isFinite(v) ? null : Z.find(z => v < z[0]) || Z[Z.length - 1];
+function regla(v, Z, o) {   // barra con los tramos de colores, sus cortes y una marca en el valor
+  o = o || {};
+  const cortes = Z.slice(0, -1).map(z => z[0]), paso = cortes.length > 1 ? (cortes[cortes.length - 1] - cortes[0]) / (cortes.length - 1) : Math.abs(cortes[0] || 1) * 0.3;
+  const lo = o.lo != null ? o.lo : cortes[0] - paso, hi = o.hi != null ? o.hi : cortes[cortes.length - 1] + paso, fmt = o.fmt || (x => n(x, 2));
+  const W = 340, pl = 8, pr = 8, x = u => pl + (W - pl - pr) * (Math.max(lo, Math.min(hi, u)) - lo) / (hi - lo);
+  let s = '<svg class="ts-svg ts-regla" viewBox="0 0 ' + W + ' 52" role="img" aria-label="' + esc(o.titulo || 'Semáforo') + '">', a = lo;
+  Z.forEach((z, i) => { const b = Math.min(hi, z[0]); if (b > a) s += '<rect x="' + x(a).toFixed(1) + '" y="22" width="' + Math.max(1, x(b) - x(a)).toFixed(1) + '" height="10" fill="' + z[2] + '"' + (i === 0 ? ' rx="3"' : '') + ' opacity=".9"/>'; a = Math.max(a, b); });
+  cortes.forEach(c => { if (c > lo && c < hi) s += '<text x="' + x(c).toFixed(1) + '" y="46" font-size="9.5" text-anchor="middle" fill="currentColor" opacity=".7">' + esc(fmt(c)) + '</text>'; });
+  if (v != null && isFinite(v)) { const xv = x(v); s += '<path d="M' + (xv - 6).toFixed(1) + ' 9 L' + (xv + 6).toFixed(1) + ' 9 L' + xv.toFixed(1) + ' 19 Z" fill="currentColor"/><text x="' + Math.max(18, Math.min(W - 18, xv)).toFixed(1) + '" y="7" font-size="11" font-weight="800" text-anchor="middle" fill="currentColor">' + esc(fmt(v)) + '</text>'; }
+  return s + '</svg>';
+}
+// un dato con su semáforo: título, etiqueta de color, la regla, de dónde salen los cortes y qué hacer si sale bajo
+function semBloque(tit, v, Z, o) {
+  o = o || {};
+  const z = nivel(v, Z); if (!z) return '';
+  const rec = o.rec ? o.rec(z) : z[3];
+  return '<div class="ts-semb"><div class="ts-semh"><b>' + esc(tit) + '</b><span class="ts-semc" style="background:' + z[2] + ';color:' + (z[2] === CV.am ? '#422006' : '#fff') + '">' + esc(z[1]) + '</span></div>' + regla(v, Z, o)
+    + (o.ref ? '<p class="ts-fuente">' + esc(o.ref) + '</p>' : '') + (rec && typeof rec === 'string' ? '<p class="ts-rec"><b>Qué hacer:</b> ' + esc(rec) + '</p>' : '') + '</div>';
+}
+const que = t => '<details class="ts-que"><summary>¿Qué es?</summary><p>' + t + '</p></details>';
+const queDe = (t, d) => { const k = t === 'salto' ? (d && d.s) || 'CMJ' : SERIES[t] ? 'serie' : t; return EXPL[k] ? que(EXPL[k]) : ''; };
+const EXPL = {
+  vam: 'La <b>VAM</b> (velocidad aeróbica máxima) es la velocidad más baja a la que llegas a tu consumo máximo de oxígeno. Sale de un test: distancia ÷ tiempo. Con ella se calculan tus ritmos aeróbicos y, junto a tu velocidad máxima (MSS), tu reserva anaeróbica.',
+  serie: 'Un test a tope con parciales. Dice tu tiempo y cómo repartes la velocidad. La <b>pérdida final</b> es cuánto cae tu velocidad del mejor tramo al último: tu resistencia a la velocidad.',
+  l30: 'Velocidad máxima lanzada: corres 30 m ya lanzado y se mide cada 10 m. Tu mejor 10 m da la <b>MSS</b> (velocidad máxima de sprint, en m/s).',
+  l20: 'Velocidad lanzada en 20 m. El 10 m equivalente es la mitad del tiempo y la velocidad máxima sale de los 20 m (≈).',
+  p30: 'Aceleración desde parado, con tiempos cada 5 m. Con tu peso y tu altura sale el <b>perfil fuerza–velocidad del sprint</b> (Samozino y Morin): <b>F0</b>, la fuerza horizontal para arrancar (N/kg); <b>V0</b>, tu velocidad máxima teórica; <b>Pmax</b>, la potencia máxima; <b>RFmax</b>, el % de tu fuerza que va hacia delante al arrancar; y <b>DRF</b>, cuánto pierdes de ese % por cada m/s que ganas (cuanto más cerca de 0, mejor).',
+  c30: 'Sprint con carga (trineo o chaleco): cuánto te baja la velocidad frente al mismo test sin carga.',
+  x1080: 'El <b>1080 Sprint</b> es un motor que te frena (resistido) o te ayuda (asistido) con una carga exacta y mide tu velocidad todo el rato. Da tu perfil fuerza–velocidad del sprint y la velocidad con cada carga: con ellas se ve cuánto pierdes cada 10 kg y qué carga usar para cada objetivo.',
+  CMJ: '<b>CMJ</b>: salto con contramovimiento, manos en la cintura. Mide la potencia de tus piernas aprovechando el ciclo estiramiento-acortamiento. <b>RSI modificado</b> = altura (m) ÷ tiempo hasta despegar (s): cuánto saltas y lo rápido que lo haces. Solo se compara bien con saltos medidos igual (la altura cambia según el aparato).',
+  SJ: '<b>SJ</b> (squat jump): desde 90°, quieto 2–3 s y sin contramovimiento. Mide tu fuerza concéntrica.',
+  AK: '<b>Abalakov</b>: CMJ con los brazos. La diferencia con el CMJ es lo que te ayudan los brazos.',
+  DJ: '<b>Drop jump</b>: te dejas caer de un cajón y rebotas lo más alto y lo más rápido que puedas. <b>RSI</b> = altura (m) ÷ contacto (s): tu fuerza reactiva. Con menos de 250 ms de contacto es un ciclo estiramiento-acortamiento rápido, el del sprint.',
+  horiz: 'Saltos horizontales: pie parado (1 salto), bicuple (2), triple (3), penta (5) y décuple (10). Los <b>metros por salto</b> dicen cuánto mantienes la distancia salto a salto (fuerza reactiva horizontal). Los lanzados, cuánto aprovechas la velocidad de entrada.',
+  iso: 'Isometría: la fuerza máxima contra algo que no se mueve, medida con una plataforma. Se compara con tu peso (× peso) y con un objetivo. <b>F 100 ms</b>: la fuerza en los primeros 100 ms (rapidez). <b>Al 80 %</b>: lo que tardas en llegar al 80 % de tu máximo.',
+  pesas: '<b>Perfil carga–velocidad</b>: con varias cargas y la velocidad media de la barra (encoder) se traza una recta. Con ella se estima tu 1RM sin llegar al fallo, cuánta velocidad pierdes cada 10 kg y con qué kilos trabajas cada cualidad. La <b>potencia</b> = fuerza × velocidad (kilos × 9,81 × m/s): su curva tiene un máximo, tu carga de potencia máxima.',
+  compe: 'El análisis de tu carrera: tiempo y velocidad de cada tramo, dónde pierdes y, con los pasos, si es por frecuencia o por amplitud.',
+  lact: 'El <b>lactato</b> se mide con una gota de sangre del dedo o de la oreja. El basal, en reposo; después del esfuerzo, al acabar y en varios minutos. El <b>pico</b> dice cuánto has tirado de la vía rápida (glucolítica); lo que baja después, lo bien que lo quitas.',
+  umb: 'Los <b>umbrales</b> son los cambios de intensidad del cuerpo. El <b>ventilatorio (VT1)</b>: hasta ahí puedes hablar y aguantar mucho tiempo. El <b>anaeróbico (VT2)</b>: el ritmo más alto que aguantas sin que el lactato se dispare (sobre 4 mmol/L), unos 30–60 min. <b>Zona 2</b>: rodaje suave, debajo del VT1. <b>Zona 4</b>: alrededor del umbral anaeróbico.',
+  smo2: 'El <b>SmO2</b> es el % de oxígeno en el músculo, medido con un sensor de luz (Moxy) pegado a la pierna. Baja cuando el músculo usa más oxígeno del que le llega y sube al recuperar. La <b>THb</b> es la sangre que hay en esa zona.',
+  fvs: '<b>Perfil fuerza–velocidad del salto</b> (Samozino, método simple): con el salto sin carga y con 2 o más cargas sale tu recta fuerza–velocidad (F0, V0 y Pmax). Comparada con tu perfil óptimo (el que te haría saltar más con la misma potencia), dice si te falta fuerza o velocidad. Hace falta tu <b>distancia de empuje</b>: la longitud de la pierna estirada (del trocánter a la punta del pie, de puntillas) menos la altura del trocánter en la posición de 90°.'
+};
+// ---- perfil fuerza–velocidad del salto (Samozino): F = (m + carga)/m · g · (h/hpo + 1) y v = √(2gh)/2, en N/kg y m/s
+function hSalto(F0, V0, hpo) {   // la altura que da un perfil: g·(h/hpo + 1) = F0·(1 − √(2gh) / (2·V0))
+  if (!(F0 > G0) || !(V0 > 0) || !(hpo > 0)) return 0;
+  let a = 0, b = 3;
+  for (let i = 0; i < 60; i++) { const h = (a + b) / 2; if (F0 * (1 - Math.sqrt(2 * G0 * h) / (2 * V0)) - G0 * (h / hpo + 1) > 0) a = h; else b = h; }
+  return (a + b) / 2;
+}
+function sfvOpt(Pmax, hpo) {   // la pendiente F–v que da el salto más alto con esa Pmax
+  const h = s => hSalto(2 * Math.sqrt(Pmax * s), 2 * Math.sqrt(Pmax / s), hpo);
+  let a = Math.log(0.5), b = Math.log(500);
+  for (let i = 0; i < 90; i++) { const m1 = a + (b - a) / 3, m2 = b - (b - a) / 3; if (h(Math.exp(m1)) < h(Math.exp(m2))) a = m1; else b = m2; }
+  return -Math.exp((a + b) / 2);
+}
+function perfilSalto(L, hpo) {   // L: [{h (cm), m (kg, su peso), c (kg de carga)}] con 2 cargas distintas o más
+  if (!(hpo > 0.1 && hpo < 0.8)) return null;
+  const Q = L.filter(x => x.h > 0 && x.m > 20 && x.c != null);
+  if (new Set(Q.map(x => Math.round(x.c * 10))).size < 2) return null;
+  const P = Q.map(x => { const h = x.h / 100; return { v: Math.sqrt(2 * G0 * h) / 2, F: (x.m + x.c) / x.m * G0 * (h / hpo + 1), c: x.c, h: x.h, m: x.m }; });
+  const r = recta(P.map(p => [p.v, p.F])); if (!r || !(r.b < 0)) return null;
+  const F0 = r.a, V0 = -r.a / r.b, Pmax = F0 * V0 / 4, opt = sfvOpt(Pmax, hpo), ratio = r.b / opt * 100;
+  return { F0, V0, Pmax, Sfv: r.b, opt, ratio, imb: Math.abs(100 - ratio), P, hpo, hOpt: hSalto(2 * Math.sqrt(-Pmax * opt), 2 * Math.sqrt(Pmax / -opt), hpo) * 100, hAct: hSalto(F0, V0, hpo) * 100 };
+}
+// ---- potencia de un ejercicio con su recta carga–velocidad (v = a + b·kg): P = kg · 9,81 · v, máxima en kg = −a / (2b)
+const V1RM = { 'Sentadilla': 0.32, 'Media sentadilla': 0.32, 'Press banca': 0.17, 'Peso muerto': 0.14 };
+function potDe(L) { if (!L || !(L.b < 0) || !(L.a > 0)) return null; const kg = -L.a / (2 * L.b); return { kg, P: G0 * kg * (L.a + L.b * kg) }; }
+function potSvg(R) {   // la curva de potencia con el eje ajustado a la curva (no desde 0), para que se vea la curva y no una recta
+  const L = R.lv, pm = R.pot, F = R.filas.filter(f => f.vm > 0); if (!L || !pm || !F.length) return '';
+  const kmin = Math.min(...F.map(f => f.kg)), kmax = Math.max(...F.map(f => f.kg)), lejos = pm.kg > kmax * 1.6 || pm.kg < kmin * 0.4;
+  const x0 = Math.max(0, Math.min(kmin, lejos ? kmin : pm.kg) * 0.8), x1 = Math.max(kmax, lejos ? kmax : pm.kg) * 1.12, P = k => G0 * k * (L.a + L.b * k);
+  const pts = F.map(f => ({ kg: f.kg, p: G0 * f.kg * f.vm })), med = F.filter(f => f.pm > 0).map(f => ({ kg: f.kg, p: f.pm }));
+  const ys = [P(x0), P(x1), lejos ? -Infinity : pm.P].concat(pts.map(q => q.p), med.map(q => q.p)).filter(v => isFinite(v) && v > 0);
+  let lo = Math.min(...ys), hi = Math.max(...ys); const pad = (hi - lo) * 0.18 || hi * 0.1; lo = Math.max(0, lo - pad); hi += pad;
+  const { T } = marcasEje(lo, hi), W = 340, H = 180, pl = 40, pr = 12, pt = 18, pb = 26, x = k => pl + (W - pl - pr) * (k - x0) / (x1 - x0), y = v => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
+  let s = '<svg class="ts-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Curva de potencia">';
+  T.filter(v => v >= lo && v <= hi).forEach(v => { s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '" stroke="currentColor" opacity=".1"/><text x="' + (pl - 4) + '" y="' + (y(v) + 3.5).toFixed(1) + '" font-size="9.5" text-anchor="end" fill="currentColor" opacity=".65">' + esc(n(v)) + '</text>'; });
+  let d = ''; for (let i = 0; i <= 60; i++) { const k = x0 + (x1 - x0) * i / 60, v = P(k); if (v > lo) d += (d ? 'L' : 'M') + x(k).toFixed(1) + ' ' + y(v).toFixed(1); }
+  s += '<path d="' + d + '" fill="none" stroke="' + AZ + '" stroke-width="2.5" opacity=".75"/>';
+  pts.forEach(q => { s += '<circle cx="' + x(q.kg).toFixed(1) + '" cy="' + y(q.p).toFixed(1) + '" r="5" fill="' + AZ + '"/><text x="' + x(q.kg).toFixed(1) + '" y="' + (y(q.p) + 16).toFixed(1) + '" font-size="10.5" font-weight="800" text-anchor="middle" fill="currentColor">' + esc(n(q.p)) + '</text><text x="' + x(q.kg).toFixed(1) + '" y="' + (H - 6) + '" font-size="10" text-anchor="middle" fill="currentColor" opacity=".75">' + esc(n(q.kg, 1)) + ' kg</text>'; });
+  med.forEach(q => { s += '<rect x="' + (x(q.kg) - 4).toFixed(1) + '" y="' + (y(q.p) - 4).toFixed(1) + '" width="8" height="8" fill="' + NA + '" transform="rotate(45 ' + x(q.kg).toFixed(1) + ' ' + y(q.p).toFixed(1) + ')"/>'; });
+  if (!lejos) s += '<circle cx="' + x(pm.kg).toFixed(1) + '" cy="' + y(pm.P).toFixed(1) + '" r="6.5" fill="none" stroke="' + NA + '" stroke-width="2.5"/><text x="' + x(pm.kg).toFixed(1) + '" y="' + (y(pm.P) - 10).toFixed(1) + '" font-size="11" font-weight="800" text-anchor="middle" fill="' + NA + '">Pmax ' + esc(n(pm.P)) + ' W · ' + esc(n(pm.kg, 1)) + ' kg</text>';
+  return s + '</svg>' + nota('Potencia (W) = kilos × 9,81 × velocidad media. Azul: con tus velocidades; la curva sale de tu recta carga–velocidad' + (med.length ? '; rombos naranjas: la potencia media que dio el encoder' : '') + '. La escala no empieza en 0, para que se vea la curva.' + (lejos ? ' Tu potencia máxima cae lejos de lo que has levantado (≈ ' + n(pm.kg) + ' kg): para verla, mete cargas más cerca.' : ''));
+}
+// zonas de velocidad (VBT; Mann et al.): los kilos de cada zona con tu recta
+const ZV = [[1.3, null, 'Velocidad–fuerza'], [1.0, 1.3, 'Velocidad–fuerza (rápida)'], [0.75, 1.0, 'Fuerza–velocidad'], [0.5, 0.75, 'Fuerza acelerativa'], [null, 0.5, 'Fuerza máxima']];
+function zonasVel(L) {
+  if (!L || !(L.b < 0)) return '';
+  const kg = v => Math.max(0, Math.round((v - L.a) / L.b / 2.5) * 2.5);
+  const F = [['Fuerza máxima', '< 0,50 m/s', '≥ ' + n(kg(0.5), 1) + ' kg'], ['Fuerza acelerativa', '0,50–0,75', n(kg(0.75), 1) + '–' + n(kg(0.5), 1) + ' kg'], ['Fuerza–velocidad', '0,75–1,00', n(kg(1.0), 1) + '–' + n(kg(0.75), 1) + ' kg'], ['Velocidad–fuerza', '1,00–1,30', (kg(1.3) > 0 ? n(kg(1.3), 1) : '0') + '–' + n(kg(1.0), 1) + ' kg']];
+  return '<p class="ts-st">Con qué kilos trabajas cada cualidad</p><div class="ts-tab ts-t3"><div><span>Cualidad</span><b>m/s</b><b>Kilos</b></div>' + F.map(r => '<div><span>' + r[0] + '</span><b>' + r[1] + '</b><b>' + r[2] + '</b></div>').join('') + '</div><p class="ts-fuente">Zonas de velocidad de la barra para sentadilla y similares (entrenamiento basado en la velocidad, Mann y cols.). Los kilos salen de tu recta: valen mientras no cambie.</p>';
+}
+// ---- carrera: la MSS sale de la más alta de tus últimos tests de velocidad (30 m lanzado, 20 m lanzado y el mejor 5 m del 30 m parado)
+function mssDe(items) {
+  const ul = t => { const L = ordena((items || []).filter(x => x.tipo === t && x.est !== 'rech')); return L.length ? L[L.length - 1] : null; };
+  const l = ul('l30'), l2 = ul('l20'), p = ul('p30'), F = [];
+  if (l && C(l).mss) F.push({ v: C(l).mss, src: '30 m lanzado', it: l });
+  if (l2 && C(l2).mss) F.push({ v: C(l2).mss, src: '20 m lanzado', it: l2, aprox: true });
+  if (p && C(p).mejor5) F.push({ v: C(p).mejor5, src: '30 m parado (mejor 5 m)', it: p });
+  if (!F.length) return null;
+  const b = F.reduce((a, x) => x.v > a.v ? x : a);
+  return Object.assign({ ext: p && C(p).fv ? C(p).fv.vmax : null, extIt: p, todas: F }, b);
+}
+const mssTxt = M => 'MSS <b>' + n(M.v, 2) + ' m/s</b>: la más alta de tus últimos tests de velocidad (' + M.todas.map(x => esc(x.src) + ' ' + n(x.v, 2)).join(' · ') + '; la tuya, del ' + esc(M.src) + ' del ' + fDia(M.it.dia) + ').' + (M.ext ? ' Tu 30 m parado extrapola ' + n(M.ext, 2) + ' m/s de velocidad máxima teórica.' : '');
+// semáforos de 400 m y 400 m vallas (tus escalas y una propuesta para el 400)
+const ZPAR = [[0.10, 'Mantiene', CV.ve], [0.15, 'Pierde poco', CV.am], [0.20, 'Pierde', CV.na], [Infinity, 'Pierde mucho', CV.ro]];
+const ZMP = [[0.75, 'Excelente', CV.vo], [1.0, 'Bueno', CV.ve], [1.1, 'Regular', CV.am], [1.2, 'Flojo', CV.na], [Infinity, 'Mucha diferencia', CV.ro]];
+const REC_400 = 'Resistencia a la velocidad: series de 150–300 m a ritmo de 400 con recuperación incompleta. Y mira el reparto: si pasas el 200 demasiado rápido, la pérdida del final se dispara.';
+const ZP400 = [[12, 'Buen reparto', CV.ve], [16, 'Normal', CV.am, REC_400], [20, 'Mucha pérdida', CV.na, REC_400], [Infinity, 'Pérdida muy grande', CV.ro, REC_400]];
+const ZT400 = [[5, '', CV.ve], [10, '', CV.am], [15, '', CV.na], [Infinity, '', CV.ro]];
+const chipZ = (v, Z, txt) => { const z = nivel(v, Z); return z ? '<span class="ts-semc ts-semp" style="background:' + z[2] + ';color:' + (z[2] === CV.am ? '#422006' : '#fff') + '">' + esc(txt) + '</span>' : esc(txt); };
+const leyZ = (Z, f) => '<p class="ts-ley ts-leyz">' + Z.map((z, i) => '<span><i style="background:' + z[2] + '"></i>' + esc(f(i === 0 ? null : Z[i - 1][0], z[0])) + '</span>').join('') + '</p>';
+const tramoTxt = (a, b, u, dd) => { dd = dd == null ? 2 : dd; return a == null ? 'menos de ' + n(b, dd) + u : b === Infinity ? n(a, dd) + u + ' o más' : n(a, dd) + '–' + n(b, dd) + u; };
+// ---- horizontales: metros por salto y relaciones (sin semáforo: no hay valores de referencia publicados fiables)
+function horizBloque(R) {
+  const v = R.v, bic = v.bi && v.bd ? (v.bi + v.bd) / 2 : v.bi || v.bd || null;
+  const S = [['Pie parado', v.pp, 1], ['Bicuple', bic, 2], ['Triple', v.tr, 3], ['Penta', v.pe, 5], ['Décuple', v.de, 10]].filter(s => s[1] > 0);
+  let o = '';
+  if (S.length >= 2) {
+    const ref = v.pp || null;
+    o += '<p class="ts-st">Metros por salto</p>' + barras(S.map(s => ({ l: s[0], v: s[1] / s[2] })), { fmt: x => n(x, 2), titulo: 'Metros por salto', suelo: 0 });
+    if (ref) o += nota('En % de tu pie parado: ' + S.slice(1).map(s => s[0].toLowerCase() + ' <b>' + n(s[1] / s[2] / ref * 100) + ' %</b>').join(' · ') + '. Cuanto más cerca del 100 %, mejor mantienes la distancia salto a salto.');
+  }
+  const Rl = [];
+  if (v.pp && bic) Rl.push(['Bicuple / pie parado', n(bic / v.pp, 2) + ' ×']);
+  if (v.pp && v.tr) Rl.push(['Triple / pie parado', n(v.tr / v.pp, 2) + ' ×']);
+  if (bic && v.tr) Rl.push(['Triple / bicuple', n(v.tr / bic, 2) + ' ×']);
+  [['tr', 'trl', 'Triple lanzado / parado'], ['pe', 'pel', 'Penta lanzado / parado'], ['de', 'del', 'Décuple lanzado / parado']].forEach(([a, b, t]) => { if (v[a] && v[b]) Rl.push([t, n(v[b] / v[a], 2) + ' × (' + sg((v[b] / v[a] - 1) * 100) + ' %)']); });
+  if (Rl.length) o += '<p class="ts-st">Relaciones</p><div class="ts-tab">' + Rl.map(r => '<div><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') + '</div><p class="ts-fuente">Sin semáforo: no hay valores de referencia publicados que sirvan para todos. Compáralo contigo mismo y con tu grupo.</p>';
+  return o;
+}
+// ---- semáforos: [hasta (sin incluir), nombre, color, qué hacer]
+const ZRSIM = {   // RSI modificado del CMJ: cuartiles de Sole y cols. 2018 (NCAA D-I, plataforma de fuerza)
+  H: [[0.352, 'Bajo · 25 % inferior', CV.ro, 1], [0.419, 'Medio-bajo', CV.am, 1], [0.492, 'Medio-alto', CV.ve], [Infinity, 'Alto · 25 % superior', CV.vo]],
+  M: [[0.248, 'Bajo · 25 % inferior', CV.ro, 1], [0.308, 'Medio-bajo', CV.am, 1], [0.379, 'Medio-alto', CV.ve], [Infinity, 'Alto · 25 % superior', CV.vo]]
+};
+const REC_DJ = 'Pliometría reactiva progresiva, 2 veces por semana: comba, rebotes de tobillo y drop jumps desde 20–30 cm con la consigna «tocar y salir». Si el contacto pasa de 250 ms, baja el cajón.';
+const ZRSI = [[1.0, 'Bajo', CV.ro, REC_DJ], [1.5, 'Mejorable', CV.na, REC_DJ], [2.0, 'Medio', CV.am, REC_DJ], [2.5, 'Bueno', CV.ve], [Infinity, 'Muy bueno', CV.vo]];
+const ZTC = [[200, 'Muy corto', CV.vo], [250, 'Corto · ciclo rápido', CV.ve], [Infinity, 'Largo · ciclo lento', CV.na, 'Baja el cajón hasta que el contacto quede por debajo de 250 ms: la consigna es «el suelo quema». Con más de 250 ms trabajas un ciclo lento, no el de los apoyos del sprint.']];
+const ZELAS = [[0, 'No usas el contramovimiento', CV.ro, 'Primero, la técnica: en el CMJ baja y sube sin pausa; el SJ, desde 90° y quieto 2–3 s. Si se repite: CMJ seguidos, saltos al cajón con contramovimiento rápido y excéntricos.'],
+  [6, 'Bajo', CV.na, 'Aprovechas poco la elasticidad: pliometría con contramovimiento (CMJ seguidos, multisaltos, drop jumps bajos) 2 veces por semana.'], [20, 'Normal', CV.ve],
+  [Infinity, 'Alto · mira tu SJ', CV.am, 'Tu CMJ va bien, pero tu SJ (fuerza desde parado) se queda atrás: fuerza máxima y concéntrica (sentadilla, SJ con carga, arrancadas desde parado).']];
+const ZCAD = [[0.8, 'Riesgo', CV.ro, 'Fortalece el aductor 2–3 veces por semana: plancha de Copenhague progresiva, aducción isométrica con balón entre las rodillas y sentadilla lateral, hasta llegar a 0,90 o más.'],
+  [0.9, 'Vigilar', CV.am, 'Añade 1–2 ejercicios de aductor por semana (plancha de Copenhague, aducción con balón) y repite el test en 4–6 semanas.'], [Infinity, 'Equilibrado', CV.ve]];
+const ZASIM = [[10, 'Simétrico', CV.ve], [15, 'Vigilar', CV.am, 'Trabajo a una pierna con la más floja (isometrías y saltos a una pierna) y repite el test.'], [Infinity, 'Asimétrico', CV.ro, 'Más trabajo a una pierna con la más floja hasta bajar del 10 %. Si hay molestias, coméntalo con la readaptadora.']];
+const ZFV = [[60, 'Déficit de fuerza alto', CV.ro, 'Sobre todo fuerza. De 6 ejercicios a la semana: 3 de fuerza (sentadilla al 80–90 % de 1RM, prensa o peso muerto al 90–95 %), 2 de fuerza-potencia (tirón de cargada al 80 %, SJ con más del 70 % de tu peso) y 1 de potencia (SJ con el 20–30 % de tu peso).'],
+  [90, 'Déficit de fuerza', CV.am, 'Fuerza y potencia a partes iguales: 2 de fuerza, 2 de fuerza-potencia y 2 de potencia (SJ con el 20–30 % o CMJ con el 35–45 % de tu peso).'],
+  [110, 'Equilibrado', CV.ve, 'Mantén el equilibrio y sube la potencia: 1 de fuerza, 1 de fuerza-potencia, 2 de potencia, 1 de potencia-velocidad (drop jumps) y 1 de velocidad.'],
+  [140, 'Déficit de velocidad', CV.am, 'Más velocidad: 2 de velocidad (CMJ con brazos, empujes sin carga), 2 de potencia-velocidad (drop jumps, salto al cajón) y 2 de potencia.'],
+  [Infinity, 'Déficit de velocidad alto', CV.ro, 'Sobre todo velocidad: 3 de velocidad, 2 de potencia-velocidad y 1 de potencia.']];
+const REF_FV = 'Grupos y entrenamiento de Jiménez-Reyes y cols. 2017 (9 semanas, 2 sesiones por semana, 3 series de cada ejercicio). Tu perfil en % del óptimo: menos del 60, 60–90, 90–110, 110–140 y más de 140.';
+const refDe = items => { const L = ordena((items || []).filter(x => x.tipo === 'salto' && (x.d || {}).ref)); return L.length ? L[L.length - 1].d.ref : null; };
+function recRsim(R, ref) {
+  const hm = ref === 'M' ? 27 : 36, L = [];
+  if (R.td && R.td > 870) L.push('tardas en despegar (' + n(R.td) + ' ms; la media de referencia es 870 ms): CMJ con la consigna «lo más rápido posible», un contramovimiento más corto y pliometría de contacto corto');
+  if (R.h < hm) L.push('saltas menos que la media de referencia (' + hm + ' cm): fuerza máxima (sentadilla al 80–90 % de 1RM) y potencia (saltos con el 20–45 % de tu peso)');
+  return L.length ? may(L.join('; y ')) + '.' : 'Repite el test con la misma técnica y el mismo aparato antes de cambiar nada.';
+}
+function fvSaltoSvg(pf) {   // tu recta fuerza–velocidad del salto y la óptima, con los puntos de cada carga
+  const F0o = 2 * Math.sqrt(-pf.opt * pf.Pmax), V0o = 2 * Math.sqrt(pf.Pmax / -pf.opt), W = 340, H = 190, pl = 34, pb = 26, pt = 18;
+  const xm = Math.max(pf.V0, V0o) * 1.1, ym = Math.max(pf.F0, F0o) * 1.1, x = v => pl + (W - pl - 12) * v / xm, y = F => pt + (H - pt - pb) * (1 - F / ym);
+  let s = '<svg class="ts-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Perfil fuerza-velocidad del salto">';
+  s += '<line x1="' + pl + '" x2="' + (W - 8) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#9aa1ae"/><line x1="' + pl + '" x2="' + pl + '" y1="' + pt + '" y2="' + y(0) + '" stroke="#9aa1ae"/>';
+  s += '<line x1="' + x(0) + '" y1="' + y(F0o).toFixed(1) + '" x2="' + x(V0o).toFixed(1) + '" y2="' + y(0) + '" stroke="' + NA + '" stroke-width="2.5" stroke-dasharray="6 5"/>';
+  s += '<line x1="' + x(0) + '" y1="' + y(pf.F0).toFixed(1) + '" x2="' + x(pf.V0).toFixed(1) + '" y2="' + y(0) + '" stroke="' + AZ + '" stroke-width="3"/>';
+  pf.P.slice().sort((a, b) => a.v - b.v).forEach((p, i) => { const iz = i % 2 === 1; s += '<circle cx="' + x(p.v).toFixed(1) + '" cy="' + y(p.F).toFixed(1) + '" r="5" fill="' + AZ + '"/><text x="' + (x(p.v) + (iz ? -8 : 8)).toFixed(1) + '" y="' + (y(p.F) + (iz ? 12 : -6)).toFixed(1) + '" font-size="10" font-weight="700" text-anchor="' + (iz ? 'end' : 'start') + '" fill="currentColor">' + (p.c ? '+' + esc(n(p.c)) + ' kg' : 'sin carga') + '</text>'; });
+  s += '<text x="' + (pl + 4) + '" y="' + (y(pf.F0) - 5).toFixed(1) + '" font-size="11" font-weight="800" fill="' + AZ + '">F0 ' + esc(n(pf.F0, 1)) + '</text>';
+  if (Math.abs(y(F0o) - y(pf.F0)) > 12) s += '<text x="' + (pl + 4) + '" y="' + (y(F0o) - 5).toFixed(1) + '" font-size="11" font-weight="800" fill="' + NA + '">óptimo ' + esc(n(F0o, 1)) + '</text>';
+  s += '<text x="' + Math.min(W - 30, x(pf.V0)).toFixed(1) + '" y="' + (H - 8) + '" font-size="11" font-weight="800" text-anchor="middle" fill="' + AZ + '">V0 ' + esc(n(pf.V0, 2)) + '</text>';
+  if (Math.abs(x(V0o) - x(pf.V0)) > 40) s += '<text x="' + Math.min(W - 30, x(V0o)).toFixed(1) + '" y="' + (H - 8) + '" font-size="11" font-weight="800" text-anchor="middle" fill="' + NA + '">' + esc(n(V0o, 2)) + '</text>';
+  return s + '</svg><p class="ts-ley"><svg width="22" height="6" aria-hidden="true"><line x1="0" x2="22" y1="3" y2="3" stroke="' + AZ + '" stroke-width="3"/></svg>Tu perfil (N/kg y m/s) <svg width="22" height="6" aria-hidden="true"><line x1="0" x2="22" y1="3" y2="3" stroke="' + NA + '" stroke-width="2.5" stroke-dasharray="6 5"/></svg>El óptimo con tu misma potencia</p>';
+}
+// ---- rectas carga–velocidad del grupo: quién pierde más velocidad cada 10 kg
+const PAL = ['#2f5fd0', '#f97316', '#16a34a', '#7c3aed', '#dc2626', '#0891b2', '#a16207', '#db2777'];
+function lvGrupo(porAt, nombre, V) {
+  const E = {};
+  Object.keys(porAt).forEach(aid => { const U = {}; ordena((porAt[aid] || []).filter(it => it && it.tipo === 'pesas' && it.est !== 'rech')).forEach(it => { if (C(it).lv) U[(it.d || {}).ej] = it; }); Object.keys(U).forEach(ej => (E[ej] = E[ej] || []).push({ aid, it: U[ej], R: C(U[ej]) })); });
+  const ejs = Object.keys(E).filter(ej => E[ej].length >= 2).sort(); if (!ejs.length) return '';
+  const ej = ejs.indexOf(V.lv) >= 0 ? V.lv : ejs[0], L = E[ej].slice().sort((a, b) => a.R.p10 - b.R.p10);
+  let o = '<div class="ts-card"><h3>Perfiles carga–velocidad del grupo</h3>';
+  if (ejs.length > 1) o += '<div class="ts-pills">' + ejs.map(e => '<button data-act="tsg" data-arg="lv:' + esc(e) + '" aria-pressed="' + (e === ej) + '">' + esc(e) + ' (' + E[e].length + ')</button>').join('') + '</div>';
+  const k0 = Math.min(...L.flatMap(x => x.R.filas.map(f => f.kg))), k1 = Math.max(...L.flatMap(x => x.R.filas.map(f => f.kg))), vv = L.flatMap(x => [x.R.lv.a + x.R.lv.b * k0, x.R.lv.a + x.R.lv.b * k1]);
+  let lo = Math.min(...vv), hi = Math.max(...vv); const pd = (hi - lo) * 0.1 || 0.1; lo = Math.max(0, lo - pd); hi += pd;
+  const { T } = marcasEje(lo, hi), W = 340, H = 190, pl = 34, pr = 60, pt = 12, pb = 24, x = k => pl + (W - pl - pr) * (k - k0) / ((k1 - k0) || 1), y = v => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
+  let s = '<svg class="ts-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Rectas carga-velocidad del grupo">';
+  T.filter(v => v >= lo && v <= hi).forEach(v => { s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '" stroke="currentColor" opacity=".1"/><text x="' + (pl - 4) + '" y="' + (y(v) + 3.5).toFixed(1) + '" font-size="9.5" text-anchor="end" fill="currentColor" opacity=".65">' + esc(n(v, 2)) + '</text>'; });
+  [k0, k1].forEach(k => { s += '<text x="' + x(k).toFixed(1) + '" y="' + (H - 6) + '" font-size="10" text-anchor="middle" fill="currentColor" opacity=".75">' + esc(n(k, 1)) + ' kg</text>'; });
+  const N1 = L.map(a => String(nombre(a.aid) || '').split(' ')[0]), Nn = L.map((a, i) => N1.filter(x => x === N1[i]).length > 1 ? String(nombre(a.aid) || '').slice(0, 10) : N1[i].slice(0, 9));
+  const yEnd = L.map(a => y(a.R.lv.a + a.R.lv.b * k1)).map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v); for (let j = 1; j < yEnd.length; j++) if (yEnd[j].v - yEnd[j - 1].v < 11) yEnd[j].v = yEnd[j - 1].v + 11;
+  L.forEach((a, i) => { const c = PAL[i % PAL.length], ye = yEnd.find(e => e.i === i).v; s += '<line x1="' + x(k0).toFixed(1) + '" y1="' + y(a.R.lv.a + a.R.lv.b * k0).toFixed(1) + '" x2="' + x(k1).toFixed(1) + '" y2="' + y(a.R.lv.a + a.R.lv.b * k1).toFixed(1) + '" stroke="' + c + '" stroke-width="2.5"/>'
+    + a.R.filas.filter(f => f.vm > 0).map(f => '<circle cx="' + x(f.kg).toFixed(1) + '" cy="' + y(f.vm).toFixed(1) + '" r="3" fill="' + c + '"/>').join('')
+    + '<text x="' + (W - pr + 4) + '" y="' + (ye + 3.5).toFixed(1) + '" font-size="10" font-weight="800" fill="' + c + '">' + esc(Nn[i]) + '</text>'; });
+  o += s + '</svg>';
+  o += '<div class="ts-tab ts-t4"><div><span>De menos a más pérdida</span><b>Cada 10 kg</b><b>1RM est.</b><b>Pmax</b></div>' + L.map((a, i) => '<div><span><i class="ts-pt" style="background:' + PAL[i % PAL.length] + '"></i> ' + esc(nombre(a.aid)) + '</span><b>−' + n(a.R.p10, 3) + ' m/s</b><b>' + (a.R.rm > 0 ? '≈ ' + n(a.R.rm) + ' kg' : '—') + '</b><b>' + (a.R.pot ? n(a.R.pot.P) + ' W' : '—') + '</b></div>').join('') + '</div>';
+  return o + nota('La recta más plana es la de quien menos velocidad pierde al subir la carga. Último test de cada atleta con ' + esc(ej.toLowerCase()) + '; la escala no empieza en 0.') + '</div>';
+}
+
 // ---------- piezas de HTML ----------
 const chipEst = it => it.est === 'pend' ? '<span class="ts-chip ts-p">Pendiente</span>' : it.est === 'rech' ? '<span class="ts-chip ts-r">Rechazado</span>' : it.val && it.val.corr ? '<span class="ts-chip ts-ok">Corregido</span>' : '';
 const kpi = (L) => '<div class="ts-kpis">' + L.filter(Boolean).map(([t, v, s]) => '<div><span>' + esc(t) + '</span><b>' + v + '</b>' + (s ? '<small>' + esc(s) + '</small>' : '') + '</div>').join('') + '</div>';
@@ -324,24 +578,28 @@ function informe(it, items, corto) {
   let o = '';
   if (tipo === 'vam') {
     o += kpi([['VAM', n(R.vam, 2) + ' m/s', n(R.kmh, 1) + ' km/h'], ['Ritmo', fT(R.ritmo, true), 'por km'], ['Test', n(num(d.dist)) + ' m', 'en ' + fT(tiempo(d.dur))]]);
-    const L = ordena(items.filter(x => x.tipo === 'l30' && x.est !== 'rech' && C(x).mss));
-    const mss = L.length ? C(L[L.length - 1]).mss : null;
+    const Ms = mssDe(items), mss = Ms && Ms.v;
     if (mss && R.vam) {
       o += barras([{ l: 'VAM', v: R.vam, c: '#eab308' }, { l: 'MSS', v: mss, c: '#16a34a' }, { l: 'Reserva', v: mss - R.vam, c: '#dc2626' }], { desde0: true, titulo: 'VAM, MSS y reserva' });
-      o += nota('Reserva anaeróbica = MSS − VAM = <b>' + n(mss - R.vam, 2) + ' m/s</b> · MSS/VAM <b>' + n(mss / R.vam, 2) + '</b> (MSS del 30 m lanzado del ' + fDia(L[L.length - 1].dia) + ').');
+      o += nota('Reserva anaeróbica = MSS − VAM = <b>' + n(mss - R.vam, 2) + ' m/s</b> · MSS/VAM <b>' + n(mss / R.vam, 2) + '</b>.') + nota(mssTxt(Ms));
     }
   } else if (SERIES[tipo]) {
     const [D, paso] = SERIES[tipo];
     if (R.T.length) {
+      o += barras(R.T.map(x => ({ l: x.de + '–' + x.a, v: x.t, c: R.mejor && x === R.mejor ? '#16a34a' : AZ })), { titulo: 'Tiempo de cada ' + paso + ' m', fmt: v => n(v, 2), suelo: 0 });
+      o += nota('Segundos de cada ' + paso + ' m. Verde: el tramo más rápido.');
       o += barras(R.T.map(x => ({ l: x.de + '–' + x.a, v: x.v, c: R.mejor && x === R.mejor ? '#16a34a' : AZ })), { titulo: 'Velocidad por tramo', fmt: v => n(v, 2) });
-      o += nota('Velocidad en cada ' + paso + ' m (m/s). Verde: el mejor tramo.');
+      o += nota('Velocidad en cada ' + paso + ' m (m/s).');
       o += kpi([['Tiempo', fT(R.total), D + ' m'], ['Vel. media', n(R.vmed, 2), 'm/s'], R.mejor ? ['Mejor tramo', n(R.mejor.v, 2), R.mejor.de + '–' + R.mejor.a + ' m'] : null, R.perd != null ? ['Pérdida final', n(R.perd, 1) + ' %', 'del mejor al último'] : null]);
       if (!corto) o += '<div class="ts-tab">' + R.T.map(x => '<div><span>' + x.de + '–' + x.a + '</span><b>' + n(x.t, 2) + ' s</b><span>' + n(x.v, 2) + ' m/s</span></div>').join('') + '</div>';
       if (R.ultMas != null && R.perd > 0.05) o += nota('Del mejor tramo al último pierdes un <b>' + n(R.perd, 1) + ' %</b>. El último tramo te cuesta <b>' + sg(R.ultMas, 2) + ' s</b> respecto al anterior.');
     } else o += kpi([['Tiempo', fT(R.total), D + ' m']]);
   } else if (tipo === 'l30') {
+    o += barras(R.T.map(x => ({ l: x.de + '–' + x.a + ' m', v: x.t, c: x.t === R.mejor10 ? '#16a34a' : AZ })), { titulo: 'Tiempo de cada 10 m', fmt: v => n(v, 2), suelo: 0 });
     o += barras(R.T.map(x => ({ l: x.de + '–' + x.a + ' m', v: x.v, c: x.t === R.mejor10 ? '#16a34a' : AZ })), { titulo: 'Velocidad en cada tramo de 10 m' });
+    o += nota('Arriba, los segundos de cada 10 m; abajo, la velocidad (m/s). Verde: el más rápido.');
     o += kpi([['Mejor 10 m', n(R.mejor10, 2) + ' s'], ['MSS', n(R.mss, 2) + ' m/s', 'velocidad máx.'], R.total ? ['30 m', n(R.total, 2) + ' s'] : null]);
+    { const Ms = mssDe(items); if (Ms && Ms.it !== it && Ms.v > R.mss + 0.005) o += nota(mssTxt(Ms)); }
     o += nota([d.sup, d.sis, d.int ? 'intento ' + d.int : ''].filter(Boolean).map(esc).join(' · '));
   } else if (tipo === 'l20') {
     o += kpi([['Mejor 20 m', n(R.mejor, 2) + ' s'], ['10 m equivalente', '≈ ' + n(R.eq10, 2) + ' s', '20 m ÷ 2'], ['Vel. máx.', '≈ ' + n(R.mss, 2) + ' m/s']]);
@@ -350,11 +608,18 @@ function informe(it, items, corto) {
     if (L.length && R.mss) o += nota('Tu último 30 m lanzado (' + fDia(L[L.length - 1].dia) + '): MSS ' + n(C(L[L.length - 1]).mss, 2) + ' m/s.');
     o += nota([d.sup, d.sis].filter(Boolean).map(esc).join(' · '));
   } else if (tipo === 'p30' || tipo === 'c30') {
-    if (R.T.length) o += barras(R.T.map(x => ({ l: x.de + '–' + x.a, v: x.v })), { desde0: true, titulo: 'Velocidad en cada tramo de 5 m' });
+    const acu = [5, 10, 15, 20, 25, 30].map((_, i) => tiempo((d.t || [])[i])), T10 = [10, 20, 30].map((x, i) => { const a = i ? acu[2 * i - 1] : 0, b = acu[2 * i + 1]; return b && (a || i === 0) && b > a ? { l: (x - 10) + '–' + x + ' m', t: b - a, v: 10 / (b - a) } : null; }).filter(Boolean);
+    if (T10.length) {
+      o += barras(T10.map(x => ({ l: x.l, v: x.t })), { titulo: 'Tiempo de cada 10 m', fmt: v => n(v, 2), suelo: 0 });
+      o += barras(T10.map(x => ({ l: x.l, v: x.v })), { titulo: 'Velocidad de cada 10 m', fmt: v => n(v, 2), desde0: true });
+      o += nota('Parciales de 10 m: arriba, los segundos; abajo, la velocidad (m/s).');
+    }
+    if (R.T.length && !corto) o += barras(R.T.map(x => ({ l: x.de + '–' + x.a, v: x.v })), { desde0: true, titulo: 'Velocidad en cada tramo de 5 m' });
     if (R.T.length) o += nota('Velocidad en cada tramo de 5 m (m/s). Acumulados: ' + (d.t || []).map(tiempo).filter(Boolean).map(t => n(t, 2)).join(' · ') + ' s');
     if (tipo === 'p30' && R.fv) {
       o += fvSvg(R.fv);
-      o += kpi([['F0', n(R.fv.F0, 2), 'N/kg'], ['V0', n(R.fv.V0, 2), 'm/s'], ['Pmax', n(R.fv.Pmax, 1), 'W/kg'], ['RFmax', n(R.fv.RFmax, 1) + ' %'], ['DRF', R.fv.DRF != null ? sg(R.fv.DRF, 1) + ' %' : '—'], ['Mejor 5 m', n(R.mejor5, 2), 'm/s']]);
+      o += kpi([['F0', n(R.fv.F0, 2), 'N/kg'], ['V0', n(R.fv.V0, 2), 'm/s'], ['Pmax', n(R.fv.Pmax, 1), 'W/kg'], ['RFmax', n(R.fv.RFmax, 1) + ' %'], ['DRF', R.fv.DRF != null ? sg(R.fv.DRF, 1) + ' %' : '—'], ['Vel. máx. alcanzada', n(R.mejor5, 2), 'm/s · mejor 5 m'], ['Vel. máx. extrapolada', n(R.fv.vmax, 2), 'm/s · del modelo']]);
+      { const Ms = mssDe(items); if (Ms) o += nota(mssTxt(Ms)); }
       if (!corto) o += nota('F0: tu fuerza para arrancar. V0: tu velocidad máxima teórica. Pmax = F0 × V0 / 4. Con tu peso (' + n(num(d.masa), 1) + ' kg) y tu altura.');
     } else if (tipo === 'p30') o += nota('Para el perfil fuerza–velocidad hacen falta tu peso, tu altura y al menos 4 acumulados.');
     if (tipo === 'c30') {
@@ -366,13 +631,18 @@ function informe(it, items, corto) {
     const S = serie(items, R.ms[0] && R.ms[0].key), mj = mejorDe(S);
     const ints = (d.h || []).map(num).map((h, i) => h > 0 ? { l: 'Intento ' + (i + 1), v: h, c: i === R.hi ? '#16a34a' : GR } : null).filter(Boolean);
     if (ints.length > 1) o += barras(ints, { titulo: 'Altura de cada intento', fmt: v => n(v, 1), suelo: 0 });
-    o += kpi([['Mejor', n(R.h, 1) + ' cm', R.nombre], mj && mj.it !== it ? ['Tu mejor', n(mj.m.m, 1) + ' cm', fDia(mj.it.dia)] : null, R.rsi ? ['RSI', n(R.rsi, 2), 'contacto ' + n(R.tc) + ' ms'] : null]);
+    o += kpi([['Mejor', n(R.h, 1) + ' cm', R.nombre], mj && mj.it !== it ? ['Tu mejor', n(mj.m.m, 1) + ' cm', fDia(mj.it.dia)] : null, R.rsi ? ['RSI', n(R.rsi, 2), 'contacto ' + n(R.tc) + ' ms'] : null, R.rsim ? ['RSI-mod', n(R.rsim, 2), R.td ? 'despega en ' + n(R.td) + ' ms' : 'de la plataforma'] : null]);
+    const rf = d.ref || refDe(items);
+    if (R.rsim && R.base && rf) o += semBloque('RSI modificado', R.rsim, ZRSIM[rf], { lo: rf === 'M' ? 0.12 : 0.2, hi: rf === 'M' ? 0.52 : 0.65, rec: z => z[3] ? recRsim(R, rf) : null, ref: 'Cortes: los cuartiles de ' + (rf === 'M' ? 'mujeres' : 'hombres') + ' deportistas universitarios de primera división (NCAA), CMJ en plataforma de fuerza (Sole y cols. 2018).' + (R.met && R.met !== 'Plataforma de fuerza' ? ' Medido con ' + R.met.toLowerCase() + ': tómalo como orientación.' : '') });
+    else if (R.rsim && R.base) o += nota('Para el semáforo del RSI-mod, elige en el test la tabla de referencia (hombres o mujeres).');
+    if (R.rsi) o += semBloque('RSI del drop jump', R.rsi, ZRSI, { lo: 0.5, hi: 3, ref: 'Propuesta: no hay cortes publicados que valgan para todos. Referencia: velocistas universitarios entrenados, RSI de 1,3 a 1,8 desde 20–40 cm (Li y cols. 2026).' });
+    if (R.tc) o += semBloque('Tiempo de contacto', R.tc, ZTC, { lo: 140, hi: 340, fmt: x => n(x) + ' ms', ref: 'Por debajo de 250 ms es un ciclo estiramiento-acortamiento rápido, el de los apoyos del sprint (criterio de la bibliografía de pliometría).' });
+    if (R.met) o += nota('Medido con: ' + esc(R.met) + '.');
     const pl = d.pl || {}, PL = [['vd', 'Vel. despegue', 'm/s'], ['rsim', 'RSI-mod', ''], ['pot', 'Potencia pico', 'W/kg'], ['imp', 'Impulso conc.', 'N·s/kg'], ['asim', 'Asim. impulso', '%'], ['fe', 'Frenado exc.', 'N/s']].filter(([k]) => num(pl[k]) != null);
     if (PL.length) o += kpi(PL.map(([k, t, u]) => [t, n(num(pl[k]), 2), u]));
   } else if (tipo === 'horiz') {
     o += '<div class="ts-tab">' + HORIZ.filter(([k]) => R.v[k]).map(([k, nm]) => '<div><span>' + esc(nm) + '</span><b>' + n(R.v[k], 2) + ' m</b></div>').join('') + '</div>';
-    if (R.pePorSalto) o += nota('En el penta haces <b>' + n(R.pePorSalto, 2) + ' m por salto</b>' + (R.v.pp ? ' (pie parado: ' + n(R.v.pp, 2) + ' m)' : '') + '.');
-    if (R.peGana != null) o += nota('Con carrera previa saltas <b>' + sg(R.peGana, 2) + ' m</b> (' + sg(R.peGana / R.v.pe * 100) + ' %) en el penta.');
+    o += horizBloque(R);
     if (R.v.bi && R.v.bd) o += nota('Bicuple: izquierda ' + n(R.v.bi, 2) + ' · derecha ' + n(R.v.bd, 2) + ' (asimetría ' + n(Math.abs(R.v.bi - R.v.bd) / Math.max(R.v.bi, R.v.bd) * 100, 1) + ' %).');
   } else if (tipo === 'iso') {
     o += isoBloque(R);
@@ -381,7 +651,39 @@ function informe(it, items, corto) {
     if (R.lv) o += lvSvg(R);
     if (R.filas.length) o += '<div class="ts-tab ts-t4"><div><span>Carga</span><b>V. media</b><b>Pot. media</b><b>V. pico</b></div>' + R.filas.map(f => '<div><span>' + n(f.kg, 1) + ' kg' + (f.rep ? ' × ' + n(f.rep) : '') + '</span><b>' + (f.vm != null ? n(f.vm, 2) + ' m/s' : '—') + '</b><b>' + (f.pm != null ? n(f.pm) + ' W' : '—') + '</b><b>' + (f.vp != null ? n(f.vp, 2) : '—') + '</b></div>').join('') + '</div>';
     if (R.est && R.est.length) o += kpi(R.est.map(x => ['a ' + n(x.v, 2) + ' m/s', '≈ ' + n(x.kg, 1) + ' kg']));
+    if (R.lv) o += kpi([['Pierdes cada 10 kg', n(R.p10, 3) + ' m/s', n(R.p10pct, 1) + ' % de tu velocidad sin carga'], R.rm > 0 ? ['1RM estimado', '≈ ' + n(R.rm, 1) + ' kg', 'a ' + n(V1RM[d.ej], 2) + ' m/s'] : null, R.pot ? ['Potencia máx.', n(R.pot.P) + ' W', 'con ≈ ' + n(R.pot.kg, 1) + ' kg'] : null]);
+    if (R.lv && !corto) { o += '<p class="ts-st">Curva de potencia</p>' + potSvg(R) + zonasVel(R.lv); if (R.rm > 0) o += '<p class="ts-fuente">1RM estimado con la velocidad típica del 1RM en ' + esc(d.ej.toLowerCase()) + ' (' + n(V1RM[d.ej], 2) + ' m/s; en press banca, González-Badillo y Sánchez-Medina 2010). Cambia de una persona a otra: tómalo como orientación.</p>'; }
     o += nota([d.mod, num(d.rec) ? 'recorrido ' + n(num(d.rec)) + ' cm' : ''].filter(Boolean).map(esc).join(' · ') || ' ');
+  } else if (tipo === 'lact') {
+    const P = (R.bas != null ? [{ l: 'Basal', v: R.bas }] : []).concat(R.pts.map(p => ({ l: p.mi + '′', v: p.v, mejor: p === R.pico })));
+    if (P.length) o += linea(P, { titulo: 'Lactato después del esfuerzo', fmt: v => n(v, 1), suelo: 0 }) + nota('mmol/L. El 0 es justo al acabar; en naranja, el pico.');
+    o += kpi([R.bas != null ? ['Basal', n(R.bas, 1), 'mmol/L'] : null, R.pico ? ['Pico', n(R.pico.v, 1), 'en el minuto ' + R.pico.mi] : null, R.delta != null ? ['Sube', '+' + n(R.delta, 1), 'del basal al pico'] : null, R.ult ? ['Al minuto ' + R.ult.mi, n(R.ult.v, 1), R.acl != null ? 'ha bajado un ' + n(R.acl) + ' %' : ''] : null]);
+    if (R.acl != null && !corto) o += nota('Del pico al minuto ' + R.ult.mi + ' has quitado el <b>' + n(R.acl) + ' %</b> de lo que subiste' + (d.rec ? ' (recuperación ' + esc(String(d.rec).toLowerCase()) + ')' : '') + '. Compáralo solo con el mismo test y la misma recuperación.');
+    if (d.esf) o += nota('Esfuerzo: ' + esc(d.esf));
+  } else if (tipo === 'umb') {
+    const Vv = ordena(items.filter(x => x.tipo === 'vam' && x.est !== 'rech' && C(x).vam)), vam = Vv.length ? C(Vv[Vv.length - 1]).vam : null, conS = R.Z.some(z => z.smo2 != null);
+    if (R.Z.length) o += '<div class="ts-tab ' + (conS ? 'ts-t6' : 'ts-t4') + ' ts-umb"><div><span>Zona</span><b>Ritmo</b><b>FC</b><b>Lactato</b>' + (conS ? '<b>SmO2</b><b>% VAM</b>' : '') + '</div>' + R.Z.map(z => '<div><span>' + esc(z.nm) + '</span><b>' + (z.rit ? fT(z.rit, true) + '/km<small>' + n(z.v * 3.6, 1) + ' km/h</small>' : '—') + '</b><b>' + (z.fc ? n(z.fc) + ' lpm' : '—') + '</b><b>' + (z.lac != null ? n(z.lac, 1) + ' mmol/L' : '—') + '</b>' + (conS ? '<b>' + (z.smo2 != null ? n(z.smo2) + ' %' : '—') + '</b><b>' + (vam && z.v ? n(z.v / vam * 100) + ' %' : '—') + '</b>' : '') + '</div>').join('') + '</div>';
+    const pv = R.Z.filter(z => z.v);
+    if (pv.length >= 2) o += barras(pv.map(z => ({ l: z.k.toUpperCase(), v: z.v * 3.6 })), { titulo: 'Velocidad de cada zona', fmt: v => n(v, 1) }) + nota('km/h de cada zona' + (vam ? ' · tu VAM: ' + n(vam * 3.6, 1) + ' km/h' : '') + '.');
+    o += nota('Origen: ' + esc(d.org || '—') + '.');
+  } else if (tipo === 'smo2') {
+    const B = [['Basal', R.bas, AZ], ['Mínimo', R.min, CV.ro], ['Recuperado', R.rec, CV.ve]].filter(x => x[1] != null);
+    if (B.length >= 2) o += barras(B.map(x => ({ l: x[0], v: x[1], c: x[2] })), { titulo: 'SmO2 del músculo', fmt: v => n(v, 1), suelo: 0 }) + nota('Saturación de oxígeno del músculo (' + esc(R.mus.toLowerCase()) + '), en %.');
+    o += kpi([R.desat != null ? ['Desaturación', n(R.desat, 1), 'puntos que baja'] : null, R.reox != null ? ['Reoxigenación', n(R.reox) + ' %', 'de lo que bajó'] : null, R.t12 ? ['Media recuperación', n(R.t12) + ' s', 'hasta la mitad'] : null, R.thb != null ? ['THb', n(R.thb, 2), 'g/dL'] : null]);
+    if (!corto) o += nota('Cuanto más baja en el esfuerzo, más oxígeno usa ese músculo; cuanto antes vuelve, mejor se recupera. Compáralo con el mismo test y el sensor en el mismo sitio.') + '<p class="ts-fuente">Si llevas el Moxy enlazado al reloj Garmin con su campo de datos de Connect IQ, el SmO2 y la THb se graban en el archivo de la actividad, e Intervals.icu los lee y los enseña en cada sesión (también con un segundo sensor).</p>';
+    if (d.esf) o += nota('Esfuerzo: ' + esc(d.esf));
+  } else if (tipo === 'x1080') {
+    const Pf = R.pf;
+    if (Pf.F0 && Pf.V0) o += fvSvg({ F0: Pf.F0, V0: Pf.V0, Pmax: Pf.Pmax || Pf.F0 * Pf.V0 / 4 });
+    const K = [['F0', 'F0', 'N/kg', 2], ['V0', 'V0', 'm/s', 2], ['Pmax', 'Pmax', 'W/kg', 1], ['RFmax', 'RFmax', '%', 1], ['DRF', 'DRF', '%', 1], ['vmax', 'Vel. máx.', 'm/s', 2]].filter(([k]) => Pf[k] != null);
+    if (K.length) o += kpi(K.map(([k, t, u, dd]) => [t, k === 'DRF' ? sg(Pf[k], dd) : n(Pf[k], dd), u]));
+    if (R.lv) {
+      o += lvSvg(R, 'Velocidad máxima (m/s) con cada carga del 1080. La recta es tu perfil carga–velocidad del sprint.');
+      o += kpi([['Pierdes cada 10 kg', n(R.p10pct, 1) + ' %', n(R.p10, 2) + ' m/s'], ['Carga con −10 %', '≈ ' + n(R.kg10, 1) + ' kg', 'técnica y velocidad'], ['Carga con −50 %', '≈ ' + n(R.kgOpt, 1) + ' kg', 'máxima potencia']]);
+      if (!corto) o += nota('Para qué sirve cada carga: con las que te bajan la velocidad menos de un 10 % no cambias tu técnica de sprint; con la que te la baja un 50 % sacas tu máxima potencia horizontal (Cross y cols. 2018). Con trineo, esa carga suele estar entre el 69 y el 96 % del peso (Cross y cols. 2017); en el 1080 los kilos no son los de un trineo: guíate por la pérdida de velocidad.');
+    }
+    if (R.filas.length && !corto) o += '<div class="ts-tab ts-t4"><div><span>Carga</span><b>Vel. máx.</b><b>Pérdida</b><b>Tiempo</b></div>' + R.filas.map(f => '<div><span>' + n(f.kg, 1) + ' kg</span><b>' + n(f.v, 2) + ' m/s</b><b>' + (f.dec != null ? n(f.dec, 1) + ' %' : '—') + '</b><b>' + (f.t != null ? n(f.t, 2) + ' s' + (f.dist ? ' · ' + n(f.dist) + ' m' : '') : f.dist ? n(f.dist) + ' m' : '—') + '</b></div>').join('') + '</div>';
+    o += nota(esc(R.modo) + (num(d.peso) ? ' · tu peso ' + n(num(d.peso), 1) + ' kg' : ''));
   } else if (tipo === 'compe') o += compeInforme(it, corto);
   return o;
 }
@@ -398,7 +700,7 @@ function isoBloque(R) {
   else if (R.asim != null) o += nota('Asimetría <b>' + n(R.asim) + ' %</b>' + (R.fuerte ? ' (más fuerte ' + R.fuerte + ')' : '') + '.');
   return o;
 }
-function lvSvg(R) {
+function lvSvg(R, txt) {
   const P = R.filas.filter(f => f.vm > 0), W = 340, H = 160, pl = 34, pb = 24, pt = 20;
   const kx = P.map(f => f.kg), vy = P.map(f => f.vm);
   const x0 = Math.min(...kx) * 0.9, x1 = Math.max(...kx) * 1.08, [y0, y1] = escala(vy, { suelo: 0 });
@@ -408,7 +710,7 @@ function lvSvg(R) {
   s += '<line x1="' + x(x0) + '" y1="' + y(R.lv.a + R.lv.b * x0) + '" x2="' + x(x1) + '" y2="' + y(R.lv.a + R.lv.b * x1) + '" stroke="' + AZ + '" stroke-width="2.5" opacity=".6"/>';
   P.forEach(f => { s += '<circle cx="' + x(f.kg) + '" cy="' + y(f.vm) + '" r="5.5" fill="' + AZ + '"/><text x="' + x(f.kg) + '" y="' + (y(f.vm) - 9) + '" font-size="11" font-weight="800" text-anchor="middle" fill="currentColor">' + n(f.vm, 2) + '</text><text x="' + x(f.kg) + '" y="' + (H - 7) + '" font-size="10" text-anchor="middle" fill="currentColor" opacity=".75">' + n(f.kg, 1) + ' kg</text>'; });
   s += '<text x="' + (pl - 4) + '" y="' + (y(y0) + 4) + '" font-size="10" text-anchor="end" fill="currentColor" opacity=".7">' + n(y0, 1) + '</text>';
-  return s + '</svg>' + nota('Velocidad media (m/s) con cada carga. La recta es tu perfil carga–velocidad.');
+  return s + '</svg>' + nota(txt || 'Velocidad media (m/s) con cada carga. La recta es tu perfil carga–velocidad.');
 }
 function compeInforme(it, corto) {
   const R = C(it), d = it.d || {}, vallas = d.prueba === '400 m vallas';
@@ -419,10 +721,19 @@ function compeInforme(it, corto) {
     o += barras(R.T.map((x, i) => ({ l: i === 0 ? 'H1' : i === R.T.length - 1 ? 'Meta' : 'H' + (i + 1), v: x.t, c: x.pasos ? ['#16a34a', '#2f5fd0', '#7c3aed', '#f97316'][Math.max(0, Math.min(3, Math.round(x.pasos) - 14 - 1))] : AZ })), { titulo: 'Tiempo hasta cada valla', fmt: v => n(v, 2), suelo: 0 });
     o += nota('Segundos de valla a valla (el primero, de la salida a la H1).' + (T.length >= 2 ? ' De la H1–H2 a la última pasas de <b>' + n(T[0].t, 2) + ' s</b> a <b>' + n(T[T.length - 1].t, 2) + ' s</b>.' : ''));
     if ((d.at || []).some(Boolean) || R.T.some(x => x.pasos)) o += '<div class="ts-tab ts-t3"><div><span>Valla</span><b>Pasos</b><b>Pierna</b></div>' + VALLAS.map((h, i) => { const x = R.T.find(t => t.a === VALLA_M[i]); return (x && x.pasos) || (d.at || [])[i] ? '<div><span>' + h + '</span><b>' + (x && x.pasos ? n(x.pasos) : '—') + '</b><b>' + esc((d.at || [])[i] || '—') + '</b></div>' : ''; }).join('') + '</div>' + nota('I = izquierda · D = derecha.');
-    return o;
+    return o + vallasInforme(it, corto);
   }
-  o += barras(R.T.map(x => ({ l: x.de + '–' + x.a, v: x.v, c: x === R.mejor ? '#16a34a' : x === R.peor ? '#dc2626' : AZ })), { titulo: 'Velocidad por tramo', fmt: v => n(v, 2) });
-  o += nota('m/s en cada tramo. Verde: el mejor; rojo: el peor (sin contar el primero, que es de aceleración).');
+  const es400 = d.prueba === '400 m';
+  if (es400) {
+    o += barras(R.T.map(x => ({ l: x.de + '–' + x.a, v: x.v, c: x.pct != null ? nivel(100 - x.pct, ZT400)[2] : AZ })), { titulo: 'Velocidad por tramo', fmt: v => n(v, 2) });
+    o += nota('m/s en cada tramo, con el color de lo que pierde frente a tu tramo más rápido:') + leyZ(ZT400, (a, b) => tramoTxt(a, b, ' %', 0));
+    if (R.perd != null) o += semBloque('Pérdida de velocidad del 400', R.perd, ZP400, { lo: 4, hi: 28, fmt: x => n(x, 1) + ' %', ref: 'Propuesta, sin cortes publicados: del tramo más rápido al más lento (sin contar la salida). En 400 m de buen nivel la velocidad suele caer en torno a un 15–20 %; los cortes se pueden ajustar con tus datos.' });
+    const t2 = (() => { const i = R.P.indexOf(200); return i >= 0 ? tiempo((d.t || [])[i]) : null; })();
+    if (t2 && R.final) o += kpi([['1.er 200', fT(t2), 's'], ['2.º 200', fT(R.final - t2), 's'], ['Diferencial', sg(R.final - 2 * t2, 2) + ' s', '2.º − 1.er 200']]);
+  } else {
+    o += barras(R.T.map(x => ({ l: x.de + '–' + x.a, v: x.v, c: x === R.mejor ? '#16a34a' : x === R.peor ? '#dc2626' : AZ })), { titulo: 'Velocidad por tramo', fmt: v => n(v, 2) });
+    o += nota('m/s en cada tramo. Verde: el mejor; rojo: el peor (sin contar el primero, que es de aceleración).');
+  }
   if (R.mejor && R.peor) o += kpi([['Mejor · ' + R.mejor.de + '–' + R.mejor.a, n(R.mejor.t, 2) + ' s', n(R.mejor.v, 2) + ' m/s'], ['Peor · ' + R.peor.de + '–' + R.peor.a, n(R.peor.t, 2) + ' s', n(R.peor.v, 2) + ' m/s']]);
   if (R.cFrec != null) o += nota('Al final pierdes ' + (Math.abs(R.cFrec) > Math.abs(R.cLon) ? 'más <b>frecuencia</b> (' + sg(R.cFrec, 1) + ' %) que <b>amplitud</b> (' + sg(R.cLon, 1) + ' %)' : 'más <b>amplitud</b> (' + sg(R.cLon, 1) + ' %) que <b>frecuencia</b> (' + sg(R.cFrec, 1) + ' %)') + ', respecto al tramo ' + R.T[1].de + '–' + R.T[1].a + ' m.');
   if (!corto) {
@@ -430,6 +741,32 @@ function compeInforme(it, corto) {
     o += '<div class="ts-tab ' + (conP ? 'ts-t6' : 'ts-t4') + '"><div><span>Hasta</span><b>s</b><b>m/s</b><b>% máx</b>' + (conP ? '<b>pasos</b><b>long.</b>' : '') + '</div>' + R.T.map(x => '<div><span>' + x.a + ' m</span><b>' + n(x.t, 2) + '</b><b>' + n(x.v, 2) + '</b><b>' + n(x.pct, 1) + '</b>' + (conP ? '<b>' + (x.pasos ? n(x.pasos) : '—') + '</b><b>' + (x.lon ? n(x.lon, 2) : '—') + '</b>' : '') + '</div>').join('') + '</div>';
     if (R.B) o += '<p class="ts-st">Por bloques de 100 m</p>' + barras(R.B.map(b => ({ l: b.n, v: b.t })), { fmt: v => n(v, 2), titulo: 'Tiempo de cada 100 m' }) + nota('Segundos de cada 100 m' + (R.B[0].pct != null ? ' · en % de tu marca: ' + R.B.map(b => n(b.pct, 1) + ' %').join(' · ') : '') + '.');
   }
+  return o;
+}
+
+function vallasInforme(it, corto) {   // 400 m vallas: el 200 estimado, bloques, intervalos con semáforo, amplitud, cadencia, pierna y curva
+  const R = C(it), d = it.d || {}, tA = m => { if (m === 400) return R.final; const i = R.P.indexOf(m); return i >= 0 ? tiempo((d.t || [])[i]) : null; };
+  let o = '';
+  const t5 = tA(185), t6 = tA(220);
+  if (t5 && t6 && t6 > t5 && R.final) { const v56 = 35 / (t6 - t5), t200 = t5 + 15 / v56, s2 = R.final - t200; o += '<p class="ts-st">Los dos 200</p>' + kpi([['1.er 200', '≈ ' + fT(t200), 'estimado'], ['2.º 200', '≈ ' + fT(s2), 'estimado'], ['Diferencial', sg(s2 - t200, 2) + ' s', '2.º − 1.er 200']]) + nota('El paso por el 200 se estima con tu velocidad de la H5 a la H6 (' + n(v56, 2) + ' m/s): el tiempo en la H5 más los 15 m que faltan a esa velocidad.'); }
+  const r2 = x => Math.round(x * 100) / 100, I = []; for (let k = 1; k <= 9; k++) { const a = tA(VALLA_M[k - 1]), b = tA(VALLA_M[k]); if (a && b && b > a) I.push({ n: 'H' + k + '–H' + (k + 1), t: r2(b - a) }); }
+  if (I.length >= 2) {
+    o += '<p class="ts-st">De valla a valla</p>' + barras(I.map((x, i) => ({ l: 'H' + (i + 2), v: x.t, c: i ? nivel(r2(x.t - I[i - 1].t), ZPAR)[2] : AZ })), { titulo: 'Tiempo de valla a valla', fmt: v => n(v, 2) });
+    o += '<div class="ts-tab ts-t3"><div><span>Intervalo</span><b>Tiempo</b><b>Frente al anterior</b></div>' + I.map((x, i) => '<div><span>' + x.n + '</span><b>' + n(x.t, 2) + ' s</b><b>' + (i ? chipZ(r2(x.t - I[i - 1].t), ZPAR, sg(r2(x.t - I[i - 1].t), 2) + ' s') : '—') + '</b></div>').join('') + '</div>' + leyZ(ZPAR, (a, b) => tramoTxt(a, b, ' s'));
+    const mj = I.reduce((a, b) => b.t < a.t ? b : a), pe = I.reduce((a, b) => b.t > a.t ? b : a);
+    o += semBloque('El peor intervalo frente al mejor', r2(pe.t - mj.t), ZMP, { lo: 0.4, hi: 1.5, fmt: x => n(x, 2) + ' s', ref: 'Del mejor (' + mj.n + ', ' + n(mj.t, 2) + ' s) al peor (' + pe.n + ', ' + n(pe.t, 2) + ' s). Escala de tu entrenador: menos de 0,75 s, 0,75–1,00, 1,00–1,10, 1,10–1,20 y desde 1,20 s.' });
+  }
+  const Bq = [[1, 4], [4, 7], [7, 10]].map(([a, b]) => { const ta = tA(VALLA_M[a - 1]), tb = tA(VALLA_M[b - 1]); return ta && tb && tb > ta ? { n: 'H' + a + '–H' + b, t: r2(tb - ta), v: 105 / (tb - ta), m: r2((tb - ta) / 3) } : null; });
+  if (Bq.every(Boolean)) {
+    o += '<p class="ts-st">Por bloques</p>' + barras(Bq.map((b, i) => ({ l: b.n, v: b.v, c: i ? nivel(r2(b.m - Bq[i - 1].m), ZPAR)[2] : AZ })), { titulo: 'Velocidad de cada bloque', fmt: v => n(v, 2) });
+    o += '<div class="ts-tab ts-t4"><div><span>Bloque</span><b>Tiempo</b><b>Intervalo medio</b><b>Pierde</b></div>' + Bq.map((b, i) => '<div><span>' + b.n + '</span><b>' + n(b.t, 2) + ' s</b><b>' + n(b.m, 2) + ' s</b><b>' + (i ? chipZ(r2(b.m - Bq[i - 1].m), ZPAR, sg(r2(b.m - Bq[i - 1].m), 2) + ' s · ' + n((1 - b.v / Bq[i - 1].v) * 100, 1) + ' %') : '—') + '</b></div>').join('') + '</div>';
+    o += nota('Bloque 2 frente al 1: <b>' + n((1 - Bq[1].v / Bq[0].v) * 100, 1) + ' %</b> más lento; bloque 3 frente al 2: <b>' + n((1 - Bq[2].v / Bq[1].v) * 100, 1) + ' %</b>. El color, con la misma escala de valla a valla, en el intervalo medio de cada bloque.');
+  }
+  const cp = R.T.filter(x => x.pasos);
+  if (cp.length) { const D = cp.reduce((a, x) => a + x.a - x.de, 0), Pz = cp.reduce((a, x) => a + x.pasos, 0), Tt = cp.reduce((a, x) => a + x.t, 0); o += kpi([['Amplitud media', n(D / Pz, 2) + ' m', 'por paso'], ['Cadencia media', n(Pz / Tt, 2), 'pasos por segundo'], ['Pasos contados', n(Pz), n(D) + ' m']]); }
+  const at = (d.at || []).slice(0, 10).filter(Boolean);
+  if (at.length) { const iz = at.filter(x => x === 'I').length; o += kpi([['Ataca con la izquierda', n(iz / at.length * 100) + ' %', iz + ' de ' + at.length + ' vallas'], ['Ataca con la derecha', n((at.length - iz) / at.length * 100) + ' %', (at.length - iz) + ' de ' + at.length + ' vallas']]); }
+  if (R.T.length >= 3) o += '<p class="ts-st">Curva de velocidad</p>' + linea(R.T.map(x => ({ l: hNom(x.a), v: x.v })), { titulo: 'Velocidad en cada tramo', fmt: v => n(v, 2) }) + nota('m/s de la salida a la H1, de valla a valla y de la H10 a la meta.');
   return o;
 }
 
@@ -562,7 +899,7 @@ const refDesde = r => ({ tipo: 'ref', id: r.id, dia: r.dia || '', d: { n: r.n ||
 
 // ---------- vistas ----------
 // V = {sec, sub, det, evo, hist, filtro}; opts = {quien: 'at'|'ent', puede: true}
-const SUBS = { carrera: [['resumen', 'Resumen'], ['vel', 'Velocidad'], ['series', '150 · 300 · 600'], ['vam', 'VAM']], fuerza: [['resumen', 'Resumen'], ['saltos', 'Saltos'], ['iso', 'Isometría'], ['horiz', 'Horizontales'], ['pesas', 'Pesas']], compe: [] };
+const SUBS = { carrera: [['resumen', 'Resumen'], ['vel', 'Velocidad'], ['series', '150 · 300 · 600'], ['vam', 'VAM'], ['fisio', 'Lactato y umbrales']], fuerza: [['resumen', 'Resumen'], ['saltos', 'Saltos'], ['iso', 'Isometría'], ['horiz', 'Horizontales'], ['pesas', 'Pesas']], compe: [] };
 function cabSec(V, items) {
   const pend = items.filter(x => x.est === 'pend').length, rech = items.filter(x => x.est === 'rech').length;
   let o = '<div class="ts-seg" role="group" aria-label="Apartado">' + Object.keys(SEC).map(k => '<button data-act="tsv" data-arg="sec:' + k + '" aria-pressed="' + (V.sec === k && !V.hist) + '">' + SEC[k] + '</button>').join('') + '</div>';
@@ -580,20 +917,24 @@ function vista(items, V, opts) {
   if (subs.length) o += '<div class="ts-pills">' + subs.map(([k, t]) => '<button data-act="tsv" data-arg="sub:' + k + '" aria-pressed="' + (sub === k) + '">' + t + '</button>').join('') + '</div>';
   const de = items.filter(x => TT[x.tipo] && TT[x.tipo].sec === sec && x.est !== 'rech');
   const ult = t => { const L = ordena(de.filter(x => x.tipo === t)); return L[L.length - 1] || null; };
-  const card = (tit, it, add, key, extra) => '<div class="ts-card"><div class="ts-ch"><h3>' + esc(tit) + '</h3>' + (it ? '<span class="ts-fe">' + fDia(it.dia) + '</span>' + chipEst(it) : '') + '</div>'
+  const card = (tit, it, add, key, extra) => '<div class="ts-card"><div class="ts-ch"><h3>' + esc(tit) + '</h3>' + (it ? '<span class="ts-fe">' + fDia(it.dia) + '</span>' + chipEst(it) : '') + '</div>' + queDe(add || (it && it.tipo))
     + (it ? '<button class="ts-abre" data-act="tsv" data-arg="det:' + esc(it.id) + '" aria-label="Abrir ' + esc(tit) + '">' + informe(it, items, true) + '</button>' : '<p class="ts-vacio">Aún no tienes registros.</p>') + (extra || '')
     + '<div class="ts-acc">' + (it && key ? verEvo(key, serie(items, key).length) : '') + (opts.puede !== false && add ? btnAdd(sec, add, 'Añadir') : '') + '</div></div>';
   if (sec === 'carrera') {
     if (sub === 'resumen') {
-      const v = ult('vam'), l = ult('l30') || ult('l20'), Rv = v && C(v), Rl = l && C(l);
-      o += '<div class="ts-card"><h3>Tu perfil de velocidad</h3>' + kpi([['VAM', Rv && Rv.vam ? n(Rv.vam, 2) + ' m/s' : '—', Rv && Rv.kmh ? n(Rv.kmh, 1) + ' km/h' : ''], ['MSS', Rl && Rl.mss ? (l.tipo === 'l20' ? '≈ ' : '') + n(Rl.mss, 2) + ' m/s' : '—', 'velocidad máx.'], ['Reserva', Rv && Rv.vam && Rl && Rl.mss ? n(Rl.mss - Rv.vam, 2) + ' m/s' : '—', 'MSS − VAM']]) + '</div>';
+      const v = ult('vam'), Rv = v && C(v), Ms = mssDe(items);
+      o += '<div class="ts-card"><h3>Tu perfil de velocidad</h3>' + kpi([['VAM', Rv && Rv.vam ? n(Rv.vam, 2) + ' m/s' : '—', Rv && Rv.kmh ? n(Rv.kmh, 1) + ' km/h' : ''], ['MSS', Ms ? (Ms.aprox ? '≈ ' : '') + n(Ms.v, 2) + ' m/s' : '—', Ms ? 'del ' + Ms.src : 'velocidad máx.'], ['Reserva', Rv && Rv.vam && Ms ? n(Ms.v - Rv.vam, 2) + ' m/s' : '—', 'MSS − VAM']]) + (Ms && Ms.todas.length > 1 ? nota(mssTxt(Ms)) : '') + '</div>';
       const L = ORDEN.carrera.map(ult).filter(Boolean);
       o += '<div class="ts-card"><h3>Tus últimas marcas</h3>' + (L.length ? L.map(it => fila(it)).join('') : '<p class="ts-vacio">Aún no tienes tests de carrera.</p>') + '</div>';
       if (opts.puede !== false) o += '<div class="ts-adds">' + btnAdd('carrera', 'l30', 'Añadir un test de velocidad') + btnAdd('carrera', 's300', 'Añadir un 150, 300, 350 o 600') + btnAdd('carrera', 'vam', 'Añadir un test de VAM') + '</div>';
     } else if (sub === 'vel') {
-      o += card('30 m lanzado', ult('l30'), 'l30', 'l30') + card('20 m lanzado', ult('l20'), 'l20', 'l20') + card('30 m parado · perfil fuerza–velocidad', ult('p30'), 'p30', 'p30') + card('30 m con carga', ult('c30'), 'c30', 'c30');
+      const ux = ult('x1080');
+      o += card('30 m lanzado', ult('l30'), 'l30', 'l30') + card('20 m lanzado', ult('l20'), 'l20', 'l20') + card('30 m parado · perfil fuerza–velocidad', ult('p30'), 'p30', 'p30') + card('30 m con carga', ult('c30'), 'c30', 'c30') + card('1080 Sprint', ux, 'x1080', ux && C(ux).ms[0] ? C(ux).ms[0].key : null);
     } else if (sub === 'series') {
       o += ['s150', 's300', 's350', 's600'].map(t => card(TT[t].n, ult(t), t, t)).join('');
+    } else if (sub === 'fisio') {
+      const ul = ult('lact'), us = ult('smo2');
+      o += card('Umbrales y zonas', ult('umb'), 'umb', 'umb:vt2') + card('Lactato', ul, 'lact', ul && C(ul).ms[0] ? C(ul).ms[0].key : null) + card('SmO2 (Moxy)', us, 'smo2', us && C(us).ms[0] ? C(us).ms[0].key : null);
     } else o += card('VAM', ult('vam'), 'vam', 'vam');
   } else if (sec === 'fuerza') {
     const S = de.filter(x => x.tipo === 'salto');
@@ -620,10 +961,20 @@ function vista(items, V, opts) {
         const g = s => bil.find(it => it.d.s === s), sj = g('SJ'), cmj = g('CMJ'), ak = g('AK'), dj = g('DJ');
         o += kpi([sj && cmj ? ['Elasticidad', n((C(cmj).h - C(sj).h) / C(sj).h * 100, 1) + ' %', '(CMJ − SJ) / SJ'] : null, ak && cmj ? ['Uso de brazos', n((C(ak).h - C(cmj).h) / C(cmj).h * 100, 1) + ' %', '(AK − CMJ) / CMJ'] : null, dj && C(dj).rsi ? ['RSI drop jump', n(C(dj).rsi, 2), 'contacto ' + n(C(dj).tc) + ' ms'] : null]);
         if (cmj && !ak) o += nota('Uso de brazos: haz un Abalakov (AK) y lo calculamos.');
+        if (sj && cmj) o += semBloque('Índice de elasticidad', (C(cmj).h - C(sj).h) / C(sj).h * 100, ZELAS, { lo: -10, hi: 35, fmt: x => n(x, 1) + ' %', ref: 'Referencia: el CMJ es 1,11 ± 0,13 veces el SJ en 209 hombres y 1,08 ± 0,11 en 104 mujeres (Kozinc y cols. 2024), un 8–11 % más de media. Un índice alto no siempre es bueno: puede ser que el SJ sea flojo (Kozinc y cols. 2021).' });
+        o += que(['SJ', 'CMJ', 'AK', 'DJ'].map(k => EXPL[k]).join('<br>') + '<br><b>Índice de elasticidad</b> = (CMJ − SJ) ÷ SJ: cuánto más saltas gracias al contramovimiento.');
         o += '</div>';
       }
       const cc = ['0', '25', '50', '75', '100'].map(c => Object.values(U).find(it => it.d.s === 'CMJ' && it.d.mod === 'Bilateral' && (it.d.carga || '0') === c)).filter(Boolean);
       if (cc.length >= 2) o += '<div class="ts-card"><h3>CMJ con carga</h3>' + linea(cc.map(it => ({ l: (it.d.carga || '0') + ' %', v: C(it).h })), { fmt: v => n(v, 1), titulo: 'CMJ con carga', suelo: 0 }) + nota('Altura (cm) según la carga, en % de tu peso.') + '</div>';
+      if (cc.length >= 2) {
+        const ultN = k => { const L = ordena(S.filter(x => num((x.d || {})[k]) > 0)); return L.length ? num(L[L.length - 1].d[k]) : null; }, pesoU = ultN('peso'), hpoU = ultN('hpo');
+        const pf = pesoU && hpoU ? perfilSalto(cc.map(it => { const m = num(it.d.peso) || pesoU; return { h: C(it).h, m, c: m * (+(it.d.carga || 0)) / 100 }; }), hpoU / 100) : null;
+        o += '<div class="ts-card"><h3>Perfil fuerza–velocidad del salto</h3>' + que(EXPL.fvs);
+        if (pf) o += fvSaltoSvg(pf) + kpi([['F0', n(pf.F0, 1), 'N/kg'], ['V0', n(pf.V0, 2), 'm/s'], ['Pmax', n(pf.Pmax, 1), 'W/kg'], ['Tu perfil', n(pf.ratio) + ' %', 'del óptimo']]) + semBloque('Tu perfil frente al óptimo', pf.ratio, ZFV, { lo: 30, hi: 170, fmt: x => n(x) + ' %', ref: REF_FV }) + nota('Desequilibrio (FVimb) <b>' + n(pf.imb) + ' %</b>' + (pf.imb <= 10 ? ', dentro del ±10 % que se toma como óptimo' : '') + '. Con el perfil óptimo y tu misma potencia saltarías ≈ ' + n(pf.hOpt, 1) + ' cm (con el tuyo, el modelo da ' + n(pf.hAct, 1) + ' cm). Con tu peso (' + n(pesoU, 1) + ' kg) y tu distancia de empuje (' + n(hpoU, 1) + ' cm); método simple de Samozino.');
+        else o += nota(!pesoU ? 'Pon tu peso en los saltos con carga y sale tu perfil.' : !hpoU ? 'Pon tu distancia de empuje en un CMJ o un SJ (se mide una vez) y sale tu perfil.' : 'Con estas cargas no sale una recta fuerza–velocidad: repite con 3 cargas o más.');
+        o += '</div>';
+      }
       const uni = ['CMJ', 'DJ', 'SJ'].map(s => ['Izquierda', 'Derecha'].map(m => Object.values(U).find(it => it.d.s === s && it.d.mod === m))).filter(p => p[0] && p[1]);
       uni.forEach(([a, b]) => { const ha = C(a).h, hb = C(b).h; o += '<div class="ts-card"><h3>' + esc(a.d.s) + ' a una pierna</h3>' + barras([{ l: 'Izquierda', v: ha }, { l: 'Derecha', v: hb }], { fmt: v => n(v, 1), suelo: 0 }) + nota('Asimetría <b>' + n(Math.abs(ha - hb) / Math.max(ha, hb) * 100, 1) + ' %</b>' + (Math.abs(ha - hb) / Math.max(ha, hb) * 100 > 15 ? ': por encima del 15 %, a revisar.' : '.')) + '</div>'; });
       o += '<div class="ts-card"><h3>Todos tus saltos</h3>' + (Object.keys(U).length ? Object.entries(U).map(([k, it]) => fila(it, '')).join('') : '<p class="ts-vacio">Aún no tienes saltos.</p>') + '<div class="ts-acc">' + (opts.puede !== false ? btnAdd('fuerza', 'salto', 'Añadir saltos verticales') : '') + '</div></div>';
@@ -632,9 +983,23 @@ function vista(items, V, opts) {
       Ls.forEach(it => { const R = C(it); o += '<div class="ts-card"><div class="ts-ch"><h3>' + esc(R.nombre) + '</h3><span class="ts-fe">' + fDia(it.dia) + '</span>' + chipEst(it) + '</div><button class="ts-abre" data-act="tsv" data-arg="det:' + esc(it.id) + '">' + isoBloque(R) + '</button><div class="ts-acc">' + verEvo(R.ms[0] && R.ms[0].key, R.ms[0] ? serie(items, R.ms[0].key).length : 0) + '</div></div>'; });
       const r = (a, b, t) => { const A = U[a] && C(U[a]), B = U[b] && C(U[b]); if (!A || !B) return ''; const q = s => A[s] && B[s] && A[s].rel && B[s].rel ? n(A[s].rel / B[s].rel, 2) : '—'; return '<div><span>' + t + '</span><b>Izq ' + q('izq') + ' · Der ' + q('der') + '</b></div>'; };
       const eq = r('add', 'abd', 'Aductor / abductor') + r('ri', 're', 'Rot. interna / externa');
-      if (eq) o += '<div class="ts-card"><h3>Equilibrio de la cadera</h3><div class="ts-tab">' + eq + '</div></div>';
+      if (eq) {
+        o += '<div class="ts-card"><h3>Equilibrio de la cadera</h3><div class="ts-tab">' + eq + '</div>';
+        const A = U.add && C(U.add), Bb = U.abd && C(U.abd);
+        if (A && Bb) [['izq', 'izquierda'], ['der', 'derecha']].forEach(([k, t]) => { const a = A[k], b = Bb[k]; if (a && b) o += semBloque('Aductor / abductor · ' + t, a.rel && b.rel ? a.rel / b.rel : a.pico / b.pico, ZCAD, { lo: 0.6, hi: 1.2 }); });
+        if (A && Bb) o += '<p class="ts-fuente">Tyler y cols. 2001 (jugadores profesionales de hockey hielo): con el aductor por debajo del 80 % del abductor, 17 veces más lesiones del aductor; para volver a competir, del 90 al 100 %.</p>';
+        o += '</div>';
+      }
       const rap = Ls.map(C).filter(R => (R.izq && R.izq.f100 != null) || (R.der && R.der.f100 != null));
-      if (rap.length) o += '<div class="ts-card"><h3>Rapidez de la fuerza</h3>' + nota('Fuerza a los 100 ms (más es mejor) y tiempo hasta el 80 % de tu máximo (menos es mejor). Izquierda · derecha.') + '<div class="ts-tab ts-t3"><div><span></span><b>F 100 ms (N)</b><b>Al 80 % (ms)</b></div>' + rap.map(R => '<div><span>' + esc(R.nombre.split(' ·')[0]) + '</span><b>' + n(R.izq && R.izq.f100) + ' · ' + n(R.der && R.der.f100) + '</b><b>' + n(R.izq && R.izq.t80) + ' · ' + n(R.der && R.der.t80) + '</b></div>').join('') + '</div></div>';
+      if (rap.length) {
+        const pc2 = (a, b) => a > 0 && b > 0 ? n(a / (a + b) * 100) + ' · ' + n(b / (a + b) * 100) + ' %' : '—', chip = (a, b) => { if (!(a > 0 && b > 0)) return ''; const as = Math.abs(a - b) / Math.max(a, b) * 100, z = nivel(as, ZASIM); return ' <span class="ts-semc ts-semp" style="background:' + z[2] + ';color:' + (z[2] === CV.am ? '#422006' : '#fff') + '">' + n(as) + ' %</span>'; };
+        o += '<div class="ts-card"><h3>Rapidez de la fuerza</h3>' + nota('Fuerza a los 100 ms (más es mejor) y tiempo hasta el 80 % de tu máximo (menos es mejor). Izquierda · derecha.') + '<div class="ts-tab ts-t3"><div><span></span><b>F 100 ms (N)</b><b>Al 80 % (ms)</b></div>' + rap.map(R => '<div><span>' + esc(R.nombre.split(' ·')[0]) + '</span><b>' + n(R.izq && R.izq.f100) + ' · ' + n(R.der && R.der.f100) + '</b><b>' + n(R.izq && R.izq.t80) + ' · ' + n(R.der && R.der.t80) + '</b></div>').join('') + '</div>';
+        o += '<p class="ts-st">Izquierda frente a derecha</p><div class="ts-tab ts-t3"><div><span></span><b>F 100 ms · izq. · der.</b><b>Asimetría</b></div>' + rap.map(R => { const a = R.izq && R.izq.f100, b = R.der && R.der.f100; return '<div><span>' + esc(R.nombre.split(' ·')[0]) + '</span><b>' + pc2(a, b) + '</b><b>' + (a > 0 && b > 0 ? chip(a, b) : '—') + '</b></div>'; }).join('') + '</div>';
+        o += '<p class="ts-fuente">Cuánta de la fuerza a los 100 ms pone cada pierna (50 · 50 % es simétrico). Asimetría: verde por debajo del 10 %, amarillo del 10 al 15 % y rojo desde el 15 % (el criterio práctico más usado).</p>';
+        const peor = rap.map(R => ({ R, a: R.izq && R.izq.f100, b: R.der && R.der.f100 })).filter(x => x.a > 0 && x.b > 0).map(x => Object.assign(x, { as: Math.abs(x.a - x.b) / Math.max(x.a, x.b) * 100 })).sort((p, q) => q.as - p.as)[0];
+        if (peor && peor.as >= 10) o += '<p class="ts-rec"><b>Qué hacer:</b> ' + esc(nivel(peor.as, ZASIM)[3]) + ' Sobre todo en ' + esc(peor.R.nombre.split(' ·')[0].toLowerCase()) + ' (la más floja, la ' + (peor.a < peor.b ? 'izquierda' : 'derecha') + ').</p>';
+        o += '</div>';
+      }
       if (!Ls.length) o += '<div class="ts-card"><p class="ts-vacio">Aún no tienes isometrías.</p></div>';
       if (opts.puede !== false) o += '<div class="ts-adds">' + btnAdd('fuerza', 'iso', 'Añadir una isometría') + '</div>';
     } else if (sub === 'horiz') o += card('Saltos horizontales', ult('horiz'), 'horiz', null, (() => { const h = ult('horiz'); return h ? '<div class="ts-acc">' + C(h).ms.map(m => { const k = serie(items, m.key).length; return k > 1 ? '<button class="ts-lnk" data-act="tsv" data-arg="evo:' + esc(m.key) + '">' + esc(m.kn) + ' (' + k + ')</button>' : ''; }).join('') + '</div>' : ''; })());
@@ -655,9 +1020,9 @@ function detalle(it, items, opts, V) {
   let o = '<div class="ts-top"><button class="ts-lnk" data-act="tsv" data-arg="volver">‹ Volver</button></div>';
   o += '<div class="ts-card"><div class="ts-ch"><h3>' + esc(R.titulo) + '</h3>' + chipEst(it) + '</div><p class="ts-sub">' + esc(fDiaL(it.dia)) + ' · ' + esc(SEC[tt.sec] || '') + (it.por === 'ent' ? ' · lo metió ' + (it.pn ? esc(it.pn) : 'tu entrenador') : '') + (it.epn ? ' · cambiado por ' + esc(it.epn) : '') + '</p>';
   if (it.tipo === 'compe') { const d = it.d || {}; o += '<p class="ts-sub">' + esc([d.compe, d.lugar, d.ronda].filter(Boolean).join(' · ')) + '</p>'; }
-  o += informe(it, items, false);
+  o += queDe(it.tipo, it.d) + informe(it, items, false);
   const m = R.ms[0], an = m && anterior(items, it, m.key);
-  if (an) { const dif = m.m - an.m.m, mejor = m.mej === 'max' ? dif > 0 : dif < 0; o += nota('Frente al anterior (' + fDia(an.it.dia) + ', ' + esc(an.m.fmt(an.m.m)) + '): <b style="color:' + (dif === 0 ? 'inherit' : mejor ? '#16a34a' : '#dc2626') + '">' + (dif === 0 ? 'igual' : esc(fDif(m, dif))) + '</b>.'); }
+  if (an) { const dif = m.m - an.m.m, mejor = m.mej === 'max' ? dif > 0 : dif < 0; o += nota('Frente al anterior (' + fDia(an.it.dia) + ', ' + esc(an.m.fmt(an.m.m)) + '): <b style="color:' + (dif === 0 ? 'inherit' : mejor ? '#16a34a' : '#dc2626') + '">' + (dif === 0 ? 'igual' : esc(fDif(m, dif))) + '</b>.' + (it.tipo === 'salto' && (an.it.d || {}).met && (it.d || {}).met && an.it.d.met !== it.d.met ? ' Ojo: el anterior se midió con ' + esc(an.it.d.met.toLowerCase()) + ' y este con ' + esc(it.d.met.toLowerCase()) + '; la altura cambia según el aparato.' : '')); }
   if (m) o += '<div class="ts-acc">' + verEvo(m.key, serie(items, m.key).length) + '</div>';
   o += '</div>';
   if (it.tipo === 'compe' && opts.cmp !== false) o += cmpCard(it, items, opts, V || {});
@@ -802,6 +1167,7 @@ function histGrupo(porAt, nombre, V, opts) {
   let o = pillsF(F, 'tsg', 'f:');
   if (!dias.length) return o + '<div class="ts-card"><p class="ts-vacio">' + (F === 'todo' ? 'Aún no hay tests del grupo.' : 'Aún no hay tests de este tipo.') + '</p></div>';
   const a = dias[dias.length - 1], b = dias[0];
+  if (F === 'todo' || F === 'fuerza') o += lvGrupo(porAt, nombre, V);
   o += '<p class="ts-nota">' + dias.length + (dias.length === 1 ? ' día con tests' : ' días con tests') + (a.slice(0, 7) === b.slice(0, 7) ? ', en ' + MES[+a.slice(5, 7) - 1] + (a.slice(0, 4) !== hoy.slice(0, 4) ? ' de ' + a.slice(0, 4) : '') : ', de ' + MES[+a.slice(5, 7) - 1] + (a.slice(0, 4) !== b.slice(0, 4) ? ' de ' + a.slice(0, 4) : '') + ' a ' + MES[+b.slice(5, 7) - 1] + (b.slice(0, 4) !== hoy.slice(0, 4) || a.slice(0, 4) !== b.slice(0, 4) ? ' de ' + b.slice(0, 4) : '')) + '. Toca un día para ver la clasificación.</p>';
   dias.forEach(d => {
     const L = D[d], nAt = new Set(L.map(x => x.aid)).size, ab = V.dia === d, secs = secsDe(L.map(x => x.it)), pend = L.filter(x => x.it.est === 'pend').length;
@@ -836,6 +1202,7 @@ function navG(arg, V) {
   if (k === 'f') { V.filtro = v || 'todo'; return; }
   if (k === 'dia') { V.dia = V.dia === v ? null : v; V.k = null; return; }
   if (k === 'k') V.k = v;
+  if (k === 'lv') V.lv = v;
 }
 
 // ---------- formulario ----------
@@ -868,9 +1235,12 @@ function form(F, opts) {
     o += grupo('Salto', ops('s', SALTOS, d.s, 'ts-ops4')) + grupo('Modalidad', ops('mod', MODS, d.mod, 'ts-ops3'));
     if (d.s === 'CMJ') o += grupo('Sobrecarga (% de tu peso)', ops('carga', CARGAS.map(c => [c, c + ' %']), d.carga || '0', 'ts-ops5'));
     if (d.s === 'DJ') o += grupo('Caída (cm)', ops('caida', CAIDAS, d.caida || '20', 'ts-ops4'));
+    o += grupo('Medido con', ops('met', METODOS, d.met || '', 'ts-ops2'));
     o += campo(F, 'peso', 'Peso corporal (kg) · opcional', '', 'decimal');
     o += grupo('Altura de cada intento (cm)', [0, 1, 2].map(i => campo(F, 'h.' + i, 'Intento ' + (i + 1), '', 'decimal')).join(''), 'ts-tres');
     if (d.s === 'DJ') o += grupo('Tiempo de contacto (ms)', [0, 1, 2].map(i => campo(F, 'tc.' + i, 'Intento ' + (i + 1), '', 'numeric')).join(''), 'ts-tres');
+    if (d.s === 'CMJ') o += campo(F, 'td', 'Tiempo hasta despegar del mejor (ms) · para el RSI-mod', '850', 'numeric') + grupo('Tabla de referencia del RSI-mod', ops('ref', [['H', 'Hombres'], ['M', 'Mujeres']], d.ref || '', 'ts-ops2')) + '<p class="ts-ayuda">RSI-mod = altura ÷ tiempo hasta despegar (desde que empiezas a bajar). Lo da la plataforma de fuerza; si ya te da el RSI-mod, ponlo abajo, en los datos de la plataforma.</p>';
+    if (d.s === 'CMJ' || d.s === 'SJ') o += campo(F, 'hpo', 'Distancia de empuje (cm) · para el perfil del salto con carga', '', 'decimal') + '<p class="ts-ayuda">Pierna estirada, de puntillas (del trocánter a la punta del pie), menos la altura del trocánter en cuclillas a 90°. Se mide una vez.</p>';
     o += '<details class="ts-det"><summary>Datos de la plataforma (opcional)</summary>' + [['vd', 'Velocidad de despegue (m/s)'], ['rsim', 'RSI-mod'], ['pot', 'Potencia pico (W/kg)'], ['imp', 'Impulso concéntrico (N·s/kg)'], ['asim', 'Asimetría impulso (%)'], ['fe', 'Frenado excéntrico (N/s)']].map(([k, t]) => campo(F, 'pl.' + k, t, '', 'decimal')).join('') + '</details>';
   } else if (tipo === 'horiz') o += grupo('Distancia (m) · rellena los que hayas hecho', HORIZ.map(([k, t]) => campo(F, 'v.' + k, t, '', 'decimal')).join(''), 'ts-dos');
   else if (tipo === 'iso') {
@@ -881,6 +1251,20 @@ function form(F, opts) {
     o += '<label class="ts-campo">Ejercicio<select data-tk="ej">' + EJ.map(e => '<option' + (d.ej === e ? ' selected' : '') + '>' + esc(e) + '</option>').join('') + '</select></label>';
     o += grupo('Modalidad', ops('mod', MODS, d.mod || 'Bilateral', 'ts-ops3')) + campo(F, 'rec', 'Recorrido (cm) · opcional', '', 'numeric');
     o += '<div class="ts-grupo"><span class="ts-gt">Cada carga</span>' + (d.filas || []).map((f, i) => '<div class="ts-filaf"><div class="ts-tres">' + campo(F, 'filas.' + i + '.kg', 'Carga (kg)', '', 'decimal') + campo(F, 'filas.' + i + '.vm', 'V. media (m/s)', '', 'decimal') + campo(F, 'filas.' + i + '.rep', 'Repeticiones', '', 'numeric') + campo(F, 'filas.' + i + '.pm', 'Pot. media (W)', '', 'decimal') + campo(F, 'filas.' + i + '.vp', 'V. pico (m/s)', '', 'decimal') + '</div>' + ((d.filas || []).length > 1 ? '<button type="button" class="ts-lnk" data-act="ts" data-arg="filaQuita|' + i + '">Quitar esta carga</button>' : '') + '</div>').join('') + '<button type="button" class="ts-add" data-act="ts" data-arg="filaMas">+ Otra carga</button><p class="ts-ayuda">Con dos cargas o más sale tu perfil carga–velocidad.</p></div>';
+  } else if (tipo === 'lact') {
+    o += campo(F, 'nombre', 'Nombre del test', '300 m a tope', 'text') + campo(F, 'esf', 'Esfuerzo (qué hiciste)', '2 × 300 m, rec. 10 min', 'text') + grupo('Recuperación', ops('rec', ['Pasiva', 'Activa'], d.rec || 'Pasiva', 'ts-ops2'));
+    o += grupo('Lactato (mmol/L) · rellena los que hayas medido', LMIN.map(mi => campo(F, 'l.' + (mi === 'B' ? 'B' : 'm' + mi), mi === 'B' ? 'Basal' : mi === 0 ? 'Al acabar (0′)' : mi + '′ después', '', 'decimal')).join(''), 'ts-tres') + '<p class="ts-ayuda">El basal, antes de calentar. El 0, justo al acabar.</p>';
+  } else if (tipo === 'umb') {
+    o += grupo('De dónde salen', ops('org', ['Laboratorio', 'Campo', 'Estimado'], d.org || 'Campo', 'ts-ops3'));
+    UMB.forEach(([k, t]) => { o += grupo(t, campo(F, 'z.' + k + '.rit', 'Ritmo (min:s/km)', '4:10', 'text') + campo(F, 'z.' + k + '.fc', 'FC (lpm)', '', 'numeric') + campo(F, 'z.' + k + '.lac', 'Lactato (mmol/L)', '', 'decimal') + campo(F, 'z.' + k + '.smo2', 'SmO2 (%)', '', 'decimal'), 'ts-dos'); });
+    o += '<p class="ts-ayuda">Rellena las que tengas. El ritmo, por kilómetro (4:10).</p>';
+  } else if (tipo === 'smo2') {
+    o += grupo('Músculo', ops('mus', MUSC, d.mus || 'Vasto lateral', 'ts-ops3')) + campo(F, 'esf', 'Esfuerzo (qué hiciste)', 'Test 5-1-5 en cinta', 'text');
+    o += grupo('SmO2 (%) y THb', campo(F, 'bas', 'Basal (%)', '', 'decimal') + campo(F, 'min', 'Mínimo en el esfuerzo (%)', '', 'decimal') + campo(F, 'rec', 'Recuperado (%)', '', 'decimal') + campo(F, 't12', 'Media recuperación (s)', '', 'numeric') + campo(F, 'thb', 'THb (g/dL) · opcional', '', 'decimal'), 'ts-dos');
+  } else if (tipo === 'x1080') {
+    o += grupo('Modo', ops('modo', ['Resistido', 'Asistido'], d.modo || 'Resistido', 'ts-ops2')) + campo(F, 'peso', 'Tu peso (kg)', '', 'decimal');
+    o += grupo('Perfil fuerza–velocidad (lo que da el 1080) · opcional', [['F0', 'F0 (N/kg)', 'decimal'], ['V0', 'V0 (m/s)', 'decimal'], ['Pmax', 'Pmax (W/kg)', 'decimal'], ['DRF', 'DRF (%)', 'text'], ['RFmax', 'RFmax (%)', 'decimal'], ['vmax', 'Vel. máx. (m/s)', 'decimal']].map(([k, t, m]) => campo(F, 'pf.' + k, t, '', m)).join(''), 'ts-tres');
+    o += '<div class="ts-grupo"><span class="ts-gt">Cada carga</span>' + (d.filas || []).map((f, i) => '<div class="ts-filaf"><div class="ts-dos">' + campo(F, 'filas.' + i + '.kg', 'Carga (kg)', '', 'decimal') + campo(F, 'filas.' + i + '.v', 'Vel. máx. (m/s)', '', 'decimal') + campo(F, 'filas.' + i + '.t', 'Tiempo (s)', '', 'decimal') + campo(F, 'filas.' + i + '.dist', 'Distancia (m)', '', 'decimal') + '</div>' + ((d.filas || []).length > 1 ? '<button type="button" class="ts-lnk" data-act="ts" data-arg="filaQuita|' + i + '">Quitar esta carga</button>' : '') + '</div>').join('') + '<button type="button" class="ts-add" data-act="ts" data-arg="filaMas">+ Otra carga</button><p class="ts-ayuda">Con dos cargas o más (en resistido) sale tu recta carga–velocidad: cuánto pierdes cada 10 kg y qué carga usar para cada objetivo.</p></div>';
   } else if (tipo === 'compe') {
     o += grupo('Prueba', ops('prueba', PRUEBAS, d.prueba, 'ts-ops3'));
     o += grupo('La competición', campo(F, 'compe', 'Competición', 'Control pista cubierta', 'text') + campo(F, 'lugar', 'Lugar', '', 'text') + campo(F, 'ronda', 'Ronda', 'Final', 'text') + campo(F, 'viento', 'Viento (m/s)', '+0,4', 'text') + campo(F, 'marca', 'Marca oficial', '49,50', 'text') + campo(F, 'puesto', 'Puesto', '', 'numeric') + campo(F, 'calle', 'Calle', '', 'numeric'), 'ts-dos');
@@ -920,7 +1304,7 @@ function valida(F) {   // null si se puede guardar; si no, qué falta
   if (F.tipo === 'ref') return validaRef(F);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(F.dia || '')) return 'Pon la fecha.';
   const it = { tipo: F.tipo, d: F.d }, R = calc(it);
-  if (!R.ms.length && F.tipo !== 'compe') return F.tipo === 'iso' ? 'Pon al menos la fuerza pico de una pierna.' : F.tipo === 'pesas' ? 'Pon al menos una carga.' : F.tipo === 'vam' ? 'Pon la duración y la distancia.' : 'Faltan los tiempos o las marcas.';
+  if (!R.ms.length && F.tipo !== 'compe') return F.tipo === 'iso' ? 'Pon al menos la fuerza pico de una pierna.' : F.tipo === 'pesas' ? 'Pon al menos una carga.' : F.tipo === 'x1080' ? 'Pon el perfil del 1080 o al menos una carga con su velocidad.' : F.tipo === 'lact' ? 'Pon al menos un lactato después del esfuerzo.' : F.tipo === 'umb' ? 'Pon el ritmo de al menos un umbral o una zona.' : F.tipo === 'smo2' ? 'Pon el SmO2 basal y el mínimo.' : F.tipo === 'vam' ? 'Pon la duración y la distancia.' : 'Faltan los tiempos o las marcas.';
   if (F.tipo === 'compe' && !R.final && !R.T.length) return 'Pon la marca o los parciales.';
   if (F.tipo === 'iso' && !num(F.d.peso)) return 'Pon tu peso: sin él no sale tu fuerza relativa.';
   return null;
@@ -933,7 +1317,8 @@ function limpia(F) {   // registro listo para guardar
 }
 function desde(it) { return { id: it.id, sec: it.sec, tipo: it.tipo, dia: it.dia, d: JSON.parse(JSON.stringify(it.d || {})), obs: it.obs || '', arch: (it.arch || []).slice() }; }
 function resumen(it) { const R = C(it); return R.titulo + ' · ' + R.marca + (R.sub && R.sub !== R.titulo ? ' · ' + R.sub : ''); }
-const CSS = '.ts-cmpq{display:flex;flex-direction:column;gap:4px;font-size:13px}.ts-cmpq>span{display:flex;align-items:center;gap:8px}.ts-cmpq i{width:12px;height:12px;border-radius:3px;flex:none}.ts-ca{color:#2f5fd0}.ts-cb{color:#c2410c}.ts-cmp .ts-add{margin-top:2px}.ts-t6c div{grid-template-columns:1.3fr repeat(5,1fr)}.ts-t4.ts-t6c div{grid-template-columns:1.3fr 1fr 1fr 1fr}.ts-t6c span{white-space:nowrap}'
+const CSS = '.ts-que{font-size:13px;line-height:1.45}.ts-que summary{cursor:pointer;color:var(--pri);font-weight:800;min-height:32px;display:flex;align-items:center}.ts-que p{margin:4px 0 0}.ts-semb{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:8px}.ts-semh{display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:14px}.ts-semc{color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap}.ts-semp{padding:2px 8px;font-size:11.5px}.ts-fuente{margin:0;font-size:11.5px;color:var(--mut);line-height:1.4}.ts-rec{margin:0;font-size:13px;line-height:1.45;background:var(--chip);border-radius:10px;padding:8px 10px}.ts-tab span .ts-pt{vertical-align:middle}.ts-leyz{flex-wrap:wrap;gap:10px}.ts-leyz span{display:inline-flex;align-items:center;gap:4px}.ts-leyz i{width:10px;height:10px;border-radius:3px;display:inline-block}.ts-umb b small{display:block;font-size:11px;color:var(--mut);font-weight:600}.ts-tab b .ts-semc{display:inline-block}'
+  + '.ts-cmpq{display:flex;flex-direction:column;gap:4px;font-size:13px}.ts-cmpq>span{display:flex;align-items:center;gap:8px}.ts-cmpq i{width:12px;height:12px;border-radius:3px;flex:none}.ts-ca{color:#2f5fd0}.ts-cb{color:#c2410c}.ts-cmp .ts-add{margin-top:2px}.ts-t6c div{grid-template-columns:1.3fr repeat(5,1fr)}.ts-t4.ts-t6c div{grid-template-columns:1.3fr 1fr 1fr 1fr}.ts-t6c span{white-space:nowrap}'
   + '.ts-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--chip);border-radius:12px;padding:4px}.ts-seg button{min-height:42px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-size:14px;font-weight:800;cursor:pointer}.ts-seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(29,35,48,.18)}'
   + '.ts-pills{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.ts-pills::-webkit-scrollbar{display:none}.ts-pills button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;border:1px solid var(--line);background:var(--card);color:var(--ink)}.ts-pills button[aria-pressed=true]{background:#1d2330;color:#fff;border-color:#1d2330}'
   + '.ts-card{background:var(--card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 2px rgba(29,35,48,.06)}.ts-card h3{margin:0;font-size:16px;font-weight:800;line-height:1.3;flex:1}.ts-ch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ts-fe{font-size:12px;font-weight:700;color:var(--mut)}'
@@ -988,5 +1373,5 @@ function marcasUC(L, desde) {
   }
   return o;
 }
-G.TS = { TT, SEC, ORDEN, calc: C, clave, grupo: histGrupo, navG, marcasUC, vista, detalle, informe, nav, form, clic, input, valida, limpia, desde, resumen, nuevoD, CSS, tiempo, fT, fDia, fDiaL, perfilFV, barras, linea, chipEst, serie, curva, compara, nuevaRef, refDesde };
+G.TS = { mssDe, perfilSalto, sfvOpt, hSalto, potDe, nivel, EXPL, TT, SEC, ORDEN, calc: C, clave, grupo: histGrupo, navG, marcasUC, vista, detalle, informe, nav, form, clic, input, valida, limpia, desde, resumen, nuevoD, CSS, tiempo, fT, fDia, fDiaL, perfilFV, barras, linea, chipEst, serie, curva, compara, nuevaRef, refDesde };
 })(typeof window !== 'undefined' ? window : globalThis);

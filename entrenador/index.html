@@ -149,7 +149,7 @@ table.cmpg em{font-style:normal;font-weight:800}
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.22';
+const VERSION='Entrenador v1.24';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -724,7 +724,42 @@ function fEnt(x){const S=egS();R.ent=R.ent||{};R.entErr=R.entErr||{};
  const err=R.entErr[x.id]||(S.todos&&R.entTErr);
  return '<div class="card"><p class="mut" style="margin-top:0">Los tiempos y las cargas que apunta en «Hoy». Busca, mira los parecidos y compara dos: suyos o con los de otra persona del grupo.</p>'+EG.cab(S,{grupo:(R.L||[]).filter(y=>pv(y,'plan')).length>1})+'</div>'
   +(err?'<div class="card"><p class="mut">'+(err==='accion'?'Tu almacén aún no tiene esta parte: pega el código nuevo en Apps Script y haz «Nueva versión».':'No se han podido traer sus entrenos.')+' <button class="lnk" data-act="egRe">Reintentar</button></p></div>':'')
-  +'<div id="eg-lista">'+egLista()+'</div>'}
+  +'<div id="eg-lista">'+egLista()+'</div>'+fPas(x)}
+// ---- temporadas pasadas (almacén 4.3): lo que el atleta volcó de Telegram o de un bloc de notas. Solo lectura.
+const PAS_ORG={tg:'Telegram',bloc:'Bloc de notas',otro:'Otro'};
+const pasSin=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const pasDiaE=iso=>{const d=new Date(+iso.slice(0,4),+iso.slice(5,7)-1,+iso.slice(8,10));return DIAS[(d.getDay()+6)%7]+' '+(+iso.slice(8))+' '+MESC[+iso.slice(5,7)-1]+' '+iso.slice(0,4)};
+function pasS(id){R.pas=R.pas||{};return R.pas[id]||(R.pas[id]={idx:null,err:'',pid:false,Y:{},Ypid:{},ano:null,mes:null,q:''})}
+function cargarPasE(id){const S=pasS(id);if(S.pid)return;S.pid=true;
+ api('g.pas',{id},30000).then(r=>{S.idx=r&&r.anos||{};S.err=''},e=>{S.err=e&&e.code==='accion'?'accion':'red'}).finally(()=>{S.pid=false;if(R.vista==='ficha'&&R.ft==='ent'&&!tecleando())pintar()})}
+function cargaAnoPasE(id,a){const S=pasS(id);if(S.Ypid[a]===true)return;S.Ypid[a]=true;
+ api('g.pasAno',{id,ano:a},45000).then(r=>{S.Y[a]=r&&r.ano||{d:{}};S.Ypid[a]=false;if(R.vista==='ficha'&&R.ft==='ent'&&!tecleando())pintar()},()=>{S.Ypid[a]='err';if(R.vista==='ficha'&&R.ft==='ent')pintar()})}
+function fPas(x){const S=pasS(x.id);if(S.idx==null&&!S.err)cargarPasE(x.id);
+ let o='<div class="card"><h2>Temporadas pasadas</h2>';
+ if(S.err)return o+'<p class="mut">'+(S.err==='accion'?'Tu almacén aún no tiene esta parte (4.3): pega el código nuevo en Apps Script y haz «Nueva versión».':'No se ha podido traer.')+' <button class="lnk" data-act="pasERe">Reintentar</button></p></div>';
+ if(S.idx==null)return o+'<p class="mut">Cargando…</p></div>';
+ const anos=Object.keys(S.idx).sort();
+ if(!anos.length)return o+'<p class="mut">Aún no ha volcado nada. Lo hace en su app: Yo › Temporadas pasadas (su chat de Telegram o sus notas). Lo de su reloj, en Mi reloj › «Traer todo mi historial».</p></div>';
+ const sel=S.ano&&anos.includes(S.ano)?S.ano:anos[anos.length-1],r=S.idx[sel]||{n:0,o:{}};
+ o+='<p class="mut" style="margin-top:0">Lo que apuntaba antes de la app, por días: de su Telegram o de sus notas.</p><div class="pills" role="group" aria-label="Año">'+anos.slice().reverse().map(a=>'<button class="pill" data-act="pasEAno" data-arg="'+a+'" aria-pressed="'+(a===sel)+'">'+a+' ('+S.idx[a].n+')</button>').join('')+'</div>'
+  +'<p class="mut"><b>'+sel+':</b> '+r.n+' días · '+Object.keys(r.o||{}).map(k=>esc(PAS_ORG[k]||k)+' '+r.o[k]).join(' · ')+'</p>';
+ const Y=S.Y[sel];if(!Y){if(!S.Ypid[sel])setTimeout(()=>cargaAnoPasE(x.id,sel),0);return o+'<p class="mut">'+(S.Ypid[sel]==='err'?'No se ha podido abrir ese año. <button class="lnk" data-act="pasEAno" data-arg="'+sel+'">Reintentar</button>':'Cargando '+sel+'…')+'</p></div>'}
+ return o+'<input type="search" class="inp" id="pasEq" value="'+esc(S.q)+'" placeholder="Buscar en '+sel+': 300, cuestas, gemelo…" aria-label="Buscar en sus temporadas pasadas" enterkeyhint="search" style="margin:8px 0;width:100%">'
+  +'<div id="pasE-dias">'+pasEDias(x.id,sel)+'</div></div>'}
+function pasEDias(id,sel){const S=pasS(id),Y=S.Y[sel];if(!Y)return'';const F=Object.keys(Y.d||{}).sort(),q=pasSin(S.q).trim(),varios=Object.keys((S.idx[sel]||{}).o||{}).length>1;
+ const linea=f=>'<div class="ivd" style="margin-top:6px"><b>'+esc(pasDiaE(f))+'</b>'+Y.d[f].map(z=>'<div style="white-space:pre-wrap">'+(varios?'<span class="mut">'+esc(PAS_ORG[z.o]||z.o)+' · </span>':'')+esc(z.x)+'</div>').join('')+'</div>';
+ if(q){const E=F.filter(f=>Y.d[f].some(z=>pasSin(z.x).includes(q)));return'<p class="mut">'+E.length+(E.length===1?' día':' días')+' con «'+esc(S.q.trim())+'»</p>'+E.slice(0,60).map(linea).join('')+(E.length>60?'<p class="mut">Afina la búsqueda: hay '+E.length+'.</p>':'')}
+ const M={};F.forEach(f=>{const m=f.slice(5,7);M[m]=(M[m]||0)+1});const ms=Object.keys(M).sort();if(!ms.length)return'';
+ const mSel=S.mes&&M[S.mes]?S.mes:ms[ms.length-1];
+ return'<div class="pills" role="group" aria-label="Mes">'+ms.map(m=>'<button class="pill" data-act="pasEMes" data-arg="'+m+'" aria-pressed="'+(m===mSel)+'">'+MESC[+m-1]+' ('+M[m]+')</button>').join('')+'</div>'+F.filter(f=>f.slice(5,7)===mSel).map(linea).join('')}
+function pasEAcc(a,g){if(!/^pasE[A-Z]/.test(a))return false;const S=pasS(R.sel);
+ if(a==='pasERe'){S.err='';S.idx=null}
+ else if(a==='pasEAno'){S.ano=g;S.mes=null;S.q='';if(S.Ypid[g]==='err')S.Ypid[g]=false}
+ else if(a==='pasEMes')S.mes=g;
+ else return false;
+ pintar();return true}
+function pasEInput(e){if(e.target.id!=='pasEq'||!R.pas||!R.pas[R.sel])return;const S=R.pas[R.sel];S.q=e.target.value;
+ const anos=Object.keys(S.idx||{}).sort(),sel=S.ano&&anos.includes(S.ano)?S.ano:anos[anos.length-1],el=$('pasE-dias');if(el&&sel)el.innerHTML=pasEDias(R.sel,sel)}
 async function egAcc(a,g,t){if(!/^eg[A-Z]/.test(a))return false;const S=egS();
  if(a==='egK'){S.k=g;S.cmp=[];S.par=null;S.pt=null;S.ej=null}
  else if(a==='egCmp'){S.cmp=S.cmp.includes(g)?S.cmp.filter(u=>u!==g):S.cmp.concat(g).slice(-2)}
@@ -1835,7 +1870,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='ivHistE'){const [i,m]=String(g).split('|');histE(i,m==='mas');return}
  if(a==='ivAnoE'){const [i,y]=String(g).split('|');R.ivAnoE=R.ivAnoE||{};R.ivAnoE[i]=y;R.ivMesE=R.ivMesE||{};R.ivMesE[i]=null;if(IVA_PID[i+'|'+y]==='err')IVA_PID[i+'|'+y]=false;pintar();return}
  if(a==='ivMesE'){const [i,m]=String(g).split('|');R.ivMesE=R.ivMesE||{};R.ivMesE[i]=m;pintar();return}
- if(await egAcc(a,g,t))return;if(await ficAcc(a,g))return;if(await refAcc(a,g))return;if(await accH(a,g,t))return;
+ if(pasEAcc(a,g))return;if(await egAcc(a,g,t))return;if(await ficAcc(a,g))return;if(await refAcc(a,g))return;if(await accH(a,g,t))return;
  if(a==='vista'){R.ab=null;R.cv.f=R.cv.sf=R.cv.stf=null;R.vista=g;if(g==='hoy')R.dia=R.dia||R.hoy;if(g==='pers'){R.pf=null;cargarPer()}if(g==='fic'){R.ff=null;cargarFic()}if(g==='refs')cargarRefs();pintar();return}
  if(await accN(a,g))return;
  if(a==='dia'){const nd=addDays(R.dia,+g);if(nd>R.hoy||nd<addDays(R.hoy,-14))return;R.dia=nd;R.ab=null;pintar();return}
@@ -1919,7 +1954,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
   it.est='ok';it.val={nota:'',corr:ed&&R.tfPor==='at'};R.ocupado=true;const okk=await guardaItem(R.tfAt,it,txtMarca(R.tfAt,it,ed?'Corregido y validado':'Guardado'));R.ocupado=false;
   if(okk){if(R.volverTf==='tests')R.volverFt='tests';R.tf=null;R.sel=R.tfAt;R.tv={sec:TS.TT[it.tipo].sec,sub:'resumen',det:it.id};R.vista='ftests'}pintar();return}
 });
-document.addEventListener('input',e=>{inputH(e);if(e.target.id==='egq'&&R.eg){R.eg.q=e.target.value;R.eg.par=null;const el=$('eg-lista');if(el)el.innerHTML=egLista()}if(R.cm&&e.target.id==='cmTxt')R.cm.txt=e.target.value;if(R.cm&&e.target.id==='cmDia')R.cm.dia=e.target.value;if(R.pf&&e.target.id==='pfNom')R.pf.nom=e.target.value;if(R.ab&&e.target.id==='abtx')R.ab.msg=e.target.value;if(R.ab&&e.target.id==='abotro')R.ab.txt=e.target.value;if(R.vista==='tform'&&R.tf)TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&AN.input(e.target,R.af)&&e.target.dataset.ak)AN.refresca(document,R.af,aOpts())});
+document.addEventListener('input',e=>{inputH(e);pasEInput(e);if(e.target.id==='egq'&&R.eg){R.eg.q=e.target.value;R.eg.par=null;const el=$('eg-lista');if(el)el.innerHTML=egLista()}if(R.cm&&e.target.id==='cmTxt')R.cm.txt=e.target.value;if(R.cm&&e.target.id==='cmDia')R.cm.dia=e.target.value;if(R.pf&&e.target.id==='pfNom')R.pf.nom=e.target.value;if(R.ab&&e.target.id==='abtx')R.ab.msg=e.target.value;if(R.ab&&e.target.id==='abotro')R.ab.txt=e.target.value;if(R.vista==='tform'&&R.tf)TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&AN.input(e.target,R.af)&&e.target.dataset.ak)AN.refresca(document,R.af,aOpts())});
 document.addEventListener('keydown',e=>{if(R.vista==='aform')AN.tecla(e)});
 document.addEventListener('change',e=>{changeH(e);if(R.vista==='tform'&&R.tf&&e.target.tagName==='SELECT')TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&e.target.dataset.af==='dia'){R.af.dia=e.target.value;pintar()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cl'){const b=document.querySelector('[data-act=entrar]');if(b)b.click()}});
