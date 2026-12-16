@@ -1,8 +1,8 @@
-/* Lo que trae el reloj (Garmin…) a través de Intervals.icu (almacén 3.9) · módulo compartido por la app del atleta y la del entrenador.
+/* Lo que trae el reloj (Garmin…) a través de Intervals.icu (almacén 3.9), o un Fitbit o Pixel Watch por Google (almacén 4.9) · módulo compartido por la app del atleta y la del entrenador.
    D (lo que manda el almacén): {ath, que:{act, well, dia, carga}, ult, err, msg, nst,
      act:{día:[{id, t, n, min, km, fc, fcx, carga, rpe, vu:[{d, t, fc, v}]}]}, well:{día:{h, sc, sq, hrv, sdnn, fcr, rec, str}},
      hist:{anos, res:{año:{n, km, min}}, desde, fin} (almacén 4.0: rec = recuperación o readiness 0–100; str = strain de WHOOP 0–21)
-     dia:{día:[{q:'act'|'dia'|'nota', n, txt}]}, c:{día:{ctl, atl}}}
+     dia:{día:[{q:'act'|'dia'|'nota'|'ses' (nota en una sesión de Google), n, txt}]}, gh:{ult, sc, falta} (Google), c:{día:{ctl, atl}}}
    HRV baja: la de ese día por debajo de su media de los 30 días anteriores menos una desviación (hacen falta 14 días con HRV). */
 (function (G) {
 const TIPO = { Run: 'Carrera', TrailRun: 'Carrera por montaña', VirtualRun: 'Cinta', Walk: 'Caminar', Hike: 'Senderismo', Ride: 'Bici', VirtualRide: 'Bici (rodillo)',
@@ -58,8 +58,10 @@ function meses(A) {
   return M;
 }
 const delMes = (A, m) => Object.keys((A && A.act) || {}).filter(f => f.slice(5, 7) === m).sort().reverse().flatMap(f => (A.act[f] || []).map(a => ({ f, a })));
-const ERR = { ivClave: 'Intervals.icu ya no acepta la clave: hay que volver a ponerla.', ivId: 'Intervals.icu no encuentra el ID de atleta.', ivEspera: 'Intervals.icu pide esperar un poco.', ivRed: 'Intervals.icu no ha respondido.', whHoja: 'No se ha podido leer la hoja de WHOOP (¿ha cambiado de sitio o se ha borrado?).', whSalud: 'El WHOOP no entra en la app sin el sí a la 2 del anexo 3 (datos de salud).' };
+const ERR = { ivClave: 'Intervals.icu ya no acepta la clave: hay que volver a ponerla.', ivId: 'Intervals.icu no encuentra el ID de atleta.', ivEspera: 'Intervals.icu pide esperar un poco.', ivRed: 'Intervals.icu no ha respondido.', whHoja: 'No se ha podido leer la hoja de WHOOP (¿ha cambiado de sitio o se ha borrado?).', whSalud: 'El WHOOP no entra en la app sin el sí a la 2 del anexo 3 (datos de salud).',
+  ghCaducado: 'Google pide volver a conectar: pulsa «Volver a conectar».', ghPermiso: 'Google no deja leerlo: el entrenador tiene que revisar la Google Health API y la lista de usuarios de prueba.',
+  ghEspera: 'Google pide esperar un poco.', ghRed: 'Google no ha respondido.', ghSinCfg: 'Falta preparar en el almacén la conexión con Google.', ghCliente: 'Google no reconoce el cliente OAuth del almacén.' };
 // de dónde viene lo de su reloj (almacén 4.4: también de una hoja de WHOOP)
-const fuente = D => D && D.ath && D.wh ? 'Intervals.icu y WHOOP' : D && D.wh ? 'WHOOP' : 'Intervals.icu';
+const fuente = D => { const r = D && D.gh ? 'Fitbit o Pixel Watch' : D && D.ath ? 'Intervals.icu' : ''; return D && D.wh ? (r ? r + ' y WHOOP' : 'WHOOP') : r || 'Intervals.icu'; };
 G.RJ = { TIPO, ICO, tipo, hm, seg, coma, addD, act, well, notas, carga, forma, actTxt, vuTxt, wellTxt, base, hrvBaja, paraParte, MES, meses, delMes, ERR, fuente };
 })(typeof window !== 'undefined' ? window : globalThis);

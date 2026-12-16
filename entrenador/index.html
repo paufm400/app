@@ -172,7 +172,7 @@ table.cmpg em{font-style:normal;font-weight:800}
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.30';
+const VERSION='Entrenador v1.31';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -936,12 +936,12 @@ async function cargarIv(sync,n){if(pidIv||!R.cfg||(R.verAlm&&R.verAlm<39)||(R.iv
  pidIv=false;R.ivTrae=false;if(!tecleando())pintar();if(otra)setTimeout(()=>cargarIv(false,(n||0)+1),1500)}
 const ivSerie=(D,d,k)=>[...Array(14)].map((_,i)=>{const dd=addDays(d,i-13),w=RJ.well(D,dd);return{l:dd===R.hoy?'hoy':fCorta(dd).replace(' ',''),v:w&&w[k]!=null?+w[k]:null}});
 const ivAct=a=>RJ.ICO(a.t)+' '+esc(RJ.actTxt(a))+(a.vu&&a.vu.length?'<small class="mut">Series: '+esc(RJ.vuTxt(a))+'</small>':'');
-const ivNota=it=>'<div class="cita"><small>'+(it.q==='nota'?'Nota en Intervals.icu'+(it.n?' · '+esc(it.n):''):it.q==='act'?'Su diario de Intervals.icu · '+esc(it.n||'actividad'):'Su diario de Intervals.icu')+'</small>«'+esc(it.txt)+'»</div>';
+const ivNota=it=>'<div class="cita"><small>'+(it.q==='nota'?'Nota en Intervals.icu'+(it.n?' · '+esc(it.n):''):it.q==='act'?'Su diario de Intervals.icu · '+esc(it.n||'actividad'):it.q==='ses'?'Su nota en la sesión · '+esc(it.n||'sesión'):'Su diario de Intervals.icu')+'</small>«'+esc(it.txt)+'»</div>';
 function ivDiaE(RA,RN){return (RA.length?'<div class="ivd">'+RA.map(a=>'<div>⌚ <b>Del reloj:</b> '+ivAct(a)+'</div>').join('')+'</div>':'')+RN.map(ivNota).join('')}
 function relojCard(x,d){const D=ivDe(x.id);if(!D)return'';const pl=pv(x,'plan'),oscuro=matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
- let o='<div class="card" id="freloj"><h2>Su reloj ('+esc(RJ.fuente(D))+')</h2><p class="mut">'+(D.ult?'Traído '+cuando(D.ult):'Aún no se ha traído nada')+'. '+(D.ath?'Lo que manda su Garmin, WHOOP u otro reloj a Intervals.icu'+(D.wh?', y su hoja de WHOOP':''):'Lo que guarda su WHOOP en la hoja de Google que has vinculado')+'.</p>';
+ let o='<div class="card" id="freloj"><h2>Su reloj ('+esc(RJ.fuente(D))+')</h2><p class="mut">'+(D.ult?'Traído '+cuando(D.ult):'Aún no se ha traído nada')+'. '+(D.gh?'Lo que guarda su Fitbit o Pixel Watch en su cuenta de Google'+(D.wh?', y su hoja de WHOOP':''):D.ath?'Lo que manda su Garmin, WHOOP u otro reloj a Intervals.icu'+(D.wh?', y su hoja de WHOOP':''):'Lo que guarda su WHOOP en la hoja de Google que has vinculado')+'.</p>';
  if(D.wh&&D.wh.err)o+='<p class="porq amar">'+esc(RJ.ERR[D.wh.err]||D.wh.msg||'No se ha podido leer su hoja de WHOOP.')+'</p>';
- if(D.err)o+='<p class="porq amar">'+esc(RJ.ERR[D.err]||'Intervals.icu ha fallado.')+(D.err==='ivClave'||D.err==='ivId'?' Se arregla en su app, Yo › Mi reloj.':'')+'</p>';
+ if(D.err)o+='<p class="porq amar">'+esc(RJ.ERR[D.err]||(D.gh?'Google ha fallado.':'Intervals.icu ha fallado.'))+(D.err==='ivClave'||D.err==='ivId'||D.err==='ghCaducado'?' Se arregla en su app, Yo › Mi reloj.':'')+'</p>';
  if(D.nst&&pl)o+='<p class="mut">'+D.nst+(D.nst===1?' actividad viene':' actividades vienen')+' de Strava, e Intervals.icu no deja leerlas: tiene que conectar su Garmin directamente en Intervals.icu.</p>';
  const q=D.que||{},hayW=D.well&&Object.keys(D.well).length;
  if(hayW){const W=RJ.well(D,d),B=RJ.base(D,d,'hrv'),hb=RJ.hrvBaja(D,d);
@@ -1014,7 +1014,32 @@ function ivAju(){const L=(R.L||[]).filter(x=>x.activo!==false&&ivDe(x.id));
  o+=L.length?L.map(x=>{const D=ivDe(x.id),e=D.err||(D.wh&&D.wh.err);return '<p><b>'+esc(x.nombre)+'</b> · <span class="mut">'+esc(RJ.fuente(D))+' · '+(e?esc(RJ.ERR[e]||'Ha fallado'):D.ult?'traído '+cuando(D.ult):'sin traer')+'</span></p>'}).join(''):'<p class="mut">Aún no ha conectado nadie.</p>';
  if(R.ivQuedan)o+='<p class="mut">Quedan '+R.ivQuedan+' por traer: se traen de 4 en 4.</p>';
  if(R.verAlm&&R.verAlm<40)o+='<p class="mut">Con el almacén 4.0 también trae la recuperación y el strain (WHOOP) y todo su historial, año a año.</p>';
- return o+'<button class="btn sec" data-act="ivSync"'+(R.ivTrae?' disabled':'')+'>'+(R.ivTrae?'Trayendo…':'Traer ahora')+'</button>'+whAju()+'</div>'}
+ return o+'<button class="btn sec" data-act="ivSync"'+(R.ivTrae?' disabled':'')+'>'+(R.ivTrae?'Trayendo…':'Traer ahora')+'</button>'+whAju()+ghAju()+'</div>'}
+// almacén 4.9: Fitbit y Pixel Watch por la Google Health API. Se prepara una vez en tu Google (un proyecto de Google Cloud y un
+// cliente OAuth); el ID y el secreto del cliente van en Propiedades del script, nunca aquí. Cada atleta conecta desde su app.
+const GH_PASOS=['Entra en <b>console.cloud.google.com</b> con tu cuenta de Google y crea un proyecto (por ejemplo «App del grupo»).',
+ '<b>APIs y servicios</b> › <b>Biblioteca</b> › busca <b>Google Health API</b> › <b>Habilitar</b>.',
+ '<b>Google Auth Platform</b> › <b>Comenzar</b>: nombre de la app «App del grupo», tu correo y público <b>Externo</b>.',
+ '<b>Acceso a los datos</b> › <b>Añadir o quitar permisos</b>: marca <b>googlehealth.activity_and_fitness.readonly</b>, <b>googlehealth.sleep.readonly</b> y <b>googlehealth.health_metrics_and_measurements.readonly</b> › Guardar.',
+ '<b>Público</b> › <b>Usuarios de prueba</b> › añade el correo de Google de cada atleta con Fitbit o Pixel Watch (el de su app Fitbit; hasta 100).',
+ '<b>Clientes</b> › <b>Crear cliente</b> › Aplicación web › en <b>URI de redireccionamiento autorizados</b> pega la dirección de abajo › Crear.',
+ 'Copia el <b>ID de cliente</b> y el <b>secreto del cliente</b>. En el Apps Script del almacén › <b>Configuración del proyecto</b> (⚙️) › <b>Propiedades del script</b> › añade <b>GH_CLIENT_ID</b> y <b>GH_CLIENT_SECRET</b> › Guardar.',
+ 'Vuelve aquí y toca «Comprobar».'];
+async function ghEstado(prueba){R.ghOn=true;if(prueba)pintar();
+ try{R.ghEst=await api('g.ghEstado',{prueba:!!prueba},60000);if(prueba)aviso(R.ghEst.prueba==='ok'?'Google reconoce tu cliente':R.ghEst.cfg?'Google no lo acepta: revisa los pasos':'Faltan GH_CLIENT_ID y GH_CLIENT_SECRET')}
+ catch(e){R.ghEst={err:e&&e.code==='accion'?'Falta el almacén 4.9: pega el código nuevo y haz «Nueva versión».':e&&e.msg?e.msg:'Sin conexión con tu Google'}}
+ finally{R.ghOn=false;R.ghPid=false;if(!tecleando())pintar()}}
+function ghAju(){if(R.yo)return'';let o='<h3 style="margin-top:16px" id="gh">Fitbit y Pixel Watch (Google)</h3><p class="mut">Intervals.icu no conecta Fitbit ni Pixel Watch. Con esto, cada atleta los conecta en su app (Yo › Mi reloj › «Conectar con Google») y el almacén trae sus sesiones, las vueltas que marca, su sueño, su HRV y su pulso en reposo (estos tres, solo si dijo sí a la 2 del anexo 3). Gratis; se prepara una vez, en tu Google.</p>';
+ if(R.verAlm&&R.verAlm<49)return o+'<p class="mut">Llega con el almacén 4.9.</p>';
+ const E=R.ghEst;if(!E){if(!R.ghPid){R.ghPid=true;ghEstado(false)}return o+'<p class="mut">Mirando…</p>'}
+ if(E.err)return o+'<p class="porq amar">'+esc(E.err)+'</p><button class="btn sec" data-act="ghComprobar"'+(R.ghOn?' disabled':'')+'>Comprobar</button>';
+ const listo=E.cfg&&E.prueba==='ok',pasos='<ol class="pasos">'+GH_PASOS.map(p=>'<li>'+p+'</li>').join('')+'</ol>'
+  +'<p class="mut" style="margin-bottom:4px">Dirección de vuelta (para el paso 6):</p><p style="word-break:break-all;margin:0 0 6px"><code id="ghUri">'+esc(E.uri||'—')+'</code></p><button class="lnk" data-act="ghCopia">Copiar la dirección</button>'
+  +'<p class="mut">El secreto no lo pegues en la app ni en ningún chat: solo en las Propiedades del script. Mientras la app de Google esté «en pruebas», Google puede caducar el permiso a los 7 días y el atleta tendrá que tocar «Volver a conectar»; para evitarlo, en <b>Público</b> › <b>Publicar app</b> (sin pedir la verificación): sus atletas verán el aviso de «app no verificada» y siguen con «Configuración avanzada» › «Ir a…».</p>';
+ o+=listo?'<p>✅ Listo: Google reconoce tu cliente. Tus atletas ya ven «Conectar con Google» en su app.</p><details><summary class="mut">Cómo se prepara (por si hay que repasarlo)</summary>'+pasos+'</details>'
+  :(E.cfg?(E.prueba?'<p class="porq amar">Google no acepta el cliente ('+esc(E.prueba==='ghCliente'?'el ID o el secreto no están bien':E.prueba)+'). Repasa los pasos 6 y 7.</p>':'<p class="mut">El ID y el secreto ya están en el almacén: toca «Comprobar» para probarlos.</p>'):'<p class="mut">Aún faltan GH_CLIENT_ID y GH_CLIENT_SECRET en las Propiedades del script.</p>')+pasos;
+ const L=(E.L||[]).map(z=>{const x=(R.L||[]).find(y=>y.id===z.id);return x?'<p><b>'+esc(x.nombre)+'</b> · <span class="mut">'+(z.err?esc(RJ.ERR[z.err]||'Ha fallado'):z.ult?'traído '+cuando(z.ult):'sin traer')+'</span></p>':''}).join('');
+ return o+(L?'<p class="mut" style="margin-bottom:2px">Conectados con Google:</p>'+L:'')+'<button class="btn sec" data-act="ghComprobar"'+(R.ghOn?' disabled':'')+'>'+(R.ghOn?'Comprobando…':'Comprobar')+'</button>'}
 // almacén 4.4: WHOOP por una hoja de Google (la que rellena su script de WHOOP): la vinculas tú y el almacén la lee cada 2 horas
 function whAju(){let o='<h3 style="margin-top:16px">WHOOP por una hoja de Google</h3><p class="mut">Si el WHOOP de un atleta se guarda en una hoja de tu Google (pestaña «Diari» con Data, Recuperació, HRV, FC repòs, Son, Strain…), pega aquí el enlace. El almacén la lee con tu Google, sin cambiarla, cada vez que trae los relojes. Solo para quien dijo sí a la 2 del anexo 3; lo ve quien vea su bienestar y el atleta lo puede quitar.</p>';
  if(R.verAlm&&R.verAlm<44)return o+'<p class="mut">Llega con el almacén 4.4.</p>';
@@ -2491,6 +2516,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='ivSync'){cargarIv(true);return}
  if(a==='whHoja'){whVincular();return}
  if(a==='whQuitarE'){whQuitarE(g);return}
+ if(a==='ghComprobar'){ghEstado(true);return}
+ if(a==='ghCopia'){const v=(R.ghEst||{}).uri||'';try{await navigator.clipboard.writeText(v);aviso('Copiada')}catch(e){aviso('Mantén el dedo encima para copiarla')}return}
  if(a==='ivHistE'){const [i,m]=String(g).split('|');histE(i,m==='mas');return}
  if(a==='ivAnoE'){const [i,y]=String(g).split('|');R.ivAnoE=R.ivAnoE||{};R.ivAnoE[i]=y;R.ivMesE=R.ivMesE||{};R.ivMesE[i]=null;if(IVA_PID[i+'|'+y]==='err')IVA_PID[i+'|'+y]=false;pintar();return}
  if(a==='ivMesE'){const [i,m]=String(g).split('|');R.ivMesE=R.ivMesE||{};R.ivMesE[i]=m;pintar();return}
