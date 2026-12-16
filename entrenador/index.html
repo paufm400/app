@@ -171,7 +171,7 @@ table.cmpg em{font-style:normal;font-weight:800}
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.28';
+const VERSION='Entrenador v1.29';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -838,7 +838,7 @@ function fDatos(x){const g=grupoDe(x),h=horDe(x),e=estadoAlta(x),F=x.ficha||{},a
   '<button class="pill" data-act="eqG" data-arg="" aria-pressed="'+(!g)+'">Sin grupo</button><button class="pill" data-act="eqNuevo">+ Otro</button></div>'+
   '<span class="sup">Horario</span><div class="pills" role="group" aria-label="Horario">'+HORS.map(([k,n])=>'<button class="pill" data-act="eqH" data-arg="'+k+'" aria-pressed="'+(h===k)+'">'+n+'</button>').join('')+'<button class="pill" data-act="eqH" data-arg="" aria-pressed="'+(!h)+'">Sin decir</button></div></div>';
  o+='<div class="card"><div class="fila"><h2 class="sp">Su app</h2><span class="chip c-'+e[1]+'">'+e[0]+'</span></div>'+(x.entro?'<p class="mut">Entró por primera vez el '+fT(x.entro)+'.</p>':'');
- if(x.cod){const link=ATL_URL+'#c='+x.cod,wl=wa(x,'Hola '+corto(x.nombre)+', este es tu enlace personal para la app del grupo (no lo compartas): '+link);
+ if(x.cod){const link=ATL_URL+'#c='+x.cod,wl=wa(x,invTxt(x));
   o+='<div class="fila"><span class="mut sp">Su enlace de la app</span><button class="lnk" data-act="copiar" data-arg="'+esc(link)+'">Copiar</button>'+(wl?'<a class="lnk" href="'+esc(wl)+'" target="_blank" rel="noopener">Enviar por WhatsApp</a>':'')+'</div>'}
  else o+='<p class="mut">Aún no tiene código: créaselo en el Cuantificador › Grupo.</p>';
  o+='</div><div class="card"><h2>Contrato</h2>'+(x.firma?'<p>Firmado el '+fT(x.firma.t)+(x.firma.ver?' · versión '+esc(String(x.firma.ver)):'')+'.</p>'+(x.firmaEnt?'<p class="mut">Tu firma: '+fT(x.firmaEnt.t)+'.</p>':'<p class="mut"><b>Falta tu firma.</b> Fírmalo en el Cuantificador › Grupo.</p>'):'<p class="mut">Sin firmar todavía.</p>')+'</div>';
@@ -2390,11 +2390,29 @@ document.addEventListener('input',e=>{if(e.target.id==='flNota'&&IA.fl)IA.fl.not
 // ---------- enviar los enlaces de la app (Documentación del grupo) ----------
 // Cada enlace es personal y lo envías tú (WhatsApp, correo o copiar). Se queda en tu móvil a quién se lo has enviado.
 const INV=(()=>{try{return JSON.parse(localStorage.getItem('ent-inv')||'{}')||{}}catch(e){return{}}})();
-const invLink=x=>ATL_URL+'#c='+x.cod,invTxt=x=>'Hola '+corto(x.nombre)+', este es tu enlace personal para la app del grupo (no lo compartas): '+invLink(x);
+// El mensaje que va con cada enlace: primeros pasos y uso diario, y la guía completa (atleta/guia.html, sin datos de nadie)
+const GUIA_URL=ATL_URL+'guia.html';
+const invLink=x=>ATL_URL+'#c='+x.cod,invTxt=x=>['Hola '+corto(x.nombre)+', ya tienes la app del grupo. Este es tu enlace personal (no lo compartas):',invLink(x),'',
+ 'LA PRIMERA VEZ (5 minutos)',
+ '1. Ábrelo en el móvil.',
+ '2. Revisa tus datos, firma el contrato con el dedo y responde las 4 preguntas de «Tus datos y la IA». Decides tú y lo puedes cambiar cuando quieras.',
+ '3. Ponla en la pantalla de inicio. iPhone: Safari › Compartir › «Añadir a pantalla de inicio». Android: Chrome › ⋮ › «Instalar aplicación».',
+ '',
+ 'CADA DÍA',
+ '· Por la mañana, «¿Cómo te levantas hoy?» (menos de un minuto) te desbloquea el entreno.',
+ '· En «Hoy» tienes la sesión. Al acabar: «Hecho», el esfuerzo (RPE de 0 a 10) y los minutos, y apunta tus tiempos y tus cargas. Puedes dejar una nota escrita, de voz o una foto de tu libreta.',
+ '· Si no puedes entrenar: «¿Te encuentras mal?» o «Mover a otro día».',
+ '· Tests y competiciones, en «Tests». Tus ritmos y tus marcas, en «Ritmos».',
+ '· Funciona sin conexión: lo que apuntes se envía al volver la cobertura. No manda notificaciones: los recordatorios los pones en Yo › Recordatorios.',
+ '',
+ 'Tus datos personales solo los vemos tú y yo. La IA solo se usa si dices que sí, y sin tu nombre.',
+ '',
+ 'Guía completa: '+GUIA_URL,
+ 'Dudas: en la app, Yo › Mensajes.'].join('\n');
 function invMarca(id){INV[id]=Date.now();try{localStorage.setItem('ent-inv',JSON.stringify(INV))}catch(e){}}
 function invVer(act){const L=act.filter(x=>x.cod),sin=L.filter(x=>!x.entro);return{L,sin,ver:R.dcv.inv==='todos'?L:sin}}
 function invCard(act){const{L,sin,ver}=invVer(act);if(!L.length)return'';
- let o='<div class="card" id="inv"><h2>Enviar los enlaces de la app</h2><p class="mut">'+(sin.length?sin.length+(sin.length===1?' aún no ha entrado.':' aún no han entrado.'):'Ya han entrado todos.')+' Cada enlace es personal: se lo envías tú por WhatsApp o por correo.</p>';
+ let o='<div class="card" id="inv"><h2>Enviar los enlaces de la app</h2><p class="mut">'+(sin.length?sin.length+(sin.length===1?' aún no ha entrado.':' aún no han entrado.'):'Ya han entrado todos.')+' Cada enlace es personal: se lo envías tú por WhatsApp o por correo. Con el enlace va una explicación de la app (primeros pasos y uso diario) y la <a href="'+esc(GUIA_URL)+'" target="_blank" rel="noopener">guía completa</a>.</p>';
  o+='<div class="pills" role="group" aria-label="A quién">'+[['sin','Sin entrar ('+sin.length+')'],['todos','Todos ('+L.length+')']].map(([k,n])=>'<button class="pill" data-act="invF" data-arg="'+k+'" aria-pressed="'+((R.dcv.inv||'sin')===k)+'">'+n+'</button>').join('')+'</div>';
  o+=ver.length?ver.map(x=>{const t=invTxt(x),m=String(x.correo||(x.ficha||{}).mail||'').trim(),w=wa(x,t)||'https://wa.me/?text='+encodeURIComponent(t),env=INV[x.id];
    return'<div class="inv"><div class="fila"><b class="sp">'+esc(x.nombre)+'</b>'+(x.entro?'<span class="chip c-ver">Ha entrado</span>':env?'<span class="chip c-azu">Enviado el '+fT(env)+'</span>':'')+'</div>'
