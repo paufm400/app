@@ -62,6 +62,7 @@ button,input,select{font:inherit;color:inherit}
 .swf{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;border:0;border-top:1px solid var(--line);background:none;padding:8px 0;text-align:left;cursor:pointer;color:inherit;font:inherit}.swf .tx{flex:1;display:flex;flex-direction:column;gap:2px}.swf b{font-weight:600;font-size:14px}.swf .sw{flex:none;width:46px;height:28px;border-radius:999px;background:#c9ced8;position:relative}.swf .sw::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}.swf[aria-checked=true] .sw{background:var(--pri)}.swf[aria-checked=true] .sw::after{left:21px}.swf:disabled{cursor:default;opacity:.55}.swf:focus-visible{outline:3px solid #93b4ff;outline-offset:2px}
 .seg{display:inline-flex;gap:4px;background:var(--chip);border-radius:10px;padding:3px}.seg button{min-height:38px;border:0;border-radius:8px;background:transparent;color:var(--mut);font-weight:700;font-size:13px;padding:0 12px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(29,35,48,.15)}
 .r-mol{background:#fdecec;color:#9b1c1c}.r-sue{background:#eef2ff;color:#3730a3}.r-fat{background:#fff3e6;color:#9a3412}.r-nota{background:#eaf0fd;color:#1e40af}.cgmas{color:#9a3412;font-weight:700}.cgl{font-size:13px}.cgl b{color:var(--ink)}@media (prefers-color-scheme:dark){.cgmas{color:#fdba74}}.r-ses{background:#f1f2f5;color:#2b3242}.r-les{background:#9b1c1c;color:#fff}.r-ani{background:#e8f5ec;color:#14532d}.r-enf{background:#ffedd5;color:#9a3412}.r-sal{background:#e6f5f3;color:#134e4a}.enft{display:grid;grid-template-columns:minmax(70px,1fr) repeat(7,26px);gap:4px;align-items:center;margin:6px 0}.enft small{font-size:11px;text-align:center;opacity:.7}.enft b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.enft i{height:22px;border-radius:5px;font-style:normal;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.vtx{font-size:13px;line-height:1.45;margin:2px 0 6px 6px;white-space:pre-wrap;overflow-wrap:anywhere}
 .cita{font-size:13px;line-height:1.45;background:var(--soft);border-radius:10px;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
 .cita small{display:block;color:var(--mut);font-size:11.5px;font-weight:700;margin-bottom:2px}
 .hoyses{font-size:13px;line-height:1.4}
@@ -171,7 +172,7 @@ table.cmpg em{font-style:normal;font-weight:800}
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.29';
+const VERSION='Entrenador v1.30';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -260,6 +261,7 @@ async function cargar(){
   const hoyAnt=R.hoy;R.hoy=l.hoy||hoyLocal();if(hoyAnt&&hoyAnt!==R.hoy&&R.dia===hoyAnt)R.dia=R.hoy;R.L=l.atletas||[];R.miFirma=!!l.miFirma;R.yo=l.yo||null;R.perN=l.per||null;
   if(rev&&rev.exists&&rev.data)R.rev=normRev(rev.data);
   if(!R.filtroPuesto){R.filtroPuesto=true;R.filtro=R.rev.abre}
+  if(!R.yo&&R.verAlm>=48)setTimeout(()=>{if(VZ.est&&!VZ.est.err)vzCola();else vzEstado()},0);
   if(eq&&eq.exists&&eq.data&&!eqSucio)R.eq=normEq(eq.data);
   R.regs=g.regs||{};R.regsDesde=addDays(R.hoy,-42);R.regsErr=null;R.t=Date.now();R.err='';
   if(!R.dia||R.dia>R.hoy)R.dia=R.hoy;
@@ -349,10 +351,10 @@ async function verMediaE(fid){if(R.med&&R.med.fid===fid){R.med=null;pintar();ret
  try{const r=await api('g.archivo',{fid},120000),bin=atob(r.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
   MEDE[fid]={url:URL.createObjectURL(new Blob([u],{type:r.tipo})),tipo:r.tipo};if(R.med&&R.med.fid===fid){R.med={fid,url:MEDE[fid].url,tipo:r.tipo,auto:true};pintar()}}
  catch(e){if(R.med&&R.med.fid===fid)R.med=null;pintar();aviso(e&&e.code==='red'?'Sin conexión con tu Google':'No se ha podido abrir')}}
-function adjE(L,conDia){if(!L||!L.length)return'';
+function adjE(L,conDia,id){if(!L||!L.length)return'';
  return '<div class="adj">'+L.map(it=>{const a=it.arch[0],voz=it.k==='voz',m=R.med&&R.med.fid===a.fid;let med='';
   if(m){if(R.med.carga)med='<p class="mut">Cargando…</p>';else{const au=R.med.auto;R.med.auto=false;med=voz?'<audio class="adja" controls'+(au?' autoplay':'')+' src="'+R.med.url+'"></audio>':'<img class="adji" src="'+R.med.url+'" alt="Foto de sus notas">'+iafNotaBtn(a.fid)}}
-  return '<button class="adjb" data-act="ntVer" data-arg="'+esc(a.fid)+'" aria-expanded="'+!!m+'"><span aria-hidden="true">'+(voz?'🎙':'📷')+'</span><span class="tx"><b>'+(voz?'Nota de voz':'Foto de sus notas')+'</b><small>'+[conDia?notaDe(it.dia).replace(/^Nota /,''):'',voz&&it.dur?fDur(it.dur):'',m?(voz?'escuchando':'toca para cerrarla'):(voz?'toca para escucharla':'toca para verla')].filter(Boolean).join(' · ')+'</small></span></button>'+med}).join('')+'</div>'}
+  return '<button class="adjb" data-act="ntVer" data-arg="'+esc(a.fid)+'" aria-expanded="'+!!m+'"><span aria-hidden="true">'+(voz?'🎙':'📷')+'</span><span class="tx"><b>'+(voz?'Nota de voz':'Foto de sus notas')+'</b><small>'+[conDia?notaDe(it.dia).replace(/^Nota /,''):'',voz&&it.dur?fDur(it.dur):'',m?(voz?'escuchando':'toca para cerrarla'):(voz?'toca para escucharla':'toca para verla')].filter(Boolean).join(' · ')+'</small></span></button>'+vzHTML(it,id)+med}).join('')+'</div>'}
 
 function analiza(x,d){
  const um=R.rev.um,o={x,id:x.id,mot:[],tags:new Set(),k:new Set(),estado:'sin',rd:null,b:null,N:null,notas:[],salud:conSalud(x)};
@@ -549,7 +551,7 @@ function tarjeta(a,d){const x=a.x,est=a.estado,nom=x.nombre;
   '<span class="semtag t-'+(est==='nosal'?'sin':est)+'">'+SEMN[est]+'</span></div>';
  if(a.mot.length)o+='<div class="raz">'+a.mot.map(([t,c])=>'<span class="r r-'+c+'">'+esc(t)+'</span>').join('')+'</div>';
  a.notas.forEach(([dd,t,pa])=>o+='<div class="cita"><small>'+(pa?'Su nota para '+(dd===R.hoy?'hoy':'el '+fMed(dd)):notaDe(dd))+'</small>«'+esc(t.length>400?t.slice(0,400)+'…':t)+'»</div>');
- o+=adjE(a.adj,true);if(a.lnk)o+='<div class="adj">'+lnkE(a.lnk)+'</div>';
+ o+=adjE(a.adj,true,x.id);if(a.lnk)o+='<div class="adj">'+lnkE(a.lnk)+'</div>';
  (a.msgs||[]).forEach(m=>o+='<div class="cita c-msg"><small>Te ha escrito · '+cuando(m.t)+'</small>«'+esc(m.txt.length>400?m.txt.slice(0,400)+'…':m.txt)+'»</div>');
  (a.rsp||[]).forEach(it=>o+='<div class="cita c-msg"><small>Te ha respondido · '+cuando(it.t)+'</small>«'+esc(String(it.txt||'').slice(0,400))+'»</div>');
  (a.movs||[]).forEach(m=>o+=movHTML(x,m));(a.evs||[]).forEach(m=>o+=evHTML(x,m));if(a.tem)o+=temAviso(x,a.tem);
@@ -698,7 +700,7 @@ function fHoy(x){const d=R.dia||R.hoy,a=altaOk(x)?analiza(x,d):null,F=x.ficha||{
     (g?(+g.h===1?'<span class="st h">Hecho'+(g.rpe!=null?' · RPE '+g.rpe:'')+(pvP[p.id]?' (previsto '+CG.coma(pvP[p.id].prev)+')':'')+(g.min?' · '+g.min+' min':'')+'</span>':'<span class="st n">No lo hizo</span>'):'<span class="st p">'+(dd<R.hoy?'Sin marcar':'Pendiente')+'</span>')+'</div>').join('')+
    ivDiaE(RA,RN)+
    ND.map(it=>'<div class="cita"><small>Su nota para ese día</small>«'+esc(it.txt)+'»</div>').join('')+
-   (r.sesion&&String(r.sesion.nota||'').trim()?'<div class="cita">«'+esc(String(r.sesion.nota).trim())+'»</div>':'')+adjE(NT,false)+(LK.length?'<div class="adj">'+lnkE(LK)+'</div>':'')+'</div>'}
+   (r.sesion&&String(r.sesion.nota||'').trim()?'<div class="cita">«'+esc(String(r.sesion.nota).trim())+'»</div>':'')+adjE(NT,false,x.id)+(LK.length?'<div class="adj">'+lnkE(LK)+'</div>':'')+'</div>'}
  if(!hay)o+='<p class="mut">'+(R.planes[x.id]===undefined&&x.pub?'Cargando su plan…':'Sin sesiones en los últimos 10 días.')+'</p>';
  o+='</div>';
  return o}
@@ -1236,7 +1238,7 @@ function vAjustes(){if(R.yo)return vTu();const u=R.rev.um;
   '<p class="mut">El resumen del asistente sale arriba si lo enciendes en «Qué me avisa». El asistente, en el botón de abajo a la derecha.</p></div>'+
   '<div class="card"><h2>Grupos</h2><p class="mut">Para comparar y filtrar. A cada atleta se le pone en su ficha › Datos.</p>'+R.eq.grupos.map(g=>{const n=Object.keys(R.eq.at).filter(id=>R.eq.at[id].g===g).length;return '<div class="fl"><span class="dot" style="background:'+colG(g)+'"></span><span class="tx"><b>'+esc(g)+'</b><span class="mut">'+n+(n===1?' atleta':' atletas')+'</span></span>'+(n?'':'<button class="lnk" data-act="eqQuitar" data-arg="'+esc(g)+'">Quitar</button>')+'</div>'}).join('')+'<button class="btn sec peq" data-act="eqNuevo">+ Añadir un grupo</button></div>'+
   ivAju()+
-  '<div class="card"><p class="mut">'+VERSION+'. Los datos vienen de tu Google (almacén «App del grupo»). En este dispositivo se guarda una copia para abrir rápido.</p>'+
+  vozCard()+'<div class="card"><p class="mut">'+VERSION+'. Los datos vienen de tu Google (almacén «App del grupo»). En este dispositivo se guarda una copia para abrir rápido.</p>'+
   '<button class="btn sec" data-act="recargar">Actualizar ahora</button></div></main>'}
 
 
@@ -1976,6 +1978,7 @@ function iaVeHTML(){const U=IA.est&&IA.est.uso;
   +'<p><b>Va, sin nombres</b> (cada atleta es un código: AT1, AT2…): de quien ha firmado y ha dicho sí a la 1, su plan de hoy y de ayer, si no hizo algo, el RPE alto y la carga interna. Si además dijo sí a la 2 y a la 3: su semáforo y readiness, molestias, sueño, diario de lesión, su reloj y sus notas.</p>'
   +'<p><b>No va nunca:</b> nombres, DNI, teléfono, correo, domicilio, licencia, contratos, firmas, notas de voz ni sus archivos (salvo la foto que tú le pases). Quien dijo que no a la 1 no sale: si lo nombras, se cambia por «[atleta sin IA]».</p>'+'<p><b>Fotos:</b> solo las que le pasas tú con 📷 o con «Leer con el asistente», en copia pequeña y con los recuadros negros que pones encima (tapa nombres y datos personales). De quien dijo sí a la 1; pantallas del reloj y documentos médicos, también sí a la 2 y a la 3; sus notas de la libreta, sí a la 4. La foto no se guarda: solo el texto que se lee, si lo guardas en tu bandeja.</p>'
   +(R.verAlm>=47?'<p class="mut"><b>Resultados de varios (MyFreelap):</b> el PDF se lee en tu móvil y cada nombre, inicial o mote de tus atletas se cambia por una etiqueta (P1, P2…) antes de enviarlo; quien no dio el sí a la 1 va tapado. En una captura, tapas cada nombre con un recuadro y dices de quién es. A la IA no le llega ningún nombre; lo que lee vuelve por atleta y lo revisas antes de guardarlo en sus tests. Cómo sale cada uno (sus iniciales o motes) se queda guardado en tu almacén para la próxima vez.</p>':'')
+  +(R.verAlm>=48?'<p><b>Notas de voz de tus atletas:</b> no van al asistente. Si enciendes «Notas de voz a texto» (Ajustes), el audio de quien dijo sí a la 4 va al servicio de transcripción de OpenAI, solo el audio, y el texto vuelve a la nota.</p>':'')
   +'<p><b>Lo que dictas:</b> tu móvil pasa la voz a texto (Apple o Google). Antes de enviarlo, tu Google quita los nombres y los datos personales. No le dictes la salud de quien no ha dicho sí a la 3.</p>'
   +'<p><b>Adónde va:</b> lo envía tu Google (el almacén) a Anthropic, con tu clave de la API. El asistente resume y propone; nunca diagnostica y no envía nada a nadie: los mensajes son borradores que revisas tú.</p>'
   +(U?'<p class="mut">Este mes: '+U.n+(U.n===1?' consulta':' consultas')+' · unos '+String(U.usd).replace('.',',')+' $ (aproximado; lo exacto, en la consola de Anthropic).</p>':'')+'</div>'}
@@ -2029,7 +2032,7 @@ const fab=()=>!R.cfg||R.yo||R.vista==='asis'||R.vista==='tform'||R.vista==='afor
 function iaBorLoc(g){const[i,j]=String(g).split('|');const L=i==='r'?(IA.res[R.hoy]||{}).msj:i.indexOf('p')===0?(IA.prop[i.slice(1)]||{}).msj:(IA.h[+i]||{}).msj;return(L||[])[+j]}
 async function bzOp(a,x,ok){try{IA.bz=await api(a,x,30000);if(ok)aviso(ok)}catch(e){aviso(iaErr(e))}pintar()}
 async function iaAcc(a,g){
- if(await iafAcc(a,g)||await flAcc(a,g)||await invAcc(a,g))return true;
+ if(await iafAcc(a,g)||await flAcc(a,g)||await invAcc(a,g)||await vzAcc(a,g))return true;
  if(a==='iaEnviar'){iaEnviar('charla');return true}
  if(a==='iaRapida'){iaEnviar('charla',g);return true}
  if(a==='iaBandeja'){iaEnviar('bandeja','');return true}
@@ -2386,6 +2389,56 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='iafPrueba'&&IA.foto){IA.foto.prueba=t.value;return}
  if(!IA.fl)return;if(t.id==='flOk'){IA.fl.ok=t.checked;pintar()}else if(t.id==='flPrueba')IA.fl.prueba=t.value;else if(t.id==='flQuien'&&t.value)flAsigna(t.value)});
 document.addEventListener('input',e=>{if(e.target.id==='flNota'&&IA.fl)IA.fl.nota=e.target.value});
+
+// ---------- notas de voz a texto (almacén 4.8, OpenAI) ----------
+// Con el interruptor de Ajustes encendido, al abrir Entrenador se pasan a texto, de una en una, las notas de voz de los últimos 14 días
+// de quien dijo sí a la 4. El texto sale debajo de cada nota de voz (y al atleta, en su app). A OpenAI solo le llega el audio.
+const VZ={est:null,pid:false,cola:[],va:null,err:{},alto:''};
+const vzSi=id=>{const x=(R.L||[]).find(y=>y.id===id);return!!(x&&x.activo!==false&&x.firma&&x.anexo&&x.anexo.voz==='si')};
+const vzOn=()=>!R.yo&&R.verAlm>=48&&!!(VZ.est&&VZ.est.on&&VZ.est.clave);
+const VZ_ERR={vozSinClave:'Falta la clave de OpenAI (OPENAI_API_KEY en Propiedades del script).',vozClave:'La clave de OpenAI no vale: revisa OPENAI_API_KEY.',vozSaldo:'Tu cuenta de OpenAI no tiene saldo: recárgala en platform.openai.com.',
+ vozEspera:'OpenAI está ocupado: prueba en un minuto.',vozApagado:'Está apagado en Ajustes.',vozSinSi:'No ha dado el sí a la pregunta 4.',vozRed:'No se ha podido pasar a texto: prueba otra vez.',noExiste:'Ese audio ya no está.',red:'Sin conexión con tu Google.'};
+const vzErr=e=>VZ_ERR[e&&e.code]||(e&&e.message)||'No se ha podido pasar a texto';
+async function vzEstado(){if(R.yo||!(R.verAlm>=48)||VZ.pid)return;VZ.pid=true;
+ try{VZ.est=await api('g.vozEstado',{},30000)}catch(e){VZ.est={err:vzErr(e)}}finally{VZ.pid=false}
+ if(!tecleando())pintar();vzCola()}
+// las que faltan: de los últimos 14 días, de quien dijo sí a la 4, sin texto y sin un error de formato
+function vzCola(){if(!vzOn()||VZ.alto)return;const desde=addDays(R.hoy||hoyLocal(),-14);
+ for(const id in(R.notas||{}))if(vzSi(id))for(const it of R.notas[id]||[])
+  if(it.k==='voz'&&!it.tx&&it.dia>=desde&&!VZ.err[it.id]&&!VZ.cola.some(c=>c.iid===it.id)&&!(VZ.va&&VZ.va.iid===it.id))VZ.cola.push({id,iid:it.id});
+ vzSigue()}
+async function vzSigue(){if(VZ.va||!VZ.cola.length)return;const c=VZ.cola.shift();VZ.va=c;if(!tecleando())pintar();
+ try{const r=await api('g.vozTx',{id:c.id,iid:c.iid},120000);(R.notas||(R.notas={}))[c.id]=r.items||R.notas[c.id]||[];delete VZ.err[c.iid];guardaCache()}
+ catch(e){VZ.err[c.iid]=vzErr(e);if(['vozSinClave','vozClave','vozSaldo','vozApagado','vozEspera','red'].includes(e&&e.code)){VZ.alto=vzErr(e);VZ.cola=[]}}
+ finally{VZ.va=null;if(!tecleando())pintar();vzSigue()}}
+// debajo de cada nota de voz: su texto, o en qué está
+function vzHTML(it,id){if(it.k!=='voz')return'';const T=it.tx;
+ if(T&&typeof T.t==='string')return'<p class="vtx"><span aria-hidden="true">📝 </span>'+(T.t.trim()?'«'+esc(T.t.trim())+'»':'<span class="mut">(no se oye nada)</span>')+'</p>';
+ if(T&&T.err)return'<p class="mut vtx">No se puede pasar a texto (el formato del audio).</p>';
+ if(!id||!vzOn()||!vzSi(id))return'';
+ if(VZ.va&&VZ.va.iid===it.id)return'<p class="mut vtx">Pasando a texto…</p>';
+ if(VZ.cola.some(c=>c.iid===it.id))return'<p class="mut vtx">En cola para pasar a texto…</p>';
+ return'<p class="vtx">'+(VZ.err[it.id]?'<span class="mut">'+esc(VZ.err[it.id])+'</span> ':'')+'<button class="lnk" data-act="vzTx" data-arg="'+esc(id+'|'+it.id)+'">📝 '+(VZ.err[it.id]?'Reintentar':'Pasar a texto')+'</button></p>'}
+function vozCard(){if(R.yo)return'';let o='<div class="card" id="vozc"><h2>Notas de voz a texto</h2>';
+ if(!(R.verAlm>=48))return o+'<p class="mut">Llega con el almacén 4.8: pega el código nuevo en Apps Script y haz «Nueva versión».</p></div>';
+ const E=VZ.est;if(!E){vzEstado();return o+'<div class="giro"></div></div>'}
+ if(E.err)return o+'<div class="alarma">'+esc(E.err)+'</div><button class="btn sec" data-act="vzComprobar">Comprobar</button></div>';
+ o+='<p class="mut">Las notas de voz de tus atletas se pasan a texto solas y salen debajo de cada una (y al atleta, en su app). Solo las de quien ha dicho sí a la pregunta 4 del anexo 3. Lo hace el servicio de transcripción de OpenAI: le llega solo el audio, sin nombre ni nada más. Si alguien retira el sí a la 4, se borran sus textos.</p>';
+ if(E.clave===false)o+='<ol class="pasos"><li>Entra en <b>platform.openai.com</b> (no es ChatGPT: es la cuenta de la API) y pon saldo en <b>Billing</b> (con 5 $ tienes para meses).</li><li><b>API keys</b> › <b>Create new secret key</b>. Cópiala.</li>'
+  +'<li>En tu Google: el Apps Script del almacén › <b>Configuración del proyecto</b> (⚙️) › <b>Propiedades del script</b> › Añadir: <b>OPENAI_API_KEY</b> = la clave › Guardar.</li><li>Vuelve aquí y toca «Comprobar».</li></ol>'
+  +'<p class="mut">No la pegues en la app ni en ningún chat: solo en las Propiedades del script.</p><button class="btn sec" data-act="vzComprobar">Comprobar</button>';
+ else if(E.clave){o+='<div class="fl"><span class="tx"><b>'+(E.on?'Encendido':'Apagado')+'</b><span class="mut">'+(E.on?'Se pasan solas al abrir Entrenador (las de los últimos 14 días).':'Las notas de voz se quedan como audio.')+'</span></span>'
+   +'<button class="btn '+(E.on?'sec':'')+' peq" data-act="vzOn" data-arg="'+(E.on?'0':'1')+'">'+(E.on?'Apagar':'Encender')+'</button></div>';
+  if(!E.on)o+='<p class="mut peq">Antes de encenderlo, que el abogado (A2) revise el texto del anexo 3 que nombra a OpenAI.</p>';
+  if(VZ.alto)o+='<div class="alarma">'+esc(VZ.alto)+' <button class="lnk" data-act="vzSeguir">Seguir</button></div>';
+  const U=E.uso;if(U&&U.n)o+='<p class="mut">Este mes: '+U.n+(U.n===1?' nota':' notas')+' · '+String(Math.round(U.seg/60*10)/10).replace('.',',')+' min · '+(U.usd<0.01?'menos de 1 céntimo':'unos '+U.usd.toFixed(2).replace('.',',')+' $')+' (aproximado; lo exacto, en platform.openai.com).</p>'}
+ return o+'</div>'}
+async function vzAcc(a,g){
+ if(a==='vzTx'){const[id,iid]=String(g).split('|');delete VZ.err[iid];VZ.alto='';if(!VZ.cola.some(c=>c.iid===iid))VZ.cola.unshift({id,iid});vzSigue();pintar();return true}
+ if(a==='vzOn'){try{VZ.est=await api('g.vozOn',{on:g==='1'},30000);VZ.alto='';aviso(VZ.est.on?'Encendido: se pasan solas':'Apagado');if(VZ.est.on)vzCola()}catch(e){aviso(vzErr(e))}pintar();return true}
+ if(a==='vzComprobar'){VZ.est=null;vzEstado();pintar();return true}
+ if(a==='vzSeguir'){VZ.alto='';VZ.err={};vzCola();pintar();return true}
+ return false}
 
 // ---------- enviar los enlaces de la app (Documentación del grupo) ----------
 // Cada enlace es personal y lo envías tú (WhatsApp, correo o copiar). Se queda en tu móvil a quién se lo has enviado.
