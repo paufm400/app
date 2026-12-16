@@ -132,15 +132,28 @@ dd{margin:0 0 4px}
 </section>
 
 <section id="reloj">
-<h2>7 · Mi reloj (Garmin, a través de Intervals.icu)</h2>
-<p>Es opcional. Si lo conectas, tus actividades, sueño, VFC y pulso en reposo llegan solos y no tienes que apuntarlos.</p>
+<h2>7 · Mi reloj (Garmin y otros, a través de Intervals.icu)</h2>
+<p>Es opcional, pero si tienes reloj o pulsera merece la pena: tus sesiones, tu sueño, la VFC y el pulso en reposo llegan solos a la app y no tienes que apuntarlos.</p>
+<p>La app no se conecta al reloj directamente: lo hace a través de <b>Intervals.icu</b>, una web gratuita que junta los datos de casi todas las marcas. <b>Si tienes Garmin, este es tu camino.</b></p>
+<h3>¿Vale mi reloj?</h3>
+<ul>
+<li><b>Sí, con sesiones, sueño, VFC y pulso:</b> Garmin, Polar, Suunto, Coros, Amazfit y Huawei.</li>
+<li><b>Sí, solo sueño, VFC y pulso (sin sesiones):</b> Oura y WHOOP.</li>
+<li><b>Sí, solo sesiones:</b> Wahoo.</li>
+<li><b>Apple Watch:</b> necesita una app más en el iPhone que mande tus datos a Intervals.icu (por ejemplo, HealthFit). Habla antes con tu entrenador.</li>
+<li><b>Fitbit, Pixel Watch (Google) o Samsung:</b> de momento, no: Intervals.icu no los conecta. Habla con tu entrenador.</li>
+<li><b>Solo Strava:</b> no sirve. Lo que llega a Intervals.icu desde Strava no se puede pasar a la app: conecta tu reloj directamente.</li>
+</ul>
+<h3>Paso a paso (unos 10 minutos; mejor desde el ordenador)</h3>
 <ol>
-<li>Crea una cuenta gratuita en <b>intervals.icu</b>.</li>
-<li>En intervals.icu › <b>Settings › Connections</b>, conecta <b>Garmin</b>. (Lo que viene de Strava no se puede pasar, así que conecta Garmin directamente.)</li>
-<li>En <b>Settings › Developer settings</b>, copia tu <b>«Athlete ID»</b> y pulsa para generar una <b>«API Key»</b>.</li>
-<li>En la app: <b>Yo › Mi reloj</b>, pega los dos y guarda.</li>
+<li><b>Crea tu cuenta gratis</b> en <a href="https://intervals.icu" target="_blank" rel="noopener">intervals.icu</a>. Está en inglés y no hace falta pagar nada.</li>
+<li><b>Conecta tu reloj:</b> entra en <a href="https://intervals.icu/settings" target="_blank" rel="noopener">intervals.icu/settings</a>, busca el apartado <b>Connections</b> y pulsa el de tu marca (por ejemplo, «Garmin»). Entra con la cuenta de la app de tu reloj (Garmin Connect, Polar Flow, Coros…) y <b>acepta compartirlo todo, también los datos de salud</b>: si no, el sueño y la VFC no llegan.</li>
+<li><b>Copia tu ID y tu clave:</b> en esa misma página, más abajo, en <b>Developer settings</b>. Copia tu <b>Athlete ID</b> (empieza por «i», como i123456), genera tu <b>API Key</b> y cópiala también.</li>
+<li><b>Pégalos en la app:</b> <b>Yo › Mi reloj</b> › «Athlete ID» y «API key», elige qué quieres traer y pulsa <b>«Conectar»</b>.</li>
+<li><b>Listo.</b> A partir de ahí llega solo. Con «Traer ahora» lo pides al momento, y en Mi reloj también puedes traer tu historial (todo lo que tu reloj haya mandado a Intervals.icu).</li>
 </ol>
-<p class="mut">Tu clave se guarda en el Google de tu entrenador y no se enseña a nadie. Lo que trae lo ves tú, tu entrenador y quien tenga permiso para tus sesiones (el sueño, la VFC y el pulso, solo quien pueda ver tu salud). Puedes desconectarlo cuando quieras con «Desconectar».</p>
+<div class="avi">¿Salen tus sesiones en Intervals.icu pero no tu sueño ni tu VFC? Vuelve a conectar tu marca en Settings › Connections y acepta también los datos de salud.</div>
+<p class="mut">Tu clave se guarda en el Google de tu entrenador y no se enseña a nadie. Lo que trae lo ves tú, tu entrenador y quien tenga permiso para tus sesiones (el sueño, la VFC y el pulso, solo quien pueda ver tu salud y solo si dijiste que sí a la pregunta 2). Puedes desconectarlo cuando quieras con «Desconectar».</p>
 </section>
 
 <section id="datos">
@@ -163,6 +176,7 @@ dd{margin:0 0 4px}
 <dt>No abre o se queda cargando</dt><dd>Comprueba la conexión y vuelve a abrirla desde el icono. Si sigue igual, abre otra vez tu enlace.</dd>
 <dt>He cambiado de móvil o he borrado el icono</dt><dd>Abre tu mismo enlace en el móvil nuevo y vuelve a añadirla a la pantalla de inicio. Tus datos no se pierden: están guardados, no en el móvil.</dd>
 <dt>No me sale «¿Cómo te levantas hoy?»</dt><dd>Es porque dijiste que no a la pregunta 2. Si quieres, cámbialo en Yo › «Tus datos y la IA».</dd>
+<dt>No me llegan las sesiones o el sueño del reloj</dt><dd>Mira primero si están en <a href="https://intervals.icu" target="_blank" rel="noopener">intervals.icu</a>. Si no están, falla la conexión de tu marca (Settings › Connections). Si están allí pero no en la app, pulsa «Traer ahora» en Yo › Mi reloj; si sale un aviso, díselo a tu entrenador.</dd>
 <dt>Me he equivocado al apuntar algo</dt><dd>Vuelve a abrir esa parte y corrígelo. Si no puedes, díselo a tu entrenador por Mensajes.</dd>
 <dt>Cualquier otra duda</dt><dd>Yo › <b>Mensajes</b>, o pregunta a tu entrenador en el entreno.</dd>
 </dl>
