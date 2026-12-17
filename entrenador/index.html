@@ -174,7 +174,7 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.35';
+const VERSION='Entrenador v1.36';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -868,8 +868,8 @@ function fDatos(x){const g=grupoDe(x),h=horDe(x),e=estadoAlta(x),F=x.ficha||{},a
  if(x.cod){const link=ATL_URL+'#c='+x.cod,wl=wa(x,invTxt(x));
   o+='<div class="fila"><span class="mut sp">Su enlace de la app</span><button class="lnk" data-act="copiar" data-arg="'+esc(link)+'">Copiar</button>'+(wl?'<a class="lnk" href="'+esc(wl)+'" target="_blank" rel="noopener">Enviar por WhatsApp</a>':'')+'</div>'}
  else o+='<p class="mut">Aún no tiene código: créaselo en el Cuantificador › Grupo.</p>';
- o+='</div><div class="card"><h2>Contrato</h2>'+(x.firma?'<p>Firmado el '+fT(x.firma.t)+(x.firma.ver?' · versión '+esc(String(x.firma.ver)):'')+'.</p>'+(x.firmaEnt?'<p class="mut">Tu firma: '+fT(x.firmaEnt.t)+'.</p>':'<p class="mut"><b>Falta tu firma.</b> Fírmalo en el Cuantificador › Grupo.</p>'):'<p class="mut">Sin firmar todavía.</p>')+'</div>';
- o+='<div class="card"><h2>Anexo 3</h2>'+(an?PQC.map(([k,n])=>{const v=k==='salIa'&&an.sal==='no'?'no':an[k];return '<div class="dato"><span>'+n+'</span><b>'+(v==='si'?'Sí':v==='no'?'No':'—')+'</b></div>'}).join(''):'<p class="mut">Aún no lo ha respondido.</p>')+'</div>';
+ o+='</div><div class="card"><h2>Contrato</h2>'+(x.firma?'<p>Firmado el '+fT(x.firma.t)+(x.firma.ver?' · versión '+esc(String(x.firma.ver)):'')+'.</p>'+(x.firmaEnt?'<p class="mut">Tu firma: '+fT(x.firmaEnt.t)+'.</p>'+(x.firmaEnt.pdf&&x.firmaEnt.pdf.h?'<p class="mut peq" style="word-break:break-all">Copia del PDF guardada el '+fT(x.firmaEnt.pdf.t)+'. Huella (SHA-256): '+esc(x.firmaEnt.pdf.h)+'</p>':''):'<p class="mut"><b>Falta tu firma.</b> Fírmalo en el Cuantificador › Grupo.</p>'):'<p class="mut">Sin firmar todavía.</p>')+'</div>';
+ o+='<div class="card"><h2>Anexo 3</h2>'+(an?PQC.map(([k,n])=>{const v=k==='salIa'&&an.sal==='no'?'no':an[k];return '<div class="dato"><span>'+n+'</span><b>'+(v==='si'?'Sí':v==='no'?'No':'—')+'</b></div>'}).join('')+'<div class="dato"><span>Su imagen para divulgar (cláusula segunda)</span><b>'+(an.img==='si'?'Sí':an.img==='no'?'No':'Falta')+'</b></div>':'<p class="mut">Aún no lo ha respondido.</p>')+'</div>';
  const hay=FICHA_C.some(([k])=>String(F[k]||'').trim());
  o+='<div class="card"><div class="fila"><h2 class="sp">Sus datos</h2>'+(hay?'<button class="lnk" data-act="copiarDatos">Copiar todo</button>':'')+'</div>'+
   (hay?FICHA_C.map(([k,n])=>'<div class="dato"><span>'+n+'</span><b>'+esc(k==='nac'?fNac(F[k]):String(F[k]||''))+'</b></div>').join(''):'<p class="mut">Los rellena al firmar el contrato.</p>')+
@@ -1695,26 +1695,29 @@ const docK=(id,k)=>docAt(id).filter(it=>it.k===k).sort((a,b)=>(b.tm||0)-(a.tm||0
 const docHay=it=>!!it&&(!!(it.arch||[]).length||!!it.url||!!it.num);
 function docEst(x){const an=x.anexo,ia=!an?'—':['ent','sal','salIa','voz'].every(k=>an[k]==='si')?'Sí':['ent','salIa','voz'].every(k=>an[k]==='no')?'No':'Parc.';
  const con=!x.firma?'!':!x.firmaEnt?'✎':'✓',irc=docHay(docK(x.id,'irc'))?'✓':'!',lic=docHay(docK(x.id,'lic'))?'✓':'!',med=an&&an.sal!=='si'?'—':docHay(docK(x.id,'rec'))?'✓':'·';
- const falta=con==='!'||!an||irc==='!'||lic==='!',noIa=!!an&&['ent','sal','salIa','voz'].some(k=>an[k]==='no');return{con,ia,irc,lic,med,falta,noIa}}
+ const img=!an?'—':an.img==='si'?'Sí':an.img==='no'?'No':'!';
+ const falta=con==='!'||!an||img==='!'||irc==='!'||lic==='!',noIa=!!an&&['ent','sal','salIa','voz'].some(k=>an[k]==='no');return{con,ia,img,irc,lic,med,falta,noIa}}
 function vDocs(){const act=agAct(),E={};act.forEach(x=>E[x.id]=docEst(x));const f=R.dcv.f,esp=act.filter(x=>E[x.id].con==='✎'),A=R.ag||agNorm({});
  const L=act.filter(x=>f==='falta'?E[x.id].falta:f==='noia'?E[x.id].noIa:true),nF=act.filter(x=>E[x.id].falta).length;
  let o='<header class="top"><button class="ibtn" data-act="vista" data-arg="hoy" aria-label="Volver a la revisión">‹</button><div class="tx"><small>Contratos, IA, I Run Clean y licencias · '+esc(TEMP)+'</small><h1>Documentación del grupo</h1></div>'+btnAct()+'</header><main class="wrap">';
  if(R.docErr==='accion'||(R.verAlm&&R.verAlm<34))o+='<div class="alarma">Para ver lo que suben (I Run Clean, licencias…), pega el almacén 3.4 en Apps Script y haz «Nueva versión».</div>';
  if(esp.length){o+='<div class="card"><h2>Esperan tu firma ('+esp.length+')</h2><p>'+esc(yL(esp.map(x=>x.nombre)))+'.</p>'
-  +(R.miFirma?'<p class="mut">Es el contrato de temporada de la app, el mismo para todos, con sus datos. Firmas una vez y vale para todos los que esperan: a cada uno le llega el PDF con las dos firmas en Yo › Resumen.</p><button class="btn" data-act="dcFirmar">Firmar los '+esp.length+'</button>'
+  +(R.miFirma?'<p class="mut">Es el contrato de temporada de la app, el mismo para todos, con sus datos. Firmas una vez y vale para todos los que esperan: a cada uno le llega el PDF con las dos firmas en Yo › Resumen. La copia con su huella digital se guarda la primera vez que se descarga.</p><button class="btn" data-act="dcFirmar">Firmar los '+esp.length+'</button>'
    :'<p class="mut">Primero guarda tu firma en el Cuantificador (Grupo › Ajustes). Después, aquí firmas a todos de una vez.</p>')+'</div>'}
  o+=invCard(act);
  o+='<div class="pills" role="group" aria-label="Filtro">'+[['todo','Todos ('+act.length+')'],['falta','Les falta algo ('+nF+')'],['noia','Algún no a la IA ('+act.filter(x=>E[x.id].noIa).length+')']].map(([k,n])=>'<button class="pill" data-act="dcF" data-arg="'+k+'" aria-pressed="'+(f===k)+'">'+n+'</button>').join('')+'</div>';
  const cl=v=>v==='✓'||v==='Sí'?'dok':v==='!'||v==='No'?'dmal':v==='✎'?'desp':'';
- o+='<div class="card"><table class="dct"><thead><tr><th>Atleta</th><th>Contr.</th><th>IA</th><th>IRC</th><th>Lic.</th><th>Méd.</th></tr></thead><tbody>'
-  +L.map(x=>{const e=E[x.id];return'<tr><td><button class="lnk" data-act="dcAt" data-arg="'+x.id+'" aria-expanded="'+(R.dcv.at===x.id)+'">'+esc(x.nombre)+'</button></td>'+[e.con,e.ia,e.irc,e.lic,e.med].map(v=>'<td class="'+cl(v)+'">'+v+'</td>').join('')+'</tr>'+(R.dcv.at===x.id?'<tr><td colspan="6">'+dcDet(x,e)+'</td></tr>':'')}).join('')+'</tbody></table>'
-  +'<p class="mut">✓ hecho · ! falta · ✎ espera tu firma · · el reconocimiento médico es recomendable · Sí / Parc. / No: lo que respondió a la IA. Toca un atleta para ver el detalle.</p>';
+ o+='<div class="card"><table class="dct"><thead><tr><th>Atleta</th><th>Contr.</th><th>IA</th><th>Img.</th><th>IRC</th><th>Lic.</th><th>Méd.</th></tr></thead><tbody>'
+  +L.map(x=>{const e=E[x.id];return'<tr><td><button class="lnk" data-act="dcAt" data-arg="'+x.id+'" aria-expanded="'+(R.dcv.at===x.id)+'">'+esc(x.nombre)+'</button></td>'+[e.con,e.ia,e.img,e.irc,e.lic,e.med].map(v=>'<td class="'+cl(v)+'">'+v+'</td>').join('')+'</tr>'+(R.dcv.at===x.id?'<tr><td colspan="7">'+dcDet(x,e)+'</td></tr>':'')}).join('')+'</tbody></table>'
+  +'<p class="mut">✓ hecho · ! falta · ✎ espera tu firma · · el reconocimiento médico es recomendable · Sí / Parc. / No: lo que respondió a la IA · Img.: si se puede usar su imagen para divulgar (cláusula segunda). Toca un atleta para ver el detalle.</p>';
  const fal=act.filter(x=>E[x.id].falta&&altaOk(x)),sinE=act.filter(x=>!x.entro);
  if(fal.length)o+='<button class="btn sec" data-act="dcRec">Recordárselo a '+(fal.length===1?'quien le falta algo':'los '+fal.length+' a los que les falta algo')+'</button>';
  if(sinE.length)o+='<p class="mut">Aún no han entrado: '+esc(yL(sinE.map(x=>x.nombre)))+'. Mándales su enlace desde el Cuantificador (Grupo).</p>';
  o+='</div>';
  const noL=act.filter(x=>E[x.id].noIa);
  if(noL.length)o+='<div class="card"><h2>Quien dice que no a la IA</h2><p>'+noL.map(x=>{const an=x.anexo,Q=[];if(an.ent==='no')Q.push('entrenos');if(an.sal==='no')Q.push('salud: no se guarda');else if(an.salIa==='no')Q.push('salud');if(an.voz==='no')Q.push('notas de voz');return'<b>'+esc(x.nombre)+'</b> ('+esc(Q.join(', '))+')'}).join(' · ')+'</p><p class="mut">El asistente no usa esos datos. Sus datos los miras tú tal cual.</p></div>';
+ const noImg=act.filter(x=>x.anexo&&x.anexo.img==='no');
+ if(noImg.length)o+='<div class="card"><h2>No autorizan su imagen</h2><p>'+esc(yL(noImg.map(x=>x.nombre)))+'.</p><p class="mut">No uses sus fotos, sus vídeos ni sus resultados para divulgar (redes, presentaciones, cursos). Lo pueden cambiar en su app cuando quieran.</p></div>';
  o+='<div class="card"><h2>Curso I Run Clean</h2><p class="mut">El enlace que ven tus atletas en Yo › Documentación, con el botón para subir el diploma.</p><input class="inp" id="dcIrc" type="url" inputmode="url" placeholder="https://…" value="'+esc(A.irc)+'"><button class="btn sec peq" data-act="dcIrcG">Guardar el enlace</button></div>';
  o+='<div class="card"><h2>Plantilla del contrato</h2><p class="mut">Temporada '+esc(TEMP)+', adaptada a la app, con la cláusula segunda b y el anexo 3. La app pone los datos de cada atleta. Tus datos del contrato se cambian en el Cuantificador (Grupo › Ajustes).</p></div>';
  o+='<p class="mut" style="padding:0 4px">DNI, domicilio, teléfono, correo y licencia: solo los ves tú (y el atleta). No van al asistente ni a Telegram.</p>';
@@ -1722,13 +1725,13 @@ function vDocs(){const act=agAct(),E={};act.forEach(x=>E[x.id]=docEst(x));const 
 const TEMP=(()=>{const d=new Date(),y=d.getMonth()>=8?d.getFullYear():d.getFullYear()-1;return y+'-'+String(y+1).slice(2)})();
 function dcDet(x,e){const D=[['irc','I Run Clean'],['lic','Licencia'],['rec','Reconocimiento médico']],ot=docAt(x.id).filter(it=>it.k==='otro'),CAR={med:'Pruebas médicas',test:'Test',nut:'Nutrición',carga:'Control de carga',per:'Personal'};
  const lin=it=>[it.num?'Nº '+esc(it.num):'',it.fecha?'del '+esc(fMed(it.fecha)):'',it.url&&urlEv(it.url)?'<a href="'+esc(it.url)+'" target="_blank" rel="noopener">enlace</a>':''].concat((it.arch||[]).map(a=>'<button class="lnk" data-act="dcArch" data-arg="'+esc(a.fid)+'">📎 '+esc(a.n)+'</button>'+iafArchBtn(x,a,it))).filter(Boolean).join(' · ');
- let o='<div class="agdet">'+'<span class="mut">'+(x.firma?'Contrato firmado el '+fT(x.firma.t)+(x.firmaEnt?' · contrafirmado el '+fT(x.firmaEnt.t):' · falta tu firma'):x.entro?'Ha entrado, sin firmar':'Aún no ha entrado')+(x.anexo?' · anexo 3 respondido el '+fT(x.anexo.t):'')+'</span>';
+ let o='<div class="agdet">'+'<span class="mut">'+(x.firma?'Contrato firmado el '+fT(x.firma.t)+(x.firmaEnt?' · contrafirmado el '+fT(x.firmaEnt.t):' · falta tu firma'):x.entro?'Ha entrado, sin firmar':'Aún no ha entrado')+(x.anexo?' · anexo 3 respondido el '+fT(x.anexo.t)+' · su imagen: '+(x.anexo.img==='si'?'sí':x.anexo.img==='no'?'no':'falta su respuesta'):'')+(x.firmaEnt&&x.firmaEnt.pdf?' · copia del PDF guardada el '+fT(x.firmaEnt.pdf.t):'')+'</span>';
  D.forEach(([k,n])=>{const it=docK(x.id,k);o+='<span><b>'+n+':</b> '+(docHay(it)?lin(it)+' <small class="mut">('+fT(it.tm||it.t)+')</small>':k==='rec'?'<span class="mut">no lo ha subido (recomendable)</span>':'<span class="peor">falta</span>')+'</span>'});
  if(ot.length)o+='<span><b>Otros:</b></span>'+ot.map(it=>'<span>'+esc(CAR[it.car]||'Otro')+' · '+esc(it.n||'Documento')+' · '+lin(it)+((it.ver||[]).length?' <small class="mut">(también lo ve: '+esc(yL(it.ver))+')</small>':'')+'</span>').join('');
  const rq=(R.ag&&R.ag.rq.doc[x.id]);if(rq)o+='<span class="mut">Se lo recordaste el '+fT(rq)+'.</span>';
  if(telWa(x)&&e.falta)o+='<a class="btn sec peq" target="_blank" rel="noopener" href="'+esc(wa(x,'Hola, '+corto(x.nombre)+': en la app, Yo › Documentación, te falta '+dcFalta(x,e)+'. Gracias.'))+'">WhatsApp</a>';
  return o+'</div>'}
-const dcFalta=(x,e)=>yL([e.con==='!'?'firmar el contrato':'',!x.anexo?'responder lo de la IA':'',e.irc==='!'?'el diploma de I Run Clean':'',e.lic==='!'?'la licencia':''].filter(Boolean))||'nada';
+const dcFalta=(x,e)=>yL([e.con==='!'?'firmar el contrato':'',!x.anexo?'responder lo de la IA':'',x.anexo&&x.anexo.img!=='si'&&x.anexo.img!=='no'?'responder si se puede usar su imagen':'',e.irc==='!'?'el diploma de I Run Clean':'',e.lic==='!'?'la licencia':''].filter(Boolean))||'nada';
 
 const CSS_H='.seg3{display:flex;background:var(--chip);border-radius:12px;padding:3px;gap:3px}.seg3 button{flex:1;min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-weight:700;font-size:13px;cursor:pointer;padding:0 6px}.seg3 button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(29,35,48,.15)}'
  +'.agm{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.agm .dh{text-align:center;font-size:11px;font-weight:700;color:var(--mut)}.agd{height:44px;border:0;border-radius:8px;padding:0;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;background:var(--soft);color:var(--ink);font-weight:500}.agd.en{color:#1d2330;font-weight:800}.agd[aria-pressed=true]{box-shadow:0 0 0 3px var(--pri)}'
@@ -2612,7 +2615,7 @@ function vozCard(){if(R.yo)return'';let o='<div class="card" id="vozc"><h2>Notas
   +'<p class="mut">No la pegues en la app ni en ningún chat: solo en las Propiedades del script.</p><button class="btn sec" data-act="vzComprobar">Comprobar</button>';
  else if(E.clave){o+='<div class="fl"><span class="tx"><b>'+(E.on?'Encendido':'Apagado')+'</b><span class="mut">'+(E.on?'Se pasan solas al abrir Entrenador (las de los últimos 14 días).':'Las notas de voz se quedan como audio.')+'</span></span>'
    +'<button class="btn '+(E.on?'sec':'')+' peq" data-act="vzOn" data-arg="'+(E.on?'0':'1')+'">'+(E.on?'Apagar':'Encender')+'</button></div>';
-  if(!E.on)o+='<p class="mut peq">Antes de encenderlo, que el abogado (A2) revise el texto del anexo 3 que nombra a OpenAI.</p>';
+  if(!E.on)o+='<p class="mut peq">El abogado ya ha revisado el texto del anexo 3 que nombra a OpenAI. Antes de encenderlo, firma en su web el contrato de encargado del tratamiento (DPA) de la API de OpenAI.</p>';
   if(VZ.alto)o+='<div class="alarma">'+esc(VZ.alto)+' <button class="lnk" data-act="vzSeguir">Seguir</button></div>';
   const U=E.uso;if(U&&U.n)o+='<p class="mut">Este mes: '+U.n+(U.n===1?' nota':' notas')+' · '+String(Math.round(U.seg/60*10)/10).replace('.',',')+' min · '+(U.usd<0.01?'menos de 1 céntimo':'unos '+U.usd.toFixed(2).replace('.',',')+' $')+' (aproximado; lo exacto, en platform.openai.com).</p>'}
  return o+'</div>'}
