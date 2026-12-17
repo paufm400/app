@@ -61,7 +61,32 @@ const delMes = (A, m) => Object.keys((A && A.act) || {}).filter(f => f.slice(5, 
 const ERR = { ivClave: 'Intervals.icu ya no acepta la clave: hay que volver a ponerla.', ivId: 'Intervals.icu no encuentra el ID de atleta.', ivEspera: 'Intervals.icu pide esperar un poco.', ivRed: 'Intervals.icu no ha respondido.', whHoja: 'No se ha podido leer la hoja de WHOOP (¿ha cambiado de sitio o se ha borrado?).', whSalud: 'El WHOOP no entra en la app sin el sí a la 2 del anexo 3 (datos de salud).',
   ghCaducado: 'Google pide volver a conectar: pulsa «Volver a conectar».', ghPermiso: 'Google no deja leerlo: el entrenador tiene que revisar la Google Health API y la lista de usuarios de prueba.',
   ghEspera: 'Google pide esperar un poco.', ghRed: 'Google no ha respondido.', ghSinCfg: 'Falta preparar en el almacén la conexión con Google.', ghCliente: 'Google no reconoce el cliente OAuth del almacén.' };
+// Readiness (lo que contesta al levantarse) frente a la recuperación de su reloj (WHOOP) del mismo día.
+// dias: lista de días; rdDe(día) → readiness 0–100 o null; um: {rojo, amar} del semáforo (por debajo de rojo, rojo; de amar, amarillo).
+// Colores de WHOOP: verde 67–100, amarillo 34–66, rojo 0–33. «No cuadran»: verde en uno y rojo en el otro.
+// r (Pearson) solo con 7 días o más con los dos datos. Solo describe: no diagnostica nada.
+const recCol = v => v >= 67 ? 'v' : v >= 34 ? 'a' : 'r';
+function rdRec(D, dias, rdDe, um) {
+  um = um || { rojo: 50, amar: 65 };
+  const rdCol = v => v < um.rojo ? 'r' : v < um.amar ? 'a' : 'v', ok = v => v != null && v !== '' && isFinite(v);
+  const P = (dias || []).map(f => { const w = well(D, f), rd = rdDe(f); return { f, rd: ok(rd) ? +rd : null, rec: w && ok(w.rec) ? +w.rec : null }; });
+  const B = P.filter(p => p.rd != null && p.rec != null), n = B.length;
+  const o = { P, n, nRec: P.filter(p => p.rec != null).length, nRd: P.filter(p => p.rd != null).length, um };
+  if (!n) return o;
+  const med = L => L.reduce((a, b) => a + b, 0) / L.length, mr = med(B.map(p => p.rd)), mw = med(B.map(p => p.rec));
+  o.mr = mr; o.mw = mw; o.dm = mr - mw;
+  o.igual = B.filter(p => rdCol(p.rd) === recCol(p.rec)).length;
+  o.raros = B.filter(p => { const a = rdCol(p.rd), b = recCol(p.rec); return a !== b && a !== 'a' && b !== 'a'; })
+    .map(p => Object.assign({ alto: rdCol(p.rd) === 'v' ? 'rd' : 'rec' }, p)).reverse();
+  o.r = null;
+  if (n >= 7) { let sxy = 0, sx = 0, sy = 0; B.forEach(p => { const a = p.rd - mr, b = p.rec - mw; sxy += a * b; sx += a * a; sy += b * b; });
+    o.r = sx > 0 && sy > 0 ? sxy / Math.sqrt(sx * sy) : null; }
+  o.rdCol = rdCol;
+  return o;
+}
+const parTxt = r => r == null ? '' : r >= 0.7 ? 'van muy a la par' : r >= 0.4 ? 'van bastante a la par' : r >= 0.1 ? 'se parecen poco' : r > -0.4 ? 'no van a la par' : 'van al revés';
+const colTxt = c => c === 'v' ? 'verde' : c === 'a' ? 'amarillo' : 'rojo';
 // de dónde viene lo de su reloj (almacén 4.4: también de una hoja de WHOOP)
 const fuente = D => { const r = D && D.gh ? 'Fitbit o Pixel Watch' : D && D.ath ? 'Intervals.icu' : ''; return D && D.wh ? (r ? r + ' y WHOOP' : 'WHOOP') : r || 'Intervals.icu'; };
-G.RJ = { TIPO, ICO, tipo, hm, seg, coma, addD, act, well, notas, carga, forma, actTxt, vuTxt, wellTxt, base, hrvBaja, paraParte, MES, meses, delMes, ERR, fuente };
+G.RJ = { TIPO, ICO, tipo, hm, seg, coma, addD, act, well, notas, carga, forma, actTxt, vuTxt, wellTxt, base, hrvBaja, paraParte, MES, meses, delMes, ERR, fuente, rdRec, recCol, parTxt, colTxt };
 })(typeof window !== 'undefined' ? window : globalThis);
