@@ -86,7 +86,27 @@ function rdRec(D, dias, rdDe, um) {
 }
 const parTxt = r => r == null ? '' : r >= 0.7 ? 'van muy a la par' : r >= 0.4 ? 'van bastante a la par' : r >= 0.1 ? 'se parecen poco' : r > -0.4 ? 'no van a la par' : 'van al revés';
 const colTxt = c => c === 'v' ? 'verde' : c === 'a' ? 'amarillo' : 'rojo';
+// Frente a su media (v1.33): el dato de ese día y cuánto se aparta, en %, de su media de los 30 días anteriores (hacen falta 14).
+// pct redondeado a 0,1 (+ por encima, − por debajo). Bibliografía y umbrales: plan-atletas/14 («Medias y avisos por %»).
+function vsMedia(D, iso, k) {
+  const w = well(D, iso); if (!w || w[k] == null || w[k] === '') return null;
+  const B = base(D, iso, k); if (!B || !(B.m > 0)) return null;
+  return { v: +w[k], m: B.m, sd: B.sd, n: B.n, pct: Math.round((w[k] / B.m - 1) * 1000) / 10 };
+}
+// nivel del aviso: sentido −1 avisa si baja (HRV, sueño, readiness), +1 si sube (pulso en reposo); a y r, umbrales en % (amarillo y rojo)
+function nivelPct(pct, a, r, sentido) {
+  if (pct == null || !isFinite(pct)) return null; const p = pct * (sentido || -1);
+  return r != null && p >= r ? 'rojo' : a != null && p >= a ? 'amar' : null;
+}
+// media de sus 7 últimos días (con ese día) frente a la de los 30 anteriores: la tendencia (hacen falta 4 de 7)
+function media7(D, iso, k) {
+  const L = []; for (let i = 0; i < 7; i++) { const w = well(D, addD(iso, -i)); if (w && w[k] != null && w[k] !== '') L.push(+w[k]); }
+  const B = base(D, iso, k); if (L.length < 4 || !B || !(B.m > 0)) return null;
+  const m7 = L.reduce((a, b) => a + b, 0) / L.length; return { m7, m: B.m, n: L.length, pct: Math.round((m7 / B.m - 1) * 1000) / 10 };
+}
+// el % para leerlo: «20 %» (sin signo; el texto dice si es por encima o por debajo)
+const pctTxt = p => coma(Math.abs(p), 0) + ' %';
 // de dónde viene lo de su reloj (almacén 4.4: también de una hoja de WHOOP)
 const fuente = D => { const r = D && D.gh ? 'Fitbit o Pixel Watch' : D && D.ath ? 'Intervals.icu' : ''; return D && D.wh ? (r ? r + ' y WHOOP' : 'WHOOP') : r || 'Intervals.icu'; };
-G.RJ = { TIPO, ICO, tipo, hm, seg, coma, addD, act, well, notas, carga, forma, actTxt, vuTxt, wellTxt, base, hrvBaja, paraParte, MES, meses, delMes, ERR, fuente, rdRec, recCol, parTxt, colTxt };
+G.RJ = { TIPO, ICO, tipo, hm, seg, coma, addD, act, well, notas, carga, forma, actTxt, vuTxt, wellTxt, base, hrvBaja, paraParte, MES, meses, delMes, ERR, fuente, rdRec, recCol, parTxt, colTxt, vsMedia, nivelPct, media7, pctTxt };
 })(typeof window !== 'undefined' ? window : globalThis);

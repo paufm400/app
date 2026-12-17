@@ -94,6 +94,7 @@ button,input,select{font:inherit;color:inherit}
 .porq{font-size:13px;line-height:1.45;border-radius:10px;padding:8px 10px}.porq.rojo{background:#fdecec;color:#7f1d1d}.porq.amar{background:#fef6d8;color:#7a5a00}
 .peor{color:#b91c1c}.mejor{color:#15803d}
 @media (prefers-color-scheme:dark){.peor{color:#fca5a5}.mejor{color:#4ade80}}
+@media (prefers-color-scheme:dark){line[stroke="#5b6475"]{stroke:#a3abba}}
 .alarma{background:#fdecec;color:#7f1d1d;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;line-height:1.4}
 .ok{background:#e8f5ec;color:#14532d;border-radius:12px;padding:12px;font-size:14px;font-weight:800;text-align:center}
 .fl{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
@@ -172,7 +173,7 @@ table.cmpg em{font-style:normal;font-weight:800}
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.32';
+const VERSION='Entrenador v1.33';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -216,7 +217,13 @@ function partes(b){const q=b.q||{},hh=Math.min(10,num(b.h));
 const LADO={izq:'izquierda',der:'derecha',dos:'las dos'};
 const molKey=m=>m.z+'|'+(m.lado||'');
 const molTxt=m=>m.z+(m.lado?' ('+(LADO[m.lado]||m.lado)+')':'');
-const UM0={rojo:50,amar:65,molR:5,molA:3,sueno:6,les:5,fie:2,ci:3};
+const UM0={rojo:50,amar:65,molR:5,molA:3,sueno:6,les:5,fie:2,ci:3,hrvA:20,hrvR:30,fcA:8,fcR:15,suA:20,suR:35,rdA:15,rdR:25};
+// frente a su media, en % (v1.33): HRV que baja, pulso en reposo que sube, sueño que baja, readiness que baja. Amarillo y rojo. Bibliografía: plan-atletas/14.
+const UMK=['rojo','amar','molR','molA','sueno','les','fie','ci','hrvA','hrvR','fcA','fcR','suA','suR','rdA','rdR'],NIV={amar:1,rojo:2};
+const nivT=n=>n==='rojo'?'rojo':'amarillo',pctN=(n,a,r)=>n==='rojo'?r:a;
+// readiness y sueño de lo que contesta frente a lo normal suyo (sus 4 semanas antes, con 7 respuestas o más)
+function pctRd(rd,N){return N&&N.n>=7&&N.rd>0&&rd!=null?Math.round((rd/N.rd-1)*1000)/10:null}
+function pctSu(h,N){return N&&N.n>=7&&N.h>0&&h!=null&&h!==''?Math.round((num(h)/N.h-1)*1000)/10:null}
 const SEMN={rojo:'Rojo',amar:'Amarillo',verde:'Verde',sin:'Sin contestar',nosal:'Sin salud'};
 const CANAL_COL={carrera:'#60a5fa',fuerza:'#2563eb',saltos:'#a78bfa',lanzamientos:'#a78bfa',complementario:'#16a34a',rehab:'#94a3b8'};
 const GR0=['400','400 vallas','800','100-200'],HORS=[['m','Mañana'],['t','Tarde'],['x','Las dos']];
@@ -366,6 +373,9 @@ function analiza(x,d){
    const nor=N?' (lo normal, '+Math.round(N.rd)+')':'';
    if(rd<um.rojo){pon('rojo','readiness '+Math.round(rd)+nor+', y el rojo es por debajo de '+um.rojo);o.mot.push(['Readiness '+Math.round(rd)+nor,'fat',1])}
    else if(rd<um.amar){pon('amar','readiness '+Math.round(rd)+nor+', y el amarillo es por debajo de '+um.amar);o.mot.push(['Readiness '+Math.round(rd)+nor,'fat',1])}
+   {const p=pctRd(rd,N),nv=RJ.nivelPct(p,um.rdA,um.rdR,-1),ab=rd<um.rojo?'rojo':rd<um.amar?'amar':null;o.rdPct=p;o.rdNiv=nv;
+    if(nv&&NIV[nv]>(NIV[ab]||0)){pon(nv,'readiness '+Math.round(rd)+', un '+RJ.pctTxt(p)+' por debajo de lo normal suyo ('+Math.round(N.rd)+'); '+nivT(nv)+' desde un '+pctN(nv,um.rdA,um.rdR)+' % menos');
+     if(ab)o.mot[o.mot.length-1][0]+=' · '+RJ.pctTxt(p)+' bajo lo normal';else o.mot.push(['Readiness '+Math.round(rd)+' · '+RJ.pctTxt(p)+' bajo lo normal ('+Math.round(N.rd)+')','fat',1])}}
    (b.mol||[]).filter(m=>num(m.v)>0).sort((a,c)=>num(c.v)-num(a.v)).forEach(m=>{const v=num(m.v),p=molPrev(x.id,d,m);
     const k=molKey(m),rs=LZ.racha(R.regs[x.id],k,d,1),r5=v>=5?LZ.racha(R.regs[x.id],k,d,5):0,dl=LZ.abierto(lesAt(x.id),k);
     const cm=x=>String(x).replace('.',',');let t='Molestia '+cm(v)+'/10 · '+molTxt(m);if(!p)t+=' · nueva';else if(v>p.v)t+=' · sube de '+cm(p.v);else if(v<p.v)t+=' · baja de '+cm(p.v);
@@ -377,6 +387,9 @@ function analiza(x,d){
     else if(!p){pon('amar','molestia nueva: '+mt+' en '+v+'/10');c=1}
     o.mot.push([t,'mol',c]);o.tags.add('mol');o.k.add('mol')});
    if(num(b.h)<um.sueno){pon('amar','ha dormido '+fH(b.h)+' (amarillo por debajo de '+String(um.sueno).replace('.',',')+' h)');o.mot.push(['Ha dormido '+fH(b.h),'sue',1]);o.tags.add('sue');o.k.add('sue')}
+   {const p=pctSu(b.h,N),nv=RJ.nivelPct(p,um.suA,um.suR,-1),ya=num(b.h)<um.sueno;o.suPct=p;o.suNiv=nv;
+    if(nv){if(!(ya&&nv==='amar'))pon(nv,'ha dormido '+fH(b.h)+', un '+RJ.pctTxt(p)+' menos que su media ('+fH(Math.round(N.h*4)/4)+'); '+nivT(nv)+' desde un '+pctN(nv,um.suA,um.suR)+' % menos');
+     if(ya)o.mot[o.mot.length-1][0]+=' · '+RJ.pctTxt(p)+' menos que su media';else o.mot.push(['Ha dormido '+fH(b.h)+' · '+RJ.pctTxt(p)+' menos que su media ('+fH(Math.round(N.h*4)/4)+')','sue',1]);o.tags.add('sue');o.k.add('sue')}}
    if(q.sueno!=null&&num(q.sueno)<=3){o.mot.push(['Calidad del sueño '+q.sueno+'/10','sue']);o.tags.add('sue');o.k.add('sue')}
    if(q.estres!=null&&num(q.estres)>=8)o.mot.push(['Estrés '+q.estres+'/10','fat']);
    if(N)[['energia','Energía'],['confianza','Confianza'],['motivacion','Motivación']].forEach(([k,n])=>{if(q[k]!=null&&N[k]-num(q[k])>=3)o.mot.push([n+' '+q[k]+' (lo normal, '+f1(N[k])+')','fat'])});
@@ -395,7 +408,16 @@ function analiza(x,d){
    const t0=new Date(d+'T00:00:00').getTime()-2*864e5,t1=new Date(d+'T23:59:59').getTime();
    SA.filter(it=>it.por==='at'&&((it.tipo==='doc'&&it.ver!=='yo')||it.tipo==='aho')&&it.t>=t0&&it.t<=t1).forEach(it=>{o.mot.push([it.tipo==='doc'?'Te ha compartido: '+(it.n||SL.catDe(it.cat)[1])+(it.val&&it.val.length?' · '+it.val.slice(0,2).map(v=>v.n+' '+SL.coma(v.v)+(v.u?' '+v.u:'')).join(', '):''):'Ahora mismo: '+(it.que||'readaptación'),'sal']);o.tags.add('sal');o.k.add('sal')})}
   // su reloj (Intervals.icu): HRV por debajo de su media de 30 días menos una desviación (amarillo)
-  {const hb=RJ.hrvBaja(ivDe(x.id),d);if(hb){pon('amar','la HRV de su reloj es '+RJ.coma(hb.v,0)+' ms, por debajo de lo normal ('+RJ.coma(hb.m,0)+' ± '+RJ.coma(hb.sd,0)+')');o.mot.push(['HRV baja en su reloj: '+RJ.coma(hb.v,0)+' ms (lo normal, '+RJ.coma(hb.m,0)+')','sue',1]);o.tags.add('sue');o.k.add('hrv');o.hrv=hb}}
+  {const D=ivDe(x.id),hb=RJ.hrvBaja(D,d),vp=RJ.vsMedia(D,d,'hrv'),nv=vp&&RJ.nivelPct(vp.pct,um.hrvA,um.hrvR,-1);
+   if(nv||hb){const z=vp||hb,pt=vp&&vp.pct<0?' · '+RJ.pctTxt(vp.pct)+' bajo su media':'';
+    pon(nv||'amar',nv?'la HRV de su reloj es '+RJ.coma(z.v,0)+' ms, un '+RJ.pctTxt(vp.pct)+' por debajo de su media ('+RJ.coma(z.m,0)+'); '+nivT(nv)+' desde un '+pctN(nv,um.hrvA,um.hrvR)+' % menos':'la HRV de su reloj es '+RJ.coma(hb.v,0)+' ms, por debajo de lo normal ('+RJ.coma(hb.m,0)+' ± '+RJ.coma(hb.sd,0)+')');
+    o.mot.push(['HRV baja en su reloj: '+RJ.coma(z.v,0)+' ms (lo normal, '+RJ.coma(z.m,0)+')'+pt,'sue',1]);o.tags.add('sue');o.k.add('hrv');o.hrv=hb||vp;o.hrvNiv=nv}
+   const fp=RJ.vsMedia(D,d,'fcr'),nf=fp&&RJ.nivelPct(fp.pct,um.fcA,um.fcR,1);
+   if(nf){pon(nf,'su pulso en reposo es '+RJ.coma(fp.v,0)+', un '+RJ.pctTxt(fp.pct)+' por encima de su media ('+RJ.coma(fp.m,0)+'); '+nivT(nf)+' desde un '+pctN(nf,um.fcA,um.fcR)+' % más');
+    o.mot.push(['Pulso en reposo alto en su reloj: '+RJ.coma(fp.v,0)+' (su media, '+RJ.coma(fp.m,0)+') · '+RJ.pctTxt(fp.pct)+' más','sue',1]);o.tags.add('sue');o.k.add('hrv');o.fcNiv=nf}
+   if(!(o.b&&o.b.h!=null&&o.b.h!=='')){const sp=RJ.vsMedia(D,d,'h'),ns=sp&&RJ.nivelPct(sp.pct,um.suA,um.suR,-1);
+    if(ns){pon(ns,'su reloj marca '+fH(Math.round(sp.v*4)/4)+' de sueño, un '+RJ.pctTxt(sp.pct)+' menos que su media ('+fH(Math.round(sp.m*4)/4)+'); '+nivT(ns)+' desde un '+pctN(ns,um.suA,um.suR)+' % menos');
+     o.mot.push(['Sueño en su reloj: '+fH(Math.round(sp.v*4)/4)+' · '+RJ.pctTxt(sp.pct)+' menos que su media','sue',1]);o.tags.add('sue');o.k.add('sue')}}}
   if(o.b)o.estado=est;else if(est==='rojo'||est==='amar')o.estado=est
  }else o.estado='nosal';
  // la sesión de ayer
@@ -669,12 +691,12 @@ function fHoy(x){const d=R.dia||R.hoy,a=altaOk(x)?analiza(x,d):null,F=x.ficha||{
   // readiness 14 días
   const D14=[...Array(14)].map((_,i)=>addDays(d,i-13));
   const rd=D14.map(dd=>{const b=bienDe(x.id,dd);const v=b?Math.round(rdDe(b)):null;return{l:fCorta(dd).replace(' ',''),v,c:v!=null?colRd(v):null}});
-  o+='<div class="card"><h2>Readiness · 14 días</h2>'+barras(rd,{titulo:'Readiness de los últimos 14 días',fmt:v=>String(Math.round(v)),paso:5,suelo:0,linea:a.N?Math.round(a.N.rd):null,lineaTxt:'lo normal (sus 4 semanas antes)'})+'</div>';
+  o+='<div class="card"><h2>Readiness · 14 días</h2>'+barras(rd,{titulo:'Readiness de los últimos 14 días',fmt:v=>String(Math.round(v)),paso:5,suelo:0,linea:a.N?Math.round(a.N.rd):null,lineaTxt:'lo normal (sus 4 semanas antes)'})+pctLinea(a.rdPct,a.rdNiv,'Readiness '+(a.rd!=null?Math.round(a.rd):''),'lo normal suyo',[R.rev.um.rdA,R.rev.um.rdR],-1,a.N&&a.N.n<7?'El % frente a lo normal sale con 7 respuestas o más en sus 4 semanas antes.':'')+'</div>';
   o+=rdRecCard(x,d);
   // sueño 7 días
   const D7=D14.slice(7),hs=D7.map(dd=>{const b=bienDe(x.id,dd);return{l:dd===R.hoy?'hoy':fCorta(dd),v:b?num(b.h):null}}),hv=hs.filter(p=>p.v!=null).map(p=>p.v);
   const med=a.N?a.N.h:hv.length?hv.reduce((s,v)=>s+v,0)/hv.length:null,oscuro=matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
-  o+='<div class="card"><h2>Horas de sueño</h2><p class="mut">Últimos 7 días'+(a.N?' · su media de 4 semanas: '+fH(a.N.h):'')+'</p>'+lineas({pts:hs,c:oscuro?'#a5b4fc':'#3730a3'},{titulo:'Horas de sueño de los últimos 7 días',fmt:v=>fH(Math.round(v*4)/4),paso:1,lim:[0,14],linea:med,lineaTxt:a.N?'su media de 4 semanas':'media de la semana'})+'</div>';
+  o+='<div class="card"><h2>Horas de sueño</h2><p class="mut">Últimos 7 días'+(a.N?' · su media de 4 semanas: '+fH(a.N.h):'')+'</p>'+lineas({pts:hs,c:oscuro?'#a5b4fc':'#3730a3'},{titulo:'Horas de sueño de los últimos 7 días',fmt:v=>fH(Math.round(v*4)/4),paso:1,lim:[0,14],linea:med,lineaTxt:a.N?'su media de 4 semanas':'media de la semana'})+(a.b?pctLinea(a.suPct,a.suNiv,'Hoy ha dormido '+fH(a.b.h),'su media',[R.rev.um.suA,R.rev.um.suR],-1,''):'')+'</div>';
   // molestias 7 días
   const zs={};D14.forEach(dd=>{const b=bienDe(x.id,dd);(b&&b.mol||[]).forEach(m=>{if(num(m.v)>0)zs[molKey(m)]=m})});
   const Z=Object.values(zs);
@@ -974,6 +996,10 @@ const ivSerie=(D,d,k)=>[...Array(14)].map((_,i)=>{const dd=addDays(d,i-13),w=RJ.
 const ivAct=a=>RJ.ICO(a.t)+' '+esc(RJ.actTxt(a))+(a.vu&&a.vu.length?'<small class="mut">Series: '+esc(RJ.vuTxt(a))+'</small>':'');
 const ivNota=it=>'<div class="cita"><small>'+(it.q==='nota'?'Nota en Intervals.icu'+(it.n?' · '+esc(it.n):''):it.q==='act'?'Su diario de Intervals.icu · '+esc(it.n||'actividad'):it.q==='ses'?'Su nota en la sesión · '+esc(it.n||'sesión'):'Su diario de Intervals.icu')+'</small>«'+esc(it.txt)+'»</div>';
 function ivDiaE(RA,RN){return (RA.length?'<div class="ivd">'+RA.map(a=>'<div>⌚ <b>Del reloj:</b> '+ivAct(a)+'</div>').join('')+'</div>':'')+RN.map(ivNota).join('')}
+// lo de hoy frente a su media, en %: con color si pasa del umbral (amarillo o rojo); si no, en gris. sentido −1: avisa si baja; +1: si sube
+function pctLinea(p,nv,que,ref,U,sentido,falta){if(p==null)return falta?'<p class="mut">'+esc(falta)+'</p>':'';
+ const t=que+': '+(Math.abs(p)<0.5?'como '+ref:'un '+RJ.pctTxt(p)+(p<0?' por debajo de ':' por encima de ')+ref)+'.';
+ return nv?'<p class="porq '+nv+'" style="margin-top:4px">'+esc(t+' Aviso '+nivT(nv)+': '+(sentido<0?'baja':'sube')+' un '+pctN(nv,U[0],U[1])+' % o más (lo cambias en Ajustes).')+'</p>':'<p class="mut">'+esc(t)+'</p>'}
 function relojCard(x,d){const D=ivDe(x.id);if(!D)return'';const pl=pv(x,'plan'),oscuro=matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
  let o='<div class="card" id="freloj"><h2>Su reloj ('+esc(RJ.fuente(D))+')</h2><p class="mut">'+(D.ult?'Traído '+cuando(D.ult):'Aún no se ha traído nada')+'. '+(D.gh?'Lo que guarda su Fitbit o Pixel Watch en su cuenta de Google'+(D.wh?', y su hoja de WHOOP':''):D.ath?'Lo que manda su Garmin, WHOOP u otro reloj a Intervals.icu'+(D.wh?', y su hoja de WHOOP':''):'Lo que guarda su WHOOP en la hoja de Google que has vinculado')+'.</p>';
  if(D.wh&&D.wh.err)o+='<p class="porq amar">'+esc(RJ.ERR[D.wh.err]||D.wh.msg||'No se ha podido leer su hoja de WHOOP.')+'</p>';
@@ -982,14 +1008,16 @@ function relojCard(x,d){const D=ivDe(x.id);if(!D)return'';const pl=pv(x,'plan'),
  const q=D.que||{},hayW=D.well&&Object.keys(D.well).length;
  if(hayW){const W=RJ.well(D,d),B=RJ.base(D,d,'hrv'),hb=RJ.hrvBaja(D,d);
   o+='<p><b>'+(d===R.hoy?'Esta noche':'La noche antes del '+fMed(d))+':</b> '+(W&&RJ.wellTxt(W)?esc(RJ.wellTxt(W)):'su reloj no ha mandado nada')+'</p>';
-  if(W&&W.hrv!=null)o+=B?'<p class="porq'+(hb?' amar':'')+'"'+(hb?'':' style="background:var(--soft);color:inherit"')+'>HRV '+RJ.coma(W.hrv,0)+' ms · lo normal en su reloj: '+RJ.coma(B.m,0)+' ± '+RJ.coma(B.sd,0)+' ms ('+B.n+' días)'+(hb?'. Más baja de lo normal: amarillo.':'.')+'</p>':'<p class="mut">Su HRV «normal» sale cuando su reloj lleve 14 días mandándola.</p>';
-  const hs=ivSerie(D,d,'h'),hv=ivSerie(D,d,'hrv'),fr=ivSerie(D,d,'fcr'),tt=t=>'<p class="mut" style="font-weight:700;color:inherit;margin-top:6px">'+t+'</p>';
-  if(hs.some(p=>p.v!=null))o+=tt('Horas de sueño · 14 días')+lineas({pts:hs,c:oscuro?'#a5b4fc':'#3730a3'},{titulo:'Horas de sueño de su reloj, 14 días',fmt:v=>fH(Math.round(v*4)/4),paso:1,lim:[0,14]});
-  if(hv.some(p=>p.v!=null))o+=tt('HRV (ms) · 14 días')+lineas({pts:hv,c:oscuro?'#5eead4':'#0f766e'},{titulo:'HRV de su reloj, 14 días',fmt:v=>String(Math.round(v)),paso:5,lim:[0,300],linea:B?B.m:null,lineaTxt:'lo normal'});
-  if(fr.some(p=>p.v!=null))o+=tt('Pulso en reposo · 14 días')+lineas({pts:fr,c:oscuro?'#fca5a5':'#b91c1c'},{titulo:'Pulso en reposo de su reloj, 14 días',fmt:v=>String(Math.round(v)),paso:2,lim:[25,130]});
+  const um=R.rev.um,vh=RJ.vsMedia(D,d,'hrv'),nh=vh&&RJ.nivelPct(vh.pct,um.hrvA,um.hrvR,-1),cl=nh||(hb?'amar':'');
+  if(W&&W.hrv!=null)o+=B?'<p class="porq'+(cl?' '+cl:'')+'"'+(cl?'':' style="background:var(--soft);color:inherit"')+'>HRV '+RJ.coma(W.hrv,0)+' ms · lo normal en su reloj: '+RJ.coma(B.m,0)+' ± '+RJ.coma(B.sd,0)+' ms ('+B.n+' días)'+(vh?' · un '+RJ.pctTxt(vh.pct)+(vh.pct<0?' por debajo':' por encima'):'')+(nh==='rojo'?'. Aviso rojo: baja un '+um.hrvR+' % o más de su media.':nh||hb?'. Más baja de lo normal: amarillo.':'.')+'</p>':'<p class="mut">Su HRV «normal» sale cuando su reloj lleve 14 días mandándola.</p>';
+  const hs=ivSerie(D,d,'h'),hv=ivSerie(D,d,'hrv'),fr=ivSerie(D,d,'fcr'),tt=t=>'<p class="mut" style="font-weight:700;color:inherit;margin-top:6px">'+t+'</p>',bm=k=>{const z=RJ.base(D,d,k);return z?z.m:null},MT='su media (los 30 días antes)';
+  const t7=(k,f,u)=>{const z=RJ.media7(D,d,k);return z?'<p class="mut">Media de sus 7 últimos días: '+f(z.m7)+u+' ('+(Math.abs(z.pct)<0.5?'como su media':'un '+RJ.pctTxt(z.pct)+(z.pct<0?' por debajo':' por encima')+' de su media')+').</p>':''};
+  if(hs.some(p=>p.v!=null)){const vs=RJ.vsMedia(D,d,'h');o+=tt('Horas de sueño · 14 días')+lineas({pts:hs,c:oscuro?'#a5b4fc':'#3730a3'},{titulo:'Horas de sueño de su reloj, 14 días',fmt:v=>fH(Math.round(v*4)/4),paso:1,lim:[0,14],linea:bm('h'),lineaTxt:MT})+(vs?pctLinea(vs.pct,RJ.nivelPct(vs.pct,um.suA,um.suR,-1),'Esta noche, '+fH(Math.round(vs.v*4)/4),'su media',[um.suA,um.suR],-1,''):'')}
+  if(hv.some(p=>p.v!=null))o+=tt('HRV (ms) · 14 días')+lineas({pts:hv,c:oscuro?'#5eead4':'#0f766e'},{titulo:'HRV de su reloj, 14 días',fmt:v=>String(Math.round(v)),paso:5,lim:[0,300],linea:B?B.m:null,lineaTxt:MT})+t7('hrv',v=>RJ.coma(v,0),' ms');
+  if(fr.some(p=>p.v!=null)){const vf=RJ.vsMedia(D,d,'fcr');o+=tt('Pulso en reposo · 14 días')+lineas({pts:fr,c:oscuro?'#fca5a5':'#b91c1c'},{titulo:'Pulso en reposo de su reloj, 14 días',fmt:v=>String(Math.round(v)),paso:2,lim:[25,130],linea:bm('fcr'),lineaTxt:MT})+(vf?pctLinea(vf.pct,RJ.nivelPct(vf.pct,um.fcA,um.fcR,1),'Esta noche, '+RJ.coma(vf.v,0)+' lpm','su media',[um.fcA,um.fcR],1,''):'')+t7('fcr',v=>RJ.coma(v,0),' lpm')}
   const rc=ivSerie(D,d,'rec'),st=ivSerie(D,d,'str');
-  if(rc.some(p=>p.v!=null))o+=tt('Recuperación (%) · 14 días')+lineas({pts:rc,c:oscuro?'#86efac':'#15803d'},{titulo:'Recuperación de su reloj, 14 días',fmt:v=>String(Math.round(v)),paso:5,lim:[0,100]});
-  if(st.some(p=>p.v!=null))o+=tt('Strain del día · 14 días')+lineas({pts:st,c:oscuro?'#c4b5fd':'#7c3aed'},{titulo:'Strain de su reloj, 14 días',fmt:v=>RJ.coma(v,1),paso:1,lim:[0,21]})}
+  if(rc.some(p=>p.v!=null))o+=tt('Recuperación (%) · 14 días')+lineas({pts:rc,c:oscuro?'#86efac':'#15803d'},{titulo:'Recuperación de su reloj, 14 días',fmt:v=>String(Math.round(v)),paso:5,lim:[0,100],linea:bm('rec'),lineaTxt:MT});
+  if(st.some(p=>p.v!=null))o+=tt('Strain del día · 14 días')+lineas({pts:st,c:oscuro?'#c4b5fd':'#7c3aed'},{titulo:'Strain de su reloj, 14 días',fmt:v=>RJ.coma(v,1),paso:1,lim:[0,21],linea:bm('str'),lineaTxt:MT})}
  else if(q.well||R.yo)o+='<p class="mut">'+(R.yo&&!pv(x,'bien')?'No te comparte su sueño ni su HRV.':x.anexo&&x.anexo.sal!=='si'?'Su sueño y su HRV no se ven: dijo que no a la 2 del anexo 3.':'Su reloj aún no ha mandado sueño ni HRV.')+'</p>';
  if(pl){const AC=RJ.act(D,d);
   if(AC.length)o+='<p style="margin-top:6px"><b>'+(d===R.hoy?'Hoy':fMed(d))+' en su reloj</b></p><div class="ivd">'+AC.map(a=>'<div>'+ivAct(a)+'</div>').join('')+'</div>';
@@ -1038,12 +1066,13 @@ async function histE(id,mas){if(R.ivHistOn)return;R.ivHistOn=id;pintar();let n=0
 // «El grupo»: lo que han mandado esta noche sus relojes (solo quien comparte su salud)
 function relojesHoy(L){const ay=addDays(R.hoy,-1);
  const F=L.map(x=>{const D=ivDe(x.id);if(!D||!D.well)return null;const W=RJ.well(D,R.hoy)||{},Wa=RJ.well(D,ay)||{},b=bienDe(x.id,R.hoy);
-  if(W.h==null&&W.hrv==null&&W.rec==null&&Wa.str==null)return null;return{x,W,Wa,hb:W.hrv!=null&&RJ.hrvBaja(D,R.hoy),rd:b?Math.round(rdDe(b)):null}}).filter(Boolean);
+  if(W.h==null&&W.hrv==null&&W.rec==null&&Wa.str==null)return null;const um=R.rev.um,vh=RJ.vsMedia(D,R.hoy,'hrv'),vs=RJ.vsMedia(D,R.hoy,'h');
+  return{x,W,Wa,hb:W.hrv!=null&&(RJ.hrvBaja(D,R.hoy)||!!(vh&&RJ.nivelPct(vh.pct,um.hrvA,um.hrvR,-1))),hp:vh,sb:!!(vs&&RJ.nivelPct(vs.pct,um.suA,um.suR,-1)),sp:vs,rd:b?Math.round(rdDe(b)):null}}).filter(Boolean);
  if(!F.length)return'';
  const hayR=F.some(z=>z.W.rec!=null),hayS=F.some(z=>z.Wa.str!=null);
  return '<div class="card" id="grelojes"><h2>Relojes hoy</h2><p class="mut">Lo que han mandado esta noche sus relojes'+(hayR||hayS?'. La recuperación y el strain salen si su reloj los da (WHOOP).':'.')+'</p><div style="overflow-x:auto"><table class="cmpg"><thead><tr><th></th><th>Sueño</th><th>HRV</th>'+(hayR?'<th>Recuperación</th><th>Readiness</th>':'')+(hayS?'<th>Strain ayer</th>':'')+'</tr></thead><tbody>'+
-  F.map(z=>'<tr><td>'+esc(z.x.nombre)+'</td><td>'+(z.W.h!=null?fH(Math.round(z.W.h*4)/4):'—')+'</td><td>'+(z.W.hrv!=null?(z.hb?'<em class="peor">':'')+RJ.coma(z.W.hrv,0)+' ms'+(z.hb?'</em>':''):'—')+'</td>'+(hayR?'<td>'+(z.W.rec!=null?Math.round(z.W.rec)+' %':'—')+'</td><td>'+(z.rd!=null?z.rd:'—')+'</td>':'')+(hayS?'<td>'+(z.Wa.str!=null?RJ.coma(z.Wa.str,1):'—')+'</td>':'')+'</tr>').join('')+
-  '</tbody></table></div>'+(F.some(z=>z.hb)?'<p class="mut">HRV en <em class="peor">rojo</em>: más baja de lo normal en su reloj.</p>':'')+(hayR?'<p class="mut">Readiness: lo que ha contestado esta mañana, al lado de la recuperación de su reloj. La comparación de los últimos días está en su ficha, en Hoy.</p>':'')+'</div>'}
+  F.map(z=>'<tr><td>'+esc(z.x.nombre)+'</td><td>'+(z.W.h!=null?(z.sb?'<em class="peor">':'')+fH(Math.round(z.W.h*4)/4)+(z.sb?'</em>':'')+(z.sb?' <small class="peor">'+RJ.pctTxt(z.sp.pct)+' ↓</small>':''):'—')+'</td><td>'+(z.W.hrv!=null?(z.hb?'<em class="peor">':'')+RJ.coma(z.W.hrv,0)+' ms'+(z.hb?'</em>':'')+(z.hb&&z.hp&&z.hp.pct<0?' <small class="peor">'+RJ.pctTxt(z.hp.pct)+' ↓</small>':''):'—')+'</td>'+(hayR?'<td>'+(z.W.rec!=null?Math.round(z.W.rec)+' %':'—')+'</td><td>'+(z.rd!=null?z.rd:'—')+'</td>':'')+(hayS?'<td>'+(z.Wa.str!=null?RJ.coma(z.Wa.str,1):'—')+'</td>':'')+'</tr>').join('')+
+  '</tbody></table></div>'+(F.some(z=>z.hb||z.sb)?'<p class="mut">'+(F.some(z=>z.hb)?'HRV en <em class="peor">rojo</em>: más baja de lo normal en su reloj.':'')+(F.some(z=>z.sb)?' Sueño en <em class="peor">rojo</em>: un '+R.rev.um.suA+' % o más por debajo de su media.':'')+' El % es frente a su media de los 30 días antes.</p>':'')+(hayR?'<p class="mut">Readiness: lo que ha contestado esta mañana, al lado de la recuperación de su reloj. La comparación de los últimos días está en su ficha, en Hoy.</p>':'')+'</div>'}
 function ivAju(){const L=(R.L||[]).filter(x=>x.activo!==false&&ivDe(x.id));
  let o='<div class="card" id="relojes"><h2>Relojes (Intervals.icu)</h2><p class="mut">Cada atleta conecta su Garmin (u otro reloj) en Intervals.icu, sin pasar por Strava, y luego en su app, en Yo › Mi reloj, pone su ID de atleta y su clave de la API. La clave se guarda en tu Google y no vuelve a salir de ahí. Elige qué trae: actividades, sueño y HRV (solo si comparte su salud), su diario y la carga. Se trae solo, cada 2 horas, al abrir las apps.</p>';
  if((R.verAlm&&R.verAlm<39)||R.ivErr==='accion')return o+'<div class="alarma">Pega el almacén 3.9 en Apps Script, ejecuta «permisoIntervals» una vez (para que pueda llamar a Intervals.icu) y haz «Nueva versión».</div></div>';
@@ -1291,10 +1320,13 @@ function vAjustes(){if(R.yo)return vTu();const u=R.rev.um;
   c('rojo','Rojo: readiness por debajo de','')+c('amar','Amarillo: readiness por debajo de','')+
   c('molR','Rojo: una molestia de','o más (0–10)')+c('molA','Amarillo: una molestia de','o más, o una nueva')+
   c('sueno','Amarillo: menos horas de sueño que','')+c('les','Diario de lesión: adaptar por encima de','media del día (0–10). Rojo si pasa o si sube')+c('fie','Grupo: alarma de fiebre desde','atletas con fiebre el mismo día')+c('ci','Amarillo: carga interna alta','de sus últimas 5 sesiones, cuántas más de un 10 % más duras de lo previsto (de 2 a 5). A tus atletas les llega al volver a publicar en el Cuantificador')+
-  '<p class="porq amar" style="background:var(--soft);color:inherit">'+esc('Rojo: readiness por debajo de '+u.rojo+', una molestia en '+u.molR+' o más, o el diario de lesión por encima de '+LZ.fL(u.les)+' o subiendo. Amarillo: readiness por debajo de '+u.amar+', una molestia nueva o en '+u.molA+'–'+(u.molR-1)+', menos de '+LZ.fL(u.sueno)+' h de sueño, la HRV de su reloj por debajo de lo normal, o si dice que se encuentra mal. Diario de lesión bajando: te propone un mensaje de ánimo. Verde: lo demás. Carga interna alta (amarillo): '+u.ci+' de sus últimas 5 sesiones más de un 10 % más duras de lo previsto. Grupo: alarma si hay '+u.fie+' o más con fiebre el mismo día.')+'</p>'+
-  '<button class="btn" data-act="guardarUm">Guardar</button><button class="lnk" data-act="umDefecto">Volver a los de siempre (50 · 65 · 5 · 3 · 6 h · 5 · 2 · 3 de 5)</button></div>'+
+  '<h3 style="margin:14px 0 4px">Frente a su media (en %)</h3><p class="mut">Cuánto se aparta lo de hoy de lo suyo: la media de los 30 días antes en su reloj (hacen falta 14) y de las 4 semanas antes en lo que contesta (7 respuestas o más). Pon 100 para no usar uno. En su ficha, cada gráfica lleva la raya de su media.</p>'+
+  c('hrvA','Amarillo: la HRV baja un','% o más')+c('hrvR','Rojo: la HRV baja un','% o más')+c('fcA','Amarillo: el pulso en reposo sube un','% o más')+c('fcR','Rojo: el pulso en reposo sube un','% o más')+
+  c('suA','Amarillo: duerme un','% o menos que su media')+c('suR','Rojo: duerme un','% o menos que su media')+c('rdA','Amarillo: el readiness baja un','% o más de lo normal suyo')+c('rdR','Rojo: el readiness baja un','% o más de lo normal suyo')+
+  '<p class="porq amar" style="background:var(--soft);color:inherit">'+esc('Rojo: readiness por debajo de '+u.rojo+', una molestia en '+u.molR+' o más, o el diario de lesión por encima de '+LZ.fL(u.les)+' o subiendo. Amarillo: readiness por debajo de '+u.amar+', una molestia nueva o en '+u.molA+'–'+(u.molR-1)+', menos de '+LZ.fL(u.sueno)+' h de sueño, la HRV de su reloj por debajo de lo normal, o si dice que se encuentra mal. Frente a su media: amarillo si la HRV baja un '+u.hrvA+' %, el pulso en reposo sube un '+u.fcA+' %, duerme un '+u.suA+' % menos o el readiness baja un '+u.rdA+' %; rojo desde un '+u.hrvR+' · '+u.fcR+' · '+u.suR+' · '+u.rdR+' %. Diario de lesión bajando: te propone un mensaje de ánimo. Verde: lo demás. Carga interna alta (amarillo): '+u.ci+' de sus últimas 5 sesiones más de un 10 % más duras de lo previsto. Grupo: alarma si hay '+u.fie+' o más con fiebre el mismo día.')+'</p>'+
+  '<button class="btn" data-act="guardarUm">Guardar</button><button class="lnk" data-act="umDefecto">Volver a los de siempre (50 · 65 · 5 · 3 · 6 h · 5 · 2 · 3 de 5 · HRV 20/30 % · pulso 8/15 % · sueño 20/35 % · readiness 15/25 %)</button></div>'+
   vAvisa()+
-  '<div class="card"><h2>Qué sale en la revisión</h2><p class="mut">Rojo y amarillo (semáforo), molestias (nuevas o que suben, y los días seguidos), el diario de lesión, quién se encuentra mal (y la alarma de fiebre), lo que te comparte de su salud, mal sueño, la HRV baja de su reloj (Intervals.icu), la sesión de ayer sin marcar o sin hacer, RPE de 9 o 10 o 2 puntos por encima de lo previsto, carga interna alta (sesiones más duras de lo previsto), las notas de sesión, sus mensajes, lo que mueve de día (Vale o Mejor no) y quién no ha contestado. «Visto» se guarda en tu Google, así que lo ves igual en el móvil y en el ordenador.</p>'+
+  '<div class="card"><h2>Qué sale en la revisión</h2><p class="mut">Rojo y amarillo (semáforo), molestias (nuevas o que suben, y los días seguidos), el diario de lesión, quién se encuentra mal (y la alarma de fiebre), lo que te comparte de su salud, mal sueño, la HRV baja de su reloj (Intervals.icu), la HRV, el pulso en reposo, el sueño o el readiness lejos de su media (en %), la sesión de ayer sin marcar o sin hacer, RPE de 9 o 10 o 2 puntos por encima de lo previsto, carga interna alta (sesiones más duras de lo previsto), las notas de sesión, sus mensajes, lo que mueve de día (Vale o Mejor no) y quién no ha contestado. «Visto» se guarda en tu Google, así que lo ves igual en el móvil y en el ordenador.</p>'+
   '<p class="mut">«Adaptar» y «Mensaje» le llegan en su app, arriba en su Hoy (no por Telegram ni como notificación). Tu plan del Cuantificador no cambia: si mueve una parte a otro día de la misma semana, sigue enlazada.</p>'+
   '<p class="mut">El resumen del asistente sale arriba si lo enciendes en «Qué me avisa». El asistente, en el botón de abajo a la derecha.</p></div>'+
   '<div class="card"><h2>Grupos</h2><p class="mut">Para comparar y filtrar. A cada atleta se le pone en su ficha › Datos.</p>'+R.eq.grupos.map(g=>{const n=Object.keys(R.eq.at).filter(id=>R.eq.at[id].g===g).length;return '<div class="fl"><span class="dot" style="background:'+colG(g)+'"></span><span class="tx"><b>'+esc(g)+'</b><span class="mut">'+n+(n===1?' atleta':' atletas')+'</span></span>'+(n?'':'<button class="lnk" data-act="eqQuitar" data-arg="'+esc(g)+'">Quitar</button>')+'</div>'}).join('')+'<button class="btn sec peq" data-act="eqNuevo">+ Añadir un grupo</button></div>'+
@@ -2614,8 +2646,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='sfArch'){abrirArch(g);return}
  if(a==='anCopiar'){const it=(R.an[R.sel]||[]).find(y=>y.id===g);if(!it)return;const f=AN.filaHoja(it);try{await navigator.clipboard.writeText(f);aviso('Copiada: pégala en la columna E de «Datos»')}catch(_){prompt('Copia la fila:',f)}return}
  if(a==='copiar'){try{await navigator.clipboard.writeText(g);aviso('Enlace copiado')}catch(_){prompt('Copia el enlace:',g)}return}
- if(a==='guardarUm'){const u={};let ok=true;['rojo','amar','molR','molA','sueno','les','fie','ci'].forEach(k=>{const v=num(($('um-'+k)||{}).value);if(!(v>=0&&v<=100))ok=false;u[k]=v});
-  if(!ok||u.amar<u.rojo||u.molA>u.molR||u.molR>10||u.sueno>12||u.les<1||u.les>9||u.fie<1||u.fie>5||u.fie%1||u.ci<2||u.ci>5||u.ci%1){aviso('Revisa los números: el amarillo no puede ser más estricto que el rojo.');return}
+ if(a==='guardarUm'){const u={};let ok=true;UMK.forEach(k=>{const v=num(($('um-'+k)||{}).value);if(!(v>=0&&v<=100))ok=false;u[k]=v});
+  if(!ok||u.amar<u.rojo||u.molA>u.molR||u.molR>10||u.sueno>12||u.les<1||u.les>9||u.fie<1||u.fie>5||u.fie%1||u.ci<2||u.ci>5||u.ci%1||[['hrvA','hrvR'],['fcA','fcR'],['suA','suR'],['rdA','rdR']].some(([A,B])=>u[A]<1||u[A]>u[B])){aviso('Revisa los números: el amarillo no puede ser más estricto que el rojo.');return}
   R.rev.um=u;guardarRev();aviso('Semáforo guardado');pintar();return}
  if(a==='umDefecto'){R.rev.um=Object.assign({},UM0);guardarRev();pintar();aviso('Semáforo de siempre');return}
  if(a==='tvValidar'){const[x,y]=g.split('|');validar(x,y);return}
