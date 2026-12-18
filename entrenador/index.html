@@ -174,7 +174,7 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.36';
+const VERSION='Entrenador v1.37';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -510,6 +510,7 @@ function vHoy(){
  if(esHoy&&R.verAlm&&R.verAlm<35&&!R.yo)o+='<div class="alarma" style="background:#fff4d6;color:#5c3d00">Pega el almacén 3.5 en Apps Script y haz «Nueva versión»: así tus atletas pueden mandarte notas de voz y fotos de su libreta.</div>';
  if(esHoy&&R.L&&!R.yo)o+=agBotones();
  if(esHoy&&!R.yo&&R.perN&&R.perN.pide)o+='<button class="card dcbtn" data-act="vista" data-arg="pers" style="width:100%"><span style="font-size:20px" aria-hidden="true">👥</span><span class="sp"><b>'+R.perN.pide+(R.perN.pide===1?' atleta quiere dar acceso a su staff':' accesos pedidos por tus atletas')+'</b><br><span class="mut">Dar acceso y crear su enlace, o no</span></span></button>';
+ if(esHoy){const vp=vidPideL();if(vp.length)o+='<button class="card dcbtn" data-act="vista" data-arg="fic" style="width:100%"><span style="font-size:20px" aria-hidden="true">📹</span><span class="sp"><b>'+(vp.length===1?esc(vp[0].nombre)+' pide subir vídeos a las fichas':vp.length+' atletas piden subir vídeos a las fichas')+'</b><br><span class="mut">Dar permiso o no, en Fichas de ejercicio</span></span></button>'}
  {const np=pendientes().length;if(np&&esHoy&&avOn('tests')&&(!R.yo||(R.L||[]).some(x=>pv(x,'testsE'))))o+='<button class="card" data-act="vista" data-arg="tests" style="border:0;text-align:left;cursor:pointer;color:inherit;font:inherit;flex-direction:row;align-items:center"><span style="font-size:22px" aria-hidden="true">🧪</span><span class="sp"><b>'+np+(np===1?' test pendiente':' tests pendientes')+' de revisar</b><br><span class="mut">Validar, corregir o rechazar</span></span><span aria-hidden="true">›</span></button>'}
  if(!R.L){return o+'<div class="card"><div class="giro"></div><p class="mut" style="text-align:center">Cargando tu grupo…</p></div></main>'}
  o+=filtroEq();
@@ -1743,7 +1744,7 @@ const CSS_H='.seg3{display:flex;background:var(--chip);border-radius:12px;paddin
  +'.agat{display:flex;flex-wrap:wrap;gap:6px}.agprev{background:var(--soft);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;font-size:13.5px}.agprev small{color:var(--mut);font-weight:700}'
  +'.agab{width:100%;border-top:1px solid var(--line)!important}.agdet{display:flex;flex-direction:column;gap:6px;padding:4px 0 10px;font-size:13.5px}.agdet h3{margin:8px 0 0;font-size:14px}.agcp{margin-left:auto}.agcp.on,.btn.on{background:#dcfce7;color:#15803d;border-color:#86efac}'
  +'table.dct{width:100%;border-collapse:collapse;font-size:13px}table.dct th{font-size:11px;color:var(--mut);font-weight:800;text-align:center;padding:4px 2px}table.dct th:first-child{text-align:left}table.dct td{border-top:1px solid var(--line);padding:6px 2px;text-align:center;font-weight:800}table.dct td:first-child{text-align:left}table.dct td.dok{color:#15803d}table.dct td.dmal{color:#b91c1c}table.dct td.desp{color:#1e40af}table.dct td[colspan]{text-align:left;font-weight:500}'
- +'.ff-ta{font-family:inherit;line-height:1.4}.ff-fotos{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}.ff-foto{display:flex;flex-direction:column;align-items:center;gap:2px}.ff-foto img{width:88px;height:88px;object-fit:cover;border-radius:10px;border:1px solid var(--bd)}.ff-ver{width:88px;height:88px;border-radius:10px;border:1px solid var(--bd);background:var(--soft);color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.dcbtn{border:0;text-align:left;cursor:pointer;color:inherit;font:inherit;flex-direction:row;align-items:center}'
+ +'.ff-ta{font-family:inherit;line-height:1.4}.ff-sub{display:flex;flex-direction:column;gap:6px;margin-bottom:6px;white-space:normal}.vu-bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin:6px 0}.vu-bar span{display:block;height:100%;background:var(--pri);border-radius:6px}.ff-dib{margin:4px 0 6px}.ff-dib img{display:block;width:100%;max-width:520px;border-radius:10px;border:1px solid var(--bd);background:#fff}.ff-fotos{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}.ff-foto{display:flex;flex-direction:column;align-items:center;gap:2px}.ff-foto img{width:88px;height:88px;object-fit:cover;border-radius:10px;border:1px solid var(--bd)}.ff-ver{width:88px;height:88px;border-radius:10px;border:1px solid var(--bd);background:var(--soft);color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.dcbtn{border:0;text-align:left;cursor:pointer;color:inherit;font:inherit;flex-direction:row;align-items:center}'
  +'@media (prefers-color-scheme:dark){.agch{background:#3d2f0a;color:#fde68a}.agch .mut{color:#fcd34d}}';
 (function(){const s=document.createElement('style');s.textContent=CSS_H;document.head.appendChild(s)})();
 
@@ -1932,7 +1933,62 @@ async function refAcc(a,g){
   try{const r=await api('g.refBorrar',{id:g},45000);R.refs={L:r.L||[],t:r.t||0};R.tv.cmp=null;if(R.vista==='tform'){R.tf=null;R.vista=R.volverTf||'refs'}aviso('Borrada')}catch(e){aviso(e&&e.msg?e.msg:'No se ha podido borrar')}
   pintar();return true}
  return false}
-function ficCard(){const L=R.fic&&R.fic.L;return '<button class="card dcbtn" data-act="vista" data-arg="fic" style="width:100%"><span style="font-size:20px" aria-hidden="true">📋</span><span class="sp"><b>Fichas de ejercicio</b><br><span class="mut">'+(L?(L.length?L.length+(L.length===1?' ficha':' fichas')+' · ':'')+'cómo se hace cada ejercicio':'Cómo se hace cada ejercicio: claves, vídeos y fotos')+'</span></span></button>'}
+function ficCard(){const L=R.fic&&R.fic.L,vp=vidPideL().length;return '<button class="card dcbtn" data-act="vista" data-arg="fic" style="width:100%"><span style="font-size:20px" aria-hidden="true">📋</span><span class="sp"><b>Fichas de ejercicio</b><br><span class="mut">'+(L?(L.length?L.length+(L.length===1?' ficha':' fichas')+' · ':'')+'cómo se hace cada ejercicio':'Cómo se hace cada ejercicio: claves, vídeos, fotos y dibujo')+(vp?' · '+(vp===1?'1 atleta pide':vp+' atletas piden')+' subir vídeos':'')+'</span></span></button>'}
+// vídeos de las fichas (almacén 5.3): se graban o se eligen en el móvil y van por trozos a tu Drive, en su calidad original
+const vidAlm=()=>R.verAlm>=53;
+const ficMaxV=()=>vidAlm()?10:6;
+const vidPideL=()=>!R.yo&&vidAlm()?(R.L||[]).filter(x=>x.vidP&&x.vidP.e==='pide'):[];
+const vidMB=b=>{const m=(Number(b)||0)/1048576;return m.toLocaleString('es-ES',{maximumFractionDigits:m<10?1:0})+' MB'};
+const vidVale=f=>/^video\//i.test(f.type||'')||/\.(mp4|mov|m4v|webm|3gp)$/i.test(f.name||'');
+function vidDe(v){const de=String(v.de||''),yo=R.yo&&de===R.yo.id;return(yo||(!R.yo&&de==='ent')?'subido por ti':de==='ent'?'subido por el entrenador':de.startsWith('at:')?'subido por '+(v.dn||atDe(de.slice(3)).nombre):'subido por '+(v.dn||'el equipo técnico'))+(v.t?' · '+new Date(v.t).toLocaleDateString('es-ES',{day:'numeric',month:'short'}):'')}
+function vidPermHTML(){if(R.yo||!vidAlm())return'';const L=(R.L||[]).filter(x=>x.vidP),pide=L.filter(x=>x.vidP.e==='pide'),si=L.filter(x=>x.vidP.e==='si');let o='';
+ if(pide.length)o+='<div class="card" id="vid-pide"><h2>Piden subir vídeos ('+pide.length+')</h2><p class="mut peq">Con tu permiso, desde su app puede grabar o subir vídeos a las fichas (hasta 10 al día). Los ve todo el grupo, sin su nombre; tú ves quién los subió y los puedes quitar.</p>'
+  +pide.map(x=>'<div class="fila" style="padding:6px 0"><b class="sp">'+esc(x.nombre)+'</b><button class="btn peq" data-act="vidPerm" data-arg="'+esc(x.id)+'|1">Dar permiso</button><button class="btn sec peq" data-act="vidPerm" data-arg="'+esc(x.id)+'|0">No</button></div>').join('')+'</div>';
+ if(si.length)o+='<div class="card" id="vid-si"><h2>Pueden subir vídeos ('+si.length+')</h2>'+si.map(x=>'<div class="fila" style="padding:4px 0"><span class="sp">'+esc(x.nombre)+'</span><button class="lnk" data-act="vidPerm" data-arg="'+esc(x.id)+'|0">Quitar permiso</button></div>').join('')+'</div>';
+ return o}
+const vidB64=bl=>new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]||'');fr.onerror=()=>ko({code:'leer'});fr.readAsDataURL(bl)});
+function vuTxt(){const V=R.vu;if(!V)return'';const pc=V.tam?Math.floor(V.off*100/V.tam):0;
+ if(V.err)return'<p class="porq amar" style="margin:0 0 6px">'+esc(V.err)+'</p><div class="fila">'+(V.puedeSeguir?'<button class="btn peq" data-act="ffVidSigue">Seguir</button>':'<button class="btn sec peq" data-act="ffVidSube">Elegir otro</button>')+'<button class="lnk" data-act="ffVidCierra">Cerrar</button></div>';
+ return'<p style="margin:0"><b>Subiendo «'+esc(V.n)+'»</b> · '+pc+' %</p><div class="vu-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pc+'"><span style="width:'+pc+'%"></span></div><p class="mut peq" style="margin:0">'+vidMB(V.off)+' de '+vidMB(V.tam)+(V.reint?' · sin conexión, reintentando…':' · no cierres la app hasta que acabe')+'</p><button class="lnk" data-act="ffVidPara">Cancelar la subida</button>'}
+function vuPinta(){const el=$('vu-est');if(el)el.innerHTML=vuTxt();else if(R.vista==='fic'&&R.ff)ffRepinta()}
+function ffRepinta(){ffSync();pintar()}
+function vuListo(q,V){R.fic=q;if(R.ff&&R.ff.id===V.fic&&q.v&&!R.ff.sub.some(s=>s.fid===q.v.fid))R.ff.sub.push(Object.assign({},q.v));if(R.vu===V)R.vu=null;aviso('Vídeo subido: ya sale en la ficha');if(R.vista==='fic')ffRepinta()}
+async function vuBucle(){const V=R.vu;if(!V||V.corre)return;V.corre=true;V.err='';V.puedeSeguir=false;vuPinta();let wl=null,fallos=0;
+ try{wl=navigator.wakeLock?await navigator.wakeLock.request('screen'):null}catch(e){}
+ try{
+  if(!V.up){const r=await api('g.vidIni',{fic:V.fic,n:V.n,tipo:V.file.type||'',tam:V.tam,que:''},60000);V.up=r.up;V.tr=r.trozo;V.off=0;V.t0=Date.now();vuPinta()}
+  for(;;){if(V.parar)throw{code:'parar'};
+   const fin=Math.min(V.tam,V.off+V.tr),b64=await vidB64(V.file.slice(V.off,fin));V.ult=fin>=V.tam;
+   let q;try{q=await api('g.vidTrozo',{up:V.up,off:V.off,b64},240000)}
+   catch(e){if(e&&e.code==='red'&&++fallos<=5&&!V.parar){V.reint=fallos;vuPinta();await new Promise(z=>setTimeout(z,1500*fallos));continue}throw e}
+   fallos=0;V.reint=0;
+   if(q&&q.L){vuListo(q,V);return}
+   V.off=q.off;vuPinta()}}
+ catch(e){if(R.vu!==V)return;
+  if(e&&e.code==='parar'){R.vu=null;aviso('Subida cancelada');if(R.vista==='fic'&&R.ff)ffRepinta();return}
+  if(e&&e.code==='vidPerdido'&&V.ult){try{const r=await api('g.fichas',{},45000),x=(r.L||[]).find(f=>f.id===V.fic),v=x&&x.vid.find(y=>y.fid&&y.tam===V.tam&&(y.t||0)>=(V.t0||0)-60000&&!(R.ff&&R.ff.sub.some(s=>s.fid===y.fid)));if(v){vuListo(Object.assign({},r,{v}),V);return}}catch(e2){}}
+  V.err=e&&e.code==='red'?'Se ha cortado la conexión. Toca «Seguir» cuando tengas cobertura: sigue por donde iba.':e&&e.code==='accion'?'Pega el almacén 5.3 en Apps Script y haz «Nueva versión».':e&&e.code==='leer'?'No se ha podido leer el vídeo del móvil.':e&&e.msg?e.msg:'No se ha podido subir el vídeo';
+  V.puedeSeguir=!!(V.up&&e&&e.code==='red')}
+ finally{V.corre=false;try{if(wl)wl.release()}catch(e){}if(R.vu===V)vuPinta()}}
+window.addEventListener('beforeunload',e=>{if(R.vu&&R.vu.corre){e.preventDefault();e.returnValue=''}});
+// el dibujo del asistente (almacén 5.3)
+const DIBU={};
+async function dibCarga(fid){if(DIBU[fid])return;DIBU[fid]='…';
+ try{const r=await api('g.ficArch',{fid},60000),bin=atob(r.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  DIBU[fid]=URL.createObjectURL(new Blob([u],{type:'image/svg+xml'}));const im=$('ffDibImg');if(im&&im.dataset.fid===fid)im.src=DIBU[fid]}catch(e){delete DIBU[fid]}}
+const svgDatos=s=>'data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(s)));
+function ffDibHTML(F){const yo=iaListo(),u=F.dib&&DIBU[F.dib.fid];let o='';
+ if(F.dib&&!u)setTimeout(()=>dibCarga(F.dib.fid),0);
+ if(F.dibN)o+='<div class="ff-dib"><img src="'+svgDatos(F.dibN.svg)+'" alt="Dibujo propuesto por el asistente"></div>'+(F.dibN.nota?'<p class="mut peq">'+esc(F.dibN.nota)+'</p>':'')
+  +'<div class="fila"><button class="btn peq sp" data-act="ffDibUsa"'+(R.ffOcup?' disabled':'')+'>Usar este dibujo</button><button class="btn sec peq sp" data-act="ffDib">Otro</button><button class="lnk" data-act="ffDibNo">Descartar</button></div>';
+ else if(F.dib)o+='<div class="ff-dib"><img id="ffDibImg" data-fid="'+esc(F.dib.fid)+'"'+(u&&u.startsWith('blob:')?' src="'+u+'"':'')+' alt="Dibujo de la ficha"></div>'+(yo?'<div class="fila"><button class="lnk" data-act="ffDibQuita" style="color:#b91c1c">Quitar el dibujo</button></div>':'');
+ if(!yo)return o?'<span class="sup">Dibujo</span>'+o:'';
+ o='<span class="sup">Dibujo</span>'+o;
+ if(!vidAlm())return o+'<p class="mut peq">Para pedir un dibujo de la posición al asistente, pega el almacén 5.3.</p>';
+ if(R.ffDibOcup)return o+'<p class="mut"><span class="giro peq"></span> Dibujando… tarda unos segundos</p>';
+ if(!F.dibN)o+='<label class="mut" for="ffDibQ">Qué quieres que se vea (opcional)</label><input id="ffDibQ" class="inp" maxlength="300" value="'+esc(F.dibQ||'')+'" placeholder="Por ejemplo: de perfil, con la rodilla arriba" autocomplete="off">'
+  +'<button class="btn sec peq" data-act="ffDib">✏️ '+(F.dib?'Pedir otro dibujo':'Pedir un dibujo al asistente')+'</button><p class="mut peq">Un esquema de la posición a partir del nombre y las claves (solo va el ejercicio). Antes de guardarlo lo ves. Gasta un poco de tu saldo de Anthropic.</p>';
+ return o}
 async function cargarFic(){R.ficErr='';try{R.fic=await api('g.fichas',{},45000)}catch(e){R.ficErr=e.code||'red'}if(R.vista==='fic'&&!R.ff&&!tecleando())pintar()}
 const ficDe=id=>((R.fic&&R.fic.L)||[]).find(f=>f.id===id);
 const fPal=s=>' '+String(s==null?'':s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ñ]+/g,' ').trim()+' ';
@@ -1947,7 +2003,7 @@ function ficSin(){const vis={},out=[];let fue=false;const gen=['saltos','lanzami
  return out.filter(n=>!ficTiene(n)).slice(0,16)}
 function ficLista(){const L=(R.fic&&R.fic.L)||[],q=fNorm(R.ficQ||''),V=q?L.filter(f=>[f.n].concat(f.al||[]).some(x=>fNorm(x).includes(q))):L;
  if(!L.length)return '<p class="mut">Aún no hay ninguna.</p>';if(!V.length)return '<p class="mut">Ninguna con ese nombre.</p>';
- return V.map(f=>{const tx=[f.cl.length?f.cl.length+(f.cl.length===1?' clave':' claves'):'',f.vid.length?f.vid.length+(f.vid.length===1?' vídeo':' vídeos'):'',f.fot.length?f.fot.length+(f.fot.length===1?' foto':' fotos'):''].filter(Boolean).join(' · ')||'Vacía';
+ return V.map(f=>{const tx=[f.cl.length?f.cl.length+(f.cl.length===1?' clave':' claves'):'',f.vid.length?f.vid.length+(f.vid.length===1?' vídeo':' vídeos'):'',f.fot.length?f.fot.length+(f.fot.length===1?' foto':' fotos'):'',f.dib?'dibujo':''].filter(Boolean).join(' · ')||'Vacía';
   return '<button class="fl dcbtn" data-act="ficAbrir" data-arg="'+esc(f.id)+'" style="width:100%;background:none"><span class="tx sp"><b>'+esc(f.n)+'</b><span class="mut">'+esc((f.can?CAN_FIC_N[f.can]+' · ':'')+tx+(f.al.length?' · también «'+f.al.join('», «')+'»':'')+(f.pn?' · '+f.pn:''))+'</span></span><span class="mut" aria-hidden="true">›</span></button>'}).join('')}
 function vFic(){let o='<header class="top"><button class="ibtn" data-act="vista" data-arg="ajustes" aria-label="Volver">‹</button><div class="tx"><small>'+(R.yo?esc(R.yo.nom||'')+' · Tú':'Entrenador · Ajustes')+'</small><h1>Fichas de ejercicio</h1></div>'+btnAct()+'</header><main class="wrap">';
  if(!ficPuedo())return o+'<div class="card"><p class="mut">Las fichas las hace el entrenador.</p></div></main>';
@@ -1955,34 +2011,38 @@ function vFic(){let o='<header class="top"><button class="ibtn" data-act="vista"
  if(R.ff)return o+vFicForm()+'</main>';
  if(!R.fic)return o+(R.ficErr?'<div class="card"><p class="mut">No se han podido cargar'+(R.ficErr==='accion'?': pega el almacén 3.7 en Apps Script.':'. Comprueba la conexión.')+'</p><button class="btn sec" data-act="vista" data-arg="fic">Reintentar</button></div>':'<div class="card"><div class="giro"></div></div>')+'</main>';
  const sin=ficSin();
- o+='<div class="card"><p class="mut">Cómo se hace cada ejercicio: claves técnicas, vídeos (por enlace) y fotos. A '+(R.yo?'los atletas':'tus atletas')+' les sale «Cómo se hace ›» en el ejercicio de su sesión que tenga ficha, con lo que les toca ese día. También las tienen todas en Yo › Ejercicios.</p><button class="btn" data-act="ficNueva" data-arg="">+ Nueva ficha</button></div>';
+ o+='<div class="card"><p class="mut">Cómo se hace cada ejercicio: claves técnicas, vídeos'+(vidAlm()?' (grabados desde aquí o por enlace)':' (por enlace)')+', fotos'+(vidAlm()&&!R.yo?' y un dibujo del asistente':'')+'. A '+(R.yo?'los atletas':'tus atletas')+' les sale «Cómo se hace ›» en el ejercicio de su sesión que tenga ficha, con lo que les toca ese día. También las tienen todas en Yo › Ejercicios.</p><button class="btn" data-act="ficNueva" data-arg="">+ Nueva ficha</button></div>'+vidPermHTML();
  if(sin.length)o+='<div class="card"><h2>En el plan y sin ficha</h2><p class="mut peq">Toca uno para hacerle la ficha.</p><div class="pills" style="flex-wrap:wrap;margin:0;padding:0">'+sin.map(n=>'<button class="pill" data-act="ficNueva" data-arg="'+esc(n)+'">+ '+esc(n)+'</button>').join('')+'</div></div>';
  o+='<div class="card"><h2>Fichas'+(R.fic.L.length?' ('+R.fic.L.length+')':'')+'</h2>'+(R.fic.L.length>6?'<input id="ficQ" class="inp" placeholder="Buscar un ejercicio" value="'+esc(R.ficQ||'')+'" autocomplete="off" aria-label="Buscar un ejercicio">':'')+'<div id="fic-lista">'+ficLista()+'</div></div>';
  o+='<div class="card"><h2>Pegar tu videoteca</h2><p class="mut peq">Copia de tu hoja dos columnas (ejercicio y enlace) y pégalas aquí, una por línea. Cada vídeo va a la ficha de su ejercicio; si no la tiene, se crea.</p><textarea id="ficImp" class="inp ff-ta" rows="4" placeholder="Sentadilla&#9;https://youtu.be/…"></textarea><button class="btn sec" data-act="ficImp"'+(R.ffOcup?' disabled':'')+'>Añadir los vídeos</button></div>';
  return o+'</main>'}
-function vFicForm(){const F=R.ff,ed=!!F.id,f=ed?ficDe(F.id):null,borra=ed&&(!R.yo||(f&&f.hecha===R.yo.id)),nf=F.fot.length+F.nue.length;
+function vFicForm(){const F=R.ff,ed=!!F.id,f=ed?ficDe(F.id):null,borra=ed&&(!R.yo||(f&&f.hecha===R.yo.id)),nf=F.fot.length+F.nue.length,nv=F.sub.length+F.vid.length;
  return '<div class="card"><h2>'+(ed?'Cambiar la ficha':'Nueva ficha')+'</h2>'
   +'<label class="mut" for="ffN">Ejercicio</label><input id="ffN" class="inp" maxlength="60" value="'+esc(F.n)+'" placeholder="Por ejemplo: Skipping" autocomplete="off">'
   +'<label class="mut" for="ffAl">Otros nombres (separados por comas)</label><input id="ffAl" class="inp" maxlength="300" value="'+esc(F.al)+'" placeholder="Por si en el plan lo llamas distinto" autocomplete="off">'
   +'<span class="sup">Dónde sale</span><div class="pills" role="group" aria-label="Dónde sale">'+CAN_FIC.map(([k,t])=>'<button class="pill" data-act="ffCan" data-arg="'+k+'" aria-pressed="'+(F.can===k)+'">'+esc(t)+'</button>').join('')+'</div>'
   +'<p class="mut peq">Le sale en el ejercicio de su sesión que lleve este nombre'+(F.can?', solo en '+esc(CAN_FIC_N[F.can].toLowerCase()):'')+'.</p>'
   +'<label class="mut" for="ffCl">Claves técnicas (una por línea)</label><textarea id="ffCl" class="inp ff-ta" rows="5" placeholder="Tronco recto&#10;Rodilla alta, pie en flexión">'+esc(F.cl)+'</textarea>'
-  +'<span class="sup">Vídeos</span><p class="mut peq">Por enlace: YouTube oculto, Drive («cualquiera con el enlace») o Vimeo. Se abren fuera de la app.</p>'
+  +'<span class="sup">Vídeos</span>'
+  +F.sub.map((v,i)=>'<div class="cita ff-sub"><div class="fila"><span class="sp"><b>📹 '+esc(vidMB(v.tam))+'</b> <span class="mut peq">'+esc(vidDe(v))+'</span></span><a class="lnk" href="'+esc(v.u)+'" target="_blank" rel="noopener">Ver</a><button class="lnk" data-act="ffSubQuita" data-arg="'+i+'">Quitar</button></div><input class="inp" data-ffs="'+i+'" value="'+esc(v.n||'')+'" maxlength="60" placeholder="Qué se ve (opcional)" autocomplete="off" aria-label="Qué se ve en el vídeo subido '+(i+1)+'"></div>').join('')
+  +(vidAlm()?(R.vu&&R.vu.fic===F.id&&F.id?'<div class="cita ff-sub" id="vu-est">'+vuTxt()+'</div>':R.vu&&R.vu.corre?'<p class="mut peq">Se está subiendo un vídeo de otra ficha: espera a que acabe.</p>':nv<ficMaxV()?'<button class="btn peq" data-act="ffVidSube">📹 Grabar o subir un vídeo</button>':''):'<p class="mut peq">Para grabar o subir vídeos desde aquí, pega el almacén 5.3.</p>')
+  +'<p class="mut peq">'+(vidAlm()?'Se guardan en tu Drive en su calidad original (hasta 300 MB cada uno) y a '+(R.yo?'los atletas':'tus atletas')+' les salen dentro de la app. ':'')+'También por enlace: YouTube oculto, Drive («cualquiera con el enlace») o Vimeo.</p>'
   +F.vid.map((v,i)=>'<div class="cita" style="display:flex;flex-direction:column;gap:6px;margin-bottom:6px"><input class="inp" data-ffv="'+i+'|u" value="'+esc(v.u)+'" placeholder="https://…" inputmode="url" autocomplete="off" aria-label="Enlace del vídeo '+(i+1)+'"><div class="fila"><input class="inp sp" data-ffv="'+i+'|n" value="'+esc(v.n)+'" maxlength="60" placeholder="Qué se ve (opcional)" autocomplete="off" aria-label="Qué se ve en el vídeo '+(i+1)+'"><button class="lnk" data-act="ffVidQuita" data-arg="'+i+'">Quitar</button></div></div>').join('')
-  +(F.vid.length<6?'<button class="btn sec peq" data-act="ffVidMas">+ Añadir un vídeo</button>':'')
+  +(nv<ficMaxV()?'<button class="btn sec peq" data-act="ffVidMas">🔗 Añadir un enlace</button>':'<p class="mut peq">Hasta '+ficMaxV()+' vídeos por ficha.</p>')
   +'<span class="sup">Fotos</span>'
   +(nf?'<div class="ff-fotos">'+F.fot.map((x,i)=>'<div class="ff-foto"><button class="ff-ver" data-act="ffFotoVer" data-arg="'+esc(x.fid)+'">📷 Foto '+(i+1)+'</button><button class="lnk" data-act="ffFotoQuita" data-arg="v|'+i+'">Quitar</button></div>').join('')
    +F.nue.map((x,i)=>'<div class="ff-foto"><img src="'+x.url+'" alt="Foto nueva '+(i+1)+'"><button class="lnk" data-act="ffFotoQuita" data-arg="n|'+i+'">Quitar</button></div>').join('')+'</div>':'')
   +(nf<4?'<button class="btn sec peq" data-act="ffFoto">📷 Añadir una foto</button>':'<p class="mut peq">Hasta 4 fotos.</p>')
-  +'<p class="mut peq">🔒 Pedir un dibujo de la posición al asistente: cuando actives el asistente.</p>'
+  +ffDibHTML(F)
   +(ed&&f&&f.pn?'<p class="mut peq">Último cambio: '+esc(f.pn)+'.</p>':'')
   +'<div class="fila"><button class="btn sec sp" data-act="ffCerrar">Cancelar</button><button class="btn sp" data-act="ffGuardar"'+(R.ffOcup?' disabled':'')+'>'+(R.ffOcup?'Guardando…':'Guardar')+'</button></div>'
   +(borra?'<div class="fila"><button class="lnk" data-act="ffBorrar" style="color:#b91c1c">Borrar esta ficha</button></div>':'')+'</div>'}
 function ffSync(){const F=R.ff;if(!F)return;const v=id=>{const e=$(id);return e?e.value:null};
  const n=v('ffN'),al=v('ffAl'),cl=v('ffCl');if(n!=null)F.n=n;if(al!=null)F.al=al;if(cl!=null)F.cl=cl;
- document.querySelectorAll('[data-ffv]').forEach(i=>{const[ix,k]=i.dataset.ffv.split('|'),x=F.vid[+ix];if(x)x[k]=i.value})}
+ document.querySelectorAll('[data-ffv]').forEach(i=>{const[ix,k]=i.dataset.ffv.split('|'),x=F.vid[+ix];if(x)x[k]=i.value});
+ document.querySelectorAll('[data-ffs]').forEach(i=>{const x=F.sub[+i.dataset.ffs];if(x)x.n=i.value});const dq=v('ffDibQ');if(dq!=null)F.dibQ=dq}
 // selector de foto fijo, fuera de la pantalla que se repinta
-function ffPide(cb){let f=$('ffPick');if(f)f.remove();f=document.createElement('input');f.type='file';f.accept='image/*';f.id='ffPick';f.hidden=true;
+function ffPide(cb,acc){let f=$('ffPick');if(f)f.remove();f=document.createElement('input');f.type='file';f.accept=acc||'image/*';f.id='ffPick';f.hidden=true;
  f.addEventListener('change',()=>{const x=f.files&&f.files[0];f.remove();if(x)cb(x)});document.body.appendChild(f);f.click()}
 function ffAchica(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();
  im.onload=()=>{const m=1600,k=Math.min(1,m/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
@@ -1993,28 +2053,55 @@ async function ffVer(fid){const w=window.open('','_blank');aviso('Abriendo la fo
   const url=URL.createObjectURL(new Blob([u],{type:r.tipo}));if(w)w.location.href=url;else{const a=document.createElement('a');a.href=url;a.download=r.n;document.body.appendChild(a);a.click();a.remove()}}
  catch(e){if(w)w.close();aviso('No se ha podido abrir la foto')}}
 const ffUrlOk=u=>/^https:\/\/[^\s<>"'`\\]{4,500}$/i.test(u);
-async function ffGuardar(){const F=R.ff;if(!F||R.ffOcup)return;ffSync();const n=F.n.trim();if(!n){aviso('Ponle nombre al ejercicio');return}
- const vid=F.vid.map(v=>({u:String(v.u||'').trim(),n:String(v.n||'').trim()})).filter(v=>v.u);if(vid.some(v=>!ffUrlOk(v.u))){aviso('Los enlaces de vídeo tienen que empezar por https://');return}
- R.ffOcup=true;pintar();
+async function ffGuardar(seguir){const F=R.ff;if(!F||R.ffOcup)return false;ffSync();const n=F.n.trim();if(!n){aviso('Ponle nombre al ejercicio');return false}
+ const vid=F.vid.map(v=>({u:String(v.u||'').trim(),n:String(v.n||'').trim()})).filter(v=>v.u);if(vid.some(v=>!ffUrlOk(v.u))){aviso('Los enlaces de vídeo tienen que empezar por https://');return false}
+ if(vid.length+F.sub.length>ficMaxV()){aviso('Como mucho '+ficMaxV()+' vídeos por ficha');return false}
+ R.ffOcup=true;pintar();let bien=false;
  try{for(let i=0;i<F.nue.length;){const x=F.nue[i];aviso('Subiendo la foto…');const r=await api('g.ficSubir',{n:x.n,tipo:x.tipo,b64:x.b64},180000);F.fot.push({fid:r.fid,n:r.n,tipo:r.tipo});F.nue.splice(i,1)}   // ya subida: si luego falla, no se sube otra vez
-  const f={id:F.id||'',n,al:F.al.split(',').map(x=>x.trim()).filter(Boolean),can:F.can,cl:F.cl.split('\n').map(x=>x.trim()).filter(Boolean),vid,fot:F.fot};
-  R.fic=await api('g.ficha',{f},60000);R.ff=null;aviso('Ficha guardada')}
+  const f={id:F.id||'',n,al:F.al.split(',').map(x=>x.trim()).filter(Boolean),can:F.can,cl:F.cl.split('\n').map(x=>x.trim()).filter(Boolean),vid:F.sub.map(v=>({fid:v.fid,u:v.u,n:String(v.n||'').trim()})).concat(vid),fot:F.fot};
+  const r=await api('g.ficha',{f},60000);R.fic=r;
+  if(seguir){const x=ficDe(r.id);if(x&&R.ff===F){F.id=x.id;F.fot=x.fot.map(y=>Object.assign({},y));F.sub=x.vid.filter(v=>v.fid).map(v=>Object.assign({},v))}}else{R.ff=null;aviso('Ficha guardada')}
+  bien=true}
  catch(e){aviso(e&&e.code==='red'?'No se ha podido guardar. Comprueba la conexión.':e&&e.code==='permiso'?'No tienes permiso para esto':e&&e.msg?e.msg:'No se ha podido guardar')}
- finally{R.ffOcup=false;pintar()}}
+ finally{R.ffOcup=false;if(R.ff)ffSync();pintar()}return bien}
 function ficImpLineas(t){return String(t||'').split(/\r?\n/).map(l=>{const m=/https:\/\/\S+/i.exec(l);if(!m)return null;const n=l.slice(0,m.index).replace(/[\t;,|·–—:\-\s]+$/,'').replace(/^[\s"']+|[\s"']+$/g,'').trim();return n?{n,u:m[0].replace(/[),;"']+$/,'')}:null}).filter(Boolean)}
 async function ficAcc(a,g){
- if(a==='ficNueva'){if(!ficPuedo())return true;R.ff={n:g||'',al:'',can:EJ_FUE.includes(g)?'fuerza':'',cl:'',vid:[{u:'',n:''}],fot:[],nue:[]};pintar();return true}
- if(a==='ficAbrir'){const f=ficDe(g);if(!f)return true;R.ff={id:f.id,n:f.n,al:(f.al||[]).join(', '),can:f.can||'',cl:(f.cl||[]).join('\n'),vid:f.vid.length?f.vid.map(v=>({u:v.u,n:v.n||''})):[{u:'',n:''}],fot:f.fot.map(x=>Object.assign({},x)),nue:[]};pintar();return true}
+ if(a==='vidPerm'){const[id,s]=g.split('|'),x=atDe(id);if(s==='0'&&x.vidP&&x.vidP.e==='si'&&!confirm('¿Quitar el permiso de subir vídeos a '+x.nombre+'? Los que ya ha subido siguen en las fichas.'))return true;
+  try{const r=await api('g.vidPerm',{id,si:s==='1'},45000);R.L=r.atletas||R.L;guardaCache();aviso(s==='1'?'Permiso dado: ya puede subir vídeos desde su app':x.vidP&&x.vidP.e==='si'?'Permiso quitado':'Hecho: no puede subir vídeos')}
+  catch(e){aviso(e&&e.code==='accion'?'Pega el almacén 5.3 en Apps Script':e&&e.msg?e.msg:'No se ha podido cambiar')}
+  pintar();return true}
+ if(a==='ficNueva'){if(!ficPuedo())return true;R.ff={k:Date.now(),n:g||'',al:'',can:EJ_FUE.includes(g)?'fuerza':'',cl:'',vid:[],sub:[],fot:[],nue:[],dib:null};pintar();return true}
+ if(a==='ficAbrir'){const f=ficDe(g);if(!f)return true;R.ff={k:Date.now(),id:f.id,n:f.n,al:(f.al||[]).join(', '),can:f.can||'',cl:(f.cl||[]).join('\n'),vid:f.vid.filter(v=>!v.fid).map(v=>({u:v.u,n:v.n||''})),sub:f.vid.filter(v=>v.fid).map(v=>Object.assign({},v)),fot:f.fot.map(x=>Object.assign({},x)),nue:[],dib:f.dib||null};pintar();return true}
  if(!R.ff&&a!=='ficImp')return a.startsWith('ff');
  if(a==='ffCerrar'){R.ff=null;pintar();return true}
  if(a==='ffCan'){ffSync();R.ff.can=g;pintar();return true}
- if(a==='ffVidMas'){ffSync();if(R.ff.vid.length<6)R.ff.vid.push({u:'',n:''});pintar();return true}
- if(a==='ffVidQuita'){ffSync();R.ff.vid.splice(+g,1);if(!R.ff.vid.length)R.ff.vid.push({u:'',n:''});pintar();return true}
+ if(a==='ffVidMas'){ffSync();if(R.ff.vid.length+R.ff.sub.length<ficMaxV())R.ff.vid.push({u:'',n:''});pintar();return true}
+ if(a==='ffVidQuita'){ffSync();R.ff.vid.splice(+g,1);pintar();return true}
+ if(a==='ffSubQuita'){ffSync();if(R.ff.sub[+g]&&confirm('¿Quitar este vídeo de la ficha? Al guardar, va a la papelera de tu Drive.')){R.ff.sub.splice(+g,1);pintar()}return true}
+ if(a==='ffVidSube'){ffSync();if(R.vu&&R.vu.corre)return true;if(!vidAlm()){aviso('Pega el almacén 5.3 en Apps Script');return true}
+  if(R.ff.sub.length+R.ff.vid.filter(v=>String(v.u||'').trim()).length>=ficMaxV()){aviso('Como mucho '+ficMaxV()+' vídeos por ficha');return true}
+  ffPide(async file=>{if(!vidVale(file)){aviso('Solo vídeos (MP4, MOV, WebM o 3GP)');return}
+   if(file.size>300*1048576){aviso('El vídeo pasa de 300 MB: grábalo más corto o en 1080p en vez de 4K');return}
+   if(file.size<1000){aviso('Ese vídeo está vacío');return}
+   if(!R.ff)return;ffSync();if(!R.ff.id){aviso('Guardando la ficha…');if(!await ffGuardar(true))return}
+   R.vu={fic:R.ff.id,file,tam:file.size,off:0,n:String(file.name||'vídeo').slice(0,80)};vuBucle()},'video/*');return true}
+ if(a==='ffVidSigue'){if(R.vu&&!R.vu.corre&&R.vu.puedeSeguir)vuBucle();return true}
+ if(a==='ffVidCierra'){if(R.vu&&!R.vu.corre){R.vu=null;ffRepinta()}return true}
+ if(a==='ffVidPara'){if(R.vu&&R.vu.corre&&confirm('¿Cancelar la subida del vídeo?'))R.vu.parar=true;return true}
+ if(a==='ffDib'){ffSync();const F=R.ff;if(!F.n.trim()){aviso('Ponle nombre al ejercicio');return true}if(R.ffDibOcup||!iaListo())return true;R.ffDibOcup=true;F.dibN=null;pintar();
+  try{const r=await api('g.ficDibujo',{n:F.n.trim(),can:F.can,cl:F.cl.split('\n').map(x=>x.trim()).filter(Boolean),pide:String(F.dibQ||'').trim()},180000);if(R.ff===F)F.dibN={svg:r.svg,nota:r.nota||''}}
+  catch(e){aviso(iaErr(e))}finally{R.ffDibOcup=false;if(R.ff)ffRepinta()}return true}
+ if(a==='ffDibNo'){ffSync();R.ff.dibN=null;pintar();return true}
+ if(a==='ffDibUsa'){ffSync();const F=R.ff;if(!F.dibN||R.ffOcup)return true;if(!F.id){aviso('Guardando la ficha…');if(!await ffGuardar(true))return true}
+  R.ffOcup=true;ffRepinta();try{const r=await api('g.ficDibPon',{fic:F.id,svg:F.dibN.svg},60000);R.fic=r;const x=ficDe(F.id);F.dib=(x&&x.dib)||null;if(F.dib)DIBU[F.dib.fid]=URL.createObjectURL(new Blob([F.dibN.svg],{type:'image/svg+xml'}));F.dibN=null;aviso('Dibujo guardado: ya sale en la ficha')}
+  catch(e){aviso(e&&e.msg?e.msg:'No se ha podido guardar el dibujo')}finally{R.ffOcup=false;if(R.ff)ffRepinta()}return true}
+ if(a==='ffDibQuita'){const F=R.ff;if(!F.dib||!F.id||R.ffOcup||!confirm('¿Quitar el dibujo de esta ficha?'))return true;R.ffOcup=true;ffRepinta();
+  try{const r=await api('g.ficDibPon',{fic:F.id,quitar:true},60000);R.fic=r;F.dib=null;aviso('Dibujo quitado')}catch(e){aviso(e&&e.msg?e.msg:'No se ha podido quitar')}finally{R.ffOcup=false;if(R.ff)ffRepinta()}return true}
  if(a==='ffFoto'){ffSync();ffPide(async file=>{if(!/^image\//.test(file.type||'')){aviso('Solo fotos');return}try{const x=await ffAchica(file);if(R.ff&&R.ff.fot.length+R.ff.nue.length<4){ffSync();R.ff.nue.push(x);pintar()}}catch(e){aviso('No se ha podido leer la foto')}});return true}
  if(a==='ffFotoQuita'){ffSync();const[k,i]=g.split('|');(k==='v'?R.ff.fot:R.ff.nue).splice(+i,1);pintar();return true}
  if(a==='ffFotoVer'){ffVer(g);return true}
  if(a==='ffGuardar'){ffGuardar();return true}
- if(a==='ffBorrar'){if(!confirm('¿Borrar la ficha de «'+R.ff.n+'»? También se borran sus fotos.'))return true;R.ffOcup=true;pintar();
+ if(a==='ffBorrar'){if(!confirm('¿Borrar la ficha de «'+R.ff.n+'»? También se borran sus fotos'+(R.ff.sub.length?', sus vídeos subidos':'')+(R.ff.dib?' y su dibujo':'')+'.'))return true;R.ffOcup=true;pintar();
   try{R.fic=await api('g.ficBorrar',{id:R.ff.id},60000);R.ff=null;aviso('Ficha borrada')}catch(e){aviso(e&&e.msg?e.msg:'No se ha podido borrar')}finally{R.ffOcup=false;pintar()}return true}
  if(a==='ficImp'){const t=$('ficImp'),L=ficImpLineas(t&&t.value);if(!L.length){aviso('Pega líneas con el ejercicio y su enlace (https://…)');return true}
   R.ffOcup=true;pintar();try{const r=await api('g.ficImport',{L},90000);R.fic=r;aviso((r.con?r.con+(r.con===1?' vídeo añadido':' vídeos añadidos'):'Ningún vídeo nuevo')+(r.nuevas?' · '+r.nuevas+(r.nuevas===1?' ficha nueva':' fichas nuevas'):'')+(r.mal?' · '+r.mal+' sin poder añadir':''))}
@@ -2027,7 +2114,7 @@ function vista(){if(!R.cfg)return vClave();
  if(R.vista==='aform'&&R.af)return vAForm();
  const v=R.vista==='asis'?vAsis():R.vista==='refs'?vRefs():R.vista==='fic'?vFic():R.vista==='pers'&&!R.yo?vPers():R.vista==='cal'?vCal():R.vista==='docs'?vDocs():R.vista==='grupo'?vGrupoT():R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+fab()+tabs()}
 let ultVista='';
-function pintar(){const app=$('app'),cl=R.vista+'|'+R.sel+(R.vista==='ficha'?R.ft+(R.sf?'sf'+R.sf.k:''):'')+(R.vista==='ftests'?TS.clave(R.tv):'')+(R.vista==='tests'?R.tsg.ver+R.tsg.filtro:'')+(R.vista==='fantro'?JSON.stringify(R.av):'')+(R.vista==='tform'&&R.tf?R.tf.tipo:'')+(R.vista==='cal'?R.cv.pest+(R.cv.f?'f':'')+(R.cv.sf?'s':'')+(R.cv.stf?'t':''):'')+(R.vista==='fic'&&R.ff?'ff'+(R.ff.id||'n'):''),y=window.scrollY;app.innerHTML=vista();window.scrollTo(0,cl===ultVista?y:0);ultVista=cl}
+function pintar(){const app=$('app'),cl=R.vista+'|'+R.sel+(R.vista==='ficha'?R.ft+(R.sf?'sf'+R.sf.k:''):'')+(R.vista==='ftests'?TS.clave(R.tv):'')+(R.vista==='tests'?R.tsg.ver+R.tsg.filtro:'')+(R.vista==='fantro'?JSON.stringify(R.av):'')+(R.vista==='tform'&&R.tf?R.tf.tipo:'')+(R.vista==='cal'?R.cv.pest+(R.cv.f?'f':'')+(R.cv.sf?'s':'')+(R.cv.stf?'t':''):'')+(R.vista==='fic'&&R.ff?'ff'+(R.ff.k||R.ff.id||'n'):''),y=window.scrollY;app.innerHTML=vista();window.scrollTo(0,cl===ultVista?y:0);ultVista=cl}
 
 // ---------- El asistente (25, 69, 88, 93–95, 118) · almacén 4.5 ----------
 // Tú le hablas o escribes; tu Google quita los nombres y los datos personales y se lo pasa a Claude (API de Anthropic).
