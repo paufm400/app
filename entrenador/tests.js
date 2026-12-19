@@ -568,7 +568,50 @@ function lvGrupo(porAt, nombre, V) {
 const chipEst = it => it.est === 'pend' ? '<span class="ts-chip ts-p">Pendiente</span>' : it.est === 'rech' ? '<span class="ts-chip ts-r">Rechazado</span>' : it.val && it.val.corr ? '<span class="ts-chip ts-ok">Corregido</span>' : '';
 const kpi = (L) => '<div class="ts-kpis">' + L.filter(Boolean).map(([t, v, s]) => '<div><span>' + esc(t) + '</span><b>' + v + '</b>' + (s ? '<small>' + esc(s) + '</small>' : '') + '</div>').join('') + '</div>';
 const nota = t => '<p class="ts-nota">' + t + '</p>';
-const fila = (it, extra) => { const R = C(it); return '<button class="ts-fila" data-act="tsv" data-arg="det:' + esc(it.id) + '"><span class="ts-fi"><b>' + esc(R.titulo) + '</b><small>' + esc(R.sub || '') + '</small></span><span class="ts-fd"><b>' + esc(R.marca) + '</b><small>' + esc(fDia(it.dia)) + '</small>' + chipEst(it) + (extra || '') + '</span></button>'; };
+// ---------- tiempo: viento, presión y temperatura del día y la hora del test (it.meteo) ----------
+// Lo pide la app del entrenador a Open-Meteo (open-meteo.com, CC BY 4.0) y se guarda en el registro; la app del atleta solo lo enseña.
+// it.meteo = {v, dir, r, p, pm, t, hr, ele, lat, lon, h, lug, rum, fav, cub, pre, ts}: viento medio y racha (m/s, a 10 m), de dónde viene (°),
+// presión en el sitio y a nivel del mar (hPa), °C, humedad (%), altitud (m), hora, sitio, rumbo de carrera de la recta (°), viento en la recta (m/s), pista cubierta, previsión
+const RUMBOS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'];
+const rumbo = g => (g == null || g === '' || !isFinite(g)) ? '' : RUMBOS[Math.round((((+g % 360) + 360) % 360) / 22.5) % 16];
+// flecha hacia donde va el viento (el viento «del N» sopla hacia el S)
+const flecha = g => (g == null || g === '' || !isFinite(g)) ? '' : '<svg class="ts-fle" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" style="transform:rotate(' + Math.round(((+g + 180) % 360 + 360) % 360) + 'deg)"><path d="M8 1l5 8H9.3v6H6.7V9H3z" fill="currentColor"/></svg>';
+function densidad(p, t, hr) {   // kg/m³ del aire húmedo (hPa, °C, %)
+  if (!(p > 0) || t == null || !isFinite(t)) return null;
+  const es = 6.1078 * Math.pow(10, 7.5 * t / (t + 237.3)), e = (hr == null ? 50 : hr) / 100 * es, T = t + 273.15;
+  return ((p - e) * 100) / (287.05 * T) + (e * 100) / (461.495 * T);
+}
+// viento en la recta: la parte que va en el sentido de carrera (+ a favor, − en contra)
+const enRecta = (v, dir, rum) => (v == null || dir == null || rum == null || rum === '' || !isFinite(v) || !isFinite(dir) || !isFinite(rum)) ? null : Math.round(v * Math.cos((+dir + 180 - rum) * Math.PI / 180) * 10) / 10;
+const windy = (lat, lon) => { const a = (+lat).toFixed(3), b = (+lon).toFixed(3); return 'https://www.windy.com/' + a + '/' + b + '?' + a + ',' + b + ',12'; };
+const OMET = '<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0)';
+function meteoCorto(m) {   // en una línea, para listas
+  if (!m) return '';
+  if (m.cub) return 'Pista cubierta' + (m.p ? ' · ' + n(m.p) + ' hPa' : '');
+  return [m.v != null ? n(m.v, 1) + ' m/s' + (m.dir != null ? ' del ' + rumbo(m.dir) : '') : '', m.r != null ? 'rachas ' + n(m.r, 1) : '', m.fav != null ? sg(m.fav, 1) + ' en la recta' : '', m.p ? n(m.p) + ' hPa' : '', m.t != null ? n(m.t) + ' °C' : ''].filter(Boolean).join(' · ');
+}
+function meteoHTML(m, o) {
+  o = o || {};
+  const rho = densidad(m.p, m.t, m.hr), donde = [m.h, m.lug].filter(Boolean).join(' · ');
+  let h = '<div class="ts-card ts-met"><div class="ts-ch"><h3>Tiempo</h3>' + (donde ? '<span class="ts-fe">' + esc(donde) + '</span>' : '') + '</div>';
+  if (m.cub) h += kpi([['Pista', 'Cubierta', 'sin viento'], m.p ? ['Presión', n(m.p) + ' hPa', m.ele != null ? 'a ' + n(m.ele) + ' m de altitud' : ''] : null]) + nota('Pista cubierta: el viento no cuenta. La presión es la de fuera, casi la misma que dentro.');
+  else {
+    h += kpi([m.v != null ? ['Viento', n(m.v, 1) + ' m/s ' + flecha(m.dir), m.dir != null ? 'del ' + rumbo(m.dir) + ' (' + Math.round(m.dir) + '°)' : ''] : null, m.r != null ? ['Rachas', n(m.r, 1) + ' m/s', 'máximas'] : null,
+      m.fav != null ? ['En la recta', sg(m.fav, 1) + ' m/s', m.fav >= 0 ? 'a favor' : 'en contra'] : null, m.p ? ['Presión', n(m.p) + ' hPa', m.ele != null ? 'a ' + n(m.ele) + ' m de altitud' : ''] : null,
+      m.t != null ? ['Temperatura', n(m.t, 1) + ' °C', m.hr != null ? 'humedad ' + n(m.hr) + ' %' : ''] : null, rho ? ['Densidad del aire', n(rho, 3), 'kg/m³'] : null]);
+    h += nota((m.fav != null ? '«En la recta»: la parte del viento que va en el sentido de carrera de la recta principal (+ a favor, − en contra). ' : '') + 'Es el viento del modelo meteorológico a 10 m de altura y en campo abierto, no el del anemómetro de la pista: tómalo como orientativo.' + (m.pre ? ' Es la previsión: «Actualizar el tiempo» trae lo que hizo.' : ''));
+  }
+  h += '<p class="ts-fuente">' + (m.lat != null && m.lon != null ? '<a href="' + esc(windy(m.lat, m.lon)) + '" target="_blank" rel="noopener">Ver en Windy ›</a> · ' : '') + 'Datos: ' + OMET + '</p>';
+  return h + (o.btn || '') + '</div>';
+}
+const conMeteo = tipo => { const s = (TT[tipo] || {}).sec; return s === 'carrera' || s === 'compe'; };
+function meteoCard(it, opts) {   // en el informe: el tiempo guardado y, en la app del entrenador, el botón para traerlo
+  const b = opts && typeof opts.meteo === 'function' && conMeteo(it.tipo) ? opts.meteo(it) || '' : '';
+  if (it.meteo && typeof it.meteo === 'object') return meteoHTML(it.meteo, { btn: b });
+  return b ? '<div class="ts-card ts-met"><h3>Tiempo</h3><p class="ts-sub">Viento, presión y temperatura de ese día y esa hora.</p>' + b + '</div>' : '';
+}
+const metFila = m => !m || typeof m !== 'object' ? '' : m.cub ? 'cubierta' : m.fav != null ? '🌬 ' + sg(m.fav, 1) + ' m/s en la recta' : m.v != null ? '🌬 ' + n(m.v, 1) + ' m/s' : '';
+const fila = (it, extra) => { const R = C(it), mf = metFila(it.meteo); return '<button class="ts-fila" data-act="tsv" data-arg="det:' + esc(it.id) + '"><span class="ts-fi"><b>' + esc(R.titulo) + '</b><small>' + esc([R.sub || '', mf].filter(Boolean).join(' · ')) + '</small></span><span class="ts-fd"><b>' + esc(R.marca) + '</b><small>' + esc(fDia(it.dia)) + '</small>' + chipEst(it) + (extra || '') + '</span></button>'; };
 const btnAdd = (sec, tipo, t) => '<button class="ts-add" data-act="tsNuevo" data-arg="' + sec + ':' + (tipo || '') + '">+ ' + esc(t) + '</button>';
 const verEvo = (key, k) => k > 1 ? '<button class="ts-lnk" data-act="tsv" data-arg="evo:' + esc(key) + '">Ver la evolución (' + k + ')</button>' : '';
 
@@ -1024,7 +1067,7 @@ function detalle(it, items, opts, V) {
   const m = R.ms[0], an = m && anterior(items, it, m.key);
   if (an) { const dif = m.m - an.m.m, mejor = m.mej === 'max' ? dif > 0 : dif < 0; o += nota('Frente al anterior (' + fDia(an.it.dia) + ', ' + esc(an.m.fmt(an.m.m)) + '): <b style="color:' + (dif === 0 ? 'inherit' : mejor ? '#16a34a' : '#dc2626') + '">' + (dif === 0 ? 'igual' : esc(fDif(m, dif))) + '</b>.' + (it.tipo === 'salto' && (an.it.d || {}).met && (it.d || {}).met && an.it.d.met !== it.d.met ? ' Ojo: el anterior se midió con ' + esc(an.it.d.met.toLowerCase()) + ' y este con ' + esc(it.d.met.toLowerCase()) + '; la altura cambia según el aparato.' : '')); }
   if (m) o += '<div class="ts-acc">' + verEvo(m.key, serie(items, m.key).length) + '</div>';
-  o += '</div>';
+  o += '</div>' + meteoCard(it, opts);
   if (it.tipo === 'compe' && opts.cmp !== false) o += cmpCard(it, items, opts, V || {});
   if (it.obs) o += '<div class="ts-card"><h3>Observaciones</h3><p>' + esc(it.obs) + '</p></div>';
   if (it.d && it.d.sens) o += '<div class="ts-card"><h3>Sensaciones</h3><p>' + esc(it.d.sens) + '</p></div>';
@@ -1219,6 +1262,8 @@ function form(F, opts) {
   let o = '';
   if (!F.id) o += grupo('Test', ops('tipo', ORDEN[F.sec].map(t => [t, TT[t].n]), tipo, 'ts-ops3'));
   o += '<label class="ts-campo">Fecha<input type="date" data-tf="dia" value="' + esc(F.dia || '') + '" max="' + esc(opts.hoy || '') + '"></label>';
+  const hora = '<label class="ts-campo">Hora · opcional<input type="time" data-tk="hora" value="' + esc(d.hora || '') + '"></label>';
+  if ((TT[tipo] || {}).sec === 'carrera') o += grupo('Dónde y a qué hora', '<div class="ts-dos">' + campo(F, 'lugar', 'Lugar · opcional', 'La pista de siempre', 'text') + hora + '</div>') + '<p class="ts-ayuda">Para el viento y la presión de ese momento. Si lo dejas en blanco, se toman la pista y la hora de siempre.</p>';
   if (tipo === 'vam') o += grupo('Test de VAM', campo(F, 'dur', 'Duración (min:s o s)', "5:30", 'text') + campo(F, 'dist', 'Distancia (m)', '1520', 'numeric'), 'ts-dos');
   else if (SERIES[tipo]) {
     const [D, paso] = SERIES[tipo], ac = d.fmt !== 'par';
@@ -1267,7 +1312,7 @@ function form(F, opts) {
     o += '<div class="ts-grupo"><span class="ts-gt">Cada carga</span>' + (d.filas || []).map((f, i) => '<div class="ts-filaf"><div class="ts-dos">' + campo(F, 'filas.' + i + '.kg', 'Carga (kg)', '', 'decimal') + campo(F, 'filas.' + i + '.v', 'Vel. máx. (m/s)', '', 'decimal') + campo(F, 'filas.' + i + '.t', 'Tiempo (s)', '', 'decimal') + campo(F, 'filas.' + i + '.dist', 'Distancia (m)', '', 'decimal') + '</div>' + ((d.filas || []).length > 1 ? '<button type="button" class="ts-lnk" data-act="ts" data-arg="filaQuita|' + i + '">Quitar esta carga</button>' : '') + '</div>').join('') + '<button type="button" class="ts-add" data-act="ts" data-arg="filaMas">+ Otra carga</button><p class="ts-ayuda">Con dos cargas o más (en resistido) sale tu recta carga–velocidad: cuánto pierdes cada 10 kg y qué carga usar para cada objetivo.</p></div>';
   } else if (tipo === 'compe') {
     o += grupo('Prueba', ops('prueba', PRUEBAS, d.prueba, 'ts-ops3'));
-    o += grupo('La competición', campo(F, 'compe', 'Competición', 'Control pista cubierta', 'text') + campo(F, 'lugar', 'Lugar', '', 'text') + campo(F, 'ronda', 'Ronda', 'Final', 'text') + campo(F, 'viento', 'Viento (m/s)', '+0,4', 'text') + campo(F, 'marca', 'Marca oficial', '49,50', 'text') + campo(F, 'puesto', 'Puesto', '', 'numeric') + campo(F, 'calle', 'Calle', '', 'numeric'), 'ts-dos');
+    o += grupo('La competición', campo(F, 'compe', 'Competición', 'Control pista cubierta', 'text') + campo(F, 'lugar', 'Lugar', '', 'text') + '<label class="ts-campo">Hora · opcional<input type="time" data-tk="hora" value="' + esc(d.hora || '') + '"></label>' + campo(F, 'ronda', 'Ronda', 'Final', 'text') + campo(F, 'viento', 'Viento (m/s)', '+0,4', 'text') + campo(F, 'marca', 'Marca oficial', '49,50', 'text') + campo(F, 'puesto', 'Puesto', '', 'numeric') + campo(F, 'calle', 'Calle', '', 'numeric'), 'ts-dos');
     const vallas = d.prueba === '400 m vallas', P = puntos(d);
     if (!vallas) o += grupo('Parciales cada', ops('tramo', (TRAMOS[d.prueba] || []).map(x => [x, x + ' m']), d.tramo, 'ts-ops3'));
     o += grupo(vallas ? 'Tiempo acumulado en cada valla (s)' : 'Tiempo acumulado (s)', P.map((x, i) => campo(F, 't.' + i, vallas ? VALLAS[i] : x + ' m', '', 'text')).join(''), 'ts-tres');
@@ -1313,11 +1358,15 @@ function limpia(F) {   // registro listo para guardar
   if (F.tipo === 'ref') return limpiaRef(F);
   const d = JSON.parse(JSON.stringify(F.d || {}));
   if (Array.isArray(d.filas)) d.filas = d.filas.filter(f => f && Object.values(f).some(v => String(v || '').trim()));
-  return { id: F.id || ('t' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)), sec: (TT[F.tipo] || {}).sec, tipo: F.tipo, dia: F.dia, d, obs: String(F.obs || '').trim().slice(0, 2000), arch: (F.arch || []).slice(0, 10) };
+  const o = { id: F.id || ('t' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)), sec: (TT[F.tipo] || {}).sec, tipo: F.tipo, dia: F.dia, d, obs: String(F.obs || '').trim().slice(0, 2000), arch: (F.arch || []).slice(0, 10) };
+  // el tiempo guardado sigue si no cambian el día, la hora ni el lugar (si cambian, la app del entrenador lo vuelve a pedir)
+  const m = F.meteo;
+  if (m && typeof m === 'object' && conMeteo(F.tipo) && m.dia === F.dia && String(m.qh || '') === String(d.hora || '') && String(m.ql || '') === String(d.lugar || '')) o.meteo = JSON.parse(JSON.stringify(m));
+  return o;
 }
-function desde(it) { return { id: it.id, sec: it.sec, tipo: it.tipo, dia: it.dia, d: JSON.parse(JSON.stringify(it.d || {})), obs: it.obs || '', arch: (it.arch || []).slice() }; }
+function desde(it) { const F = { id: it.id, sec: it.sec, tipo: it.tipo, dia: it.dia, d: JSON.parse(JSON.stringify(it.d || {})), obs: it.obs || '', arch: (it.arch || []).slice() }; if (it.meteo && typeof it.meteo === 'object') F.meteo = JSON.parse(JSON.stringify(it.meteo)); return F; }
 function resumen(it) { const R = C(it); return R.titulo + ' · ' + R.marca + (R.sub && R.sub !== R.titulo ? ' · ' + R.sub : ''); }
-const CSS = '.ts-que{font-size:13px;line-height:1.45}.ts-que summary{cursor:pointer;color:var(--pri);font-weight:800;min-height:32px;display:flex;align-items:center}.ts-que p{margin:4px 0 0}.ts-semb{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:8px}.ts-semh{display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:14px}.ts-semc{color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap}.ts-semp{padding:2px 8px;font-size:11.5px}.ts-fuente{margin:0;font-size:11.5px;color:var(--mut);line-height:1.4}.ts-rec{margin:0;font-size:13px;line-height:1.45;background:var(--chip);border-radius:10px;padding:8px 10px}.ts-tab span .ts-pt{vertical-align:middle}.ts-leyz{flex-wrap:wrap;gap:10px}.ts-leyz span{display:inline-flex;align-items:center;gap:4px}.ts-leyz i{width:10px;height:10px;border-radius:3px;display:inline-block}.ts-umb b small{display:block;font-size:11px;color:var(--mut);font-weight:600}.ts-tab b .ts-semc{display:inline-block}'
+const CSS = '.ts-fle{vertical-align:-2px;margin-left:2px}.ts-met .ts-fuente a{color:var(--pri);font-weight:700}.ts-que{font-size:13px;line-height:1.45}.ts-que summary{cursor:pointer;color:var(--pri);font-weight:800;min-height:32px;display:flex;align-items:center}.ts-que p{margin:4px 0 0}.ts-semb{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:8px}.ts-semh{display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:14px}.ts-semc{color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap}.ts-semp{padding:2px 8px;font-size:11.5px}.ts-fuente{margin:0;font-size:11.5px;color:var(--mut);line-height:1.4}.ts-rec{margin:0;font-size:13px;line-height:1.45;background:var(--chip);border-radius:10px;padding:8px 10px}.ts-tab span .ts-pt{vertical-align:middle}.ts-leyz{flex-wrap:wrap;gap:10px}.ts-leyz span{display:inline-flex;align-items:center;gap:4px}.ts-leyz i{width:10px;height:10px;border-radius:3px;display:inline-block}.ts-umb b small{display:block;font-size:11px;color:var(--mut);font-weight:600}.ts-tab b .ts-semc{display:inline-block}'
   + '.ts-cmpq{display:flex;flex-direction:column;gap:4px;font-size:13px}.ts-cmpq>span{display:flex;align-items:center;gap:8px}.ts-cmpq i{width:12px;height:12px;border-radius:3px;flex:none}.ts-ca{color:#2f5fd0}.ts-cb{color:#c2410c}.ts-cmp .ts-add{margin-top:2px}.ts-t6c div{grid-template-columns:1.3fr repeat(5,1fr)}.ts-t4.ts-t6c div{grid-template-columns:1.3fr 1fr 1fr 1fr}.ts-t6c span{white-space:nowrap}'
   + '.ts-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--chip);border-radius:12px;padding:4px}.ts-seg button{min-height:42px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-size:14px;font-weight:800;cursor:pointer}.ts-seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(29,35,48,.18)}'
   + '.ts-pills{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.ts-pills::-webkit-scrollbar{display:none}.ts-pills button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;border:1px solid var(--line);background:var(--card);color:var(--ink)}.ts-pills button[aria-pressed=true]{background:#1d2330;color:#fff;border-color:#1d2330}'
@@ -1373,5 +1422,5 @@ function marcasUC(L, desde) {
   }
   return o;
 }
-G.TS = { mssDe, perfilSalto, sfvOpt, hSalto, potDe, nivel, EXPL, TT, SEC, ORDEN, calc: C, clave, grupo: histGrupo, navG, marcasUC, vista, detalle, informe, nav, form, clic, input, valida, limpia, desde, resumen, nuevoD, CSS, tiempo, fT, fDia, fDiaL, perfilFV, barras, linea, chipEst, serie, curva, compara, nuevaRef, refDesde };
+G.TS = { rumbo, flecha, densidad, enRecta, windy, meteoCorto, meteoHTML, conMeteo, OMET, mssDe, perfilSalto, sfvOpt, hSalto, potDe, nivel, EXPL, TT, SEC, ORDEN, calc: C, clave, grupo: histGrupo, navG, marcasUC, vista, detalle, informe, nav, form, clic, input, valida, limpia, desde, resumen, nuevoD, CSS, tiempo, fT, fDia, fDiaL, perfilFV, barras, linea, chipEst, serie, curva, compara, nuevaRef, refDesde };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -170,11 +170,11 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 <div id="app"><div class="wrap" style="padding-top:40vh;text-align:center"><div class="giro"></div></div></div>
 <div id="aviso" role="status" aria-live="polite"></div>
 <script src="tests.js"></script><script src="entrenos.js"></script><script src="carga.js"></script>
-<script src="antropo.js"></script><script src="lesion.js"></script><script src="salud.js"></script><script src="reloj.js"></script>
+<script src="antropo.js"></script><script src="lesion.js"></script><script src="salud.js"></script><script src="reloj.js"></script><script src="tiempo.js"></script>
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.39';
+const VERSION='Entrenador v1.40';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -483,7 +483,7 @@ const ICO={hoy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
  ts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
  gr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 8-8"/><path d="M3 21h18"/></svg>',
  aj:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>'};
-function tabs(){const t=R.yo?[['hoy','Revisión',ICO.hoy]].concat((R.L||[]).some(x=>pv(x,'tests'))?[['tests','Tests',ICO.ts]]:[]).concat([['atletas','Atletas',ICO.atl],['ajustes','Tú',ICO.aj]]):[['hoy','Revisión',ICO.hoy],['grupo','Grupo',ICO.gr],['tests','Tests',ICO.ts],['atletas','Atletas',ICO.atl],['ajustes','Ajustes',ICO.aj]],v=R.vista==='ftests'&&R.volverFt==='tests'?'tests':R.vista==='ficha'||R.vista==='ftests'||R.vista==='fantro'||R.vista==='aform'?'atletas':R.vista==='tform'?(R.volverTf==='tests'?'tests':R.volverTf==='refs'?'ajustes':'atletas'):R.vista==='cal'||R.vista==='docs'?'hoy':R.vista==='pers'||R.vista==='fic'||R.vista==='refs'?'ajustes':R.vista,np=R.yo&&!(R.L||[]).some(x=>pv(x,'testsE'))?0:pendientes().length;
+function tabs(){const t=R.yo?[['hoy','Revisión',ICO.hoy]].concat((R.L||[]).some(x=>pv(x,'tests'))?[['tests','Tests',ICO.ts]]:[]).concat([['atletas','Atletas',ICO.atl],['ajustes','Tú',ICO.aj]]):[['hoy','Revisión',ICO.hoy],['grupo','Grupo',ICO.gr],['tests','Tests',ICO.ts],['atletas','Atletas',ICO.atl],['ajustes','Ajustes',ICO.aj]],v=R.vista==='ftests'&&R.volverFt==='tests'?'tests':R.vista==='ficha'||R.vista==='ftests'||R.vista==='fantro'||R.vista==='aform'?'atletas':R.vista==='tform'?(R.volverTf==='tests'?'tests':R.volverTf==='refs'?'ajustes':'atletas'):R.vista==='cal'||R.vista==='docs'?'hoy':R.vista==='pers'||R.vista==='fic'||R.vista==='refs'||R.vista==='pista'?'ajustes':R.vista,np=R.yo&&!(R.L||[]).some(x=>pv(x,'testsE'))?0:pendientes().length;
  return '<nav class="tabs" aria-label="Secciones">'+t.map(([k,n,i])=>'<button data-act="vista" data-arg="'+k+'"'+(v===k?' aria-current="page"':'')+'>'+i+n+(k==='tests'&&np?'<span class="bad" aria-label="'+np+' pendientes">'+np+'</span>':'')+'</button>').join('')+'</nav>'}
 function cab(peq,tit,der){return '<header class="top"><div class="tx"><small>'+peq+'</small><h1>'+tit+'</h1></div>'+(der||'')+'</header>'}
 const btnAct=()=>'<button class="ibtn" data-act="recargar" aria-label="Actualizar"'+(R.cargando?' disabled':'')+'>'+(R.cargando?'…':'↻')+'</button>';
@@ -1346,7 +1346,7 @@ function vAvisa(){const sw=(act,k,t,on,dis,sub)=>'<button class="swf" role="swit
   FIL_N.map(([k,t])=>sw('fiT',k,t,!R.rev.foff[k],k===R.rev.abre)).join('')+'<p class="mut peq">«Con algo» sale siempre. El filtro con el que se abre no se puede quitar.</p></div>'}
 function vAjustes(){if(R.yo)return vTu();const u=R.rev.um;
  const c=(k,t,ayuda)=>'<label class="cmp"><span>'+t+(ayuda?'<br><small class="mut">'+ayuda+'</small>':'')+'</span><input type="number" inputmode="decimal" step="0.5" id="um-'+k+'" value="'+esc(u[k])+'"></label>';
- return cab('Entrenador','Ajustes')+'<main class="wrap">'+perCard()+ficCard()+refsCard()+'<div class="card"><h2>El semáforo</h2>'+
+ return cab('Entrenador','Ajustes')+'<main class="wrap">'+perCard()+ficCard()+refsCard()+pisCard()+'<div class="card"><h2>El semáforo</h2>'+
   c('rojo','Rojo: readiness por debajo de','')+c('amar','Amarillo: readiness por debajo de','')+
   c('molR','Rojo: una molestia de','o más (0–10)')+c('molA','Amarillo: una molestia de','o más, o una nueva')+
   c('sueno','Amarillo: menos horas de sueño que','')+c('les','Diario de lesión: adaptar por encima de','media del día (0–10). Rojo si pasa o si sube')+c('fie','Grupo: alarma de fiebre desde','atletas con fiebre el mismo día')+c('ci','Amarillo: carga interna alta','de sus últimas 5 sesiones, cuántas más de un 10 % más duras de lo previsto (de 2 a 5). A tus atletas les llega al volver a publicar en el Cuantificador')+
@@ -1571,7 +1571,7 @@ function fedMkBtns(x){if(!fedFlOk())return'';const F=fedFltDe(x.f),id=String(x.i
  return'<span class="fedmk"><button class="pill" data-act="fedMk" data-arg="'+a+'|'+(m?0:1)+'" aria-pressed="'+m+'" aria-label="'+(m?'Marcada: sale siempre. Tócala para desmarcarla':'Marcar: que salga siempre')+'">★ '+(m?'Marcada':'La quiero')+'</button>'
   +'<button class="pill" data-act="fedMk" data-arg="'+a+'|'+(q?0:-1)+'" aria-pressed="'+q+'" aria-label="'+(q?'Quitada: no sale. Tócala para que vuelva':'Quitar: que no salga')+'">✕ '+(q?'Quitada':'No me interesa')+'</button></span>'}
 function fedItem(x){const si=fedPasa(x,fedFltDe(x.f));return'<div class="agit fedit'+(si?'':' fed-no')+'"><span class="evet" style="background:'+FED_C+';color:#fff">'+esc(fedCorto(x.f))+'</span><span class="sp"><b>'+esc(x.n)+'</b>'+(x.k?' <span class="chip c-nar">Campeonato</span>':'')+(si?'':' <span class="chip c-gri">No sale</span>')
- +'<br><small class="mut">'+[agRango(x.a,x.b),x.l?esc(x.l):'',esc(fedTiTxt(x.t)),fedUrl(x.u)?'<a href="'+esc(x.u)+'" target="_blank" rel="noopener">su web</a>':''].filter(Boolean).join(' · ')+'</small><br>'
+ +'<br><small class="mut">'+[agRango(x.a,x.b),x.l?esc(x.l):'',esc(fedTiTxt(x.t)),fedUrl(x.u)?'<a href="'+esc(x.u)+'" target="_blank" rel="noopener">su web</a>':''].filter(Boolean).join(' · ')+'</small>'+mtFedLinea(x)+'<br>'
  +(fedYa(x)?'<span class="chip c-ver">En tu calendario</span>':'<button class="btn sec peq" data-act="fedAdd" data-arg="'+esc(x.f+'|'+x.id)+'">Añadir a mi calendario</button>')+fedMkBtns(x)+'</span></div>'}
 function fedHace(t){if(!t)return'aún sin leer';const m=Math.round((Date.now()-t)/60000);return m<2?'leído ahora':m<60?'leído hace '+m+' min':m<36*60?'leído hace '+Math.round(m/60)+' h':'leído el '+fMed(new Date(t).toISOString().slice(0,10))}
 function fedCuenta(f,F){const D=fedD(),L=D?D.L.filter(x=>x.f===f&&x.b>=(R.hoy||hoyLocal())):[];return[L.filter(x=>fedPasa(x,F)).length,L.length]}
@@ -1591,7 +1591,7 @@ function fedCard(){if(R.yo)return'';
  if(!D.F.some(f=>f.on))return o+'</div>';
  const L=fedVis().filter(x=>x.b>=(R.hoy||hoyLocal())),LT=fedVis(true).filter(x=>x.b>=(R.hoy||hoyLocal()));
  if(R.verAlm<55)o+='<p class="mut">Para elegir qué competiciones salen (solo algunas, solo campeonatos…), pega el almacén 5.5 y haz «Nueva versión».</p>';
- o+='<h3 style="margin:12px 0 4px">Las próximas</h3>'+(L.length?L.slice(0,3).map(fedItem).join(''):'<p class="mut">No sale ninguna con lo que has elegido.'+(fedFlOk()?' Toca «Elegir» o márcalas en «Ver todas».':'')+'</p>');
+ setTimeout(()=>mtFedPide(L.slice(0,3)),0);o+='<h3 style="margin:12px 0 4px">Las próximas</h3>'+(L.length?L.slice(0,3).map(fedItem).join(''):'<p class="mut">No sale ninguna con lo que has elegido.'+(fedFlOk()?' Toca «Elegir» o márcalas en «Ver todas».':'')+'</p>');
  o+='<div class="add2">'+(LT.length?'<button class="btn sec" data-act="fedLista">Ver todas ('+L.length+(fedFlOk()&&LT.length>L.length?' de '+LT.length:'')+')</button>':'')+'<button class="btn sec" data-act="fedAct"'+(R.fedOcup?' disabled':'')+'>'+(R.fedOcup==='si'?'Leyendo…':'Actualizar ahora')+'</button></div>';
  return o+'<p class="mut">Se leen de sus webs una vez al día. A tus atletas solo les salen las que eliges aquí, y entre ellas eligen qué tipos ver. Comprueba la fecha en su web antes de inscribir a nadie.</p></div>'}
 function fedVista(){const q=String(R.cv.fedQ||''),V=R.cv;
@@ -1602,7 +1602,7 @@ function fedVista(){const q=String(R.cv.fedQ||''),V=R.cv;
  o+='<input class="inp" id="fedq" type="search" enterkeyhint="search" placeholder="Busca: Sabadell, España, indoor…" aria-label="Buscar en los calendarios de federaciones" value="'+esc(q)+'">';
  return o+'<div id="fed-lista">'+fedListaHTML()+'</div></main>'}
 function fedListaHTML(){const q=fedNorm(R.cv.fedQ),N=R.cv.fedN||40,h=R.hoy||hoyLocal(),L=fedVis(!!R.cv.fedTodas&&fedFlOk()).filter(x=>x.b>=h&&(!q||fedNorm(x.n+' '+(x.l||'')+' '+fedCorto(x.f)).includes(q)));
- if(!L.length)return'<div class="card"><p class="mut">No sale ninguna. Prueba con otra palabra'+(fedFlOk()?' o con «Ver también las que no salen»':'')+'.</p></div>';let o='',m0='';
+ setTimeout(()=>mtFedPide(L.slice(0,N)),0);if(!L.length)return'<div class="card"><p class="mut">No sale ninguna. Prueba con otra palabra'+(fedFlOk()?' o con «Ver también las que no salen»':'')+'.</p></div>';let o='',m0='';
  L.slice(0,N).forEach(x=>{const m=x.a.slice(0,7);if(m!==m0){if(m0)o+='</div>';m0=m;o+='<div class="card"><h2>'+cap(MES[+m.slice(5)-1])+' '+m.slice(0,4)+'</h2>'}o+=fedItem(x)});
  return o+'</div>'+(L.length>N?'<button class="btn sec" data-act="fedMas">Ver más ('+(L.length-N)+')</button>':'')}
 // «Elegir»: qué competiciones salen de una federación
@@ -1957,6 +1957,98 @@ function changeH(e){const id=e.target.id;
  if(id==='agIcs'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];if(f.size>3*1024*1024){aviso('El archivo es muy grande');return}
   f.text().then(t=>{const L=agIcs(t),V=R.cv.gcal||{};R.cv.gcal={ev:L.concat((V.ev||[]).filter(x=>!L.some(y=>y.id===x.id)))};aviso(L.length?L.length+(L.length===1?' propuesta':' propuestas')+' del archivo':'No hay nada que parezca una ausencia en el archivo');pintar()},()=>aviso('No se ha podido leer el archivo'))}}
 
+// ---------- el tiempo (Open-Meteo): tus pistas, el viento y la presión de cada test y la previsión de las competiciones ----------
+// Lo pide este aparato: manda un sitio (o unas coordenadas) y una fecha, nada de tus atletas. Gratis para uso no comercial (CC BY 4.0).
+// Las pistas van en tu almacén (grupo/pistas): {v:1, L:[{id, n, lat, lon, ele, zona, rum, hora, cub, def}]}. rum: hacia dónde se corre en la recta (°).
+const LS_PIS='ent-pistas-1',RUM16=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
+const mtOk=()=>typeof MT!=='undefined'&&typeof fetch==='function'&&typeof TS!=='undefined'&&!!TS.enRecta;
+function pisD(){if(R.pis===undefined){const c=leer(LS_PIS);R.pis=c&&Array.isArray(c.L)?c:null}return R.pis}
+const pisL=()=>(pisD()||{L:[]}).L;
+async function pisCarga(forzar){if(R.yo||R.pisOcup||!R.cfg)return;if(!forzar&&R.pisT&&Date.now()-R.pisT<15*60000)return;R.pisOcup=1;
+ try{const r=await api('db.get',{id:'grupo/pistas'});const nu=r&&r.exists&&r.data&&Array.isArray(r.data.L)?r.data:{v:1,L:[]},cambia=JSON.stringify(nu)!==JSON.stringify(pisD());R.pis=nu;R.pisT=Date.now();escr(LS_PIS,R.pis);if(cambia&&R.vista==='ajustes')pintar()}
+ catch(e){R.pisT=Date.now()-14*60000}finally{R.pisOcup=0}}
+const pisRumOk=v=>v!=null&&v!==''&&isFinite(v);
+function pisTxt(p){return[p.zona||'',pisRumOk(p.rum)?'recta hacia el '+TS.rumbo(p.rum)+' ('+Math.round(p.rum)+'°)':'sin orientación de la recta',p.cub?'cubierta':'',p.hora?'tests hacia las '+p.hora:'',p.def?'la de siempre':''].filter(Boolean).join(' · ')}
+function pisCard(){if(R.yo||!mtOk())return'';setTimeout(()=>pisCarga(),0);const L=pisL();
+ return '<div class="card" id="pis-card"><h2>Pistas y tiempo</h2><p class="mut">Dónde entrenáis y hacia dónde se corre en la recta. Con eso, cada test de carrera y cada competición lleva el viento de esa hora (y cuánto va a favor o en contra en la recta), la presión, la temperatura y la densidad del aire. En los calendarios de federaciones sale la previsión de los próximos 16 días.</p>'
+  +(L.length?L.map(p=>'<div class="fl"><span class="tx"><b>'+esc(p.n)+'</b><span class="mut">'+esc(pisTxt(p))+'</span></span><button class="btn sec peq" data-act="pisEd" data-arg="'+esc(p.id)+'">Cambiar</button></div>').join(''):'<p class="mut">'+(pisD()?'Aún no has puesto ninguna.':'Cargando…')+'</p>')
+  +'<button class="btn sec" data-act="pisEd" data-arg="">+ Añadir una pista</button><p class="mut" style="margin-top:8px">Datos de '+TS.OMET+', gratis para uso no comercial. Los pide este aparato: solo manda el sitio y la fecha, nada de tus atletas. Es el viento del modelo meteorológico a 10 m de altura, no el anemómetro de la pista: tómalo como orientativo.</p></div>'}
+function pisLL(F){const m=/^\s*(-?\d{1,2}(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:[.,]\d+)?)\s*$/.exec(String(F.ll||''));
+ if(m){const lat=+m[1].replace(',','.'),lon=+m[2].replace(',','.');if(Math.abs(lat)<=90&&Math.abs(lon)<=180)return{lat,lon}}
+ return isFinite(F.lat)&&isFinite(F.lon)&&F.lat!==''&&F.lon!==''&&F.lat!=null&&F.lon!=null?{lat:+F.lat,lon:+F.lon}:null}
+const osmUrl=ll=>'https://www.openstreetmap.org/?mlat='+ll.lat.toFixed(5)+'&mlon='+ll.lon.toFixed(5)+'#map=17/'+ll.lat.toFixed(5)+'/'+ll.lon.toFixed(5);
+function vPista(){const F=R.pisF,ed=!!F.id,ll=pisLL(F);
+ let o='<header class="top"><button class="ibtn" data-act="pisX" aria-label="Volver sin guardar">‹</button><div class="tx"><small>Ajustes › Pistas y tiempo</small><h1>'+(ed?esc(F.n||'Pista'):'Nueva pista')+'</h1></div></header><main class="wrap">';
+ o+='<div class="card"><label class="mut" for="pis-n">Nombre</label><input class="inp" id="pis-n" value="'+esc(F.n||'')+'" placeholder="La pista de siempre" autocomplete="off" maxlength="80">';
+ o+='<label class="mut" style="display:block;margin-top:12px" for="pis-q">Dónde está</label><div class="fila"><input class="inp sp" id="pis-q" type="search" enterkeyhint="search" value="'+esc(F.q||'')+'" placeholder="Ciudad o pueblo" autocomplete="off"><button class="btn sec peq" data-act="pisBusca"'+(F.busca?' disabled':'')+'>'+(F.busca?'Buscando…':'Buscar')+'</button></div>';
+ if(F.res)o+=F.res.length?F.res.map((x,i)=>'<button class="nm2" data-act="pisSit" data-arg="'+i+'"><b>'+esc(x.n)+'</b><span class="mut">'+esc([x.zona,x.ele!=null?x.ele+' m':''].filter(Boolean).join(' · '))+'</span></button>').join(''):'<p class="mut">No sale nada con ese nombre. Prueba con la ciudad o pon las coordenadas.</p>';
+ o+='<label class="mut" style="display:block;margin-top:12px" for="pis-ll">O las coordenadas de la pista (en Google Maps: mantén el dedo en la pista y copia los números)</label><input class="inp" id="pis-ll" value="'+esc(F.ll||'')+'" placeholder="41.5433, 2.1094" autocomplete="off">';
+ o+=ll?'<p class="mut" id="pis-donde">📍 '+esc([F.ll?'':F.zona,ll.lat.toFixed(4)+', '+ll.lon.toFixed(4),!F.ll&&F.ele!=null?F.ele+' m':''].filter(Boolean).join(' · '))+' · <a href="'+esc(osmUrl(ll))+'" target="_blank" rel="noopener">Ver en el mapa ›</a></p>':'<p class="mut" id="pis-donde">Busca el sitio o pon las coordenadas.</p>';
+ o+='</div><div class="card"><h2>Hacia dónde se corre en la recta</h2><p class="mut">La recta principal, la de meta (la de los 100 m): el sentido en el que se corre. Míralo en el mapa. Con esto sale cuánto viento va a favor o en contra; sin esto, solo el viento y de dónde viene.</p><div class="fila" role="group" aria-label="Hacia dónde se corre en la recta">'
+  +RUM16.map((r,i)=>'<button class="pill" data-act="pisRum" data-arg="'+(i*22.5)+'" aria-pressed="'+(pisRumOk(F.rum)&&Math.round((((+F.rum)%360)+360)%360/22.5)%16===i)+'">'+r+'</button>').join('')+'</div>'
+  +'<label class="mut" style="display:block;margin-top:10px" for="pis-rum">O en grados (0 = norte, 90 = este)</label><input class="inp" id="pis-rum" inputmode="numeric" value="'+esc(pisRumOk(F.rum)?String(F.rum):'')+'" placeholder="Sin orientación" autocomplete="off"></div>';
+ o+='<div class="card"><label class="mut" for="pis-h">Hora habitual de los tests</label><input class="inp" id="pis-h" type="time" value="'+esc(F.hora||'')+'"><small class="mut">Si un test no dice la hora, se toma esta (si no hay, las 18:00).</small>'
+  +'<div class="fila" style="margin-top:12px"><button class="pill" data-act="pisCub" aria-pressed="'+!!F.cub+'">Pista cubierta</button><button class="pill" data-act="pisDef" aria-pressed="'+!!F.def+'">La de siempre</button></div><small class="mut">«La de siempre»: la que se toma si un test no dice dónde. «Pista cubierta»: sin viento.</small></div>';
+ return o+'<div class="add2"><button class="btn" data-act="pisSave"'+(R.pisGu?' disabled':'')+'>'+(R.pisGu?'Guardando…':'Guardar')+'</button>'+(ed?'<button class="btn sec" data-act="pisDel"'+(R.pisGu?' disabled':'')+'>Borrar</button>':'<button class="btn sec" data-act="pisX">Cancelar</button>')+'</div></main>'}
+async function pisPon(L,txt){R.pisGu=1;pintar();const data={v:1,L,t:Date.now()};
+ try{await api('db.set',{id:'grupo/pistas',data});R.pis=data;R.pisT=Date.now();escr(LS_PIS,data);if(R.vista==='pista'){R.pisF=null;R.vista='ajustes'}aviso(txt);return true}
+ catch(e){aviso(e&&e.code==='red'?'Sin conexión: prueba otra vez':'No se ha podido guardar');return false}finally{R.pisGu=0;pintar()}}
+document.addEventListener('input',e=>{const F=R.pisF;if(!F||R.vista!=='pista')return;const id=e.target.id,v=e.target.value;
+ if(id==='pis-n')F.n=v;else if(id==='pis-q')F.q=v;else if(id==='pis-ll'){F.ll=v;const el=$('pis-donde'),ll=pisLL(F);if(el)el.innerHTML=ll?'📍 '+esc(ll.lat.toFixed(4)+', '+ll.lon.toFixed(4))+' · <a href="'+esc(osmUrl(ll))+'" target="_blank" rel="noopener">Ver en el mapa ›</a>':'Busca el sitio o pon las coordenadas.'}
+ else if(id==='pis-rum')F.rum=v.trim()===''?'':v.trim().replace(',','.');else if(id==='pis-h')F.hora=v});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='pis-q'){e.preventDefault();mtAcc('pisBusca','')}});
+// el sitio de un test: el lugar que pone (si es una de tus pistas, con su recta); si no pone nada, la de siempre
+async function mtSitioTest(it){const d=it.d||{},lug=String(d.lugar||'').trim(),L=pisL(),nl=MT.norm(lug);
+ const p=!lug?(L.find(x=>x.def)||(L.length===1?L[0]:null)):(L.find(x=>{const a=MT.norm(x.n);return a&&(nl===a||nl.includes(a)||a.includes(nl))})||null);
+ if(p)return{lat:+p.lat,lon:+p.lon,ele:p.ele,lug:p.n,rum:pisRumOk(p.rum)?+p.rum:null,cub:p.cub?1:0,hora:p.hora||''};
+ if(!lug)return null;const s=await MT.sitio(lug,'ES');return s?{lat:s.lat,lon:s.lon,ele:s.ele,lug:s.n,rum:null,cub:0,hora:''}:null}
+const mtDias=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
+async function mtDe(it){if(!mtOk()||!TS.conMeteo(it.tipo))return null;const S=await mtSitioTest(it);if(!S)return null;
+ const d=it.d||{},hora=/^\d{1,2}:\d{2}$/.test(d.hora||'')?d.hora:(S.hora||'18:00'),m=await MT.momento({lat:S.lat,lon:S.lon,dia:it.dia,hora,hoy:R.hoy});if(!m)return null;
+ return Object.assign(m,{lat:S.lat,lon:S.lon,ele:m.ele!=null?m.ele:S.ele,lug:S.lug,rum:S.rum,fav:S.cub?null:TS.enRecta(m.v,m.dir,S.rum),cub:S.cub,dia:it.dia,qh:d.hora||'',ql:d.lugar||'',ts:Date.now()})}
+// al validar o guardar: si aún no lleva el tiempo, se intenta traer (sin esperar más de 9 s; si no se puede, se guarda igual)
+async function mtAuto(it){if(R.yo||!mtOk()||!TS.conMeteo(it.tipo)||it.meteo||!it.dia||mtDias(R.hoy||hoyLocal(),it.dia)>0)return it;if(!pisL().length&&!String((it.d||{}).lugar||'').trim())return it;
+ try{const m=await Promise.race([mtDe(it),new Promise(r=>setTimeout(()=>r(null),9000))]);if(m)it.meteo=m}catch(e){}return it}
+function mtBtn(it){if(R.yo||!mtOk()||!pv(atDe(R.sel),'testsE'))return'';if(R.mtOcup===it.id)return'<p class="ts-sub">Buscando el tiempo…</p>';
+ if(it.dia&&mtDias(R.hoy||hoyLocal(),it.dia)>MT.DIAS-1)return'<p class="ts-sub">La previsión sale '+MT.DIAS+' días antes.</p>';
+ const sin=!pisL().length&&!String((it.d||{}).lugar||'').trim();
+ return'<div class="ts-acc"><button class="ts-btn ts-sec" data-act="tsMeteo" data-arg="'+esc(it.id)+'">'+(it.meteo?'Actualizar el tiempo':'🌬 Añadir el tiempo')+'</button></div>'+(sin?'<p class="ts-sub">Para saber dónde fue, pon tus pistas en Ajustes › Pistas y tiempo, o el lugar en el test.</p>':'')}
+async function mtTestGuarda(aid,iid){if(R.mtOcup)return;const it=itemDe(aid,iid);if(!it)return;R.mtOcup=iid;pintar();
+ try{const m=await mtDe(it);if(!m){aviso(String((it.d||{}).lugar||'').trim()?'No encuentro ese lugar: añádelo como pista (Ajustes › Pistas y tiempo)':'Pon tus pistas en Ajustes › Pistas y tiempo (o el lugar en el test)');return}
+  const nu=itemDe(aid,iid)||it;R.mtOcup=null;await guardaItem(aid,Object.assign({},nu,{meteo:m}),m.pre?'Previsión guardada: cuando pase, «Actualizar el tiempo»':'Tiempo añadido')}
+ catch(e){aviso(e&&e.code==='lejos'?e.message:e&&e.code==='limite'?'Open-Meteo tiene mucha demanda ahora: prueba en un rato':'No se ha podido traer el tiempo. Comprueba la conexión.')}
+ finally{R.mtOcup=null;pintar()}}
+// previsión de las competiciones de los calendarios de federaciones (los próximos 16 días, de 10 a 20 h)
+const MTF={k:'',m:{},ocup:0,t:0,errT:0};
+function mtFedPide(L){if(!mtOk()||MTF.ocup)return;const h=R.hoy||hoyLocal(),fin=addDays(h,MT.DIAS-1),C=(L||[]).filter(x=>x.l&&x.b>=h&&x.a<=fin);if(!C.length)return;
+ const k=h+'|'+C.map(x=>x.f+':'+x.id).join(',');if(MTF.k===k&&Date.now()-MTF.t<3*36e5)return;if(Date.now()-MTF.errT<10*60000)return;
+ MTF.ocup=1;MT.fed(C,{hoy:h,pais:f=>f==='wa'?'':'ES'}).then(m=>{Object.assign(MTF.m,m);MTF.k=k;MTF.t=Date.now()}).catch(()=>{MTF.errT=Date.now()}).finally(()=>{MTF.ocup=0;mtFedPinta()})}
+function mtFedPinta(){if(R.vista!=='cal')return;const el=$('fed-lista');if(el){el.innerHTML=fedListaHTML();return}if(!R.cv.f&&!R.cv.sf&&!R.cv.stf&&!R.cv.fedF)pintar()}
+function mtFedLinea(x){if(!mtOk()||!x.l)return'';const h=R.hoy||hoyLocal();if(x.b<h)return'';const z=MTF.m[x.id];
+ if(z&&z.dia>=h&&z.dia<=x.b){const s=z.s;return'<br><small class="mut fedmt">🌬 Previsión'+(x.a!==x.b?' del '+esc(fMed(z.dia)):'')+': <b>'+esc(TS.meteoCorto({v:s.v,dir:s.dir}))+'</b>'+TS.flecha(s.dir)+esc([s.r!=null?'rachas '+String(s.r).replace('.',','):'',s.p?Math.round(s.p)+' hPa':'',s.t!=null?Math.round(s.t)+' °C':''].filter(Boolean).map(t=>' · '+t).join(''))+' · <a href="'+esc(TS.windy(z.lat,z.lon))+'" target="_blank" rel="noopener">Windy ›</a></small>'}
+ if(x.a>addDays(h,MT.DIAS-1))return x.a<=addDays(h,60)?'<br><small class="mut fedmt">🌬 Previsión del viento a partir del '+esc(fMed(MT.desde(x.a)))+'</small>':'';
+ return MTF.ocup?'<br><small class="mut fedmt">🌬 Buscando la previsión…</small>':''}
+async function mtAcc(a,g){if(a.indexOf('pis')!==0&&a!=='tsMeteo')return false;
+ if(a==='tsMeteo'){mtTestGuarda(R.sel,g);return true}
+ if(a==='pisEd'){const p=pisL().find(x=>x.id===g);R.pisF=p?Object.assign({q:'',ll:''},JSON.parse(JSON.stringify(p))):{id:'',n:'',q:'',ll:'',rum:'',hora:'',cub:0,def:pisL().length?0:1};R.vista='pista';pintar();window.scrollTo(0,0);return true}
+ const F=R.pisF;if(!F)return true;
+ if(a==='pisX'){R.pisF=null;R.vista='ajustes';pintar();return true}
+ if(a==='pisBusca'){const q=String(F.q||'').trim();if(!q){aviso('Escribe la ciudad o el pueblo');return true}if(F.busca)return true;F.busca=1;pintar();
+  try{F.res=await MT.buscar(q)}catch(e){aviso(e&&e.code==='limite'?'Open-Meteo tiene mucha demanda ahora: prueba en un rato':'No se ha podido buscar. Comprueba la conexión.')}finally{F.busca=0;pintar()}return true}
+ if(a==='pisSit'){const x=(F.res||[])[+g];if(!x)return true;F.lat=x.lat;F.lon=x.lon;F.ele=x.ele;F.zona=[x.n,x.zona].filter(Boolean).join(', ');F.ll='';F.res=null;if(!String(F.n||'').trim())F.n='Pista de '+x.n;pintar();return true}
+ if(a==='pisRum'){F.rum=+g;pintar();return true}
+ if(a==='pisCub'){F.cub=F.cub?0:1;pintar();return true}
+ if(a==='pisDef'){F.def=F.def?0:1;pintar();return true}
+ if(a==='pisSave'){if(R.pisGu)return true;const n=String(F.n||'').trim().slice(0,80),ll=pisLL(F);if(!n){aviso('Ponle un nombre');return true}if(!ll){aviso('Busca el sitio o pon las coordenadas');return true}
+  let rum=null;if(pisRumOk(F.rum)){rum=Math.round((((+F.rum)%360)+360)%360*10)/10}else if(String(F.rum||'').trim()){aviso('La orientación, en grados: de 0 a 359');return true}
+  const hora=/^\d{2}:\d{2}$/.test(F.hora||'')?F.hora:'',id=F.id||('p'+Date.now().toString(36)),man=!!String(F.ll||'').trim();
+  const p={id,n,lat:Math.round(ll.lat*1e5)/1e5,lon:Math.round(ll.lon*1e5)/1e5,ele:man?null:(F.ele!=null?F.ele:null),zona:man?'':String(F.zona||'').slice(0,120),rum,hora,cub:F.cub?1:0,def:F.def?1:0};
+  let L=pisL().filter(x=>x.id!==id).map(x=>Object.assign({},x,p.def?{def:0}:{}));if(!L.some(x=>x.def)&&!p.def&&!L.length)p.def=1;
+  const i=pisL().findIndex(x=>x.id===id);L.splice(i>=0?i:L.length,0,p);if(L.length>30){aviso('Como mucho, 30 pistas');return true}
+  await pisPon(L,F.id?'Pista guardada':'Pista añadida');return true}
+ if(a==='pisDel'){if(!confirm('¿Borrar esta pista? El tiempo que ya llevan los tests se queda.'))return true;await pisPon(pisL().filter(x=>x.id!==F.id),'Pista borrada');return true}
+ return true}
+
 // ---------- tests: lo que meten los atletas llega «pendiente» y tú lo validas ----------
 const atDe=id=>(R.L||[]).find(x=>x.id===id)||{nombre:'Atleta'};
 function pendientes(){const o=[];if(!R.tests)return o;for(const id in R.tests)for(const it of R.tests[id]||[])if(it.est==='pend')o.push({id,it});
@@ -1978,7 +2070,7 @@ function vTests(){const P=pendientes(),rech=[],G=R.tsg.ver==='hist';if(R.tests)f
  if(rech.length)o+='<div class="card"><h2>Rechazados · esperando al atleta</h2>'+rech.map(({id,it})=>'<button class="nm2" data-act="verTest" data-arg="'+id+'|'+esc(it.id)+'"><b>'+esc(atDe(id).nombre)+' · '+esc(TS.calc(it).titulo)+'</b><span class="mut">'+esc((it.val&&it.val.nota)||'')+'</span></button>').join('')+'</div>';
  return o+'</main>'}
 function vFTests(){if(R.refs==null&&!R.cargRefs&&!R.refsErr)cargarRefs();const x=atDe(R.sel),items=(R.tests&&R.tests[R.sel])||[];
- return '<header class="top"><button class="ibtn" data-act="volverFicha" aria-label="Volver">‹</button><div class="tx"><small>Tests y competiciones</small><h1>'+esc(x.nombre)+'</h1></div>'+(pv(x,'testsE')?'<button class="ibtn" data-act="tsNuevo" data-arg="'+R.tv.sec+':" aria-label="Añadir un test" style="background:var(--pri);color:#fff;border:0">+</button>':'')+'</header><main class="wrap">'+(R.volverFt==='ficha'&&x.id?fichaNav(x,'tests'):'')+(!R.tv.hist&&!R.tv.det&&!R.tv.evo&&items.length?'<button class="ts-lnk" data-act="tsv" data-arg="hist:todo">Historial por fechas: lista o calendario ›</button>':'')+TS.vista(items,R.tv,{quien:'ent',hoy:R.hoy,puede:pv(x,'testsE'),lee:!pv(x,'testsE'),refs:refsDe(R.sel),refPuede:refPuedo(x),refAviso:refAviso(),refEdita:refEdita,nomAt:x.nombre})+'</main>'}
+ return '<header class="top"><button class="ibtn" data-act="volverFicha" aria-label="Volver">‹</button><div class="tx"><small>Tests y competiciones</small><h1>'+esc(x.nombre)+'</h1></div>'+(pv(x,'testsE')?'<button class="ibtn" data-act="tsNuevo" data-arg="'+R.tv.sec+':" aria-label="Añadir un test" style="background:var(--pri);color:#fff;border:0">+</button>':'')+'</header><main class="wrap">'+(R.volverFt==='ficha'&&x.id?fichaNav(x,'tests'):'')+(!R.tv.hist&&!R.tv.det&&!R.tv.evo&&items.length?'<button class="ts-lnk" data-act="tsv" data-arg="hist:todo">Historial por fechas: lista o calendario ›</button>':'')+TS.vista(items,R.tv,{quien:'ent',hoy:R.hoy,puede:pv(x,'testsE'),lee:!pv(x,'testsE'),refs:refsDe(R.sel),refPuede:refPuedo(x),refAviso:refAviso(),refEdita:refEdita,nomAt:x.nombre,meteo:mtBtn})+'</main>'}
 function vTForm(){if(R.tf.tipo==='ref')return vRefForm();const F=R.tf,x=atDe(R.tfAt),ed=!!F.id;
  return '<header class="top"><button class="ibtn" data-act="tfCerrar" aria-label="Cerrar">‹</button><div class="tx"><small>'+esc(x.nombre)+'</small><h1>'+(ed?'Corregir':'Añadir')+' · '+esc((TS.TT[F.tipo]||{}).n||'')+'</h1></div></header><main class="wrap"><div class="card">'+TS.form(F,{hoy:R.hoy})+'</div>'
   +((F.arch||[]).length?'<div class="card"><h2>Archivos del atleta</h2>'+F.arch.map(a=>'<button class="nm2" data-act="tsArch" data-arg="'+esc(a.fid)+'"><b>📎 '+esc(a.n)+'</b><span class="mut">Abrir</span></button>').join('')+'</div>':'')
@@ -1989,7 +2081,7 @@ const itemDe=(aid,iid)=>((R.tests&&R.tests[aid])||[]).find(x=>x.id===iid);
 function txtMarca(aid,it,txt){try{const N=TS.marcasUC([Object.assign({},it,{est:'ok'})]),k=Object.keys(N)[0];if(!k)return txt;const Rt=(R.planes&&R.planes[aid]&&R.planes[aid].ritmos)||{},ma=Rt.ma||{};
  if(ma[k]!=null&&!(N[k].s<ma[k]-0.004))return txt;const nom=String(((Rt.marcas||[]).find(m=>m[0]===k)||[])[1]||'').replace(/\*$/,'');
  return txt+'. Marca nueva'+(nom?' de '+nom:'')+': ya le sale en «Mis marcas». Pásala en el Cuantificador (Grupo)'}catch(e){return txt}}
-function validar(aid,iid){const it=itemDe(aid,iid);if(!it)return;const nv=Object.assign({},it,{est:'ok',val:{nota:''}});guardaItem(aid,nv,txtMarca(aid,nv,'Validado'))}
+async function validar(aid,iid){const it=itemDe(aid,iid);if(!it||R.ocupado)return;const nv=Object.assign({},it,{est:'ok',val:{nota:''}});if(!nv.meteo&&!R.yo&&mtOk()&&TS.conMeteo(nv.tipo)){R.ocupado=true;try{await mtAuto(nv)}finally{R.ocupado=false}}guardaItem(aid,nv,txtMarca(aid,nv,'Validado'))}
 function rechazar(aid,iid){const it=itemDe(aid,iid);if(!it)return;const m=prompt('¿Por qué lo rechazas? Se lo verá en su app.','');if(m==null)return;guardaItem(aid,Object.assign({},it,{est:'rech',val:{nota:m.trim().slice(0,1000)}}),'Rechazado')}
 function corregir(aid,iid,volver){const it=itemDe(aid,iid);if(!it)return;R.tf=TS.desde(it);R.tfAt=aid;R.tfPor=it.por;R.volverTf=volver;R.vista='tform';pintar()}
 function vFAntro(){const x=atDe(R.sel),its=R.an[R.sel],err=R.anErr[R.sel],sal=R.yo?pv(x,'ant'):!!(x.anexo&&x.anexo.sal==='si'),anE=!R.yo||R.yo.rol==='eq';
@@ -2239,7 +2331,7 @@ document.addEventListener('input',e=>{if(e.target.id==='ficQ'){R.ficQ=e.target.v
 function vista(){if(!R.cfg)return vClave();
  if(R.vista==='tform'&&R.tf)return vTForm();
  if(R.vista==='aform'&&R.af)return vAForm();
- const v=R.vista==='asis'?vAsis():R.vista==='refs'?vRefs():R.vista==='fic'?vFic():R.vista==='pers'&&!R.yo?vPers():R.vista==='cal'?vCal():R.vista==='docs'?vDocs():R.vista==='grupo'?vGrupoT():R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+fab()+tabs()}
+ const v=R.vista==='pista'&&R.pisF&&!R.yo?vPista():R.vista==='asis'?vAsis():R.vista==='refs'?vRefs():R.vista==='fic'?vFic():R.vista==='pers'&&!R.yo?vPers():R.vista==='cal'?vCal():R.vista==='docs'?vDocs():R.vista==='grupo'?vGrupoT():R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+fab()+tabs()}
 let ultVista='';
 function pintar(){const app=$('app'),cl=R.vista+'|'+R.sel+(R.vista==='ficha'?R.ft+(R.sf?'sf'+R.sf.k:''):'')+(R.vista==='ftests'?TS.clave(R.tv):'')+(R.vista==='tests'?R.tsg.ver+R.tsg.filtro:'')+(R.vista==='fantro'?JSON.stringify(R.av):'')+(R.vista==='tform'&&R.tf?R.tf.tipo:'')+(R.vista==='cal'?R.cv.pest+(R.cv.f?'f':'')+(R.cv.sf?'s':'')+(R.cv.stf?'t':''):'')+(R.vista==='fic'&&R.ff?'ff'+(R.ff.k||R.ff.id||'n'):''),y=window.scrollY;app.innerHTML=vista();window.scrollTo(0,cl===ultVista?y:0);ultVista=cl}
 
@@ -2896,7 +2988,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='ivHistE'){const [i,m]=String(g).split('|');histE(i,m==='mas');return}
  if(a==='ivAnoE'){const [i,y]=String(g).split('|');R.ivAnoE=R.ivAnoE||{};R.ivAnoE[i]=y;R.ivMesE=R.ivMesE||{};R.ivMesE[i]=null;if(IVA_PID[i+'|'+y]==='err')IVA_PID[i+'|'+y]=false;pintar();return}
  if(a==='ivMesE'){const [i,m]=String(g).split('|');R.ivMesE=R.ivMesE||{};R.ivMesE[i]=m;pintar();return}
- if(pasEAcc(a,g))return;if(await egAcc(a,g,t))return;if(await ficAcc(a,g))return;if(await refAcc(a,g))return;if(await fedAcc(a,g))return;if(await accH(a,g,t))return;
+ if(pasEAcc(a,g))return;if(await egAcc(a,g,t))return;if(await ficAcc(a,g))return;if(await refAcc(a,g))return;if(await fedAcc(a,g))return;if(await mtAcc(a,g))return;if(await accH(a,g,t))return;
  if(await iaAcc(a,g))return;
  if(a==='vista'){R.ab=null;R.cv.f=R.cv.sf=R.cv.stf=null;R.vista=g;if(g==='hoy')R.dia=R.dia||R.hoy;if(g==='pers'){R.pf=null;cargarPer()}if(g==='fic'){R.ff=null;cargarFic()}if(g==='refs')cargarRefs();pintar();return}
  if(await accN(a,g))return;
@@ -2979,7 +3071,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='ts'){if(R.tf&&TS.clic(g,R.tf))pintar();return}
  if(a==='tfCerrar'){R.tf=null;R.vista=R.volverTf||'tests';pintar();return}
  if(a==='tfGuardar'){if(R.ocupado)return;const mal=TS.valida(R.tf);if(mal){aviso(mal);return}const it=TS.limpia(R.tf),ed=!!R.tf.id;
-  it.est='ok';it.val={nota:'',corr:ed&&R.tfPor==='at'};R.ocupado=true;const okk=await guardaItem(R.tfAt,it,txtMarca(R.tfAt,it,ed?'Corregido y validado':'Guardado'));R.ocupado=false;
+  it.est='ok';it.val={nota:'',corr:ed&&R.tfPor==='at'};R.ocupado=true;pintar();await mtAuto(it);const okk=await guardaItem(R.tfAt,it,txtMarca(R.tfAt,it,ed?'Corregido y validado':'Guardado'));R.ocupado=false;
   if(okk){if(R.volverTf==='tests')R.volverFt='tests';R.tf=null;R.sel=R.tfAt;R.tv={sec:TS.TT[it.tipo].sec,sub:'resumen',det:it.id};R.vista='ftests'}pintar();return}
 });
 document.addEventListener('input',e=>{inputH(e);pasEInput(e);if(e.target.id==='egq'&&R.eg){R.eg.q=e.target.value;R.eg.par=null;const el=$('eg-lista');if(el)el.innerHTML=egLista()}if(R.cm&&e.target.id==='cmTxt')R.cm.txt=e.target.value;if(R.cm&&e.target.id==='cmDia')R.cm.dia=e.target.value;if(R.pf&&e.target.id==='pfNom')R.pf.nom=e.target.value;if(R.ab&&e.target.id==='abtx')R.ab.msg=e.target.value;if(R.ab&&e.target.id==='abotro')R.ab.txt=e.target.value;if(R.vista==='tform'&&R.tf)TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&AN.input(e.target,R.af)&&e.target.dataset.ak)AN.refresca(document,R.af,aOpts())});
