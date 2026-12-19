@@ -174,7 +174,7 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.38';
+const VERSION='Entrenador v1.39';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -1522,7 +1522,7 @@ const agVistos=id=>Object.keys((R.agvis&&R.agvis[id])||{}).length;
 const agViste=(id,x)=>!!((R.agvis&&R.agvis[id])||{})[x];
 const agSwatch=c=>'<i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:'+c+';margin-right:6px;vertical-align:-1px"></i>';
 
-function vCal(){const P=R.cv.pest;if(R.cv.f)return agNuevo();if(R.cv.sf)return agSesForm();if(R.cv.stf)return agStaffForm();if(R.cv.fedV)return fedVista();
+function vCal(){const P=R.cv.pest;if(R.cv.f)return agNuevo();if(R.cv.sf)return agSesForm();if(R.cv.stf)return agStaffForm();if(R.cv.fedF&&R.cv.fedFd)return fedFiltro();if(R.cv.fedV)return fedVista();
  let o='<header class="top"><button class="ibtn" data-act="vista" data-arg="hoy" aria-label="Volver a la revisión">‹</button><div class="tx"><small>Entrenador</small><h1>Calendario</h1></div>'+btnAct()+'</header><main class="wrap">';
  if(R.verAlm&&R.verAlm<34)o+='<div class="alarma">Tu almacén de Google aún es el de antes: pega el almacén 3.4 en Apps Script (ejecuta «permisoCalendario» una vez) y haz «Nueva versión». Hasta entonces, tus atletas no ven tus avisos.</div>';
  o+='<div class="seg3" role="group" aria-label="Qué calendario">'+[['yo','Mío'],['equipo','Equipo técnico'],['atletas','Atletas']].map(([k,n])=>'<button data-act="cvPest" data-arg="'+k+'" aria-pressed="'+(P===k)+'">'+n+'</button>').join('')+'</div>';
@@ -1530,63 +1530,122 @@ function vCal(){const P=R.cv.pest;if(R.cv.f)return agNuevo();if(R.cv.sf)return a
  return o+(P==='equipo'?agEquipo():P==='atletas'?agAtletas():agMio())+'</main>'}
 
 // ---- Calendarios de federaciones (almacén 5.4): enlazas la RFEA, la FCA o World Athletics; los lee tu almacén una vez al día
-const LS_FED='ent-fed',LS_FEDP='ent-fed-pref',FED_C='#0f766e',fedAlm=()=>R.verAlm>=54;
+const LS_FED='ent-fed',LS_FEDP='ent-fed-pref',FED_C='#0f766e',fedAlm=()=>R.verAlm>=54,fedFlOk=()=>R.verAlm>=55&&!R.yo;
 const FED_TI=[['pc','Pista cubierta'],['al','Aire libre'],['ruta','Ruta'],['cross','Cross'],['marcha','Marcha'],['trail','Montaña'],['otro','Otras']],FED_TI_DEF=['pc','al','otro'];
+// almacén 5.5: qué competiciones salen, por federación (a ti y a tus atletas): todas, con filtro o solo las que marques; ★ salen siempre, ✕ nunca
+const FED_CA=[['abs','Absoluta'],['s23','Sub-23'],['s20','Sub-20'],['s18','Sub-18'],['s16','Sub-16 y menores'],['mas','Máster']];
+const FED_MO=[['todas','Todas'],['filtro','Con filtro'],['marcadas','Solo las que marques']];
+const FED_CAMP={rfea:'«Campeonato de España»',fca:'«Campionat de Catalunya»',wa:'mundiales, europeos, olímpicos y Diamond League'};
 const fedTiTxt=t=>(FED_TI.find(x=>x[0]===t)||FED_TI[6])[1],fedUrl=u=>/^https:\/\/[^\s"'<>]+$/i.test(String(u||''));
-const FV={k:'',L:[]};
-function fedP(){const p=leer(LS_FEDP)||{};return{no:Array.isArray(p.no)?p.no:[],ti:Array.isArray(p.ti)?p.ti:FED_TI_DEF.slice()}}
+const fedNorm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+const fedFlt0=()=>({m:'filtro',c:0,t:FED_TI_DEF.slice(),g:[],p:'',x:'',M:[],X:[]});
+function fedCat(s){const t=' '+fedNorm(s).replace(/[-_.]/g,' ')+' ',o=[];
+ if(/\b(sub|u) *23\b|promesa/.test(t))o.push('s23');if(/\b(sub|u) *20\b|junior/.test(t))o.push('s20');if(/\b(sub|u) *18\b|juvenil/.test(t))o.push('s18');
+ if(/\b(sub|u) *(8|10|12|14|16)\b|cadete?s?\b|infantil|alevin|benjamin|menores|escolar|\bmini/.test(t))o.push('s16');if(/master|veteran/.test(t))o.push('mas');if(/absolut/.test(t))o.push('abs');return o}
+const fedPal=v=>String(v||'').split(/[,;]/).map(fedNorm).filter(Boolean);
+function fedPasa(x,F){const id=String(x.id);if((F.M||[]).includes(id))return true;if((F.X||[]).includes(id))return false;if(F.m==='todas')return true;if(F.m==='marcadas')return false;
+ if(F.c&&!x.k)return false;if((F.t||[]).length&&!F.t.includes(x.t||'otro'))return false;
+ if((F.g||[]).length){const cs=fedCat(x.n+' '+(x.tl||'')),cc=cs.length?cs:['abs'];if(!cc.some(c=>F.g.includes(c)))return false}
+ const txt=fedNorm(x.n+' '+(x.l||'')+' '+(x.tl||'')),P=fedPal(F.p),Xp=fedPal(F.x);if(P.length&&!P.some(w=>txt.includes(w)))return false;if(Xp.some(w=>txt.includes(w)))return false;return true}
+const FV={};
+function fedP(){const p=leer(LS_FEDP)||{};return{no:Array.isArray(p.no)?p.no:[]}}
 function fedD(){if(R.fed===undefined){const c=leer(LS_FED);R.fed=c&&Array.isArray(c.F)&&Array.isArray(c.L)?c:null}return R.fed}
-function fedPon(r){const d={F:Array.isArray(r.F)?r.F:[],L:Array.isArray(r.L)?r.L:[],tl:Date.now()};R.fed=d;if(!escr(LS_FED,d))escr(LS_FED,{F:d.F,L:d.L.slice(0,250),tl:d.tl})}
+function fedPon(r){const d={F:Array.isArray(r.F)?r.F:[],L:Array.isArray(r.L)?r.L:[],tl:Date.now(),v:((R.fed&&R.fed.v)||0)+1};R.fed=d;fedGuarda()}
+function fedGuarda(){const d=R.fed;if(d&&!escr(LS_FED,d))escr(LS_FED,{F:d.F,L:d.L.slice(0,250),tl:d.tl,v:d.v})}
+const FED_TODAS={m:'todas',c:0,t:[],g:[],p:'',x:'',M:[],X:[]};
+// con un almacén sin filtros (5.4) o en el equipo técnico, el almacén ya manda solo lo que sale: todas
+function fedFltDe(f){if(!fedFlOk())return FED_TODAS;const z=((fedD()||{F:[]}).F.find(y=>y.f===f)||{}).flt;return z&&typeof z==='object'?z:fedFlt0()}
 async function fedCarga(act){if(!fedAlm()||R.fedOcup)return;const h=R.hoy||hoyLocal();R.fedOcup=act||'ver';if(act==='si')pintar();
  try{fedPon(await api('g.fed',{act:act||'',desde:addDays(h,-7),hasta:addDays(h,400)},act?300000:45000));if(act==='si'){const e=R.fed.F.filter(f=>f.on&&f.err);aviso(e.length?'No se ha podido leer '+e.map(f=>f.corto).join(' ni ')+': '+e[0].err:'Calendarios actualizados')}}
  catch(e){if(act==='si')aviso(e&&e.code==='red'?'Sin conexión: prueba otra vez':'No se ha podido: '+((e&&e.msg)||'error'))}
  finally{R.fedOcup=null;if(R.vista==='cal'&&!R.cv.f)pintar()}}
 function fedQuizas(){if(!fedAlm()||R.fedOcup)return;const D=fedD();if(D&&Date.now()-(D.tl||0)<30*60000)return;if(Date.now()-(R.fedInt||0)<5*60000)return;R.fedInt=Date.now();setTimeout(()=>fedCarga('auto'),0)}
-function fedVis(){const D=fedD();if(!D||!D.L.length)return[];const p=fedP(),k=D.tl+'|'+p.no.join()+'|'+p.ti.join();if(FV.k===k)return FV.L;
- const on=new Set(D.F.filter(f=>f.on&&!p.no.includes(f.f)).map(f=>f.f));FV.k=k;FV.L=D.L.filter(x=>on.has(x.f)&&p.ti.includes(x.t||'otro')).sort((x,y)=>x.a<y.a?-1:x.a>y.a?1:x.n<y.n?-1:1);return FV.L}
+// lo que te sale (todas=true: también las que no pasan, para elegir en «Ver todas»)
+function fedVis(todas){const D=fedD();if(!D||!D.L.length)return[];const p=fedP(),j=todas?1:0,k=D.tl+'|'+(D.v||0)+'|'+p.no.join();if(FV[j]&&FV[j].k===k)return FV[j].L;
+ const on=new Set(D.F.filter(f=>f.on&&!p.no.includes(f.f)).map(f=>f.f)),FF={};D.F.forEach(f=>FF[f.f]=fedFltDe(f.f));
+ FV[j]={k,L:D.L.filter(x=>on.has(x.f)&&(todas||fedPasa(x,FF[x.f]))).sort((x,y)=>x.a<y.a?-1:x.a>y.a?1:x.n<y.n?-1:1)};return FV[j].L}
 const fedDe=i=>fedVis().filter(x=>x.a<=i&&i<=x.b);
 const fedCorto=f=>((fedD()||{F:[]}).F.find(z=>z.f===f)||{corto:String(f).toUpperCase()}).corto;
 const fedYa=x=>!!R.ag&&R.ag.aus.some(e=>e.t==='comp'&&e.a===x.a&&String(e.nota||'').indexOf(String(x.n).slice(0,40))===0);
-function fedItem(x){return'<div class="agit fedit"><span class="evet" style="background:'+FED_C+';color:#fff">'+esc(fedCorto(x.f))+'</span><span class="sp"><b>'+esc(x.n)+'</b>'+(x.k?' <span class="chip c-nar">Campeonato</span>':'')
+function fedMkBtns(x){if(!fedFlOk())return'';const F=fedFltDe(x.f),id=String(x.id),m=(F.M||[]).includes(id),q=(F.X||[]).includes(id),a=esc(x.f+'|'+id);
+ return'<span class="fedmk"><button class="pill" data-act="fedMk" data-arg="'+a+'|'+(m?0:1)+'" aria-pressed="'+m+'" aria-label="'+(m?'Marcada: sale siempre. Tócala para desmarcarla':'Marcar: que salga siempre')+'">★ '+(m?'Marcada':'La quiero')+'</button>'
+  +'<button class="pill" data-act="fedMk" data-arg="'+a+'|'+(q?0:-1)+'" aria-pressed="'+q+'" aria-label="'+(q?'Quitada: no sale. Tócala para que vuelva':'Quitar: que no salga')+'">✕ '+(q?'Quitada':'No me interesa')+'</button></span>'}
+function fedItem(x){const si=fedPasa(x,fedFltDe(x.f));return'<div class="agit fedit'+(si?'':' fed-no')+'"><span class="evet" style="background:'+FED_C+';color:#fff">'+esc(fedCorto(x.f))+'</span><span class="sp"><b>'+esc(x.n)+'</b>'+(x.k?' <span class="chip c-nar">Campeonato</span>':'')+(si?'':' <span class="chip c-gri">No sale</span>')
  +'<br><small class="mut">'+[agRango(x.a,x.b),x.l?esc(x.l):'',esc(fedTiTxt(x.t)),fedUrl(x.u)?'<a href="'+esc(x.u)+'" target="_blank" rel="noopener">su web</a>':''].filter(Boolean).join(' · ')+'</small><br>'
- +(fedYa(x)?'<span class="chip c-ver">En tu calendario</span>':'<button class="btn sec peq" data-act="fedAdd" data-arg="'+esc(x.f+'|'+x.id)+'">Añadir a mi calendario</button>')+'</span></div>'}
-function fedTipos(){const p=fedP();return'<div class="fila" role="group" aria-label="Qué tipo de competiciones ver">'+FED_TI.map(([t,n])=>'<button class="pill" data-act="fedTi" data-arg="'+t+'" aria-pressed="'+p.ti.includes(t)+'">'+n+'</button>').join('')+'</div>'}
+ +(fedYa(x)?'<span class="chip c-ver">En tu calendario</span>':'<button class="btn sec peq" data-act="fedAdd" data-arg="'+esc(x.f+'|'+x.id)+'">Añadir a mi calendario</button>')+fedMkBtns(x)+'</span></div>'}
 function fedHace(t){if(!t)return'aún sin leer';const m=Math.round((Date.now()-t)/60000);return m<2?'leído ahora':m<60?'leído hace '+m+' min':m<36*60?'leído hace '+Math.round(m/60)+' h':'leído el '+fMed(new Date(t).toISOString().slice(0,10))}
+function fedCuenta(f,F){const D=fedD(),L=D?D.L.filter(x=>x.f===f&&x.b>=(R.hoy||hoyLocal())):[];return[L.filter(x=>fedPasa(x,F)).length,L.length]}
+function fedModoTxt(F){if(F.m==='todas')return'todas';if(F.m==='marcadas')return'solo las que marcas';
+ const p=[];if(F.c)p.push('campeonatos');if((F.t||[]).length&&F.t.length<FED_TI.length)p.push(F.t.map(t=>fedTiTxt(t).toLowerCase()).join(', '));if((F.g||[]).length)p.push(F.g.map(g=>(FED_CA.find(c=>c[0]===g)||[,g])[1]).join(', '));
+ if(F.p)p.push('con «'+F.p+'»');if(F.x)p.push('sin «'+F.x+'»');return'filtro: '+(p.join(' · ')||'sin nada elegido')}
 function fedCard(){if(R.yo)return'';
  if(!fedAlm())return R.verAlm?'<div class="card" id="fed-card"><h2>Calendarios de federaciones</h2><p class="mut">Llega con el almacén 5.4: pega el código nuevo en Apps Script y haz «Nueva versión». Luego ejecuta «probarCalendarios» una vez.</p></div>':'';
  fedQuizas();const D=fedD(),p=fedP();
- let o='<div class="card" id="fed-card"><h2>Calendarios de federaciones</h2><p class="mut">Enlaza la RFEA, la FCA o World Athletics: sus competiciones te salen en el mes con un punto verde y a tus atletas en su calendario. Las puedes añadir al tuyo.</p>';
+ let o='<div class="card" id="fed-card"><h2>Calendarios de federaciones</h2><p class="mut">Enlaza la RFEA, la FCA o World Athletics y elige qué competiciones quieres: te salen en el mes con un punto verde y a tus atletas en su calendario. Las puedes añadir al tuyo.</p>';
  if(!D)return o+'<p class="mut">'+(R.fedOcup?'Cargando…':'Sin conexión con tu almacén. Pulsa ↻.')+'</p></div>';
- D.F.forEach(f=>{const ocup=R.fedOcup==='e:'+f.f;
-  o+='<div class="fedf"><span class="sp"><b>'+esc(f.nom)+'</b><br><small class="'+(f.on&&f.err?'fed-err':'mut')+'">'+(ocup?'Leyendo su web…':f.on?(f.n+(f.n===1?' competición':' competiciones')+' · '+fedHace(f.t)+(f.err?' · ⚠ '+esc(f.err):'')):'Sin enlazar')+'</small></span>'
-   +(f.on?'<button class="pill" data-act="fedVe" data-arg="'+esc(f.f)+'" aria-pressed="'+!p.no.includes(f.f)+'" aria-label="Verla en el mes">'+(p.no.includes(f.f)?'Oculta':'Se ve')+'</button><button class="btn sec peq" data-act="fedEnl" data-arg="'+esc(f.f)+'|0"'+(R.fedOcup?' disabled':'')+'>Quitar</button>'
+ D.F.forEach(f=>{const ocup=R.fedOcup==='e:'+f.f,F=fedFltDe(f.f),[ns,nt]=f.on?fedCuenta(f.f,F):[0,0];
+  o+='<div class="fedf"><span class="sp"><b>'+esc(f.nom)+'</b><br><small class="'+(f.on&&f.err?'fed-err':'mut')+'">'+(ocup?'Leyendo su web…':f.on?(fedFlOk()?'Salen '+ns+' de '+nt:nt+(nt===1?' competición':' competiciones'))+' · '+fedHace(f.t)+(f.err?' · ⚠ '+esc(f.err):''):'Sin enlazar')+'</small>'
+   +(f.on&&fedFlOk()?'<br><small class="mut">'+esc(fedModoTxt(F))+'</small>':'')+'</span>'
+   +(f.on?(fedFlOk()?'<button class="btn sec peq" data-act="fedFil" data-arg="'+esc(f.f)+'">Elegir</button>':'')+'<button class="pill" data-act="fedVe" data-arg="'+esc(f.f)+'" aria-pressed="'+!p.no.includes(f.f)+'" aria-label="Verla en el mes">'+(p.no.includes(f.f)?'Oculta':'Se ve')+'</button><button class="btn sec peq" data-act="fedEnl" data-arg="'+esc(f.f)+'|0"'+(R.fedOcup?' disabled':'')+'>Quitar</button>'
     :'<button class="btn peq" data-act="fedEnl" data-arg="'+esc(f.f)+'|1"'+(R.fedOcup?' disabled':'')+'>Enlazar</button>')+'</div>'});
  if(!D.F.some(f=>f.on))return o+'</div>';
- const L=fedVis().filter(x=>x.b>=(R.hoy||hoyLocal()));
- o+='<p class="mut" style="margin:10px 0 4px">Qué tipo de competiciones</p>'+fedTipos()+'<h3 style="margin:12px 0 4px">Las próximas</h3>'+(L.length?L.slice(0,3).map(fedItem).join(''):'<p class="mut">No hay ninguna con lo que has elegido.</p>');
- o+='<div class="add2">'+(L.length>3?'<button class="btn sec" data-act="fedLista">Ver todas ('+L.length+')</button>':'')+'<button class="btn sec" data-act="fedAct"'+(R.fedOcup?' disabled':'')+'>'+(R.fedOcup==='si'?'Leyendo…':'Actualizar ahora')+'</button></div>';
- return o+'<p class="mut">Se leen de sus webs una vez al día. Tus atletas ven las que enlazas y eligen qué tipos ver. Comprueba la fecha en su web antes de inscribir a nadie.</p></div>'}
-function fedVista(){const q=String(R.cv.fedQ||'');
+ const L=fedVis().filter(x=>x.b>=(R.hoy||hoyLocal())),LT=fedVis(true).filter(x=>x.b>=(R.hoy||hoyLocal()));
+ if(R.verAlm<55)o+='<p class="mut">Para elegir qué competiciones salen (solo algunas, solo campeonatos…), pega el almacén 5.5 y haz «Nueva versión».</p>';
+ o+='<h3 style="margin:12px 0 4px">Las próximas</h3>'+(L.length?L.slice(0,3).map(fedItem).join(''):'<p class="mut">No sale ninguna con lo que has elegido.'+(fedFlOk()?' Toca «Elegir» o márcalas en «Ver todas».':'')+'</p>');
+ o+='<div class="add2">'+(LT.length?'<button class="btn sec" data-act="fedLista">Ver todas ('+L.length+(fedFlOk()&&LT.length>L.length?' de '+LT.length:'')+')</button>':'')+'<button class="btn sec" data-act="fedAct"'+(R.fedOcup?' disabled':'')+'>'+(R.fedOcup==='si'?'Leyendo…':'Actualizar ahora')+'</button></div>';
+ return o+'<p class="mut">Se leen de sus webs una vez al día. A tus atletas solo les salen las que eliges aquí, y entre ellas eligen qué tipos ver. Comprueba la fecha en su web antes de inscribir a nadie.</p></div>'}
+function fedVista(){const q=String(R.cv.fedQ||''),V=R.cv;
  let o='<header class="top"><button class="ibtn" data-act="fedListaX" aria-label="Volver al calendario">‹</button><div class="tx"><small>Calendario › Mío</small><h1>Calendarios de federaciones</h1></div></header><main class="wrap">';
  const D=fedD();if(!D)return o+'<div class="card"><p class="mut">Cargando…</p></div></main>';
- o+='<div class="card">'+fedTipos()+'<div class="fila" style="margin-top:8px">'+D.F.filter(f=>f.on).map(f=>'<button class="pill" data-act="fedVe" data-arg="'+esc(f.f)+'" aria-pressed="'+!fedP().no.includes(f.f)+'">'+esc(f.nom)+'</button>').join('')+'</div></div>';
+ o+='<div class="card"><div class="fila">'+D.F.filter(f=>f.on).map(f=>'<button class="pill" data-act="fedVe" data-arg="'+esc(f.f)+'" aria-pressed="'+!fedP().no.includes(f.f)+'">'+esc(f.nom)+'</button>').join('')+'</div>'
+  +(fedFlOk()?'<div class="fila" style="margin-top:8px"><button class="pill" data-act="fedTodas" aria-pressed="'+!!V.fedTodas+'">Ver también las que no salen</button></div><p class="mut" style="margin:8px 0 0">★ La quiero: sale siempre. ✕ No me interesa: no sale nunca. Lo demás, según «Elegir».</p>':'')+'</div>';
  o+='<input class="inp" id="fedq" type="search" enterkeyhint="search" placeholder="Busca: Sabadell, España, indoor…" aria-label="Buscar en los calendarios de federaciones" value="'+esc(q)+'">';
  return o+'<div id="fed-lista">'+fedListaHTML()+'</div></main>'}
-const fedNorm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-function fedListaHTML(){const q=fedNorm(R.cv.fedQ).trim(),N=R.cv.fedN||40,h=R.hoy||hoyLocal(),L=fedVis().filter(x=>x.b>=h&&(!q||fedNorm(x.n+' '+(x.l||'')+' '+fedCorto(x.f)).includes(q)));
- if(!L.length)return'<div class="card"><p class="mut">No sale ninguna. Prueba con otra palabra o con otros tipos.</p></div>';let o='',m0='';
+function fedListaHTML(){const q=fedNorm(R.cv.fedQ),N=R.cv.fedN||40,h=R.hoy||hoyLocal(),L=fedVis(!!R.cv.fedTodas&&fedFlOk()).filter(x=>x.b>=h&&(!q||fedNorm(x.n+' '+(x.l||'')+' '+fedCorto(x.f)).includes(q)));
+ if(!L.length)return'<div class="card"><p class="mut">No sale ninguna. Prueba con otra palabra'+(fedFlOk()?' o con «Ver también las que no salen»':'')+'.</p></div>';let o='',m0='';
  L.slice(0,N).forEach(x=>{const m=x.a.slice(0,7);if(m!==m0){if(m0)o+='</div>';m0=m;o+='<div class="card"><h2>'+cap(MES[+m.slice(5)-1])+' '+m.slice(0,4)+'</h2>'}o+=fedItem(x)});
  return o+'</div>'+(L.length>N?'<button class="btn sec" data-act="fedMas">Ver más ('+(L.length-N)+')</button>':'')}
+// «Elegir»: qué competiciones salen de una federación
+function fedFiltro(){const V=R.cv,f=V.fedF,Fd=V.fedFd,fe=((fedD()||{F:[]}).F.find(z=>z.f===f))||{nom:f};
+ let o='<header class="top"><button class="ibtn" data-act="fedFilX" aria-label="Volver sin guardar">‹</button><div class="tx"><small>Calendario › Mío › Federaciones</small><h1>'+esc(fe.nom)+'</h1></div></header><main class="wrap">';
+ o+='<div class="card"><h2>Qué competiciones salen</h2><p class="mut">A ti en el mes y a tus atletas en su calendario.</p><div class="fila" role="group" aria-label="Qué competiciones salen">'+FED_MO.map(([k,n])=>'<button class="pill" data-act="fedFm" data-arg="'+k+'" aria-pressed="'+(Fd.m===k)+'">'+n+'</button>').join('')+'</div>';
+ if(Fd.m==='filtro'){
+  o+='<h3 style="margin:14px 0 4px">Solo campeonatos</h3><div class="fila"><button class="pill" data-act="fedFc" aria-pressed="'+!!Fd.c+'">'+(Fd.c?'Sí, solo campeonatos':'No, todas')+'</button></div><p class="mut" style="margin:4px 0 0">Campeonatos: '+esc(FED_CAMP[f]||'')+'.</p>';
+  o+='<h3 style="margin:14px 0 4px">Tipo</h3><div class="fila" role="group" aria-label="Tipo">'+FED_TI.map(([t,n])=>'<button class="pill" data-act="fedFt" data-arg="'+t+'" aria-pressed="'+Fd.t.includes(t)+'">'+n+'</button>').join('')+'</div><p class="mut" style="margin:4px 0 0">Sin ninguno elegido, todos.</p>';
+  o+='<h3 style="margin:14px 0 4px">Categoría</h3><div class="fila" role="group" aria-label="Categoría">'+FED_CA.map(([g,n])=>'<button class="pill" data-act="fedFg" data-arg="'+g+'" aria-pressed="'+Fd.g.includes(g)+'">'+n+'</button>').join('')+'</div><p class="mut" style="margin:4px 0 0">Sin ninguna elegida, todas. Las que no dicen categoría en el nombre cuentan como absolutas.</p>';
+  o+='<label class="mut" style="display:block;margin-top:12px" for="fedFp">Que tengan alguna de estas palabras</label><input class="inp" id="fedFp" value="'+esc(Fd.p)+'" placeholder="España, 400, Sabadell" autocomplete="off"><small class="mut">Separadas por comas. Busca en el nombre, el lugar y la disciplina.</small>';
+  o+='<label class="mut" style="display:block;margin-top:12px" for="fedFx">Sin estas palabras</label><input class="inp" id="fedFx" value="'+esc(Fd.x)+'" placeholder="cursa, popular, trail" autocomplete="off">'}
+ if(Fd.m==='marcadas')o+='<p class="mut" style="margin-top:10px">Solo salen las que marques con «★ La quiero» en «Ver todas».</p>';
+ o+='<p class="mut" style="margin-top:12px">Siempre: las de «★ La quiero» salen y las de «✕ No me interesa» no ('+(Fd.M||[]).length+' marcadas, '+(Fd.X||[]).length+' quitadas).</p></div>';
+ o+='<div class="card" id="fed-prev">'+fedPrev()+'</div>';
+ return o+'<div class="add2"><button class="btn" data-act="fedFsave"'+(R.fedOcup?' disabled':'')+'>'+(R.fedOcup==='flt'?'Guardando…':'Guardar')+'</button><button class="btn sec" data-act="fedFilX">Cancelar</button></div></main>'}
+function fedPrev(){const V=R.cv,[ns,nt]=fedCuenta(V.fedF,V.fedFd),D=fedD(),h=R.hoy||hoyLocal(),L=D?D.L.filter(x=>x.f===V.fedF&&x.b>=h&&fedPasa(x,V.fedFd)).sort((x,y)=>x.a<y.a?-1:1):[];
+ return'<h2>Con esto salen '+ns+' de '+nt+'</h2>'+(L.length?'<ul class="fedej">'+L.slice(0,5).map(x=>'<li>'+esc(agRango(x.a,x.b))+' · '+esc(x.n)+'</li>').join('')+'</ul>'+(L.length>5?'<p class="mut">Y '+(L.length-5)+' más.</p>':''):'<p class="mut">Ninguna.</p>')}
+let fedCola=Promise.resolve(),fedPend=0;
 async function fedAcc(a,g){if(a.indexOf('fed')!==0)return false;const V=R.cv;
  if(a==='fedEnl'){const[f,si]=String(g).split('|');if(si==='0'&&!confirm('¿Quitar este calendario? Dejará de salir a tus atletas. Lo que ya añadisteis a vuestros calendarios se queda.'))return true;
   R.fedOcup='e:'+f;pintar();try{fedPon(await api('g.fedEnl',{f,si:si==='1'?1:0,desde:addDays(R.hoy||hoyLocal(),-7),hasta:addDays(R.hoy||hoyLocal(),400)},300000));const F=R.fed.F.find(z=>z.f===f);
-   aviso(si==='0'?'Quitado: ya no les sale a tus atletas':F&&F.err?'Enlazado, pero ahora no se puede leer su web: '+F.err:'Enlazado: '+(F?F.n:0)+' competiciones. A tus atletas ya les salen')}
+   aviso(si==='0'?'Quitado: ya no les sale a tus atletas':F&&F.err?'Enlazado, pero ahora no se puede leer su web: '+F.err:'Enlazado: '+(F?F.n:0)+' competiciones. Toca «Elegir» para quedarte solo con las que quieras')}
   catch(e){aviso(e&&e.code==='red'?'Sin conexión: prueba otra vez':'No se ha podido: '+((e&&e.msg)||'error'))}finally{R.fedOcup=null;pintar()}return true}
  if(a==='fedAct'){fedCarga('si');return true}
- if(a==='fedVe'||a==='fedTi'){const p=fedP(),k=a==='fedVe'?'no':'ti';p[k]=p[k].includes(g)?p[k].filter(x=>x!==g):p[k].concat(g);escr(LS_FEDP,p);V.fedN=40;pintar();return true}
+ if(a==='fedVe'){const p=fedP();p.no=p.no.includes(g)?p.no.filter(x=>x!==g):p.no.concat(g);escr(LS_FEDP,p);V.fedN=40;pintar();return true}
+ if(a==='fedTodas'){V.fedTodas=!V.fedTodas;V.fedN=40;pintar();return true}
  if(a==='fedLista'){V.fedV=true;V.fedN=40;pintar();window.scrollTo(0,0);return true}
  if(a==='fedListaX'){V.fedV=false;pintar();return true}
  if(a==='fedMas'){V.fedN=(V.fedN||40)+60;pintar();return true}
+ if(a==='fedFil'){if(!fedFlOk())return true;const F=fedFltDe(g);V.fedF=g;V.fedFd={m:F.m,c:F.c?1:0,t:(F.t||[]).slice(),g:(F.g||[]).slice(),p:F.p||'',x:F.x||'',M:(F.M||[]).slice(),X:(F.X||[]).slice()};pintar();window.scrollTo(0,0);return true}
+ if(a==='fedFilX'){V.fedF=null;V.fedFd=null;pintar();return true}
+ if(V.fedFd&&(a==='fedFm'||a==='fedFc'||a==='fedFt'||a==='fedFg')){const Fd=V.fedFd;
+  if(a==='fedFm')Fd.m=g;else if(a==='fedFc')Fd.c=Fd.c?0:1;else{const k=a==='fedFt'?'t':'g';Fd[k]=Fd[k].includes(g)?Fd[k].filter(x=>x!==g):Fd[k].concat(g)}pintar();return true}
+ if(a==='fedFsave'){const f=V.fedF,Fd=V.fedFd;if(!f||!Fd||R.fedOcup)return true;R.fedOcup='flt';pintar();
+  try{fedPon(await api('g.fedFlt',{f,flt:{m:Fd.m,c:Fd.c,t:Fd.t,g:Fd.g,p:Fd.p,x:Fd.x},desde:addDays(R.hoy||hoyLocal(),-7),hasta:addDays(R.hoy||hoyLocal(),400)},60000));
+   const[ns]=fedCuenta(f,fedFltDe(f));V.fedF=null;V.fedFd=null;aviso('Guardado: salen '+ns+(ns===1?' competición':' competiciones')+'. A tus atletas, igual')}
+  catch(e){aviso(e&&e.code==='accion'?'Llega con el almacén 5.5: pega el código nuevo y haz «Nueva versión»':e&&e.code==='red'?'Sin conexión: prueba otra vez':'No se ha podido: '+((e&&e.msg)||'error'))}finally{R.fedOcup=null;pintar()}return true}
+ if(a==='fedMk'){if(!fedFlOk())return true;const s=String(g),j=s.lastIndexOf('|'),i=s.indexOf('|'),f=s.slice(0,i),id=s.slice(i+1,j),v=+s.slice(j+1),D=fedD(),fe=D&&D.F.find(z=>z.f===f);if(!fe)return true;
+  const F=fe.flt=fedFltDe(f);F.M=(F.M||[]).filter(z=>z!==id);F.X=(F.X||[]).filter(z=>z!==id);if(v>0)F.M.push(id);else if(v<0)F.X.push(id);D.v=(D.v||0)+1;fedGuarda();pintar();
+  aviso(v>0?'Marcada: os sale siempre':v<0?'Quitada: no os sale':'Como diga tu filtro');fedPend++;
+  fedCola=fedCola.then(()=>api('g.fedMarca',{f,id,v},45000)).then(r=>{fedPend--;if(!fedPend&&r&&r.flt){const d=fedD(),z=d&&d.F.find(y=>y.f===r.f);if(z){z.flt=r.flt;d.v=(d.v||0)+1;fedGuarda();if(R.vista==='cal')pintar()}}},
+   e=>{fedPend--;aviso(e&&e.code==='red'?'Sin conexión: no se ha guardado la marca':'No se ha guardado la marca: '+((e&&e.msg)||'error'));R.fed.tl=0;fedCarga('ver')});return true}
  if(a==='fedAdd'){const i=g.indexOf('|'),f=g.slice(0,i),id=g.slice(i+1),x=(fedD()||{L:[]}).L.find(z=>z.f===f&&String(z.id)===id);if(!x||!R.ag)return true;
   V.f=agNuevoF('comp',x.a,x.b,{nota:(x.n+(x.l?' · '+x.l:'')).slice(0,120)});pintar();window.scrollTo(0,0);return true}
  return false}
@@ -1800,6 +1859,7 @@ const dcFalta=(x,e)=>yL([e.con==='!'?'firmar el contrato':'',!x.anexo?'responder
 
 const CSS_H='.seg3{display:flex;background:var(--chip);border-radius:12px;padding:3px;gap:3px}.seg3 button{flex:1;min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-weight:700;font-size:13px;cursor:pointer;padding:0 6px}.seg3 button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(29,35,48,.15)}'
  +'.agm{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.agm .dh{text-align:center;font-size:11px;font-weight:700;color:var(--mut)}.agd{height:44px;border:0;border-radius:8px;padding:0;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;background:var(--soft);color:var(--ink);font-weight:500}.agd.en{color:#1d2330;font-weight:800}.agd[aria-pressed=true]{box-shadow:0 0 0 3px var(--pri)}'
+ +'.fed-no{opacity:.62}.fedmk{display:inline-flex;gap:6px;flex-wrap:wrap;margin:6px 0 0 6px}.fedmk .pill{min-height:34px}.fedej{margin:6px 0 0;padding-left:18px}.fedej li{margin:3px 0}'
  +'.fedf{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.fedf .pill{min-height:34px}.fedit{padding:8px 0;border-top:1px solid var(--line)}.fedit .btn{margin-top:6px}.fed-err{color:#b91c1c;font-weight:600}'
  +'.agley{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut);font-weight:600}.agdot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px}'
  +'.agit{display:flex;gap:8px;align-items:flex-start;font-size:13.5px}.agit .evet{margin-top:2px}.agit2,.agp{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}.agit2:first-of-type{border-top:0}.agch{border-left:5px solid #d97706;background:#fff7ed;color:#1d2330}.agch .mut{color:#5b6475}'
@@ -1887,6 +1947,7 @@ async function accH(a,g,t){const V=R.cv,A=R.ag;
 let agTcel=null;
 function inputH(e){const F=R.cv.f,id=e.target.id;
  if(id==='fedq'){R.cv.fedQ=e.target.value;R.cv.fedN=40;const el=$('fed-lista');if(el)el.innerHTML=fedListaHTML();return}
+ if((id==='fedFp'||id==='fedFx')&&R.cv.fedFd){R.cv.fedFd[id==='fedFp'?'p':'x']=e.target.value.slice(0,200);const el=$('fed-prev');if(el)el.innerHTML=fedPrev();return}
  if(F){if(id==='agfNota')F.nota=e.target.value;else if(id==='agfMsg')F.msg[F.aud]=e.target.value;else if(id==='agfA'||id==='agfB'){F[id==='agfA'?'a':'b']=e.target.value}else if(id==='agfMov'){const r=F.chq[e.target.dataset.d];if(r)r.a=e.target.value}}
  const S=R.cv.sf;if(S){if(id==='agsfD')S.dia=e.target.value;else if(id==='agsfH')S.hora=e.target.value;else if(id==='agsfS')S.saber=e.target.value}
  const T=R.cv.stf;if(T){if(id==='agsN')T.n=e.target.value;else if(id==='agsR')T.rol=e.target.value}}
