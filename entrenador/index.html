@@ -98,6 +98,8 @@ button,input,select{font:inherit;color:inherit}
 .alarma{background:#fdecec;color:#7f1d1d;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;line-height:1.4}
 .ok{background:#e8f5ec;color:#14532d;border-radius:12px;padding:12px;font-size:14px;font-weight:800;text-align:center}
 .fl{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.ia-pasa{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.pdot{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:1px}
 .fl:first-child{border-top:0}
 .fl .tx{flex:1;display:flex;flex-direction:column;gap:1px}
 .nm2{background:none;border:0;padding:6px 0;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:1px;color:inherit;font:inherit;min-height:40px;justify-content:center}
@@ -174,7 +176,7 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.42';
+const VERSION='Entrenador v1.43';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -1010,7 +1012,11 @@ async function cargarIv(sync,n){if(pidIv||!R.cfg||(R.verAlm&&R.verAlm<39)||(R.iv
  catch(e){R.ivErr=e&&e.code==='accion'?'accion':'red';if(sync)aviso(R.ivErr==='accion'?'Falta el almacén 3.9':'Sin conexión con tu Google')}
  pidIv=false;R.ivTrae=false;if(!tecleando())pintar();if(otra)setTimeout(()=>cargarIv(false,(n||0)+1),1500)}
 const ivSerie=(D,d,k)=>[...Array(14)].map((_,i)=>{const dd=addDays(d,i-13),w=RJ.well(D,dd);return{l:dd===R.hoy?'hoy':fCorta(dd).replace(' ',''),v:w&&w[k]!=null?+w[k]:null}});
-const ivAct=a=>RJ.ICO(a.t)+' '+esc(RJ.actTxt(a))+(a.vu&&a.vu.length?'<small class="mut">Series: '+esc(RJ.vuTxt(a))+'</small>':'');
+const ivAct=a=>RJ.ICO(a.t)+' '+esc(RJ.actTxt(a))+(a.vu&&a.vu.length?'<small class="mut">Series: '+esc(RJ.vuTxt(a))+'</small>':'')+(a.sm?'<small class="mut">🫁 SmO2: '+esc(RJ.smTxt(a))+'</small>':'');
+// SmO2 del Moxy (almacén 5.9): la gráfica de la sesión y «Guardar como test de SmO2» (lo tuyo; si ya está, lo dice)
+function ivSmHTML(x,d,a,oscuro){if(!a||!a.sm)return'';const ya=((R.tests||{})[x.id]||[]).some(t=>t.iv===a.id);
+ return RJ.smSvg(a,oscuro)+'<p class="mut peq" style="margin:0">SmO2 a lo largo de la sesión (%), en 12 tramos seguidos. Abajo, el minuto.</p>'
+  +(R.yo?'':ya?'<p class="mut peq">Guardada en sus tests ✓</p>':'<button class="lnk" data-act="smTest" data-arg="'+esc(x.id+'|'+d+'|'+a.id)+'">Guardar como test de SmO2</button>')}
 const ivNota=it=>'<div class="cita"><small>'+(it.q==='nota'?'Nota en Intervals.icu'+(it.n?' · '+esc(it.n):''):it.q==='act'?'Su diario de Intervals.icu · '+esc(it.n||'actividad'):it.q==='ses'?'Su nota en la sesión · '+esc(it.n||'sesión'):'Su diario de Intervals.icu')+'</small>«'+esc(it.txt)+'»</div>';
 function ivDiaE(RA,RN){return (RA.length?'<div class="ivd">'+RA.map(a=>'<div>⌚ <b>Del reloj:</b> '+ivAct(a)+'</div>').join('')+'</div>':'')+RN.map(ivNota).join('')}
 // lo de hoy frente a su media, en %: con color si pasa del umbral (amarillo o rojo); si no, en gris. sentido −1: avisa si baja; +1: si sube
@@ -1038,7 +1044,7 @@ function relojCard(x,d){const D=ivDe(x.id);if(!D)return'';const pl=pv(x,'plan'),
   if(st.some(p=>p.v!=null))o+=tt('Strain del día · 14 días')+lineas({pts:st,c:oscuro?'#c4b5fd':'#7c3aed'},{titulo:'Strain de su reloj, 14 días',fmt:v=>RJ.coma(v,1),paso:1,lim:[0,21],linea:bm('str'),lineaTxt:MT})}
  else if(q.well||R.yo)o+='<p class="mut">'+(R.yo&&!pv(x,'bien')?'No te comparte su sueño ni su HRV.':x.anexo&&x.anexo.sal!=='si'?'Su sueño y su HRV no se ven: dijo que no a la 2 del anexo 3.':'Su reloj aún no ha mandado sueño ni HRV.')+'</p>';
  if(pl){const AC=RJ.act(D,d);
-  if(AC.length)o+='<p style="margin-top:6px"><b>'+(d===R.hoy?'Hoy':fMed(d))+' en su reloj</b></p><div class="ivd">'+AC.map(a=>'<div>'+ivAct(a)+'</div>').join('')+'</div>';
+  if(AC.length)o+='<p style="margin-top:6px"><b>'+(d===R.hoy?'Hoy':fMed(d))+' en su reloj</b></p><div class="ivd">'+AC.map(a=>'<div>'+ivAct(a)+ivSmHTML(x,d,a,oscuro)+'</div>').join('')+'</div>';
   if(D.c&&Object.keys(D.c).length){let dc=d,C=null;for(let i=0;i<7&&!C;i++){C=RJ.carga(D,dc);if(!C)dc=addDays(dc,-1)}
    if(C){const F=RJ.forma(C);o+='<p style="margin-top:6px"><b>Su carga en Intervals.icu</b>'+(dc!==d?' <small class="mut">('+fMed(dc)+')</small>':'')+'</p><p class="mut">Fitness (CTL) '+RJ.coma(C.ctl,0)+' · Fatiga (ATL) '+RJ.coma(C.atl,0)+(F!=null?' · Forma '+(F>0?'+':'')+RJ.coma(F,0):'')+'</p>';
     const fs=[...Array(14)].map((_,i)=>{const dd=addDays(d,i-13),c=RJ.carga(D,dd),v=RJ.forma(c);return{l:dd===R.hoy?'hoy':fCorta(dd).replace(' ',''),v:v==null?null:Math.round(v)}});
@@ -1156,19 +1162,26 @@ function salCompartido(x){if(R.yo?!pv(x,'sal'):!conSalud(x))return'';const L=sal
   .concat(A.map(it=>[it.dia,'🩹 '+esc(it.que||'Readaptación')+' <span class="mut">· '+(it.fin&&it.fin<=R.hoy?'terminada':'ahora mismo')+'</span>'])).sort((a,b)=>a[0]<b[0]?1:a[0]>b[0]?-1:0);
  return'<div class="card"><h2>Lo que te ha compartido</h2>'+(F.length?F.slice(0,6).map(([dd,t])=>'<div class="fl"><span class="tx"><b>'+fMed(dd)+'</b><span>'+t+'</span></span></div>').join('')+(F.length>6?'<p class="mut">Y '+(F.length-6)+' más.</p>':''):'<p class="mut">Nada de su salud en los últimos 30 días.</p>')
   +'<button class="btn sec peq" data-act="ft" data-arg="salud">Ver su salud</button></div>'}
+// personales propuestos desde la isometría (fila 79): reglas fijas de TS.propIso; los apruebas tú (los cambias y los guardas) o los descartas
+const LS_PROPNO='ent-prop-no';
+const propNo=()=>{try{return JSON.parse(localStorage.getItem(LS_PROPNO)||'{}')||{}}catch(e){return{}}};
+function propDe(x,L){if(R.yo)return[];const P=TS.propIso((R.tests||{})[x.id]||[],R.hoy),no=propNo(),ya=new Set((L||[]).filter(p=>p.tipo==='per'&&p.prop).map(p=>p.prop));return P.filter(p=>!no[p.key]&&!ya.has(p.key))}
+function propHTML(x,L){const P=propDe(x,L);if(!P.length)return'';
+ return'<div class="prop"><p style="margin:10px 0 4px"><b>Propuestos desde la isometría</b></p>'+P.map(p=>'<div class="fl"><span class="tx"><b><i class="pdot" style="background:'+(p.niv==='ro'?'#dc2626':'#eab308')+'"></i> '+esc(p.titulo)+'</b><span>'+esc(p.n)+' · '+esc(p.dosis)+' · '+esc(SL.diasTxt(p.dias))+'</span></span></div><div class="fila" style="gap:14px;margin:0 0 6px"><button class="lnk" data-act="propAdd" data-arg="'+esc(p.key)+'">Añadir a sus personales</button><button class="lnk" data-act="propNo" data-arg="'+esc(p.key)+'">Descartar</button></div>').join('')
+  +'<p class="mut peq">Salen de su última isometría de cada prueba (120 días): aductor/abductor por debajo de 0,90, asimetría del 10 % o más o por debajo del 65 % de su objetivo. Tú decides: cámbiala antes de guardarla o descártala.</p></div>'}
 async function guardaSalE(aid,it,txt){try{const r=await api('g.item',{col:'salud',id:aid,it},60000);(R.sal||(R.sal={}))[aid]=r.items||[];guardaCache();aviso(txt);return true}
  catch(e){aviso(e.code==='sinSalud'?'No comparte sus datos de salud':e.code==='accion'?'Pega el almacén 3 en tu Google':'No se ha podido guardar');return false}}
 // ficha › Salud
 function fSalud(x){const L=salAt(x.id),h=R.hoy,d=R.dia||h;
  if(R.yo?!pv(x,'sal'):!conSalud(x))return'<div class="card"><p class="mut">'+(R.yo?'No te comparte su salud.':x.anexo?'Dijo que no a la 2 del anexo 3: no comparte sus datos de salud.':'Cuando responda el anexo 3, aquí verás su salud si la comparte.')+'</p></div>';
  if(R.sf&&R.sf.at===x.id){const F=R.sf,it=F.id?L.find(y=>y.id===F.id):null;
-  return'<div class="card"><h2>'+(F.k==='aho'?'Ahora mismo':'Sus personales')+'</h2>'+(F.k==='aho'?SL.formAho(it||{},h,{ent:true}):SL.formPer(it||{},h))
+  return'<div class="card"><h2>'+(F.k==='aho'?'Ahora mismo':'Sus personales')+'</h2>'+(F.pre?'<p class="mut peq">Propuesta desde la isometría: cámbiala si quieres antes de guardarla.</p>':'')+(F.k==='aho'?SL.formAho(it||{},h,{ent:true}):SL.formPer(it||F.pre||{},h))
    +'<div class="fila"><button class="btn sec sp" data-act="sfCancelar">Cancelar</button><button class="btn sp" data-act="sfGuardar">Guardar</button></div><p class="mut">Le sale en su app, en Salud'+(F.k==='per'?' y en Hoy los días que tocan':'')+'.</p></div>'}
  let o=R.salErr==='red'&&!R.sal?'<div class="alarma">Sin conexión con tu Google: no se ha podido cargar su salud.</div>':'';
  const AH=SL.ahoras(L);
  o+='<div class="card"><h2>Ahora mismo</h2>'+(AH.length?AH.map(a=>SL.ahoraHTML(a,h,{ent:true,quien:'ent',act:'sfForm',fin:'sfFin',pid:R.yo&&R.yo.id})).join(''):'<p class="mut">Nada en curso.</p>')+(R.yo?'':'<button class="btn sec" data-act="sfForm" data-arg="aho|">Apuntar una readaptación</button>')+'</div>';
  const PE=SL.personales(L,h);
- o+='<div class="card"><h2>Sus personales</h2>'+(PE.length?PE.map(p=>SL.perHTML(p,h,{ent:true,quien:'ent',act:'sfForm',fin:'sfQuitar',pid:R.yo&&R.yo.id})).join(''):'<p class="mut">Ninguno. Le salen en su app, en Hoy, los días que tocan.</p>')+'<button class="btn sec" data-act="sfForm" data-arg="per|">Añadir un ejercicio</button></div>';
+ o+='<div class="card"><h2>Sus personales</h2>'+(PE.length?PE.map(p=>SL.perHTML(p,h,{ent:true,quien:'ent',act:'sfForm',fin:'sfQuitar',pid:R.yo&&R.yo.id})).join(''):'<p class="mut">Ninguno. Le salen en su app, en Hoy, los días que tocan.</p>')+'<button class="btn sec" data-act="sfForm" data-arg="per|">Añadir un ejercicio</button>'+propHTML(x,L)+'</div>';
  // entrenamiento invisible, enfermedad y ciclo
  const rng=R.srng==='temp'?'temp':'mes',desde=rng==='mes'?SL.mesDe(h):SL.temporada(h),c=SL.recuento(L,lesAt(x.id),desde,h),ci=SL.ciclo(L,h),mes=SL.MESL[+h.slice(5,7)-1],ult=SL.enfUlt(L,h);
  const D14=[];for(let i=0;i<14;i++){const dd=addDays(h,-i),it=SL.diaDe(L,dd);if(!it)continue;const t=[];const iv=SL.invTxt(it);if(iv)t.push(esc(iv));if(SL.enfermo(it.enf))t.push(esc(SL.enfTxt(it.enf)));if(it.regla===true)t.push('regla');if(t.length)D14.push('<div class="fl"><span class="tx"><b>'+fCorta(dd)+'</b><span class="mut">'+t.join(' · ')+'</span></span></div>')}
@@ -2091,8 +2104,33 @@ function vFAntro(){const x=atDe(R.sel),its=R.an[R.sel],err=R.anErr[R.sel],sal=R.
   return o+(err?'<div class="card"><p>'+(err==='accion'?'Pega el almacén 3 en tu Google.':err==='sinSalud'?'No comparte sus datos de salud.':'No se ha podido cargar. Comprueba la conexión.')+'</p><button class="btn sec" data-act="verAntro" data-arg="'+x.id+'">Reintentar</button></div>':'<p class="mut" style="text-align:center">Cargando sus mediciones…</p>')+'</main>'}
  return o+AN.vista(its,R.av,{quien:'ent',puede:anE,nac:(x.ficha||{}).nac,pid:R.yo?R.yo.id:null})+'</main>'}
 function aOpts(){return Object.assign({hoy:R.hoy,nac:(atDe(R.afAt).ficha||{}).nac},AN.antesDe(R.an[R.afAt]||[],R.af))}
+// fila 76 (almacén 5.9): dictar las medidas mientras mides; el asistente pone cada número en su casilla y tú lo revisas antes de guardar
+// Solo va el texto (sin nombres). La antropometría va con la salud: con el sí a la 2 y a la 3 (y a la 1).
+const AND={};
+function anDicHTML(x){if(!iaListo()||!(R.verAlm>=59))return'';
+ if(!iafPuede(x,'medico'))return'<div class="card"><p class="mut peq">🎙 Dictar las medidas: no ha dado el sí a la IA con sus datos de salud (preguntas 2 y 3 del anexo).</p></div>';
+ const SR=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+ return'<div class="card"><h2>🎙 Dictar las medidas</h2><p class="mut peq">Di cada medida y su número («tricipital 8,5, subescapular 9, muslo medio derecho 54,2…»). El asistente las pone en su casilla; revísalas antes de guardar.</p>'
+  +'<textarea id="anDic" rows="3" placeholder="'+(SR?'Pulsa Escuchar o escribe aquí':'Dicta con el micrófono del teclado')+'">'+esc(AND.txt||'')+'</textarea>'
+  +'<div class="fila" style="gap:8px;margin-top:6px;flex-wrap:wrap">'+(SR?'<button class="btn sec peq" data-act="anDicOye">'+(AND.rec?'⏹ Parar':'🎙 Escuchar')+'</button>':'')
+  +'<button class="btn peq" data-act="anDicPasa"'+(AND.ocup?' aria-disabled="true">Leyendo…':'>Pasar al formulario')+'</button></div>'
+  +(AND.res?'<p class="mut peq" style="margin-top:6px">'+esc(AND.res)+'</p>':'')+'</div>'}
+function anDicOye(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;if(AND.rec){try{AND.rec.stop()}catch(e){}return}
+ const r=new SR();r.lang='es-ES';r.interimResults=true;r.continuous=true;AND.rec=r;const base=(AND.txt||'').trim();
+ r.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript+' ';AND.txt=(base?base+' ':'')+t.trim();const el=$('anDic');if(el)el.value=AND.txt};
+ r.onend=()=>{AND.rec=null;pintar()};r.onerror=e=>{AND.rec=null;if(e.error==='not-allowed')aviso('Deja que Entrenador use el micrófono para dictar');pintar()};
+ try{r.start()}catch(e){AND.rec=null;aviso('No se ha podido abrir el micrófono')}pintar()}
+async function anDicPasa(){const F=R.af,txt=String(AND.txt||'').trim();if(!F||AND.ocup)return;if(!txt){aviso('Dicta alguna medida');return}
+ if(AND.rec)try{AND.rec.stop()}catch(e){}
+ AND.ocup=true;AND.res='';pintar();
+ try{const r=await api('g.iaMedidas',{at:R.afAt,txt,campos:AN.ORDEN.map(k=>[k,AN.NOM[k],AN.UNI[k]])},120000),ks=Object.keys(r.v||{});let cam=0;
+  ks.forEach(k=>{const v=String(r.v[k]).replace('.',',');if(F.d[k]&&F.d[k]!==v)cam++;F.d[k]=v});
+  AND.res=ks.length?'Puestas '+ks.length+(ks.length===1?' medida':' medidas')+(cam?' ('+cam+' cambiada'+(cam===1?'':'s')+' sobre lo que había)':'')+'. Revisa las casillas antes de guardar.'+(r.dudas?' Dudas: '+r.dudas:''):'No ha encontrado ninguna medida. '+(r.dudas||'');
+  if(ks.length)AND.txt='';if(r.uso)IA.uso=r.uso}
+ catch(e){AND.res=e&&e.code==='accion'?'Pega el almacén 5.9 y haz «Nueva versión».':(e&&e.message)||'No se ha podido leer: prueba otra vez'}
+ finally{AND.ocup=false;pintar()}}
 function vAForm(){const F=R.af,x=atDe(R.afAt),ed=!!F.id;
- return '<header class="top"><button class="ibtn" data-act="anCerrar" aria-label="Cerrar">‹</button><div class="tx"><small>'+esc(x.nombre)+' · antropometría</small><h1>'+(ed?'Cambiar la medición':'Añadir una medición')+'</h1></div></header><main class="wrap"><div class="card">'+AN.form(F,aOpts())+'</div>'
+ return '<header class="top"><button class="ibtn" data-act="anCerrar" aria-label="Cerrar">‹</button><div class="tx"><small>'+esc(x.nombre)+' · antropometría</small><h1>'+(ed?'Cambiar la medición':'Añadir una medición')+'</h1></div></header><main class="wrap">'+anDicHTML(x)+'<div class="card">'+AN.form(F,aOpts())+'</div>'
   +((F.arch||[]).length?'<div class="card"><h2>Archivos del atleta</h2>'+F.arch.map(a=>'<button class="nm2" data-act="anArch" data-arg="'+esc(a.fid)+'"><b>📎 '+esc(a.n)+'</b><span class="mut">Abrir</span></button>').join('')+'</div>':'')
   +'<div class="card"><button class="btn" data-act="anGuardar"'+(R.ocupado?' aria-disabled="true"':'')+'>'+(R.ocupado?'Guardando…':'Guardar la medición')+'</button><p class="mut">'+(ed&&F.por!=='ent'?'Es suya: le saldrá con tu cambio.':R.yo?'Le sale con tu nombre y no la puede cambiar.':'Al atleta le sale como «de tu entrenador» y no la puede cambiar.')+' Se puede guardar a medias.</p></div></main>'}
 async function cargarAntro(id){R.anCar[id]=1;delete R.anErr[id];
@@ -2493,8 +2531,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isCo
 // ---------- el asistente lee fotos y capturas (almacén 4.6) ----------
 // Hoja de series, pantalla del reloj, documento médico, sus notas de la libreta u otra cosa. Antes de enviarla tapas con el dedo los nombres
 // y los datos personales: a la IA le llega una copia pequeña ya tapada, nunca el original, y la foto no se guarda (solo lo que se lee, si lo guardas).
-const IAF_T=[['series','Hoja de series','🏃'],['reloj','Pantalla del reloj','⌚'],['medico','Documento médico','🩺'],['otro','Otra cosa','📄']],IAF_V=['varios','Resultados de varios (MyFreelap)','⏱'],IAF_MAX=4,IAF_LADO=1568;
-const iafSal=k=>k==='reloj'||k==='medico',iafNomT=k=>k==='notas'?'Sus notas de la libreta':(IAF_T.find(t=>t[0]===k)||['','Foto'])[1];
+const IAF_T=[['series','Hoja de series','🏃'],['test','Test o competición','🏁'],['reloj','Pantalla del reloj','⌚'],['medico','Documento médico','🩺'],['otro','Otra cosa','📄']],IAF_V=['varios','Resultados de varios (MyFreelap)','⏱'],IAF_MAX=4,IAF_LADO=1568;
+const IAF_59=['test'],iafSal=k=>k==='reloj'||k==='medico',iafNomT=k=>k==='notas'?'Sus notas de la libreta':(IAF_T.find(t=>t[0]===k)||['','Foto'])[1];
 // quién puede ir: el sí a la 1 del anexo; reloj y médico, también el sí a la 2 y a la 3; sus notas de la libreta, también el sí a la 4
 function iafPuede(x,k){if(!x||x.activo===false||!altaOk(x)||x.anexo.ent!=='si')return false;
  if(iafSal(k))return x.anexo.sal==='si'&&x.anexo.salIa==='si';if(k==='notas')return x.anexo.voz==='si';return true}
@@ -2509,7 +2547,7 @@ function iafPide(){const f=document.createElement('input');f.type='file';f.accep
  f.addEventListener('change',()=>{const L=f.files?[...f.files]:[];f.remove();if(!L.length)return;const pdf=L.find(flEsPdf);
   if(pdf){if(IA.foto){aviso('Un PDF va solo: lee o cancela antes la foto');return}flPdfAbre(pdf,false);return}iafNueva(L)});document.body.appendChild(f);f.click()}
 function iafCierra(){const F=IA.foto;if(F)F.imgs.forEach(f=>{if(f.propia!==false)try{URL.revokeObjectURL(f.url)}catch(e){}});IA.foto=null}
-function iafHTML(){const F=IA.foto;if(!F)return'';const tipos=F.de==='notas'?[['notas','Sus notas de la libreta','📓']]:F.de||!(R.verAlm>=47)?IAF_T:IAF_T.concat([IAF_V]),V=F.tipo==='varios';
+function iafHTML(){const F=IA.foto;if(!F)return'';const T0=IAF_T.filter(t=>R.verAlm>=59||IAF_59.indexOf(t[0])<0),tipos=F.de==='notas'?[['notas','Sus notas de la libreta','📓']]:F.de||!(R.verAlm>=47)?T0:T0.concat([IAF_V]),V=F.tipo==='varios';
  const L=(R.L||[]).filter(x=>x.activo!==false),ok=F.tipo?L.filter(x=>iafPuede(x,F.tipo)):[],xa=iafAt(F.at),vale=!!(xa&&F.tipo&&iafPuede(xa,F.tipo));
  let o='<div class="card" id="iaf"><h2>'+(V?'⏱ Resultados de varios':'Leer una foto')+'</h2><p class="mut">'+(V?'Tapa cada nombre con un recuadro (arrastra) y di de quién es: en la copia que sale, el recuadro lleva una etiqueta (P1, P2…), no el nombre. Tapa también el DNI y cualquier dato personal («Solo tapar»). A la IA solo le llega una copia pequeña ya tapada, y la foto no se guarda.':'Tapa con el dedo los nombres, el DNI y cualquier dato personal: arrastra para hacer un recuadro negro. A la IA solo le llega una copia pequeña ya tapada, y la foto no se guarda.')+'</p>';
  o+=F.imgs.map((im,i)=>'<div class="iaf-f"><div class="iaf-tapa" data-i="'+i+'"><img src="'+im.url+'" alt="Foto '+(i+1)+' para tapar" draggable="false">'
@@ -2546,17 +2584,79 @@ async function iafLeer(){const F=IA.foto;if(!F||IA.ocup)return;if(F.tipo==='vari
  const at=F.at,tipo=F.tipo,txt=String(F.txt||'').trim();
  IA.h.push({r:'u',t:'📷 '+iafNomT(tipo)+' de '+x.nombre+(imgs.length>1?' ('+imgs.length+' fotos)':'')+(txt?'. '+txt:'')});iafCierra();pintar();
  try{const r=await api('g.iaFoto',{tipo,at,imgs,txt,ctx:iaCtx(at)},180000);
-  IA.h.push({r:'a',t:r.respuesta||'',que:r.que||'',fecha:r.fecha||'',tabla:r.tabla||null,vio:!!r.vio,msj:r.msj||[],ap:r.apuntados||0,foto:{at,tipo}});
+  IA.h.push({r:'a',t:r.respuesta||'',que:r.que||'',fecha:r.fecha||'',tabla:r.tabla||null,vio:!!r.vio,msj:r.msj||[],series:r.series||null,tests:r.tests||null,cat:r.cat||'',valores:r.valores||null,esf:r.esf||null,ap:r.apuntados||0,foto:{at,tipo}});
   if(r.bz)IA.bz=r.bz;if(r.uso&&IA.est)IA.est.uso=r.uso;iaHabla(r.respuesta||'')}
  catch(e){IA.h.push({r:'e',t:iafErr(e)});if(e&&e.code==='iaSinClave'&&IA.est)IA.est.clave=false}
  finally{IA.ocup=false;pintar();const el=document.querySelector('.ia-h .ia-m:last-child');if(el)el.scrollIntoView({block:'nearest'})}}
 function iafTexto(m){let t=(m.que?m.que+(m.fecha?' ('+fMed(m.fecha)+')':'')+'. ':'')+(m.t||'');
  if(m.tabla&&(m.tabla.filas||[]).length){const C=m.tabla.cols||[];t+='\n'+m.tabla.filas.map(f=>f.map((c,j)=>C[j]?C[j]+': '+c:c).join(' · ')).join('\n')}
  return t}
+// ---------- asistente 2b (almacén 5.9): pasar a la app lo que lee ----------
+// hoja de series → su «Hoy» (fila 70); test o competición → sus tests (72); documento médico → su Salud: analítica (81) o prueba de esfuerzo,
+// y VU1 y VU2 a sus umbrales con las pulsaciones por zona (42 y 82). Lo revisas aquí antes de guardarlo; le sale con «🟣 Leído por el asistente».
+const gIdE=(iso,b)=>'e'+iso.replace(/-/g,'')+'_'+String(b.id).replace(/[^A-Za-z0-9]/g,'').slice(0,40);
+const fSeg=t=>t==null?'—':t>=60?Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0').replace('.',','):t.toFixed(2).replace('.',',');
+// las series leídas, en orden, a las repeticiones de carrera de su plan de ese día (la distancia tiene que cuadrar si la hoja la pone)
+function iaHoyAsigna(at,dia,S){const pl=planDia(at,dia);if(pl===undefined)return{car:true};if(!pl)return{sinPlan:true};
+ const B=pl.filter(b=>b.canal==='carrera'&&Array.isArray(b.rp)&&b.rp.some(g=>g.d));if(!B.length)return{sinCar:true};
+ let i=0,n=0;const out=B.map(b=>({b,tt:b.rp.map(g=>{if(!g.d)return[];const k=Math.max(1,Math.min(15,Math.round(g.n||1)));return Array.from({length:k},()=>{
+   for(let j=i;j<S.length;j++){const r=S[j];if(!r.dist||Math.abs(r.dist-g.d)<0.5){i=j+1;n++;return r.t}}return null})})}));
+ return{B:out,n,sobran:S.length-n}}
+function iaHoyHTML(m,i){const at=m.foto.at,dia=m.fecha||R.hoy,S=m.series||[];if(!S.length)return'';const A=iaHoyAsigna(at,dia,S);
+ let o='<div class="ia-pasa"><b>Rellenar su Hoy · '+esc(fMed(dia))+'</b>';
+ if(A.car){cargarPlanes();return o+'<p class="mut peq">Cargando su plan…</p></div>'}
+ if(A.sinPlan||A.sinCar)return o+'<p class="mut peq">'+(A.sinPlan?'No tiene plan publicado.':'Ese día no tiene series de carrera en su plan.')+' Si la fecha no es esa, guárdalo en tu bandeja o léelo otra vez diciendo el día.</p></div>';
+ o+=A.B.map(({b,tt})=>'<p class="peq" style="margin:4px 0 0"><b>'+esc(b.tit||'Carrera')+'</b></p>'+b.rp.map((g,gi)=>g.d?'<p class="mut peq" style="margin:0">'+esc((g.n||1)+' × '+g.d+' m')+': '+(tt[gi]||[]).map(fSeg).join(' · ')+'</p>':'').join('')).join('');
+ if(A.sobran>0)o+='<p class="porq amar">'+(A.sobran===1?'Sobra 1 tiempo que no cuadra con su plan: no se guarda.':'Sobran '+A.sobran+' tiempos que no cuadran con su plan: no se guardan.')+'</p>';
+ return o+'<button class="btn sec peq" data-act="iaHoyG" data-arg="'+i+'"'+(m.hoyOk||!A.n?' disabled':'')+'>'+(m.hoyOk?'Guardado en su Hoy ✓':'Guardar en su Hoy')+'</button><p class="mut peq">Le sale en «Tus tiempos de hoy» como puesto por ti. Si ya los había apuntado, se cambian.</p></div>'}
+async function iaHoyG(i){const m=IA.h[+i];if(!m||m.hoyOk||IA.ocup)return;const at=m.foto.at,dia=m.fecha||R.hoy,A=iaHoyAsigna(at,dia,m.series||[]);if(!A.B)return;
+ const ya=((R.ent||{})[at]||[]).filter(e=>A.B.some(({b})=>e.id===gIdE(dia,b)));if(ya.length&&!confirm('Ya tiene tiempos apuntados ese día. ¿Cambiarlos por los de la hoja?'))return;
+ IA.ocup=true;pintar();let n=0;
+ try{for(const{b,tt}of A.B){if(!tt.some(a=>a.some(x=>x>0)))continue;
+   await api('g.entG',{id:at,it:{id:gIdE(dia,b),dia,k:'car',b:b.id,ti:b.tit,rp:b.rp.map(g=>({n:g.n,d:g.d,t:g.t,z:g.z,zn:g.zn,via:g.via,col:g.col,s:g.s})),tt}},60000);n++}
+  m.hoyOk=true;delete (R.ent||{})[at];aviso(n===1?'Guardado en su Hoy':'Guardadas '+n+' series en su Hoy')}
+ catch(e){aviso(e&&e.code==='accion'?'Pega el almacén 5.9 y haz «Nueva versión»':'No se ha podido guardar: prueba otra vez')}
+ finally{IA.ocup=false;pintar()}}
+// test o competición: cada uno, a un test de la app (TS.desdeIA); lo que no se puede, se dice
+function iaTestsL(m){return(m.tests||[]).map(t=>{const r=TS.desdeIA(t),dia=t.dia||m.fecha||R.hoy;if(!r)return{t,mal:t.tipo==='otro'?'No es un test de la app':'No se puede pasar a un test'};
+ const it={tipo:r.tipo,dia,d:r.d},mal=TS.valida(it);return{t,it,mal:mal||'',R:mal?null:TS.calc(it)}})}
+function iaTestsHTML(m,i){const L=iaTestsL(m);if(!L.length)return'';m.tsi=m.tsi||L.map(z=>!z.mal);
+ return'<div class="ia-pasa"><b>A sus tests</b>'+L.map((z,j)=>z.mal?'<p class="mut peq" style="margin:2px 0">✗ '+esc(TS.TT[z.t.tipo]?TS.TT[z.t.tipo].n:'Otro')+': '+esc(z.mal)+'</p>'
+  :'<label class="iaf-ok" style="margin:2px 0"><input type="checkbox" data-iats="'+i+'|'+j+'"'+(m.tsi[j]?' checked':'')+(m.tsOk?' disabled':'')+'> <span><b>'+esc(z.R.titulo||TS.TT[z.it.tipo].n)+'</b> · '+esc(z.R.marca||'')+' · '+esc(fMed(z.it.dia))+'</span></label>').join('')
+  +'<button class="btn sec peq" data-act="iaTestsG" data-arg="'+i+'"'+(m.tsOk||!L.some((z,j)=>!z.mal&&m.tsi[j])?' disabled':'')+'>'+(m.tsOk?'Guardado en sus tests ✓':'Guardar en sus tests')+'</button></div>'}
+async function iaTestsG(i){const m=IA.h[+i];if(!m||m.tsOk||IA.ocup)return;const at=m.foto.at,L=iaTestsL(m).filter((z,j)=>!z.mal&&(m.tsi||[])[j]);if(!L.length)return;
+ IA.ocup=true;pintar();let n=0;
+ try{for(const z of L){const it={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),sec:TS.TT[z.it.tipo].sec,tipo:z.it.tipo,dia:z.it.dia,d:z.it.d,
+    obs:('🟣 Leído por el asistente'+(m.que?' ('+m.que+')':'')+(z.t.nota?' · '+z.t.nota:'')).slice(0,2000),arch:[],est:'ok',val:{nota:'',corr:false},ia:1};
+   const r=await api('g.item',{col:'tests',id:at,it},60000);(R.tests||(R.tests={}))[at]=r.items||[];n++}
+  m.tsOk=true;aviso('Guardado: '+n+(n===1?' test':' tests'))}
+ catch(e){aviso((n?'Guardados '+n+' de '+L.length+'. ':'')+'No se ha podido guardar el resto')}
+ finally{IA.ocup=false;guardaCache();pintar()}}
+// documento médico: a su Salud (con sus valores, para la evolución de las analíticas) y, si es una prueba de esfuerzo, VU1 y VU2 a sus umbrales
+const ritKm=v=>{const t=Math.round(3600/v);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+function zonasFC(e){if(!e||!e.vu1||!e.vu2||e.vu2<=e.vu1)return'';
+ return'<div class="iaf-tb"><table><thead><tr><th>Zona</th><th>Pulsaciones</th></tr></thead><tbody><tr><td>Z1 · suave (por debajo del VU1)</td><td>hasta '+(e.vu1-1)+'</td></tr><tr><td>Z2 · entre umbrales</td><td>'+e.vu1+'–'+e.vu2+'</td></tr><tr><td>Z3 · por encima del VU2</td><td>'+(e.vu2+1)+(e.fc?'–'+e.fc:' o más')+'</td></tr></tbody></table></div><p class="mut peq">Pulsaciones por zona con el modelo de 3 zonas (Seiler y Kjerland 2006), de sus dos umbrales.</p>'}
+function iaMedHTML(m,i){const V=m.valores||[],E=m.esf;if(!V.length&&!E)return'';const x=iafAt(m.foto.at);
+ let o='<div class="ia-pasa"><b>A su Salud</b>'+(E?zonasFC(E):'');
+ if(!x||!conSalud(x))return o+'<p class="mut peq">No comparte su salud: no se puede guardar.</p></div>';
+ o+='<p class="mut peq" style="margin:2px 0">'+esc(SL.catDe(m.cat||'otro')[1])+(V.length?' · '+V.length+(V.length===1?' valor':' valores'):'')+(E&&E.vo2?' · VO2 máx '+SL.coma(E.vo2):'')+'</p>'
+  +'<button class="btn sec peq" data-act="iaMedG" data-arg="'+i+'"'+(m.medOk?' disabled>Guardado en su Salud ✓':'>Guardar en su Salud')+'</button>';
+ if(E&&(E.vu1||E.vu2))o+=' <button class="btn sec peq" data-act="iaUmbG" data-arg="'+i+'"'+(m.umbOk?' disabled>Pasado a sus umbrales ✓':'>Pasar VU1 y VU2 a sus umbrales')+'</button>';
+ return o+'<p class="mut peq">Sus valores salen en «Pruebas e informes» y, cuando haya dos analíticas, su evolución.</p></div>'}
+async function iaMedG(i){const m=IA.h[+i];if(!m||m.medOk||IA.ocup)return;const at=m.foto.at,cat=m.cat||'otro';
+ const it={id:SL.rid('doc'),dia:m.fecha||R.hoy,tipo:'doc',cat,n:(m.que||SL.catDe(cat)[1]).slice(0,100),nota:'🟣 Leído por el asistente. Revísalo con el documento original.',val:(m.valores||[]).map(v=>({n:v.n,v:v.v,u:v.u||'',ref:v.ref||''})),arch:[],ver:'ent'};
+ if(m.esf)it.esf=Object.assign({},m.esf);IA.ocup=true;pintar();if(await guardaSalE(at,it,'Guardado en su Salud'))m.medOk=true;IA.ocup=false;pintar()}
+async function iaUmbG(i){const m=IA.h[+i],E=m&&m.esf;if(!E||m.umbOk||IA.ocup)return;const at=m.foto.at,z=(fc,v)=>{const o={};if(fc)o.fc=String(fc);if(v)o.rit=ritKm(v);return o};
+ const it={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),sec:'carrera',tipo:'umb',dia:m.fecha||R.hoy,d:{org:'Laboratorio',z:{vt1:z(E.vu1,E.vu1v),vt2:z(E.vu2,E.vu2v),z2:{},z4:{}}},
+  obs:'🟣 Leído por el asistente de la prueba de esfuerzo'+(E.fc?' · FC máx '+E.fc:'')+(E.vo2?' · VO2 máx '+SL.coma(E.vo2):''),arch:[],est:'ok',val:{nota:'',corr:false},ia:1};
+ const mal=TS.valida(it);if(mal){aviso(mal);return}
+ IA.ocup=true;pintar();try{const r=await api('g.item',{col:'tests',id:at,it},60000);(R.tests||(R.tests={}))[at]=r.items||[];m.umbOk=true;aviso('Pasado a sus umbrales')}catch(e){aviso('No se ha podido guardar')}
+ finally{IA.ocup=false;guardaCache();pintar()}}
 function iafResHTML(m,i){let o='';
  if(m.que||m.fecha)o+='<small>'+esc([m.que,m.fecha?fMed(m.fecha):''].filter(Boolean).join(' · '))+'</small>';
  if(m.tabla&&(m.tabla.filas||[]).length)o+='<div class="iaf-tb"><table>'+((m.tabla.cols||[]).length?'<thead><tr>'+m.tabla.cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead>':'')+'<tbody>'+m.tabla.filas.map(f=>'<tr>'+f.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
  if(m.vio)o+='<p class="porq amar">Se veía algún dato personal sin tapar. No lo ha copiado, pero la próxima vez tápalo.</p>';
+ if(m.foto&&iafAt(m.foto.at)&&!R.yo){if(m.foto.tipo==='series')o+=iaHoyHTML(m,i);if(m.foto.tipo==='test')o+=iaTestsHTML(m,i);if(m.foto.tipo==='medico')o+=iaMedHTML(m,i)}
  return o+'<div class="fila" style="gap:14px;flex-wrap:wrap"><button class="lnk" data-act="iafBz" data-arg="'+i+'"'+(m.bzOk?' disabled>Guardado en tu bandeja ✓':'>Guardar en mi bandeja')+'</button><button class="lnk" data-act="iafCopia" data-arg="'+i+'">Copiar</button></div>'}
 // desde su ficha: la foto de sus notas de la libreta (sí a la 4) y las fotos de su documentación (las médicas, sí a la 2 y a la 3)
 function iafNotaBtn(fid){if(!iaListo()||!(R.verAlm>=46))return'';const id=Object.keys(R.notas||{}).find(k=>(R.notas[k]||[]).some(it=>(it.arch||[]).some(a=>a.fid===fid))),x=iafAt(id);if(!x)return'';
@@ -2580,6 +2680,10 @@ async function iafAcc(a,g){
  if(a==='iafQuita'){const F=IA.foto;if(!F)return true;F.pick=null;const im=F.imgs.splice(+g,1)[0];if(im&&im.propia!==false)try{URL.revokeObjectURL(im.url)}catch(e){}if(!F.imgs.length)IA.foto=null;pintar();return true}
  if(a==='iafCancela'){iafCierra();pintar();return true}
  if(a==='iafLeer'){iafLeer();return true}
+ if(a==='iaHoyG'){iaHoyG(g);return true}
+ if(a==='iaTestsG'){iaTestsG(g);return true}
+ if(a==='iaMedG'){iaMedG(g);return true}
+ if(a==='iaUmbG'){iaUmbG(g);return true}
  if(a==='iafBz'){const m=IA.h[+g];if(!m||m.bzOk||!m.foto)return true;
   try{IA.bz=await api('g.bzAdd',{txt:iafTexto(m).slice(0,2000),at:m.foto.at,dia:m.fecha||''},30000);m.bzOk=true;aviso('Guardado en tu bandeja')}catch(e){aviso(iaErr(e))}pintar();return true}
  if(a==='iafCopia'){const m=IA.h[+g];if(m)try{await navigator.clipboard.writeText(iafTexto(m));aviso('Copiado')}catch(e){aviso('No se ha podido copiar')}return true}
@@ -2604,6 +2708,7 @@ document.addEventListener('pointermove',e=>{if(!IAFD)return;e.preventDefault();c
 const iafSuelta=()=>{if(!IAFD)return;const D=IAFD;IAFD=null;const im=IA.foto&&IA.foto.imgs[D.i];if(im&&D.r&&D.r[2]>0.01&&D.r[3]>0.005){im.r.push(D.r);if(IA.foto.tipo==='varios')IA.foto.pick={i:D.i,j:im.r.length-1}}pintar()};
 document.addEventListener('pointerup',iafSuelta);document.addEventListener('pointercancel',iafSuelta);
 document.addEventListener('input',e=>{if(e.target.id==='iafTxt'&&IA.foto)IA.foto.txt=e.target.value});
+document.addEventListener('change',e=>{const ts=e.target.dataset&&e.target.dataset.iats;if(ts){const[i,j]=ts.split('|'),m=IA.h[+i];if(m){m.tsi=m.tsi||[];m.tsi[+j]=e.target.checked;pintar()}return}});
 document.addEventListener('change',e=>{if(!IA.foto)return;if(e.target.id==='iafAt'){IA.foto.at=e.target.value;pintar()}else if(e.target.id==='iafOk'){IA.foto.ok=e.target.checked;pintar()}});
 
 // ---------- resultados de varios: el PDF o la captura de MyFreelap (u otro cronómetro) · almacén 4.7 ----------
@@ -3016,7 +3121,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='anVolver'){if(R.av.det||R.av.lista)AN.nav('volver',R.av);else{R.vista='ficha';R.ft='hoy'}pintar();return}
  if(a==='anNuevo'){R.af=AN.nuevo(R.an[R.sel]||[],R.hoy,'mano');R.afAt=R.sel;R.vista='aform';pintar();return}
  if(a==='an'){if(R.af&&AN.clic(g,R.af))pintar();return}
- if(a==='anCerrar'){R.af=null;R.vista='fantro';pintar();return}
+ if(a==='anCerrar'){R.af=null;AND.txt='';AND.res='';if(AND.rec)try{AND.rec.stop()}catch(e){}R.vista='fantro';pintar();return}
+ if(a==='anDicOye'){anDicOye();return}
+ if(a==='anDicPasa'){anDicPasa();return}
  if(a==='anGuardar'){guardarAntro();return}
  if(a==='anEditar'){const it=(R.an[R.sel]||[]).find(y=>y.id===g);if(it){R.af=Object.assign(AN.desde(it),{por:it.por});R.afAt=R.sel;R.vista='aform';pintar()}return}
  if(a==='anBorrar'){if(!confirm('¿Borrar esta medición? No se puede deshacer.'))return;try{const r=await api('g.itemDel',{col:'antropo',id:R.sel,iid:g});R.an[R.sel]=r.items||[];R.av.det=null;aviso('Borrada')}catch(e){aviso('No se ha podido borrar')}pintar();return}
@@ -3037,8 +3144,14 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='verTem'){if(R.vista!=='ficha')R.volverA=R.vista;R.sf=null;R.ab=null;R.sel=g;R.ft='datos';R.vista='ficha';leeTodo(g);guardarRev();pintar();return}
  if(a==='sfForm'){const[k,id]=g.split('|');R.sf={at:R.sel,k,id:id||null};pintar();return}
  if(a==='sfCancelar'){R.sf=null;pintar();return}
+ if(a==='smTest'){const[aid,dd,iid]=g.split('|'),ac=RJ.act(ivDe(aid),dd).find(z=>z.id===iid);if(!ac||!ac.sm||R.yo)return;const m=ac.sm;
+  const d={mus:'Vasto lateral',esf:RJ.actTxt(ac).slice(0,120)};['bas','min','rec','t12','thb'].forEach(k=>{if(m[k]!=null)d[k]=m[k]});
+  const it={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),sec:'carrera',tipo:'smo2',dia:dd,d,obs:'⌚ De su reloj (Intervals.icu). Si el sensor no iba en el vasto lateral, cámbialo.',arch:[],est:'ok',val:{nota:'',corr:false},iv:iid};
+  try{const r=await api('g.item',{col:'tests',id:aid,it},60000);(R.tests||(R.tests={}))[aid]=r.items||[];guardaCache();aviso('Guardado en sus tests')}catch(e){aviso(e&&e.code==='permiso'?'Ya no tienes permiso para esto':'No se ha podido guardar')}pintar();return}
+ if(a==='propAdd'){const x=atDe(R.sel),p=propDe(x,salAt(R.sel)).find(z=>z.key===g);if(!p)return;R.sf={at:R.sel,k:'per',id:null,pre:{key:p.key,n:p.n,dosis:p.dosis,dias:p.dias.slice(),origen:p.origen.slice(0,80)}};pintar();window.scrollTo(0,0);return}
+ if(a==='propNo'){const no=propNo();no[g]=Date.now();try{localStorage.setItem(LS_PROPNO,JSON.stringify(no))}catch(e){}aviso('Descartada');pintar();return}
  if(a==='sfGuardar'){const F=R.sf;if(!F)return;const r=F.k==='aho'?SL.leeAho():SL.leePer();if(r.err){aviso(r.err);return}
-  const v0=F.id?salAt(F.at).find(y=>y.id===F.id):null,viejo=v0?JSON.parse(JSON.stringify(v0)):null,it=Object.assign(viejo||{id:SL.rid(F.k),tipo:F.k,fin:null},r);
+  const v0=F.id?salAt(F.at).find(y=>y.id===F.id):null,viejo=v0?JSON.parse(JSON.stringify(v0)):null,it=Object.assign(viejo||{id:SL.rid(F.k),tipo:F.k,fin:null},r);if(!viejo&&F.pre&&F.k==='per')it.prop=F.pre.key;
   if(F.k==='per'){if(!viejo)it.dia=R.hoy;if(!r.hasta)delete it.hasta}if(F.k==='aho'&&r.sem==null)delete it.sem;['por','t','tm'].forEach(k=>delete it[k]);
   if(await guardaSalE(F.at,it,'Guardado'))R.sf=null;pintar();return}
  if(a==='sfFin'||a==='sfQuitar'){if(!confirm(a==='sfFin'?'¿Ya ha terminado?':'¿Quitar este ejercicio?'))return;const v=salAt(R.sel).find(y=>y.id===g);if(!v)return;const it=JSON.parse(JSON.stringify(v));['por','t','tm'].forEach(k=>delete it[k]);it.fin=R.hoy;await guardaSalE(R.sel,it,a==='sfFin'?'Terminado':'Quitado');pintar();return}
@@ -3074,7 +3187,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
   it.est='ok';it.val={nota:'',corr:ed&&R.tfPor==='at'};R.ocupado=true;pintar();await mtAuto(it);const okk=await guardaItem(R.tfAt,it,txtMarca(R.tfAt,it,ed?'Corregido y validado':'Guardado'));R.ocupado=false;
   if(okk){if(R.volverTf==='tests')R.volverFt='tests';R.tf=null;R.sel=R.tfAt;R.tv={sec:TS.TT[it.tipo].sec,sub:'resumen',det:it.id};R.vista='ftests'}pintar();return}
 });
-document.addEventListener('input',e=>{inputH(e);pasEInput(e);if(e.target.id==='egq'&&R.eg){R.eg.q=e.target.value;R.eg.par=null;const el=$('eg-lista');if(el)el.innerHTML=egLista()}if(R.cm&&e.target.id==='cmTxt')R.cm.txt=e.target.value;if(R.cm&&e.target.id==='cmDia')R.cm.dia=e.target.value;if(R.pf&&e.target.id==='pfNom')R.pf.nom=e.target.value;if(R.ab&&e.target.id==='abtx')R.ab.msg=e.target.value;if(R.ab&&e.target.id==='abotro')R.ab.txt=e.target.value;if(R.vista==='tform'&&R.tf)TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&AN.input(e.target,R.af)&&e.target.dataset.ak)AN.refresca(document,R.af,aOpts())});
+document.addEventListener('input',e=>{if(e.target.id==='anDic'){AND.txt=e.target.value;return}inputH(e);pasEInput(e);if(e.target.id==='egq'&&R.eg){R.eg.q=e.target.value;R.eg.par=null;const el=$('eg-lista');if(el)el.innerHTML=egLista()}if(R.cm&&e.target.id==='cmTxt')R.cm.txt=e.target.value;if(R.cm&&e.target.id==='cmDia')R.cm.dia=e.target.value;if(R.pf&&e.target.id==='pfNom')R.pf.nom=e.target.value;if(R.ab&&e.target.id==='abtx')R.ab.msg=e.target.value;if(R.ab&&e.target.id==='abotro')R.ab.txt=e.target.value;if(R.vista==='tform'&&R.tf)TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&AN.input(e.target,R.af)&&e.target.dataset.ak)AN.refresca(document,R.af,aOpts())});
 document.addEventListener('keydown',e=>{if(R.vista==='aform')AN.tecla(e)});
 document.addEventListener('change',e=>{changeH(e);if(R.vista==='tform'&&R.tf&&e.target.tagName==='SELECT')TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&e.target.dataset.af==='dia'){R.af.dia=e.target.value;pintar()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cl'){const b=document.querySelector('[data-act=entrar]');if(b)b.click()}});

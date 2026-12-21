@@ -25,6 +25,30 @@ function actTxt(a) {
   return [t + (a.n && a.n !== t && a.n !== a.t ? ' «' + a.n + '»' : ''), a.min != null ? a.min + "'" : '', a.km ? coma(a.km, a.km < 10 ? 2 : 1) + ' km' : '',
     a.fc ? 'FC ' + a.fc : '', a.carga != null ? 'carga ' + a.carga : '', a.rpe != null ? 'RPE ' + coma(a.rpe) : ''].filter(Boolean).join(' · ');
 }
+// SmO2 del Moxy (almacén 5.9): sm = {bas, min, rec, t12, med, thb, s:[12 medias seguidas de la sesión], seg}
+function smTxt(a) {
+  const m = a && a.sm; if (!m) return '';
+  const des = m.bas != null && m.min != null ? m.bas - m.min : null;
+  return ['basal ' + coma(m.bas) + ' %', 'mínima ' + coma(m.min) + ' %' + (des > 0 ? ' (baja ' + coma(des) + ' puntos)' : ''), m.rec != null ? 'recupera hasta ' + coma(m.rec) + ' %' : '',
+    m.t12 ? 'media recuperación en ' + seg(m.t12) : '', m.thb != null ? 'THb ' + coma(m.thb, 2) + ' g/dL' : ''].filter(Boolean).join(' · ');
+}
+// la SmO2 a lo largo de la sesión: 12 tramos seguidos, con el número en cada punto y el eje ajustado a los datos
+function smSvg(a, oscuro) {
+  const m = a && a.sm, P = m && Array.isArray(m.s) ? m.s.filter(v => v != null && isFinite(v)) : [];
+  if (P.length < 2) return '';
+  const W = 340, H = 150, pt = 20, pb = 22, pl = 30, pr = 10, N = P.length, c = oscuro ? '#fda4af' : '#be123c';
+  let lo = Math.min(...P), hi = Math.max(...P); const rg = Math.max(hi - lo, 5);
+  lo = Math.max(0, Math.floor((lo - rg * 0.2) / 5) * 5); hi = Math.min(100, Math.ceil((hi + rg * 0.15) / 5) * 5); if (hi <= lo) hi = lo + 5;
+  const X = i => pl + i * (W - pl - pr) / (N - 1), Y = v => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo)), min = m.seg ? m.seg / 60 : null;
+  let o = '<svg class="gr" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;max-width:420px;display:block" role="img" aria-label="SmO2 a lo largo de la sesión, en %">';
+  [lo, hi].forEach(v => { o += '<line x1="' + pl + '" x2="' + W + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" stroke="#9aa1ae" stroke-opacity=".4"/><text x="' + (pl - 5) + '" y="' + (Y(v) + 3.5).toFixed(1) + '" font-size="10" text-anchor="end" fill="currentColor" opacity=".7">' + v + '</text>'; });
+  o += '<path d="' + P.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('') + '" fill="none" stroke="' + c + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+  P.forEach((v, i) => {
+    o += '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="3.4" fill="' + c + '" style="stroke:var(--card,#fff)" stroke-width="1.2"/><text x="' + X(i).toFixed(1) + '" y="' + (Y(v) - 8).toFixed(1) + '" font-size="9.5" font-weight="700" text-anchor="middle" fill="currentColor">' + coma(v, 0) + '</text>';
+    if (min && (i % 3 === 0 || i === N - 1)) o += '<text x="' + X(i).toFixed(1) + '" y="' + (H - 6) + '" font-size="9.5" text-anchor="middle" fill="currentColor" opacity=".75">' + Math.round((i + 0.5) * min / N) + "'</text>";
+  });
+  return o + '</svg>';
+}
 const vuTxt = a => (a.vu || []).map(v => (v.d ? v.d + ' m ' : '') + seg(v.t) + (v.fc ? ' (FC ' + v.fc + ')' : '')).join(' · ');
 function wellTxt(w) {
   if (!w) return '';
@@ -108,5 +132,5 @@ function media7(D, iso, k) {
 const pctTxt = p => coma(Math.abs(p), 0) + ' %';
 // de dónde viene lo de su reloj (almacén 4.4: también de una hoja de WHOOP)
 const fuente = D => { const r = D && D.gh ? 'Fitbit o Pixel Watch' : D && D.ath ? 'Intervals.icu' : ''; return D && D.wh ? (r ? r + ' y WHOOP' : 'WHOOP') : r || 'Intervals.icu'; };
-G.RJ = { TIPO, ICO, tipo, hm, seg, coma, addD, act, well, notas, carga, forma, actTxt, vuTxt, wellTxt, base, hrvBaja, paraParte, MES, meses, delMes, ERR, fuente, rdRec, recCol, parTxt, colTxt, vsMedia, nivelPct, media7, pctTxt };
+G.RJ = { TIPO, ICO, tipo, hm, seg, coma, addD, act, well, notas, carga, forma, actTxt, vuTxt, smTxt, smSvg, wellTxt, base, hrvBaja, paraParte, MES, meses, delMes, ERR, fuente, rdRec, recCol, parTxt, colTxt, vsMedia, nivelPct, media7, pctTxt };
 })(typeof window !== 'undefined' ? window : globalThis);

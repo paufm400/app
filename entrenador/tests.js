@@ -291,6 +291,89 @@ function calc(it) {
   return R;
 }
 const cache = new WeakMap();
+// ---------- personales propuestos desde la isometría (fila 79) ----------
+// Reglas fijas, sin IA: aductor/abductor por debajo de 0,80 (riesgo) o de 0,90 (vigilar), como en ZCAD (Tyler y cols. 2001, Am J Sports Med:
+// por debajo del 80 %, muchas más lesiones de aductor; el programa de Copenhague de Harøy y cols. 2019 las bajó un 41 %); asimetría entre piernas
+// del 10 % o más (ZASIM); y por debajo del 65 % del objetivo (SEM «Por debajo»). Solo la última isometría de cada prueba de los últimos 120 días.
+// Es una propuesta para el entrenador: la cambia, la añade a sus personales o la descarta. El readaptador también puede añadir personales.
+const ISO_EJ = { tob: 'Elevación de talón isométrica', rod: 'Sentadilla isométrica (iso-push de rodilla)', cad: 'Iso-push de cadera', flex: 'Puente isométrico con talón en banco',
+  isq: 'Isquios: isometría 90/20', abd: 'Abducción de cadera isométrica, de lado', add: 'Aducción isométrica (plancha de Copenhague corta)', ri: 'Rotación interna de cadera isométrica',
+  re: 'Rotación externa de cadera isométrica', p90: 'Prensa isométrica a 90°', p120: 'Prensa isométrica a 120°' };
+const MESC_P = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const fDiaP = s => +s.slice(8, 10) + ' ' + MESC_P[+s.slice(5, 7) - 1];
+function propIso(items, hoy) {
+  const d0 = new Date(hoy + 'T12:00:00Z'); d0.setUTCDate(d0.getUTCDate() - 120); const desde = d0.toISOString().slice(0, 10);
+  const U = {}; ordena((items || []).filter(x => x.tipo === 'iso' && x.est !== 'rech' && x.dia >= desde && x.dia <= hoy && (x.d || {}).pr)).forEach(x => { U[x.d.pr] = x; });
+  const P = [], conAsim = {};
+  // asimetría entre piernas
+  Object.keys(U).forEach(pr => {
+    const x = U[pr], R = C(x); if (R.asim == null || R.asim < 10) return;
+    const flojo = R.izq.pico < R.der.pico ? 'izquierda' : 'derecha', alto = R.asim >= 15; conAsim[x.id] = 1;
+    P.push({ key: 'iso-asim:' + x.id, niv: alto ? 'ro' : 'am', test: x.id,
+      titulo: (ISO_N[pr] || 'Isometría') + ': asimetría del ' + n(R.asim) + ' %, más floja la ' + flojo,
+      n: ISO_EJ[pr] + ' a una pierna · ' + flojo, dosis: (alto ? '3–4' : '3') + ' × 5 s al máximo, y 1 serie más con la ' + flojo,
+      dias: alto ? [1, 4] : [3], origen: 'Isometría del ' + fDiaP(x.dia) + ': asimetría ' + n(R.asim) + ' %' });
+  });
+  // aductor / abductor (los dos tests, por cada pierna; la peor)
+  const A = U.add, B = U.abd;
+  if (A && B) {
+    const Ra = C(A), Rb = C(B); let peor = null;
+    [['izq', 'izquierda'], ['der', 'derecha']].forEach(([k, t]) => { const a = Ra[k], b = Rb[k]; if (!a || !b) return; const r = a.rel && b.rel ? a.rel / b.rel : a.pico / b.pico; if (!peor || r < peor.r) peor = { r, t }; });
+    if (peor && peor.r < 0.9) {
+      const alto = peor.r < 0.8;
+      P.push({ key: 'iso-cad:' + A.id + ':' + B.id, niv: alto ? 'ro' : 'am', test: A.id,
+        titulo: 'Aductor / abductor ' + n(peor.r, 2) + ' en la ' + peor.t + (alto ? ' (por debajo de 0,80)' : ' (por debajo de 0,90)'),
+        n: 'Aductor: plancha de Copenhague progresiva', dosis: alto ? '2–3 × 6–10 por lado (o 15–30 s de isometría)' : '2 × 6–8 por lado',
+        dias: alto ? [0, 3] : [3], origen: 'Isometría del ' + fDiaP(A.dia > B.dia ? A.dia : B.dia) + ': aductor/abductor ' + n(peor.r, 2) });
+    }
+  }
+  // por debajo del objetivo (si no tiene ya la de asimetría de ese test)
+  Object.keys(U).forEach(pr => {
+    const x = U[pr], R = C(x); if (!R.obj || conAsim[x.id]) return;
+    const bajos = [R.izq, R.der].filter(l => l && l.pct != null && l.pct < 65); if (!bajos.length) return;
+    const pct = Math.min(...bajos.map(l => l.pct));
+    P.push({ key: 'iso-obj:' + x.id, niv: 'am', test: x.id,
+      titulo: (ISO_N[pr] || 'Isometría') + ': el ' + n(pct) + ' % de su objetivo (' + n(R.obj, 2) + ' × peso)',
+      n: ISO_EJ[pr] + ' a las dos piernas', dosis: '3–4 × 5 s al máximo', dias: [1, 4], origen: 'Isometría del ' + fDiaP(x.dia) + ': ' + n(pct) + ' % del objetivo' });
+  });
+  return P.sort((a, b) => (a.niv === 'ro' ? 0 : 1) - (b.niv === 'ro' ? 0 : 1)).slice(0, 6);
+}
+// ---------- lo que lee el asistente de una captura, a un test de la app (asistente 2b, filas 72 y 33) ----------
+// t: {tipo, dia, prueba, puntos:[{m, acu, par}], total, salto, mod, alturas:[cm], contactos:[ms], iso, izq, der, peso, nota} → {tipo, d} o null
+const fIA = x => { let s = (Math.round(x * 1000) / 1000).toFixed(3); while (/\.\d*0$/.test(s)) s = s.slice(0, -1); return s.replace(/\.$/, '').replace('.', ','); };
+const SER_IA = { s150: [150, 50], s300: [300, 50], s350: [350, 50], s600: [600, 100] };
+function desdeIA(t) {
+  if (!t || typeof t !== 'object') return null;
+  const tipo = String(t.tipo || ''), pos = v => { const x = Number(v); return isFinite(x) && x > 0 ? x : null; };
+  let pa = 0; const P = (Array.isArray(t.puntos) ? t.puntos : []).map(p => { const m = pos(p && p.m), acu0 = pos(p && p.acu), par0 = pos(p && p.par);
+    const acu = acu0 != null ? acu0 : (pa != null && par0 != null ? pa + par0 : null), par = par0 != null ? par0 : (acu != null && pa != null ? acu - pa : null); pa = acu; return { m, acu, par }; }).filter(p => p.m != null);
+  const tot = pos(t.total) != null ? pos(t.total) : P.length && P[P.length - 1].acu != null ? P[P.length - 1].acu : null;
+  const en = m => P.find(p => Math.abs(p.m - m) < 0.01), ac = m => { const p = en(m); return p && p.acu != null ? fIA(p.acu) : ''; }, par = m => { const p = en(m); return p && p.par != null ? fIA(p.par) : ''; };
+  if (tipo === 'l30') return { tipo, d: { t: [10, 20, 30].map(par), sup: 'Pista', sis: 'Freelap' } };
+  if (tipo === 'l20') { const x = ac(20) || (tot != null ? fIA(tot) : ''); return { tipo, d: { t: x ? [x] : [], sup: 'Pista', sis: 'Freelap' } }; }
+  if (tipo === 'p30' || tipo === 'c30') { const d = { t: [5, 10, 15, 20, 25, 30].map(ac), sup: 'Pista', sis: 'Freelap' }; if (!d.t[5] && tot != null) d.t[5] = fIA(tot); return { tipo, d }; }
+  if (SER_IA[tipo]) { const [D, st] = SER_IA[tipo], tt = []; for (let x = st; x <= D; x += st) tt.push(ac(x)); if (!tt[tt.length - 1] && tot != null) tt[tt.length - 1] = fIA(tot); return { tipo, d: { fmt: 'acu', t: tt } }; }
+  if (tipo === 'compe') {
+    const pr = PRUEBAS.indexOf(t.prueba) >= 0 ? t.prueba : null; if (!pr) return null;
+    const marca = tot != null ? fIA(tot) : '';
+    if (esVallas(pr) || !P.length) return { tipo, d: { prueba: pr, tramo: (TRAMOS[pr] || [50])[0], t: [], marca, pasos: false, p: [], at: [] } };
+    const D = distDe(pr), tr = P.length > 1 && P[0].m < D ? P[0].m : D, Ps = []; for (let x = tr; x <= D + 1e-9; x += tr) Ps.push(x); if (Ps[Ps.length - 1] !== D) Ps.push(D);
+    return { tipo, d: { prueba: pr, tramo: tr, t: Ps.map(ac), marca, pasos: false, p: [], at: [] } };
+  }
+  if (tipo === 'salto') {
+    const sa = SALTOS.indexOf(t.salto) >= 0 ? t.salto : 'CMJ', md = MODS.indexOf(t.mod) >= 0 ? t.mod : 'Bilateral';
+    const h = (Array.isArray(t.alturas) ? t.alturas : []).map(pos).filter(x => x != null && x < 120).slice(0, 6), tc = (Array.isArray(t.contactos) ? t.contactos : []).map(pos).slice(0, h.length);
+    if (!h.length) return null;
+    const d = { s: sa, mod: md, carga: '0', caida: '20', h: h.map(fIA), tc: sa === 'DJ' ? tc.map(x => x != null && x < 2000 ? fIA(x) : '') : [], pl: {}, met: 'Plataforma de fuerza' };
+    return { tipo, d };
+  }
+  if (tipo === 'iso') {
+    const pr = ISO_N[t.iso] ? t.iso : null, a = pos(t.izq), b = pos(t.der), pe = pos(t.peso); if (!pr || (a == null && b == null)) return null;
+    const d = { pr }; if (a != null && a < 20000) d.pi = fIA(a); if (b != null && b < 20000) d.pd = fIA(b); if (pe != null && pe >= 30 && pe <= 200) d.peso = fIA(pe);
+    return { tipo, d };
+  }
+  return null;
+}
 const C = it => { let r = cache.get(it); if (!r) { r = calc(it); cache.set(it, r); } return r; };
 const ordena = L => L.slice().sort((a, b) => a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : (a.t || 0) - (b.t || 0));
 function serie(items, key) {   // registros con esa métrica, del más antiguo al más nuevo
@@ -710,6 +793,9 @@ function informe(it, items, corto) {
     if (R.Z.length) o += '<div class="ts-tab ' + (conS ? 'ts-t6' : 'ts-t4') + ' ts-umb"><div><span>Zona</span><b>Ritmo</b><b>FC</b><b>Lactato</b>' + (conS ? '<b>SmO2</b><b>% VAM</b>' : '') + '</div>' + R.Z.map(z => '<div><span>' + esc(z.nm) + '</span><b>' + (z.rit ? fT(z.rit, true) + '/km<small>' + n(z.v * 3.6, 1) + ' km/h</small>' : '—') + '</b><b>' + (z.fc ? n(z.fc) + ' lpm' : '—') + '</b><b>' + (z.lac != null ? n(z.lac, 1) + ' mmol/L' : '—') + '</b>' + (conS ? '<b>' + (z.smo2 != null ? n(z.smo2) + ' %' : '—') + '</b><b>' + (vam && z.v ? n(z.v / vam * 100) + ' %' : '—') + '</b>' : '') + '</div>').join('') + '</div>';
     const pv = R.Z.filter(z => z.v);
     if (pv.length >= 2) o += barras(pv.map(z => ({ l: z.k.toUpperCase(), v: z.v * 3.6 })), { titulo: 'Velocidad de cada zona', fmt: v => n(v, 1) }) + nota('km/h de cada zona' + (vam ? ' · tu VAM: ' + n(vam * 3.6, 1) + ' km/h' : '') + '.');
+    // asistente 2b (filas 42 y 82): pulsaciones por zona con el modelo de 3 zonas (Seiler y Kjerland 2006), de las pulsaciones de los dos umbrales
+    const f1 = (R.Z.find(z => z.k === 'vt1') || {}).fc, f2 = (R.Z.find(z => z.k === 'vt2') || {}).fc;
+    if (f1 && f2 && f2 > f1) o += '<div class="ts-tab ts-t2"><div><span>Zona</span><b>Pulsaciones</b></div><div><span>Z1 · suave (por debajo del VU1)</span><b>hasta ' + Math.round(f1 - 1) + '</b></div><div><span>Z2 · entre umbrales</span><b>' + Math.round(f1) + '–' + Math.round(f2) + '</b></div><div><span>Z3 · por encima del VU2</span><b>' + Math.round(f2 + 1) + ' o más</b></div></div>' + nota('Pulsaciones por zona con el modelo de 3 zonas (Seiler y Kjerland 2006), de las pulsaciones de tus dos umbrales.');
     o += nota('Origen: ' + esc(d.org || '—') + '.');
   } else if (tipo === 'smo2') {
     const B = [['Basal', R.bas, AZ], ['Mínimo', R.min, CV.ro], ['Recuperado', R.rec, CV.ve]].filter(x => x[1] != null);
@@ -1609,7 +1695,7 @@ function valida(F) {   // null si se puede guardar; si no, qué falta
   if (F.tipo === 'ref') return validaRef(F);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(F.dia || '')) return 'Pon la fecha.';
   const it = { tipo: F.tipo, d: F.d }, R = calc(it);
-  if (!R.ms.length && F.tipo !== 'compe') return F.tipo === 'iso' ? 'Pon al menos la fuerza pico de una pierna.' : F.tipo === 'pesas' ? 'Pon al menos una carga.' : F.tipo === 'x1080' ? 'Pon el perfil del 1080 o al menos una carga con su velocidad.' : F.tipo === 'lact' ? 'Pon al menos un lactato después del esfuerzo.' : F.tipo === 'umb' ? 'Pon el ritmo de al menos un umbral o una zona.' : F.tipo === 'smo2' ? 'Pon el SmO2 basal y el mínimo.' : F.tipo === 'vam' ? 'Pon la duración y la distancia.' : 'Faltan los tiempos o las marcas.';
+  if (!R.ms.length && F.tipo !== 'compe' && !(F.tipo === 'umb' && R.Z.some(z => z.fc))) return F.tipo === 'iso' ? 'Pon al menos la fuerza pico de una pierna.' : F.tipo === 'pesas' ? 'Pon al menos una carga.' : F.tipo === 'x1080' ? 'Pon el perfil del 1080 o al menos una carga con su velocidad.' : F.tipo === 'lact' ? 'Pon al menos un lactato después del esfuerzo.' : F.tipo === 'umb' ? 'Pon el ritmo de al menos un umbral o una zona.' : F.tipo === 'smo2' ? 'Pon el SmO2 basal y el mínimo.' : F.tipo === 'vam' ? 'Pon la duración y la distancia.' : 'Faltan los tiempos o las marcas.';
   if (F.tipo === 'compe' && !R.final && !R.T.length) return 'Pon la marca o los parciales.';
   if (F.tipo === 'compe' && String(F.d.mobj || '').trim() && !tiempo(F.d.mobj)) return 'La marca objetivo no se entiende: escríbela como 54,50.';
   if (F.tipo === 'iso' && !num(F.d.peso)) return 'Pon tu peso: sin él no sale tu fuerza relativa.';
@@ -1640,7 +1726,7 @@ const CSS = '.ts-fle{vertical-align:-2px;margin-left:2px}.ts-met .ts-fuente a{co
   + '.ts-acc{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}.ts-acc:empty{display:none}.ts-acc3{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}.ts-dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ts-tres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ts-adds{display:flex;flex-direction:column;gap:8px}'
   + '.ts-add{min-height:46px;border:1px dashed #9db5ee;border-radius:12px;background:var(--card);color:var(--pri);font-weight:800;font-size:14px;cursor:pointer;padding:0 12px}.ts-lnk{background:none;border:0;color:var(--pri);font-weight:700;font-size:14px;padding:6px 0;cursor:pointer;min-height:36px;text-align:left}'
   + '.ts-btn{min-height:46px;border:0;border-radius:12px;background:var(--pri);color:#fff;font-weight:800;font-size:14px;cursor:pointer;padding:0 12px}.ts-btn.ts-sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}.ts-btn.ts-ok{background:#16a34a}.ts-abre{all:unset;display:flex;flex-direction:column;gap:10px;cursor:pointer}.ts-abre:focus-visible,.ts-fila:focus-visible,.ts-op:focus-visible,.ts-add:focus-visible,.ts-lnk:focus-visible,.ts-btn:focus-visible,.ts-seg button:focus-visible,.ts-pills button:focus-visible{outline:3px solid #93b4ff;outline-offset:2px}'
-  + '.ts-tab{display:flex;flex-direction:column;font-size:13px}.ts-tab div{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;padding:6px 0;border-top:1px solid var(--line);align-items:center}.ts-tab div:first-child{border-top:0}.ts-tab span{color:var(--mut);font-weight:700}.ts-tab b{font-variant-numeric:tabular-nums;text-align:right}.ts-t3 div{grid-template-columns:1.2fr 1fr 1fr}.ts-t4 div{grid-template-columns:1.3fr 1fr 1fr 1fr}.ts-t5 div{grid-template-columns:1.6fr repeat(4,1fr);font-size:12px}.ts-t6 div{grid-template-columns:1fr repeat(5,1fr);font-size:12px}'
+  + '.ts-tab{display:flex;flex-direction:column;font-size:13px}.ts-tab div{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;padding:6px 0;border-top:1px solid var(--line);align-items:center}.ts-tab div:first-child{border-top:0}.ts-tab span{color:var(--mut);font-weight:700}.ts-tab b{font-variant-numeric:tabular-nums;text-align:right}.ts-t3 div{grid-template-columns:1.2fr 1fr 1fr}\n.ts-t2 div{grid-template-columns:2fr 1fr}.ts-t4 div{grid-template-columns:1.3fr 1fr 1fr 1fr}.ts-t5 div{grid-template-columns:1.6fr repeat(4,1fr);font-size:12px}.ts-t6 div{grid-template-columns:1fr repeat(5,1fr);font-size:12px}'
   + '.ts-iso{display:flex;flex-direction:column;gap:8px}.ts-isof{display:grid;grid-template-columns:30px 1fr auto;gap:2px 8px;align-items:center;font-size:12px;font-weight:700;color:var(--mut)}.ts-isof b{color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}.ts-isof small{grid-column:2/4;font-size:11.5px}.ts-isob{position:relative;height:14px;background:var(--chip);border-radius:7px}.ts-isob i{display:block;height:100%;border-radius:7px}.ts-isob em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}'
   + '.ts-sem{display:flex;flex-wrap:wrap;gap:10px;margin:0;font-size:13px;font-weight:700}.ts-sem span{display:flex;align-items:center;gap:5px}.ts-sem i{width:10px;height:10px;border-radius:3px;display:inline-block}'
   + '.ts-grupo{display:flex;flex-direction:column;gap:6px}.ts-gt{font-size:13px;font-weight:700;color:var(--mut)}.ts-ops{display:grid;gap:6px}.ts-ops2{grid-template-columns:1fr 1fr}.ts-ops3{grid-template-columns:repeat(3,1fr)}.ts-ops4{grid-template-columns:repeat(4,1fr)}.ts-ops5{grid-template-columns:repeat(5,1fr)}'
@@ -1683,5 +1769,5 @@ function marcasUC(L, desde) {
   }
   return o;
 }
-G.TS = { rumbo, flecha, densidad, enRecta, windy, meteoCorto, meteoHTML, conMeteo, OMET, mssDe, perfilSalto, sfvOpt, hSalto, potDe, nivel, EXPL, TT, SEC, ORDEN, calc: C, clave, grupo: histGrupo, navG, marcasUC, vista, detalle, informe, nav, form, clic, input, valida, limpia, desde, resumen, nuevoD, CSS, tiempo, fT, fDia, fDiaL, perfilFV, barras, linea, chipEst, serie, curva, compara, nuevaRef, refDesde, NC, ncRefs, ncK, ncNivel, ncTipo, ncRitmo, refSx, PRUEBAS, VALLAS_P, esVallas, AF, afBanda, afFranja, afFr, afRefs, afEquiv, afSxDe, hNom };
+G.TS = { propIso, ISO_EJ, desdeIA, rumbo, flecha, densidad, enRecta, windy, meteoCorto, meteoHTML, conMeteo, OMET, mssDe, perfilSalto, sfvOpt, hSalto, potDe, nivel, EXPL, TT, SEC, ORDEN, calc: C, clave, grupo: histGrupo, navG, marcasUC, vista, detalle, informe, nav, form, clic, input, valida, limpia, desde, resumen, nuevoD, CSS, tiempo, fT, fDia, fDiaL, perfilFV, barras, linea, chipEst, serie, curva, compara, nuevaRef, refDesde, NC, ncRefs, ncK, ncNivel, ncTipo, ncRitmo, refSx, PRUEBAS, VALLAS_P, esVallas, AF, afBanda, afFranja, afFr, afRefs, afEquiv, afSxDe, hNom };
 })(typeof window !== 'undefined' ? window : globalThis);
