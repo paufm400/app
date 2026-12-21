@@ -128,6 +128,7 @@ label.cmp input{width:76px;padding:8px;border:1px solid var(--bd);border-radius:
 #aviso.on{opacity:1}
 .pill .bd{display:inline-block;margin-left:2px;background:#dc2626;color:#fff;border-radius:999px;font-size:10.5px;font-weight:800;min-width:17px;height:17px;line-height:17px;padding:0 4px;text-align:center}
 .add2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.plf{padding:9px 0;border-top:1px solid var(--line)}.card h2+.plf,.sup+.plf{border-top:0}.pled{background:var(--soft);border-radius:10px;padding:8px 10px;margin-top:8px}.plt{border-collapse:collapse;width:100%;margin-top:4px}.plt td,.plt th{padding:2px 1px;text-align:center;font-size:13px}.plt td:first-child{text-align:left;white-space:nowrap;padding-right:6px}.plt .inp{width:100%;min-width:88px;padding:6px;font-size:15px}.plsem{min-width:31px;min-height:34px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:inherit;font-weight:800;font-size:12.5px;cursor:pointer;padding:0 4px}.plsem.def{color:var(--mut);border-style:dashed}
 table.cmpg{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 table.cmpg th,table.cmpg td{padding:6px 4px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
 table.cmpg th{font-size:11.5px;color:var(--mut);font-weight:800;border-top:0}
@@ -176,7 +177,7 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.43';
+const VERSION='Entrenador v1.44';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -485,7 +486,7 @@ const ICO={hoy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
  ts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
  gr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 8-8"/><path d="M3 21h18"/></svg>',
  aj:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>'};
-function tabs(){const t=R.yo?[['hoy','Revisión',ICO.hoy]].concat((R.L||[]).some(x=>pv(x,'tests'))?[['tests','Tests',ICO.ts]]:[]).concat([['atletas','Atletas',ICO.atl],['ajustes','Tú',ICO.aj]]):[['hoy','Revisión',ICO.hoy],['grupo','Grupo',ICO.gr],['tests','Tests',ICO.ts],['atletas','Atletas',ICO.atl],['ajustes','Ajustes',ICO.aj]],v=R.vista==='ftests'&&R.volverFt==='tests'?'tests':R.vista==='ficha'||R.vista==='ftests'||R.vista==='fantro'||R.vista==='aform'?'atletas':R.vista==='tform'?(R.volverTf==='tests'?'tests':R.volverTf==='refs'?'ajustes':'atletas'):R.vista==='cal'||R.vista==='docs'?'hoy':R.vista==='pers'||R.vista==='fic'||R.vista==='refs'||R.vista==='pista'?'ajustes':R.vista,np=R.yo&&!(R.L||[]).some(x=>pv(x,'testsE'))?0:pendientes().length;
+function tabs(){const t=R.yo?[['hoy','Revisión',ICO.hoy]].concat((R.L||[]).some(x=>pv(x,'tests'))?[['tests','Tests',ICO.ts]]:[]).concat([['atletas','Atletas',ICO.atl],['ajustes','Tú',ICO.aj]]):[['hoy','Revisión',ICO.hoy],['grupo','Grupo',ICO.gr],['tests','Tests',ICO.ts],['atletas','Atletas',ICO.atl],['ajustes','Ajustes',ICO.aj]],v=R.vista==='ftests'&&R.volverFt==='tests'?'tests':R.vista==='ficha'||R.vista==='ftests'||R.vista==='fantro'||R.vista==='aform'?'atletas':R.vista==='tform'?(R.volverTf==='tests'?'tests':R.volverTf==='refs'?'ajustes':'atletas'):R.vista==='cal'||R.vista==='docs'||R.vista==='lista'||R.vista==='lhor'?'hoy':R.vista==='pers'||R.vista==='fic'||R.vista==='refs'||R.vista==='pista'?'ajustes':R.vista,np=R.yo&&!(R.L||[]).some(x=>pv(x,'testsE'))?0:pendientes().length;
  return '<nav class="tabs" aria-label="Secciones">'+t.map(([k,n,i])=>'<button data-act="vista" data-arg="'+k+'"'+(v===k?' aria-current="page"':'')+'>'+i+n+(k==='tests'&&np?'<span class="bad" aria-label="'+np+' pendientes">'+np+'</span>':'')+'</button>').join('')+'</nav>'}
 function cab(peq,tit,der){return '<header class="top"><div class="tx"><small>'+peq+'</small><h1>'+tit+'</h1></div>'+(der||'')+'</header>'}
 const btnAct=()=>'<button class="ibtn" data-act="recargar" aria-label="Actualizar"'+(R.cargando?' disabled':'')+'>'+(R.cargando?'…':'↻')+'</button>';
@@ -510,7 +511,7 @@ function vHoy(){
  if(R.err==='red')o+='<div class="alarma">Sin conexión con tu Google: ves lo último que se cargó'+(R.t?' ('+hora(R.t)+')':'')+'.</div>';
  if(R.err==='accion')o+='<div class="alarma">Tu almacén de Google aún es el de antes: pega el código nuevo en Apps Script y haz «Nueva versión».</div>';
  if(esHoy&&R.verAlm&&R.verAlm<35&&!R.yo)o+='<div class="alarma" style="background:#fff4d6;color:#5c3d00">Pega el almacén 3.5 en Apps Script y haz «Nueva versión»: así tus atletas pueden mandarte notas de voz y fotos de su libreta.</div>';
- if(esHoy&&R.L&&!R.yo)o+=agBotones();
+ if(esHoy&&R.L&&!R.yo)o+=agBotones()+plHoyCard();
  if(esHoy&&!R.yo&&R.perN&&R.perN.pide)o+='<button class="card dcbtn" data-act="vista" data-arg="pers" style="width:100%"><span style="font-size:20px" aria-hidden="true">👥</span><span class="sp"><b>'+R.perN.pide+(R.perN.pide===1?' atleta quiere dar acceso a su staff':' accesos pedidos por tus atletas')+'</b><br><span class="mut">Dar acceso y crear su enlace, o no</span></span></button>';
  if(esHoy){const vp=vidPideL();if(vp.length)o+='<button class="card dcbtn" data-act="vista" data-arg="fic" style="width:100%"><span style="font-size:20px" aria-hidden="true">📹</span><span class="sp"><b>'+(vp.length===1?esc(vp[0].nombre)+' pide subir vídeos a las fichas':vp.length+' atletas piden subir vídeos a las fichas')+'</b><br><span class="mut">Dar permiso o no, en Fichas de ejercicio</span></span></button>'}
  {const np=pendientes().length;if(np&&esHoy&&avOn('tests')&&(!R.yo||(R.L||[]).some(x=>pv(x,'testsE'))))o+='<button class="card" data-act="vista" data-arg="tests" style="border:0;text-align:left;cursor:pointer;color:inherit;font:inherit;flex-direction:row;align-items:center"><span style="font-size:22px" aria-hidden="true">🧪</span><span class="sp"><b>'+np+(np===1?' test pendiente':' tests pendientes')+' de revisar</b><br><span class="mut">Validar, corregir o rechazar</span></span><span aria-hidden="true">›</span></button>'}
@@ -1130,13 +1131,23 @@ async function ghEstado(prueba){R.ghOn=true;if(prueba)pintar();
  try{R.ghEst=await api('g.ghEstado',{prueba:!!prueba},60000);if(prueba)aviso(R.ghEst.prueba==='ok'?'Google reconoce tu cliente':R.ghEst.cfg?'Google no lo acepta: revisa los pasos':'Faltan GH_CLIENT_ID y GH_CLIENT_SECRET')}
  catch(e){R.ghEst={err:e&&e.code==='accion'?'Falta el almacén 4.9: pega el código nuevo y haz «Nueva versión».':e&&e.msg?e.msg:'Sin conexión con tu Google'}}
  finally{R.ghOn=false;R.ghPid=false;if(!tecleando())pintar()}}
+// v1.44: quién tiene Fitbit o Pixel Watch (solo en este móvil) y sus correos, para pegarlos en «Usuarios de prueba» (paso 5)
+const LS_FB='ent-fitbit';
+const fbSel=()=>{const v=leer(LS_FB);return Array.isArray(v)?v:[]};
+const fbMail=x=>String(x.correo||(x.ficha||{}).mail||'').trim();
+function ghCorreos(){const L=(R.L||[]).filter(x=>x.activo!==false);if(!L.length)return'';const sel=fbSel(),n=L.filter(x=>sel.indexOf(x.id)>=0&&fbMail(x)).length;
+ let o='<div class="pled" style="margin:10px 0"><button class="lnk" data-act="ghFbVer" aria-expanded="'+!!R.ghFb+'">'+(R.ghFb?'Ocultar':'Ver')+' quién tiene Fitbit y sus correos (paso 5)'+(sel.length?' · '+sel.length+' marcados':'')+'</button>';
+ if(R.ghFb)o+='<p class="mut">Marca a quien tenga Fitbit o Pixel Watch y copia sus correos para pegarlos en <b>Público</b> › <b>Usuarios de prueba</b> › <b>Añadir usuarios</b>. Si su Fitbit usa otra cuenta de Google, pon esa al pegarlo. Lo que marcas se queda en este móvil.</p>'
+  +L.map(x=>{const m=fbMail(x);return'<label class="fila" style="gap:8px;align-items:center;margin:6px 0"><input type="checkbox" data-fb="'+esc(x.id)+'"'+(sel.indexOf(x.id)>=0?' checked':'')+'><span class="sp">'+esc(x.nombre)+' <span class="mut">· '+(m?esc(m):'sin correo en la app')+'</span></span></label>'}).join('')
+  +'<button class="btn sec peq" data-act="ghFbCopia"'+(n?'':' disabled')+'>Copiar '+(n===1?'1 correo':n+' correos')+'</button>';
+ return o+'</div>'}
 function ghAju(){if(R.yo)return'';let o='<h3 style="margin-top:16px" id="gh">Fitbit y Pixel Watch (Google)</h3><p class="mut">Intervals.icu no conecta Fitbit ni Pixel Watch. Con esto, cada atleta los conecta en su app (Yo › Mi reloj › «Conectar con Google») y el almacén trae sus sesiones, las vueltas que marca, su sueño, su HRV y su pulso en reposo (estos tres, solo si dijo sí a la 2 del anexo 3). Gratis; se prepara una vez, en tu Google.</p>';
  if(R.verAlm&&R.verAlm<49)return o+'<p class="mut">Llega con el almacén 4.9.</p>';
  const E=R.ghEst;if(!E){if(!R.ghPid){R.ghPid=true;ghEstado(false)}return o+'<p class="mut">Mirando…</p>'}
  if(E.err)return o+'<p class="porq amar">'+esc(E.err)+'</p><button class="btn sec" data-act="ghComprobar"'+(R.ghOn?' disabled':'')+'>Comprobar</button>';
  const listo=E.cfg&&E.prueba==='ok',pasos='<ol class="pasos">'+GH_PASOS.map(p=>'<li>'+p+'</li>').join('')+'</ol>'
   +'<p class="mut" style="margin-bottom:4px">Dirección de vuelta (para el paso 6):</p><p style="word-break:break-all;margin:0 0 6px"><code id="ghUri">'+esc(E.uri||'—')+'</code></p><button class="lnk" data-act="ghCopia">Copiar la dirección</button>'
-  +'<p class="mut">El secreto no lo pegues en la app ni en ningún chat: solo en las Propiedades del script. Mientras la app de Google esté «en pruebas», Google puede caducar el permiso a los 7 días y el atleta tendrá que tocar «Volver a conectar»; para evitarlo, en <b>Público</b> › <b>Publicar app</b> (sin pedir la verificación): sus atletas verán el aviso de «app no verificada» y siguen con «Configuración avanzada» › «Ir a…».</p>';
+  +ghCorreos()+'<p class="mut">El secreto no lo pegues en la app ni en ningún chat: solo en las Propiedades del script. Mientras la app de Google esté «en pruebas», Google puede caducar el permiso a los 7 días y el atleta tendrá que tocar «Volver a conectar»; para evitarlo, en <b>Público</b> › <b>Publicar app</b> (sin pedir la verificación): sus atletas verán el aviso de «app no verificada» y siguen con «Configuración avanzada» › «Ir a…».</p>';
  o+=listo?'<p>✅ Listo: Google reconoce tu cliente. Tus atletas ya ven «Conectar con Google» en su app.</p><details><summary class="mut">Cómo se prepara (por si hay que repasarlo)</summary>'+pasos+'</details>'
   :(E.cfg?(E.prueba?'<p class="porq amar">Google no acepta el cliente ('+esc(E.prueba==='ghCliente'?'el ID o el secreto no están bien':E.prueba)+'). Repasa los pasos 6 y 7.</p>':'<p class="mut">El ID y el secreto ya están en el almacén: toca «Comprobar» para probarlos.</p>'):'<p class="mut">Aún faltan GH_CLIENT_ID y GH_CLIENT_SECRET en las Propiedades del script.</p>')+pasos;
  const L=(E.L||[]).map(z=>{const x=(R.L||[]).find(y=>y.id===z.id);return x?'<p><b>'+esc(x.nombre)+'</b> · <span class="mut">'+(z.err?esc(RJ.ERR[z.err]||'Ha fallado'):z.ult?'traído '+cuando(z.ult):'sin traer')+'</span></p>':''}).join('');
@@ -1359,7 +1370,7 @@ function vAvisa(){const sw=(act,k,t,on,dis,sub)=>'<button class="swf" role="swit
   FIL_N.map(([k,t])=>sw('fiT',k,t,!R.rev.foff[k],k===R.rev.abre)).join('')+'<p class="mut peq">«Con algo» sale siempre. El filtro con el que se abre no se puede quitar.</p></div>'}
 function vAjustes(){if(R.yo)return vTu();const u=R.rev.um;
  const c=(k,t,ayuda)=>'<label class="cmp"><span>'+t+(ayuda?'<br><small class="mut">'+ayuda+'</small>':'')+'</span><input type="number" inputmode="decimal" step="0.5" id="um-'+k+'" value="'+esc(u[k])+'"></label>';
- return cab('Entrenador','Ajustes')+'<main class="wrap">'+perCard()+ficCard()+refsCard()+pisCard()+'<div class="card"><h2>El semáforo</h2>'+
+ return cab('Entrenador','Ajustes')+'<main class="wrap">'+perCard()+ficCard()+refsCard()+pisCard()+plAjCard()+'<div class="card"><h2>El semáforo</h2>'+
   c('rojo','Rojo: readiness por debajo de','')+c('amar','Amarillo: readiness por debajo de','')+
   c('molR','Rojo: una molestia de','o más (0–10)')+c('molA','Amarillo: una molestia de','o más, o una nueva')+
   c('sueno','Amarillo: menos horas de sueño que','')+c('les','Diario de lesión: adaptar por encima de','media del día (0–10). Rojo si pasa o si sube')+c('fie','Grupo: alarma de fiebre desde','atletas con fiebre el mismo día')+c('ci','Amarillo: carga interna alta','de sus últimas 5 sesiones, cuántas más de un 10 % más duras de lo previsto (de 2 a 5). A tus atletas les llega al volver a publicar en el Cuantificador')+
@@ -1891,6 +1902,313 @@ function agBotones(){const esp=(R.L||[]).filter(x=>x.activo!==false&&x.firma&&!x
  return'<div class="add2"><button class="card dcbtn" data-act="vista" data-arg="cal"><span style="font-size:20px" aria-hidden="true">📅</span><span class="sp"><b>Calendario</b><br><span class="mut">Tú, el equipo y tus atletas</span></span></button>'
   +'<button class="card dcbtn" data-act="vista" data-arg="docs"><span style="font-size:20px" aria-hidden="true">📄</span><span class="sp"><b>Documentación</b><br><span class="mut">'+(esp?esp+(esp===1?' espera':' esperan')+' tu firma':fal?fal+(fal===1?' con algo pendiente':' con algo pendiente'):'Contratos, IA, licencias')+'</span></span></button></div>'}
 
+// ---------- asistencia (v1.44): pasar lista. «Ha llegado» apunta la hora y los minutos tarde desde la hora de empezar de su turno;
+// «No viene» con los motivos de tu hoja; dictado (lo entiende el móvil: nada sale de él); y las gráficas por mes y por temporada.
+// Solo tú: documentos «grupo/asis/AAAA-MM» (la lista de cada mes) y «grupo/asisCfg» (horas y turnos) en tu Google.
+const PL_MOT=[['nav','No avisó'],['pac','Pactado'],['enf','Enfermedad'],['via','Viaje'],['ada','Adaptación pactada'],['adl','Adaptación pactada por lesión'],['ade','Adaptación pactada por enfermedad']];
+const PL_MN=Object.fromEntries(PL_MOT),PL_TN={m:'Mañana',t:'Tarde'},LS_PL='ent-asis-1';
+const PL_COL=['#2f5fd0','#0f766e','#9333ea'],PL_SER=['Pactada','Por lesión','Por enfermedad'];
+const PL={ini:false,cfg:null,cfgOk:false,cfgPid:false,cfgSucio:false,M:{},pend:{},carg:{},dia:null,tn:null,ed:null,ver:'dia',mes:null,at:'',cierra:false,otros:false,err:false,
+ dic:{txt:'',rec:null,prop:null}};
+const plCfg0=()=>({v:1,ini:{m:'10:00',t:'18:00'},dias:{},umb:3,sem:{}});
+function plNormCfg(c){c=c&&typeof c==='object'?c:{};const o=plCfg0(),hh=v=>/^\d{1,2}:\d{2}$/.test(String(v||''))?String(v).padStart(5,'0'):'';
+ ['m','t'].forEach(k=>{const v=hh((c.ini||{})[k]);if(v)o.ini[k]=v});
+ for(let i=0;i<7;i++){const z=(c.dias||{})[i]||{},w={};['m','t'].forEach(k=>{const v=hh(z[k]);if(v)w[k]=v});if(Object.keys(w).length)o.dias[i]=w}
+ o.umb=Math.max(0,Math.min(30,Math.round(num(c.umb!=null?c.umb:3))));
+ if(c.sem&&typeof c.sem==='object')for(const id in c.sem){const a=c.sem[id];if(Array.isArray(a)&&a.length===7)o.sem[id]=a.map(v=>['m','t','mt','-'].indexOf(v)>=0?v:'')}
+ return o}
+const plMesMas=(m,n)=>{let y=+m.slice(0,4),k=+m.slice(5,7)-1+n;y+=Math.floor(k/12);k=((k%12)+12)%12;return y+'-'+pad(k+1)};
+function plIni(){if(PL.ini)return;PL.ini=true;const s=leer(LS_PL);if(s&&typeof s==='object'){if(s.cfg)PL.cfg=plNormCfg(s.cfg);if(s.M&&typeof s.M==='object')PL.M=s.M;if(s.pend&&typeof s.pend==='object')PL.pend=s.pend;if(s.sucio)PL.cfgSucio=true}
+ if(Object.keys(PL.pend).length)plSube(1500)}
+function plLocal(){const keep={},m0=hoyLocal().slice(0,7);[m0,plMesMas(m0,-1)].concat(Object.keys(PL.pend)).forEach(m=>{if(PL.M[m])keep[m]=PL.M[m]});escr(LS_PL,{cfg:PL.cfg,M:keep,pend:PL.pend,sucio:PL.cfgSucio||undefined})}
+const plC=()=>{plIni();return PL.cfg||(PL.cfg=plCfg0())};
+function plMes(m){plIni();return PL.M[m]||(PL.M[m]={v:1,d:{}})}
+const plDe=(d,id)=>((plMes(d.slice(0,7)).d[d]||{})[id])||null;
+// lo del servidor con lo tuyo que aún no ha subido encima (gana lo más nuevo)
+function plSobre(s,P){const o={v:1,d:JSON.parse(JSON.stringify((s&&s.d)||{}))};
+ if(P)for(const d in P)for(const id in P[d]){const e=P[d][id],v=(o.d[d]||{})[id];if(v&&(v.ts||0)>(e.ts||0))continue;
+  if(e.del){if(o.d[d]){delete o.d[d][id];if(!Object.keys(o.d[d]).length)delete o.d[d]}}else(o.d[d]=o.d[d]||{})[id]=e}
+ return o}
+function plRepinta(){if((R.vista==='lista'||R.vista==='lhor'||R.vista==='hoy')&&!tecleando())pintar()}
+async function plCarga(m,fuerza){plIni();if(PL.carg[m]==='pid'||(PL.carg[m]==='ok'&&!fuerza))return;PL.carg[m]='pid';
+ try{const r=await api('db.get',{id:'grupo/asis/'+m},45000);PL.M[m]=plSobre(r&&r.exists&&r.data?r.data:null,PL.pend[m]);PL.carg[m]='ok';plLocal()}
+ catch(e){PL.carg[m]='err'}
+ finally{plRepinta()}}
+let plTm=null,plSub=false;
+function plSube(ms){clearTimeout(plTm);plTm=setTimeout(plSubeYa,ms==null?800:ms)}
+async function plSubeYa(){if(plSub){plSube(1500);return}const ms=Object.keys(PL.pend).filter(m=>Object.keys(PL.pend[m]).length);if(!ms.length)return;plSub=true;let mal=false;
+ for(const m of ms){const P=PL.pend[m],env={};for(const d in P)env[d]=Object.assign({},P[d]);
+  try{const r=await api('db.get',{id:'grupo/asis/'+m},45000),nu=plSobre(r&&r.exists&&r.data?r.data:null,env);
+   await api('db.set',{id:'grupo/asis/'+m,data:nu},45000);
+   for(const d in env)for(const id in env[d])if(P[d]&&P[d][id]===env[d][id])delete P[d][id];
+   for(const d in P)if(!Object.keys(P[d]).length)delete P[d];if(!Object.keys(P).length)delete PL.pend[m];
+   PL.M[m]=plSobre(nu,PL.pend[m]);PL.carg[m]='ok'}
+  catch(e){mal=true}}
+ plSub=false;PL.err=mal;plLocal();
+ if(mal){if(!PL.avisado){PL.avisado=true;aviso('Sin conexión: la lista queda en el móvil y se sube sola')}plSube(30000)}else PL.avisado=false;
+ if(R.vista==='lista'&&!tecleando())pintar()}
+// apunta (o quita, con e = null) la marca de un atleta un día
+function plPon(d,id,e){const m=d.slice(0,7),M=plMes(m),ts=Date.now();
+ if(e){e=Object.assign({},e,{ts});Object.keys(e).forEach(k=>{if(e[k]===''||e[k]==null)delete e[k]});(M.d[d]=M.d[d]||{})[id]=e}
+ else if(M.d[d]){delete M.d[d][id];if(!Object.keys(M.d[d]).length)delete M.d[d]}
+ const P=PL.pend[m]=PL.pend[m]||{};(P[d]=P[d]||{})[id]=e||{del:1,ts};plLocal();plSube()}
+async function plCfgCarga(){plIni();if(PL.cfgPid)return;PL.cfgPid=true;
+ try{const r=await api('db.get',{id:'grupo/asisCfg'},30000);if(PL.cfgSucio)plCfgGuarda();else if(r&&r.exists&&r.data)PL.cfg=plNormCfg(r.data);else if(!PL.cfg)PL.cfg=plCfg0();plLocal()}
+ catch(e){if(!PL.cfg)PL.cfg=plCfg0()}
+ finally{PL.cfgOk=true;plRepinta()}}
+let plCfgTm=null;
+function plCfgGuarda(){PL.cfgSucio=true;plLocal();clearTimeout(plCfgTm);plCfgTm=setTimeout(async()=>{
+ try{await api('db.set',{id:'grupo/asisCfg',data:PL.cfg},30000);PL.cfgSucio=false;plLocal()}catch(e){aviso('No se ha podido guardar el horario en tu Google: se reintenta al cambiar algo')}},700)}
+// ¿quién viene y a qué hora empieza?
+const plAct=()=>(R.L||[]).filter(x=>x.activo!==false);
+function plNom(id){const x=(R.L||[]).find(y=>y.id===id);if(!x)return'—';const w=String(x.nombre||'').trim().split(/\s+/),n=w[0]||'';
+ const dup=plAct().some(y=>y.id!==id&&corto(y.nombre).toLowerCase()===n.toLowerCase());return(dup&&w[1]?n+' '+w[1].slice(0,1)+'.':n).slice(0,16)}
+// el turno de cada día (L…D): lo que pusiste en el horario de la asistencia; si no, su horario del grupo y, si es mixto, su ficha.
+// Sábado, mañana; domingo, descanso (como en tu hoja).
+function plSemDe(x){const c=plC(),s=c.sem[x.id];if(s)return{a:s.slice(),tuyo:true};
+ const F=temAt(x.id),H=F&&F.hor||{},h=horDe(x)||(H.t==='m'?'m':H.t==='t'?'t':H.t==='mixto'?'x':''),mix=h==='x'&&H.mix?H.mix:null,K=['L','M','X','J','V'],FM={M:'m',T:'t',MT:'mt','-':'-'};
+ const a=K.map(k=>mix?FM[mix[k]||'T']:h==='m'?'m':h==='t'?'t':'');a.push(mix&&mix.S?FM[mix.S]||'m':'m');a.push('-');return{a,tuyo:false}}
+const plTnDe=(x,d)=>plSemDe(x).a[dow(d)]||'';
+const plTnTxt=t=>t==='m'?'mañana':t==='t'?'tarde':t==='mt'?'mañana y tarde':t==='-'?'no viene':'sin horario';
+const plIniDe=(d,tn)=>((plC().dias[dow(d)]||{})[tn])||plC().ini[tn];
+const plEsperados=(d,tn)=>plAct().filter(x=>{const t=plTnDe(x,d);return t===tn||t==='mt'});
+const plHoraAhora=()=>{const n=new Date();return pad(n.getHours())+':'+pad(n.getMinutes())};
+function plMinAhora(d,tn){const[h,m]=plIniDe(d,tn).split(':').map(Number),n=new Date(),ini=new Date(n.getFullYear(),n.getMonth(),n.getDate(),h,m,0);return Math.max(0,Math.floor((n-ini)/60000))}
+function plMinDeHora(d,tn,hm){const[a,b]=plIniDe(d,tn).split(':').map(Number),[c,e]=String(hm||'').split(':').map(Number);return isFinite(c)&&isFinite(e)?Math.max(0,c*60+e-(a*60+b)):0}
+function plTnDef(d){const m=plEsperados(d,'m').length,t=plEsperados(d,'t').length;if(!m&&t)return't';if(m&&!t)return'm';return d===hoyLocal()&&new Date().getHours()>=14?'t':'m'}
+function plRelojTxt(d,tn){const mn=plMinAhora(d,tn);return'Ahora '+plHoraAhora()+' · empieza a las '+plIniDe(d,tn)+' · '+(mn>0?'quien llegue ahora: <b>'+mn+' min tarde</b>':'quien llegue ahora: a su hora')}
+setInterval(()=>{if(R.vista!=='lista'||PL.ver!=='dia'||PL.dia!==hoyLocal())return;const el=$('pl-reloj');if(el)el.innerHTML=plRelojTxt(PL.dia,PL.tn)},15000);
+function plEstTxt(e){return e.a==='si'?'✅ Ha venido'+(e.h?' a las '+e.h:'')+' · '+(e.min>0?'<b>'+e.min+' min tarde</b>':'a su hora'):e.a==='no'?'❌ No ha venido · '+esc(PL_MN[e.mot]||PL_MN.nav)+(e.c?' · <span class="mut">'+esc(e.c)+'</span>':''):'💤 Descanso'}
+// la tarjeta de la revisión de hoy
+function plHoyCard(){plIni();const d=hoyLocal(),m=d.slice(0,7);if(!PL.cfgOk)plCfgCarga();if(!PL.carg[m])plCarga(m);
+ const tn=plTnDef(d),esp=plEsperados(d,tn),sinH=plAct().filter(x=>!plTnDe(x,d)).length,M=plMes(m).d[d]||{},v=esp.filter(x=>M[x.id]&&M[x.id].a==='si').length,no=esp.filter(x=>M[x.id]&&M[x.id].a!=='si').length;
+ return'<button class="card dcbtn" data-act="plAbre" style="width:100%"><span style="font-size:20px" aria-hidden="true">📋</span><span class="sp"><b>Pasar lista · '+PL_TN[tn].toLowerCase()+' ('+plIniDe(d,tn)+')</b><br><span class="mut">'
+  +(esp.length?v+' de '+esp.length+(v===1?' ha llegado':' han llegado')+(no?' · '+no+' no':''):sinH?sinH+(sinH===1?' atleta sin turno puesto':' atletas sin turno puesto')+': toca para pasar lista':'Nadie en este turno: toca para ver el horario')+'</span></span></button>'}
+function plAjCard(){return'<div class="card"><h2>Asistencia</h2><p class="mut">Pasar lista con «Ha llegado» (cuenta los minutos tarde desde la hora de empezar), las faltas con su motivo, dictarla, y sus gráficas por mes y temporada. Solo la ves tú.</p><div class="fila" style="gap:8px;flex-wrap:wrap"><button class="btn sec" data-act="plAbre">Pasar lista</button><button class="btn sec" data-act="vista" data-arg="lhor">Horario y turnos</button></div></div>'}
+// ---- la pantalla
+function vLista(){plIni();if(!PL.cfgOk)plCfgCarga();const d=PL.dia||(PL.dia=hoyLocal()),m=d.slice(0,7);if(!PL.carg[m])plCarga(m);
+ const tn=PL.tn||(PL.tn=plTnDef(d));
+ let o=cab('Entrenador · '+fMed(d),'Asistencia','<button class="btn sec peq" data-act="vista" data-arg="lhor">⚙️ Horario</button>')+'<main class="wrap">';
+ if(!R.L)return o+'<div class="card"><div class="giro"></div></div></main>';
+ o+='<div class="pills" role="group" aria-label="Qué ver">'+[['dia','Pasar lista'],['graf','Gráficas']].map(([k,n])=>'<button class="pill" data-act="plVer" data-arg="'+k+'" aria-pressed="'+(PL.ver===k)+'">'+n+'</button>').join('')+'</div>';
+ if(PL.err)o+='<div class="alarma">Sin conexión: lo que marques queda en el móvil y se sube solo.</div>';
+ return o+(PL.ver==='graf'?plGraf():plDia(d,tn))+'</main>'}
+function plDia(d,tn){const hoy=hoyLocal(),esHoy=d===hoy,M=plMes(d.slice(0,7)).d[d]||{},esp=plEsperados(d,tn),sinH=plAct().filter(x=>!plTnDe(x,d)),ids=new Set(esp.concat(sinH).map(x=>x.id)),otros=plAct().filter(x=>!ids.has(x.id));
+ let o='<div class="card"><div class="fila" style="gap:6px;align-items:center"><button class="btn sec peq" data-act="plDia" data-arg="-1" aria-label="Día anterior">‹</button><b class="sp" style="text-align:center">'+(esHoy?'Hoy, ':'')+fMed(d)+'</b><button class="btn sec peq" data-act="plDia" data-arg="1" aria-label="Día siguiente"'+(d>=hoy?' disabled':'')+'>›</button></div>'
+  +(esHoy?'':'<button class="lnk" data-act="plDia" data-arg="0">Volver a hoy</button>')
+  +'<div class="pills" role="group" aria-label="Turno" style="margin-top:8px">'+['m','t'].map(k=>'<button class="pill" data-act="plTn" data-arg="'+k+'" aria-pressed="'+(tn===k)+'">'+PL_TN[k]+' · '+plIniDe(d,k)+' ('+plEsperados(d,k).length+')</button>').join('')+'</div>'
+  +(esHoy?'<p id="pl-reloj" class="mut" style="margin:8px 0 0">'+plRelojTxt(d,tn)+'</p>':'<p class="mut" style="margin:8px 0 0">Otro día: «Ha llegado» lo apunta a su hora; si llegó tarde, pon los minutos en «Cambiar».</p>')
+  +'<p style="margin:8px 0 0">'+plCuenta(esp.concat(sinH.filter(x=>M[x.id])),M)+'</p></div>';
+ o+='<div class="card"><h2>'+PL_TN[tn]+': '+esp.length+(esp.length===1?' atleta':' atletas')+'</h2>'+(esp.length?esp.map(x=>plFila(x,d,M,false)).join(''):'<p class="mut">Nadie tiene este turno este día'+(sinH.length?'':'. Revisa los turnos en ⚙️ Horario')+'.</p>')
+  +(sinH.length?'<span class="sup" style="display:block;margin-top:12px">Sin turno puesto ('+sinH.length+')</span><p class="mut" style="margin:2px 0">Pon su turno en ⚙️ Horario y saldrán en el suyo. Mientras, márcalos aquí.</p>'+sinH.map(x=>plFila(x,d,M,false)).join(''):'');
+ const falt=esp.filter(x=>!M[x.id]);
+ if(falt.length&&(!esHoy||plMinAhora(d,tn)>0))o+=PL.cierra?'<div class="fila" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn peq" data-act="plCierra" data-arg="si">Sí, marcar '+falt.length+' como no ha venido (no avisó)</button><button class="btn sec peq" data-act="plCierra" data-arg="no">Cancelar</button></div>'
+  :'<button class="lnk" data-act="plCierra" data-arg="pide" style="margin-top:8px">Los que faltan ('+falt.length+'): no han venido y no avisaron</button>';
+ o+='</div>'+plDicHTML(d,tn);
+ if(otros.length){const nm=otros.filter(x=>M[x.id]).length;
+  o+='<div class="card"><button class="lnk" data-act="plOtros" aria-expanded="'+PL.otros+'">'+(PL.otros?'Ocultar':'Ver')+' los demás ('+otros.length+(nm?', '+nm+' con marca':'')+')</button><p class="mut" style="margin:2px 0 0">Otro turno, descanso o sin horario: por si vienen.</p>'+(PL.otros?otros.map(x=>plFila(x,d,M,true)).join(''):'')+'</div>'}
+ return o}
+function plCuenta(esp,M){const n={si:0,tar:0,no:0,des:0,sin:0};esp.forEach(x=>{const e=M[x.id];if(!e)n.sin++;else if(e.a==='si'){n.si++;if(e.min>0)n.tar++}else if(e.a==='no')n.no++;else n.des++});
+ return['✅ '+n.si+(n.si===1?' ha venido':' han venido')+(n.tar?' ('+n.tar+' tarde)':''),n.no?'❌ '+n.no+' no':'',n.des?'💤 '+n.des+' descanso':'',n.sin?'<span class="mut">'+n.sin+' sin marcar</span>':''].filter(Boolean).join(' · ')}
+function plFila(x,d,M,otro){const e=M[x.id],ed=PL.ed===x.id&&!!e,id=esc(x.id);
+ const bt=e?'<button class="btn sec peq" data-act="plEd" data-arg="'+id+'">'+(ed?'Listo':'Cambiar')+'</button>'
+  :'<button class="btn peq" data-act="plLlega" data-arg="'+id+'">Ha llegado</button><button class="btn sec peq" data-act="plNo" data-arg="'+id+'">No viene</button>';
+ return'<div class="plf"><div class="fila" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="sp"><b>'+esc(x.nombre)+'</b>'+(otro?' <span class="mut">· '+plTnTxt(plTnDe(x,d))+'</span>':'')+(e?'<br>'+plEstTxt(e):'')+'</span>'+bt+'</div>'+(ed?plEdHTML(x,e):'')+'</div>'}
+function plEdHTML(x,e){const id=esc(x.id);
+ let o='<div class="pled"><div class="pills" role="group" aria-label="Estado">'+[['si','Ha venido'],['no','No ha venido'],['des','Descanso']].map(([k,n])=>'<button class="pill" data-act="plA" data-arg="'+id+'|'+k+'" aria-pressed="'+(e.a===k)+'">'+n+'</button>').join('')+'</div>';
+ if(e.a==='si')o+='<div class="fila" style="gap:12px;flex-wrap:wrap;margin-top:8px"><label class="mut">Llegó a las <input type="time" class="inp" id="pl-h" data-id="'+id+'" value="'+esc(e.h||'')+'" style="width:auto"></label><label class="mut">Minutos tarde <input type="number" inputmode="numeric" min="0" max="300" class="inp" id="pl-min" data-id="'+id+'" value="'+(e.min||0)+'" style="width:80px"></label></div>';
+ if(e.a==='no')o+='<span class="sup" style="display:block;margin-top:8px">Motivo</span><div class="pills" role="group" aria-label="Motivo">'+PL_MOT.map(([k,n])=>'<button class="pill" data-act="plMot" data-arg="'+id+'|'+k+'" aria-pressed="'+((e.mot||'nav')===k)+'">'+n+'</button>').join('')+'</div>';
+ o+='<label class="mut" style="display:block;margin-top:8px">Comentario<input class="inp" id="pl-c" data-id="'+id+'" value="'+esc(e.c||'')+'" maxlength="200" placeholder="Opcional"></label>';
+ return o+'<div class="fila" style="gap:8px;margin-top:8px"><button class="btn peq" data-act="plEd" data-arg="'+id+'">Listo</button><button class="lnk" data-act="plQuita" data-arg="'+id+'">Quitar la marca</button></div></div>'}
+// ---- dictado: «Ana ha llegado 5 minutos tarde, Pol no viene, está enfermo, los demás a su hora»
+function plDicHTML(d,tn){const D=PL.dic,SR=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+ let o='<div class="card"><h2>🎙 Dictar la lista</h2><p class="mut">Por ejemplo: «Ana ha llegado 5 minutos tarde, Pol no viene, está enfermo; los demás, a su hora». Tu móvil pasa la voz a texto (Apple o Google) y la app la entiende aquí mismo, sin IA; revísalo antes de guardar.</p>'
+  +'<textarea id="pl-dic" rows="3" placeholder="'+(SR?'Pulsa Escuchar o escribe aquí':'Dicta con el micrófono del teclado')+'">'+esc(D.txt||'')+'</textarea>'
+  +'<div class="fila" style="gap:8px;margin-top:6px;flex-wrap:wrap">'+(SR?'<button class="btn sec peq" data-act="plOye">'+(D.rec?'⏹ Parar':'🎙 Escuchar')+'</button>':'')+'<button class="btn peq" data-act="plEntiende">Entender</button>'+(D.txt||D.prop?'<button class="lnk" data-act="plDicBorra">Borrar</button>':'')+'</div>';
+ if(D.prop)o+=plPropHTML(D.prop);
+ return o+'</div>'}
+function plOye(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,D=PL.dic;if(!SR)return;if(D.rec){try{D.rec.stop()}catch(e){}return}
+ const r=new SR();r.lang='es-ES';r.interimResults=true;r.continuous=true;D.rec=r;const base=(D.txt||'').trim();
+ r.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript+' ';D.txt=(base?base+' ':'')+t.trim();const el=$('pl-dic');if(el)el.value=D.txt};
+ r.onend=()=>{D.rec=null;pintar()};r.onerror=e=>{D.rec=null;if(e.error==='not-allowed')aviso('Deja que Entrenador use el micrófono para dictar');pintar()};
+ try{r.start()}catch(e){D.rec=null;aviso('No se ha podido abrir el micrófono')}pintar()}
+const PL_NUM={un:1,uno:1,una:1,dos:2,dues:2,tres:3,cuatro:4,quatre:4,cinco:5,cinc:5,seis:6,sis:6,siete:7,set:7,ocho:8,vuit:8,nueve:9,nou:9,diez:10,deu:10,once:11,onze:11,doce:12,dotze:12,trece:13,tretze:13,
+ catorce:14,catorze:14,quince:15,quinze:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,vint:20,veinticinco:25,treinta:30,trenta:30,cuarenta:40,quaranta:40,cincuenta:50,sesenta:60};
+const PL_NO_NOM=['los','las','del','dels','les','que','con','por','para','una','uno','han','muy','mas','hoy','esta','pero','san','sant'];
+const plN=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function plTok(s){const T=[],re=/[\p{L}\p{N}]+/gu;let m;while((m=re.exec(s)))T.push({n:plN(m[0]),i:m.index,f:m.index+m[0].length});return T}
+function plIdx(){const I={},add=(k,id)=>{if(k)(I[k]=I[k]||new Set()).add(id)};
+ plAct().forEach(x=>{const w=plTok(x.nombre||'').map(t=>t.n);if(!w.length)return;add(w.join(' '),x.id);if(w[0].length>=2)add(w[0],x.id);
+  for(let j=1;j<w.length;j++){add(w[0]+' '+w[j],x.id);if(w[j].length>=3&&PL_NO_NOM.indexOf(w[j])<0)add(w[j],x.id)}if(w.length>2)add(w.slice(0,2).join(' '),x.id)});
+ return I}
+const plNum=w=>{if(/^\d+$/.test(w))return+w;const p=w.split(' y ');return p.reduce((s,z)=>s+(PL_NUM[z]||NaN),0)};
+// lo que dice un trozo: si ha venido o no, los minutos o la hora, y el motivo
+function plInfo(s,d,tn){const t=' '+plN(s).replace(/[^a-z0-9ñç:]+/g,' ').replace(/\s+/g,' ').trim()+' ',o={};
+ if(/ no (ha |han |s )?(venido|viene|vienen|vendra|vendran|vino|va a venir|puede|podra|esta|estan|ve|venen|vindra|vingut|pot|arribat|arriba|llegado|llega|llegan|aparece|aparecido|ha vingut|ha arribat)\b| falta | faltan | ausente | no hi es /.test(t))o.a='no';
+ else if(/ (descansa|descanso|descans|libra|dia libre|festa) /.test(t))o.a='des';
+ else if(/ (ha llegado|han llegado|llega|llegan|llego|llegaron|ha venido|han venido|viene|vienen|vino|esta aqui|presente|puntual|a su hora|a la hora|ha arribat|han arribat|arriba|ha vingut|a l hora|a la seva hora|acaba de llegar|acaban de llegar|acaba d arribar) /.test(t))o.a='si';
+ const mm=t.match(/ (\d{1,3}|[a-z]+(?: y [a-z]+)?) (min|mins|minuto|minutos|minut|minuts) /);if(mm){const v=plNum(mm[1]);if(isFinite(v))o.min=v}
+ if(o.min==null){if(/ (media hora|mitja hora) /.test(t))o.min=30;else if(/ (cuarto de hora|quart d hora) /.test(t))o.min=15;else if(/ (una hora|1 hora) (tarde|de retraso|tard)/.test(t))o.min=60}
+ const hm=t.match(/ a (?:las|la|les) (\d{1,2}|[a-z]+)(?:(?: y | i |:| )(\d{1,2}|cuarto|media|quart|mitja|[a-z]+))? /);
+ if(hm&&o.min==null){let h=plNum(hm[1]),mi=hm[2]?({cuarto:15,quart:15,media:30,mitja:30})[hm[2]]||plNum(hm[2]):0;if(!isFinite(mi))mi=0;if(isFinite(h)&&isFinite(mi)&&h<24&&mi<60){if(tn==='t'&&h<12)h+=12;o.h=pad(h)+':'+pad(mi);o.min=plMinDeHora(d,tn,o.h)}}
+ if(/ (tarde|tard|retraso|retras) /.test(t)&&!/ (la|de|por|esta|aquesta) (tarde|tarda) /.test(t))o.tarde=true;
+ if(/ (acaba de llegar|acaban de llegar|ahora|ara mateix|acaba d arribar) /.test(t))o.ahora=true;
+ const nav=/ (no ha avisado|no avis|sin avisar|sense avisar|ni idea|no se nada|no ha dicho nada|no ha dit res)/.test(t),
+  enf=/ (enferm|malalt|fiebre|febre|gripe|grip|resfri|refredat|constipad|vomit|virus|covid|mal de (estomago|cabeza|panxa|cap)|se encuentra mal|esta malo|esta mala|es troba malament)/.test(t),
+  les=/ (lesion|lesionad|lesio|lesionat|molestia|dolor|fisio|esguince|rotura|tendin)/.test(t),
+  ada=/ (adapta|aparte|por su cuenta|pel seu compte|en casa|a casa|gimnas|piscina|bici)/.test(t),
+  via=/ (viaje|viatge|viaj|vacaciones|vacances|esta fuera|es fora|fuera de)/.test(t),
+  pac=/ (pactad|pactat|avisad|ha avisado|avisat|ha avisat|permiso|permis|justificad|examen|examens|trabajo|treball|feina|clase|classe|universidad|universitat|medico|metge|cita|boda|casament)/.test(t);
+ const mot=nav?'nav':ada&&les?'adl':ada&&enf?'ade':ada?'ada':les?'adl':enf?'enf':via?'via':pac?'pac':'';if(mot)o.mot=mot;
+ o.resto=/ (los demas|las demas|el resto|todos los demas|todas las demas|tots els altres|totes les altres|la resta|todos|todas|tots|totes) /.test(t);
+ return o}
+function plEntiende(txt,d,tn){const I=plIdx(),G=[],no=[];let suelta=null;
+ const trozos=String(txt||'').replace(/(\d|\b(?:una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|veinte|treinta|cuarenta|cinc|sis|set|vuit|nou|deu|onze|dotze|vint|trenta)\b)\s+(y|i)\s+(?=(?:cuarto|media|quart|mitja|\d|cinco|diez|veinte|cinc|deu|vint)\b)/gi,'$1\u00b7$2\u00b7').split(/[,;.!?\n]+|\s+(?:y|e|i|pero|mientras|tambien|també|además)\s+/i).map(s=>s.trim()).filter(Boolean);
+ trozos.forEach(s=>{const T=plTok(s),men=[];
+  for(let i=0;i<T.length;){let hit=null;for(let L=Math.min(4,T.length-i);L>=1;L--){const k=T.slice(i,i+L).map(z=>z.n).join(' ');if(I[k]){hit={ids:[...I[k]],dicho:s.slice(T[i].i,T[i+L-1].f),L};break}}
+   if(hit){men.push(hit);i+=hit.L}else i++}
+  const inf=plInfo(s,d,tn),algo=inf.a||inf.min!=null||inf.mot||inf.tarde;
+  if(men.length){const g={men,inf,txt:s};if(suelta&&!inf.a){Object.keys(suelta).forEach(k=>{if(g.inf[k]==null||g.inf[k]===false)g.inf[k]=suelta[k]});suelta=null}G.push(g)}
+  else if(inf.resto&&(inf.a||!G.length||G[G.length-1].inf.a)){G.push({resto:true,inf,txt:s})}
+  else if(algo){const u=G[G.length-1];if(u&&!u.resto){['a','min','h','mot','tarde','ahora'].forEach(k=>{if(u.inf[k]==null||u.inf[k]===false)u.inf[k]=inf[k]});u.txt+=', '+s}else suelta=inf}
+  else if(plTok(s).length)no.push(s)});
+ // los nombres sin nada heredan de lo siguiente («Ana y Pol han llegado»)
+ for(let i=G.length-2;i>=0;i--){const g=G[i],n=G[i+1];if(!g.inf.a&&g.inf.min==null&&!g.inf.mot&&!g.inf.tarde&&!g.resto){['a','min','h','mot','tarde','ahora'].forEach(k=>{if(n.inf[k]!=null)g.inf[k]=n.inf[k]})}}
+ const L=[],vistos=new Set(),hoy=d===hoyLocal();
+ const prop=(id,cand,dicho,inf,txt)=>{const p={id,cand,dicho,on:!!id,a:inf.a||(inf.mot?'no':inf.min!=null||inf.tarde||inf.h?'si':''),mot:inf.mot,min:inf.min,h:inf.h||''};
+  if(p.a==='si'){if(inf.ahora&&hoy){p.min=plMinAhora(d,tn);p.h=plHoraAhora()}if(p.min==null&&inf.tarde){p.min=null;p.duda='¿Cuántos minutos tarde?'}else if(p.min==null)p.min=0}
+  if(p.a==='no'){if(!p.mot)p.mot='nav';p.c=String(txt||'').slice(0,200)}
+  if(!p.a){p.on=false;p.duda='¿Ha venido o no? Elige abajo'}
+  return p};
+ G.forEach(g=>{if(g.resto)return;g.men.forEach(m=>{if(m.ids.length===1){const id=m.ids[0];const i=L.findIndex(p=>p.id===id);if(i>=0)L.splice(i,1);vistos.add(id);L.push(prop(id,null,m.dicho,g.inf,g.txt))}
+  else L.push(prop(null,m.ids,m.dicho,g.inf,g.txt))})});
+ const R0=G.find(g=>g.resto);
+ if(R0){const M=plMes(d.slice(0,7)).d[d]||{},inf=Object.assign({a:'si'},R0.inf);plEsperados(d,tn).forEach(x=>{if(!vistos.has(x.id)&&!M[x.id])L.push(Object.assign(prop(x.id,null,x.nombre,inf,R0.txt),{resto:true}))})}
+ return{L,no}}
+function plPropHTML(P){if(!P.L.length)return'<p class="mut" style="margin-top:8px">No he encontrado ningún nombre. Di cada nombre como lo tienes en la app.'+(P.no.length?' He oído: '+P.no.map(t=>'«'+esc(t)+'»').join(', '):'')+'</p>';
+ let o='<div style="margin-top:8px">';
+ P.L.forEach((p,i)=>{const x=p.id&&(R.L||[]).find(y=>y.id===p.id);
+  o+='<div class="plf"><div class="fila" style="gap:8px;align-items:flex-start"><input type="checkbox" data-act="plPropOn" data-arg="'+i+'" aria-label="Guardar esta"'+(p.on?' checked':'')+(p.id&&p.a?'':' disabled')+' style="margin-top:4px"><span class="sp">'
+   +(p.cand&&!p.id?'<select class="inp" data-plcand="'+i+'"><option value="">¿Quién es «'+esc(p.dicho)+'»?</option>'+p.cand.map(id=>{const y=(R.L||[]).find(z=>z.id===id);return y?'<option value="'+esc(id)+'">'+esc(y.nombre)+'</option>':''}).join('')+'</select>':'<b>'+esc(x?x.nombre:p.dicho)+'</b>'+(p.resto?' <span class="mut">· el resto</span>':''))
+   +'<div class="pills" role="group" aria-label="Estado" style="margin-top:4px">'+[['si','Ha venido'],['no','No ha venido'],['des','Descanso']].map(([k,n])=>'<button class="pill" data-act="plPropA" data-arg="'+i+'|'+k+'" aria-pressed="'+(p.a===k)+'">'+n+'</button>').join('')+'</div>'
+   +(p.a==='si'?'<label class="mut">Minutos tarde <input type="number" inputmode="numeric" min="0" max="300" class="inp" data-plmin="'+i+'" value="'+(p.min==null?'':p.min)+'" style="width:80px"></label>':'')
+   +(p.a==='no'?'<select class="inp" data-plmot="'+i+'" aria-label="Motivo">'+PL_MOT.map(([k,n])=>'<option value="'+k+'"'+(p.mot===k?' selected':'')+'>'+n+'</option>').join('')+'</select>':'')
+   +(p.duda?'<br><span class="amar" style="padding:0 4px;border-radius:4px">'+esc(p.duda)+'</span>':'')+'</span></div></div>'});
+ if(P.no.length)o+='<p class="mut">No he entendido: '+P.no.map(t=>'«'+esc(t)+'»').join(', ')+'</p>';
+ const n=P.L.filter(p=>p.on&&p.id&&p.a).length;
+ return o+'<button class="btn" data-act="plPropGuarda"'+(n?'':' disabled')+'>Guardar '+(n===1?'1 marca':n+' marcas')+'</button></div>'}
+function plPropGuarda(){const P=PL.dic.prop;if(!P)return;const d=PL.dia,tn=PL.tn;let n=0;
+ P.L.forEach(p=>{if(!p.on||!p.id||!p.a)return;n++;
+  plPon(d,p.id,p.a==='si'?{a:'si',tn,min:Math.max(0,Math.round(num(p.min))),h:p.h||''}:p.a==='no'?{a:'no',tn,mot:p.mot||'nav',c:p.c||''}:{a:'des',tn})});
+ PL.dic={txt:'',rec:null,prop:null};aviso(n===1?'Guardada 1 marca':'Guardadas '+n+' marcas');pintar()}
+// ---- gráficas (como las de tu hoja: por mes o por temporada, de todos o de uno)
+const plTemp=m=>{const y=+m.slice(0,4);return+m.slice(5,7)>=10?y:y-1};
+const plMesesT=y=>Array.from({length:12},(_,i)=>plMesMas(y+'-10',i));
+function plStats(meses){const S={},umb=plC().umb;
+ meses.forEach(m=>{const D=(PL.M[m]||{}).d||{};for(const d in D)for(const id in D[d]){const e=D[d][id],s=S[id]||(S[id]={si:0,no:0,des:0,min:0,max:0,dr:0,nav:0,pac:0,enf:0,via:0,ada:0,adl:0,ade:0,dias:{}});
+  s.dias[d]=e;if(e.a==='si'){s.si++;const mn=Math.max(0,num(e.min));s.min+=mn;if(mn>s.max)s.max=mn;if(mn>umb)s.dr++}else if(e.a==='no'){s.no++;s[PL_MN[e.mot]?e.mot:'nav']++}else s.des++}});
+ return S}
+function plMet(){const u=plC().umb;return[
+ ['pct','Asistencia','De los días con lista, en cuántos vino (de menos a más)',s=>s.si+s.no?Math.round(100*s.si/(s.si+s.no)):null,v=>v+' %',true],
+ ['min','Minutos de retraso','',s=>s.min,null],
+ ['sin','Minutos de retraso sin su peor día','Para que un día malo no lo tape todo',s=>s.min-s.max,null],
+ ['dr','Días con retraso','Más de '+u+' min tarde',s=>s.dr,null],
+ ['nav','Faltas sin avisar','',s=>s.nav,null],
+ ['sj','Faltas sin justificar','Faltas menos las pactadas, por enfermedad y las adaptaciones (como en tu hoja)',s=>Math.max(0,s.no-s.pac-s.enf-s.ada-s.adl-s.ade),null],
+ ['enf','Faltas por enfermedad','',s=>s.enf,null],
+ ['via','Viajes','',s=>s.via,null]]}
+function plBarH(rows,o){o=o||{};const W=340,rh=24,pl=112,pr=40,H=rows.length*rh+4,fmt=o.fmt||(v=>String(v)),max=Math.max(...rows.map(r=>r.v))||1,sc=(W-pl-pr)/max;
+ let s='<svg class="gr" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(o.titulo||'Gráfica')+'">';
+ rows.forEach((r,i)=>{const y=i*rh+2,cy=y+rh/2;
+  s+='<text x="'+(pl-6)+'" y="'+(cy+4)+'" font-size="11.5" text-anchor="end">'+esc(r.l)+'</text>';
+  let fin=pl;
+  if(r.s){r.s.forEach((v,j)=>{if(!v)return;const w=Math.max(3,v*sc-2);s+='<rect x="'+fin+'" y="'+(y+4)+'" width="'+w+'" height="'+(rh-8)+'" rx="3" fill="'+PL_COL[j]+'"><title>'+esc(r.l+' · '+PL_SER[j]+': '+v)+'</title></rect>';
+   if(w>=16)s+='<text x="'+(fin+w/2)+'" y="'+(cy+3.5)+'" font-size="10" font-weight="700" text-anchor="middle" style="fill:#fff">'+v+'</text>';fin+=w+2})}
+  else{const w=Math.max(3,r.v*sc);s+='<rect x="'+pl+'" y="'+(y+4)+'" width="'+w+'" height="'+(rh-8)+'" rx="3" fill="#2f5fd0"><title>'+esc(r.l+': '+fmt(r.v))+'</title></rect>';fin=pl+w+2}
+  s+='<text x="'+(fin+3)+'" y="'+(cy+4)+'" font-size="11.5" font-weight="700">'+esc(fmt(r.v))+'</text>'});
+ return s+'</svg>'}
+function plGraf(){const mHoy=hoyLocal().slice(0,7);if(!PL.mes)PL.mes=mHoy;const esT=PL.mes[0]==='T',y=esT?+PL.mes.slice(1):plTemp(PL.mes),meses=esT?plMesesT(y).filter(m=>m<=mHoy):[PL.mes];
+ meses.forEach(m=>{if(!PL.carg[m])plCarga(m)});const pid=meses.filter(m=>PL.carg[m]==='pid').length,err=meses.filter(m=>PL.carg[m]==='err').length;
+ let o='<div class="card"><div class="fila" style="gap:6px;align-items:center">'+(esT?'':'<button class="btn sec peq" data-act="plMes" data-arg="-1" aria-label="Mes anterior">‹</button>')
+  +'<b class="sp" style="text-align:center">'+(esT?'Temporada '+y+'-'+String(y+1).slice(2):MES[+PL.mes.slice(5,7)-1]+' '+PL.mes.slice(0,4))+'</b>'
+  +(esT?'':'<button class="btn sec peq" data-act="plMes" data-arg="1" aria-label="Mes siguiente"'+(PL.mes>=mHoy?' disabled':'')+'>›</button>')+'</div>'
+  +'<div class="pills" role="group" aria-label="Periodo" style="margin-top:8px"><button class="pill" data-act="plMes" data-arg="m" aria-pressed="'+!esT+'">Un mes</button><button class="pill" data-act="plMes" data-arg="T" aria-pressed="'+esT+'">Temporada (oct–sep)</button></div>'
+  +'<label class="mut" for="pl-at" style="display:block;margin-top:8px">Atleta</label><select id="pl-at" class="inp"><option value="">Todos</option>'+plAct().map(x=>'<option value="'+esc(x.id)+'"'+(PL.at===x.id?' selected':'')+'>'+esc(x.nombre)+'</option>').join('')+'</select>'
+  +(pid?'<p class="mut">Cargando '+pid+(pid===1?' mes':' meses')+'…</p>':'')+(err?'<p class="mut">No se '+(err===1?'ha podido traer 1 mes':'han podido traer '+err+' meses')+'. <button class="lnk" data-act="plReintenta">Reintentar</button></p>':'')+'</div>';
+ const S=plStats(meses);return o+(PL.at?plGrafAt(PL.at,S,meses):plGrafTodos(S))}
+function plGrafTodos(S){const ids=Object.keys(S).filter(id=>(R.L||[]).some(x=>x.id===id));
+ if(!ids.length)return'<div class="card"><p class="mut">Aún no hay lista en este periodo.</p></div>';
+ let o='';const nadie=[];
+ plMet().forEach(([k,t,ay,f,fmt,sube])=>{const rows=ids.map(id=>({l:plNom(id),v:f(S[id])})).filter(r=>r.v!=null&&(sube||r.v>0)).sort((a,b)=>sube?a.v-b.v:b.v-a.v||a.l.localeCompare(b.l)),cero=ids.length-rows.length;
+  if(!rows.length){nadie.push(t);return}
+  o+='<div class="card"><h2>'+t+'</h2>'+(ay?'<p class="mut">'+ay+'</p>':'')+plBarH(rows,{fmt:fmt||undefined,titulo:t})+(cero&&!sube?'<p class="mut">El resto, 0.</p>':'')+'</div>'});
+ const ra=ids.map(id=>{const s=S[id];return{l:plNom(id),s:[s.ada,s.adl,s.ade],v:s.ada+s.adl+s.ade}}).filter(r=>r.v>0).sort((a,b)=>b.v-a.v||a.l.localeCompare(b.l));
+ if(ra.length)o+='<div class="card"><h2>Adaptaciones pactadas</h2><p class="mut">Faltas con una adaptación pactada: en general, por lesión y por enfermedad.</p>'+plBarH(ra,{titulo:'Adaptaciones pactadas'})
+  +'<p class="mut" style="margin-top:4px">'+PL_SER.map((n,j)=>'<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:'+PL_COL[j]+';margin:0 4px 0 8px" aria-hidden="true"></span>'+n).join('')+'</p></div>';else nadie.push('Adaptaciones pactadas');
+ if(nadie.length)o+='<div class="card"><p class="mut" style="margin:0">A cero en este periodo: '+nadie.join(' · ')+'.</p></div>';
+ return o}
+function plGrafAt(id,S,meses){const x=(R.L||[]).find(y=>y.id===id),s=S[id];if(!x)return'';
+ if(!s)return'<div class="card"><p class="mut">Sin lista de '+esc(corto(x.nombre))+' en este periodo.</p></div>';
+ let o='<div class="card"><h2>'+esc(x.nombre)+'</h2><div class="tiles">'+plMet().map(([k,t,ay,f,fmt])=>{const v=f(s);return'<div class="tile"><span class="mut">'+t+'</span><b>'+(v==null?'—':esc((fmt||String)(v)))+'</b></div>'}).join('')
+  +PL_SER.map((n,j)=>'<div class="tile"><span class="mut">Adaptación · '+n.toLowerCase()+'</span><b>'+[s.ada,s.adl,s.ade][j]+'</b></div>').join('')+'</div></div>';
+ const ds=Object.keys(s.dias).sort().reverse();
+ o+='<div class="card"><h2>Día a día</h2>'+ds.map(d=>'<p style="margin:4px 0"><b>'+fCorta(d)+' '+MESC[+d.slice(5,7)-1]+'</b> · '+plEstTxt(s.dias[d])+'</p>').join('')+'</div>';
+ return o}
+// ---- horario y turnos
+function vLHor(){plIni();if(!PL.cfgOk)plCfgCarga();const c=plC();
+ let o=cab('Asistencia','Horario y turnos')+'<main class="wrap"><button class="lnk" data-act="plAbre">‹ Volver a la lista</button>';
+ o+='<div class="card"><h2>Hora de empezar</h2><p class="mut">«Ha llegado» cuenta los minutos tarde desde esta hora.</p>'
+  +'<div class="fila" style="gap:14px;flex-wrap:wrap"><label class="mut">Mañana <input type="time" class="inp" data-plini="m" value="'+c.ini.m+'" style="width:auto"></label><label class="mut">Tarde <input type="time" class="inp" data-plini="t" value="'+c.ini.t+'" style="width:auto"></label></div>'
+  +'<button class="lnk" data-act="plDiasVer" aria-expanded="'+!!PL.diasVer+'" style="display:block;margin-top:8px">'+(PL.diasVer?'Ocultar':'Si algún día empieza a otra hora')+(Object.keys(c.dias).length?' ('+Object.keys(c.dias).length+')':'')+'</button>'
+  +(PL.diasVer?'<table class="plt"><tr><th></th><th>Mañana</th><th>Tarde</th></tr>'+[0,1,2,3,4,5,6].map(i=>'<tr><td>'+DIAS[i]+'</td>'+['m','t'].map(k=>'<td><input type="time" class="inp" data-pldia="'+i+'|'+k+'" value="'+((c.dias[i]||{})[k]||'')+'" aria-label="'+DIAS[i]+', '+PL_TN[k].toLowerCase()+'"></td>').join('')+'</tr>').join('')
+  +'</table><p class="mut">Vacío: la hora de arriba.</p>':'')
+  +'<label class="mut" style="display:block;margin-top:8px">Día con retraso: más de <input type="number" min="0" max="30" inputmode="numeric" class="inp" data-plumb="1" value="'+c.umb+'" style="width:70px"> minutos tarde (en tu hoja, 3)</label></div>';
+ const L=plAct(),LB={m:'M',t:'T',mt:'MT','-':'–'};
+ o+='<div class="card"><h2>Turno de cada atleta</h2><p class="mut">Toca para cambiar: M mañana, T tarde, MT los dos, – no viene. En gris, lo que sale de su horario del grupo o de su ficha; al tocarlo, queda el tuyo.</p>'
+  +(L.length?'<div style="overflow-x:auto"><table class="plt"><tr><th></th>'+DL.map(l=>'<th>'+l+'</th>').join('')+'<th></th></tr>'
+  +L.map(x=>{const S=plSemDe(x);return'<tr><td>'+esc(plNom(x.id))+'</td>'+S.a.map((v,i)=>'<td><button class="plsem'+(S.tuyo?'':' def')+'" data-act="plSem" data-arg="'+esc(x.id)+'|'+i+'" aria-label="'+esc(x.nombre)+', '+DIAS[i]+': '+plTnTxt(v)+'">'+(LB[v]||'?')+'</button></td>').join('')
+   +'<td>'+(S.tuyo?'<button class="lnk" data-act="plSemQuita" data-arg="'+esc(x.id)+'" aria-label="'+esc(x.nombre)+': volver a lo de su horario">↺</button>':'')+'</td></tr>'}).join('')+'</table></div>':'<p class="mut">Aún no hay atletas.</p>')+'</div>';
+ return o+'</main>'}
+// clics y cambios de la asistencia (los llama el despachador)
+function plAccion(a,g){const d=PL.dia||hoyLocal(),tn=PL.tn||plTnDef(d),[id,k]=String(g).split('|'),x=(R.L||[]).find(y=>y.id===id);
+ if(a==='plAbre'){PL.dia=hoyLocal();PL.tn=null;PL.ed=null;PL.cierra=false;PL.ver='dia';R.vista='lista';pintar();return true}
+ if(a==='plVer'){PL.ver=g==='graf'?'graf':'dia';pintar();return true}
+ if(a==='plDia'){PL.dia=g==='0'?hoyLocal():addDays(d,+g);if(PL.dia>hoyLocal())PL.dia=hoyLocal();PL.tn=null;PL.ed=null;PL.cierra=false;pintar();return true}
+ if(a==='plTn'){PL.tn=g==='t'?'t':'m';PL.ed=null;PL.cierra=false;pintar();return true}
+ if(a==='plOtros'){PL.otros=!PL.otros;pintar();return true}
+ if(a==='plDiasVer'){PL.diasVer=!PL.diasVer;pintar();return true}
+ if(a==='plLlega'&&x){const e={a:'si',tn};if(d===hoyLocal()){e.h=plHoraAhora();e.min=plMinAhora(d,tn)}else e.min=0;plPon(d,id,e);aviso(plNom(id)+': '+(e.min>0?e.min+' min tarde':'a su hora'));pintar();return true}
+ if(a==='plNo'&&x){plPon(d,id,{a:'no',tn,mot:'nav'});PL.ed=id;pintar();return true}
+ if(a==='plEd'){PL.ed=PL.ed===id?null:id;pintar();return true}
+ if(a==='plA'&&x){const e=plDe(d,id)||{},t=e.tn||tn;plPon(d,id,k==='si'?{a:'si',tn:t,h:e.h||'',min:e.a==='si'?e.min||0:0,c:e.c||''}:k==='no'?{a:'no',tn:t,mot:e.mot||'nav',c:e.c||''}:{a:'des',tn:t,c:e.c||''});pintar();return true}
+ if(a==='plMot'&&x){const e=plDe(d,id);if(e)plPon(d,id,Object.assign({},e,{a:'no',mot:PL_MN[k]?k:'nav'}));pintar();return true}
+ if(a==='plQuita'){plPon(d,id,null);PL.ed=null;pintar();return true}
+ if(a==='plCierra'){if(g==='si'){const M=plMes(d.slice(0,7)).d[d]||{},f=plEsperados(d,tn).filter(y=>!M[y.id]);f.forEach(y=>plPon(d,y.id,{a:'no',tn,mot:'nav'}));aviso(f.length===1?'1 marcado':f.length+' marcados')}PL.cierra=g==='pide';pintar();return true}
+ if(a==='plOye'){plOye();return true}
+ if(a==='plEntiende'){const el=$('pl-dic');if(el)PL.dic.txt=el.value;if(!String(PL.dic.txt||'').trim()){aviso('Dicta o escribe la lista');return true}if(PL.dic.rec){try{PL.dic.rec.stop()}catch(e){}}PL.dic.prop=plEntiende(PL.dic.txt,d,tn);pintar();return true}
+ if(a==='plDicBorra'){if(PL.dic.rec){try{PL.dic.rec.stop()}catch(e){}}PL.dic={txt:'',rec:null,prop:null};pintar();return true}
+ if(a==='plPropOn'){const p=PL.dic.prop&&PL.dic.prop.L[+g];if(p)p.on=!p.on;pintar();return true}
+ if(a==='plPropA'){const p=PL.dic.prop&&PL.dic.prop.L[+id];if(p){p.a=k;if(k==='si'&&p.min==null)p.min=0;if(k==='no'&&!p.mot)p.mot='nav';if(p.id)p.on=true;p.duda=''}pintar();return true}
+ if(a==='plPropGuarda'){plPropGuarda();return true}
+ if(a==='plMes'){const mHoy=hoyLocal().slice(0,7),cur=PL.mes||mHoy;if(g==='T')PL.mes='T'+plTemp(cur[0]==='T'?mHoy:cur);else if(g==='m')PL.mes=cur[0]==='T'?mHoy:cur;else{const nu=plMesMas(cur[0]==='T'?mHoy:cur,+g);PL.mes=nu>mHoy?mHoy:nu}pintar();return true}
+ if(a==='plReintenta'){Object.keys(PL.carg).forEach(m=>{if(PL.carg[m]==='err')delete PL.carg[m]});pintar();return true}
+ if(a==='plSem'&&x){const c=plC(),S=plSemDe(x),O=['m','t','mt','-'],i=+k;S.a[i]=O[(O.indexOf(S.a[i])+1)%O.length];c.sem[id]=S.a;plCfgGuarda();pintar();return true}
+ if(a==='plSemQuita'){delete plC().sem[id];plCfgGuarda();pintar();return true}
+ return false}
+function plCambio(el){const d=PL.dia||hoyLocal(),c=plC();
+ if(el.id==='pl-h'||el.id==='pl-min'||el.id==='pl-c'){const id=el.dataset.id,e=plDe(d,id);if(!e)return true;const n=Object.assign({},e);
+  if(el.id==='pl-h'){n.h=el.value;if(el.value)n.min=plMinDeHora(d,e.tn||PL.tn||'m',el.value)}
+  else if(el.id==='pl-min')n.min=Math.max(0,Math.min(300,Math.round(num(el.value))));else n.c=String(el.value||'').slice(0,200);
+  plPon(d,id,n);if(el.id==='pl-h'){const m=$('pl-min');if(m)m.value=n.min||0}return true}
+ if(el.id==='pl-at'){PL.at=el.value;pintar();return true}
+ if(el.dataset.plcand!=null){const p=PL.dic.prop&&PL.dic.prop.L[+el.dataset.plcand];if(p&&el.value){p.id=el.value;p.on=!!p.a}pintar();return true}
+ if(el.dataset.plmot!=null){const p=PL.dic.prop&&PL.dic.prop.L[+el.dataset.plmot];if(p)p.mot=el.value;return true}
+ if(el.dataset.plmin!=null){const p=PL.dic.prop&&PL.dic.prop.L[+el.dataset.plmin];if(p){p.min=el.value===''?null:Math.max(0,Math.round(num(el.value)));if(p.min!=null)p.duda=''}return true}
+ if(el.dataset.plini){if(/^\d{2}:\d{2}$/.test(el.value)){c.ini[el.dataset.plini]=el.value;plCfgGuarda()}return true}
+ if(el.dataset.pldia){const[i,k]=el.dataset.pldia.split('|'),z=c.dias[i]||(c.dias[i]={});if(/^\d{2}:\d{2}$/.test(el.value))z[k]=el.value;else delete z[k];if(!Object.keys(z).length)delete c.dias[i];plCfgGuarda();return true}
+ if(el.dataset.plumb){c.umb=Math.max(0,Math.min(30,Math.round(num(el.value))));plCfgGuarda();return true}
+ return false}
+
 // acciones
 async function accH(a,g,t){const V=R.cv,A=R.ag;
  if(a==='cvPest'){V.pest=g;V.sel=null;pintar();return true}
@@ -2369,9 +2687,9 @@ document.addEventListener('input',e=>{if(e.target.id==='ficQ'){R.ficQ=e.target.v
 function vista(){if(!R.cfg)return vClave();
  if(R.vista==='tform'&&R.tf)return vTForm();
  if(R.vista==='aform'&&R.af)return vAForm();
- const v=R.vista==='pista'&&R.pisF&&!R.yo?vPista():R.vista==='asis'?vAsis():R.vista==='refs'?vRefs():R.vista==='fic'?vFic():R.vista==='pers'&&!R.yo?vPers():R.vista==='cal'?vCal():R.vista==='docs'?vDocs():R.vista==='grupo'?vGrupoT():R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+fab()+tabs()}
+ const v=R.vista==='pista'&&R.pisF&&!R.yo?vPista():R.vista==='lista'&&!R.yo?vLista():R.vista==='lhor'&&!R.yo?vLHor():R.vista==='asis'?vAsis():R.vista==='refs'?vRefs():R.vista==='fic'?vFic():R.vista==='pers'&&!R.yo?vPers():R.vista==='cal'?vCal():R.vista==='docs'?vDocs():R.vista==='grupo'?vGrupoT():R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+fab()+tabs()}
 let ultVista='';
-function pintar(){const app=$('app'),cl=R.vista+'|'+R.sel+(R.vista==='ficha'?R.ft+(R.sf?'sf'+R.sf.k:''):'')+(R.vista==='ftests'?TS.clave(R.tv):'')+(R.vista==='tests'?R.tsg.ver+R.tsg.filtro:'')+(R.vista==='fantro'?JSON.stringify(R.av):'')+(R.vista==='tform'&&R.tf?R.tf.tipo:'')+(R.vista==='cal'?R.cv.pest+(R.cv.f?'f':'')+(R.cv.sf?'s':'')+(R.cv.stf?'t':''):'')+(R.vista==='fic'&&R.ff?'ff'+(R.ff.k||R.ff.id||'n'):''),y=window.scrollY;app.innerHTML=vista();window.scrollTo(0,cl===ultVista?y:0);ultVista=cl}
+function pintar(){const app=$('app'),cl=R.vista+'|'+R.sel+(R.vista==='ficha'?R.ft+(R.sf?'sf'+R.sf.k:''):'')+(R.vista==='ftests'?TS.clave(R.tv):'')+(R.vista==='tests'?R.tsg.ver+R.tsg.filtro:'')+(R.vista==='fantro'?JSON.stringify(R.av):'')+(R.vista==='tform'&&R.tf?R.tf.tipo:'')+(R.vista==='cal'?R.cv.pest+(R.cv.f?'f':'')+(R.cv.sf?'s':'')+(R.cv.stf?'t':''):'')+(R.vista==='fic'&&R.ff?'ff'+(R.ff.k||R.ff.id||'n'):'')+(R.vista==='lista'?PL.ver:''),y=window.scrollY;app.innerHTML=vista();window.scrollTo(0,cl===ultVista?y:0);ultVista=cl}
 
 // ---------- El asistente (25, 69, 88, 93–95, 118) · almacén 4.5 ----------
 // Tú le hablas o escribes; tu Google quita los nombres y los datos personales y se lo pasa a Claude (API de Anthropic).
@@ -3083,12 +3401,15 @@ function nuevoTest(g){const[sec,tipo]=g.split(':'),tp=tipo||TS.ORDEN[sec][0];R.t
 async function nuevoAntro(id){if(R.an[id]===undefined||R.anErr[id]){aviso('Cargando sus mediciones…');await cargarAntro(id);if(R.anErr[id]){aviso('No se han podido cargar sus mediciones');return}}
  R.sel=id;R.av={};R.ft='antro';R.af=AN.nuevo(R.an[id]||[],R.hoy,'mano');R.afAt=id;R.vista='aform';pintar()}
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]');if(!t||t.disabled)return;const a=t.dataset.act,g=t.dataset.arg||'';
+ if(a.slice(0,2)==='pl'&&!R.yo&&plAccion(a,g))return;
  if(a==='entrar'){const v=($('cl')||{}).value,p=codPer(v);if(p){escr(LS_PER,{clave:p});R.cfg={url:ALMACEN,clave:p,per:true};R.err='';pintar();cargar();return}const k=claveDe(v);if(!k){R.err='clave';pintar();return}R.cfg={url:ALMACEN,clave:k};escr(LS_CFG,R.cfg);R.err='';pintar();cargar();return}
  if(a==='recargar'){cargar();return}
  if(a==='ivSync'){cargarIv(true);return}
  if(a==='whHoja'){whVincular();return}
  if(a==='whQuitarE'){whQuitarE(g);return}
  if(a==='ghComprobar'){ghEstado(true);return}
+ if(a==='ghFbVer'){R.ghFb=!R.ghFb;pintar();return}
+ if(a==='ghFbCopia'){const sel=fbSel(),v=(R.L||[]).filter(x=>x.activo!==false&&sel.indexOf(x.id)>=0).map(fbMail).filter(Boolean).join(', ');try{await navigator.clipboard.writeText(v);aviso('Copiados: pégalos en Usuarios de prueba')}catch(e){aviso('No se han podido copiar: '+v)}return}
  if(a==='ghCopia'){const v=(R.ghEst||{}).uri||'';try{await navigator.clipboard.writeText(v);aviso('Copiada')}catch(e){aviso('Mantén el dedo encima para copiarla')}return}
  if(a==='ivHistE'){const [i,m]=String(g).split('|');histE(i,m==='mas');return}
  if(a==='ivAnoE'){const [i,y]=String(g).split('|');R.ivAnoE=R.ivAnoE||{};R.ivAnoE[i]=y;R.ivMesE=R.ivMesE||{};R.ivMesE[i]=null;if(IVA_PID[i+'|'+y]==='err')IVA_PID[i+'|'+y]=false;pintar();return}
@@ -3187,9 +3508,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
   it.est='ok';it.val={nota:'',corr:ed&&R.tfPor==='at'};R.ocupado=true;pintar();await mtAuto(it);const okk=await guardaItem(R.tfAt,it,txtMarca(R.tfAt,it,ed?'Corregido y validado':'Guardado'));R.ocupado=false;
   if(okk){if(R.volverTf==='tests')R.volverFt='tests';R.tf=null;R.sel=R.tfAt;R.tv={sec:TS.TT[it.tipo].sec,sub:'resumen',det:it.id};R.vista='ftests'}pintar();return}
 });
-document.addEventListener('input',e=>{if(e.target.id==='anDic'){AND.txt=e.target.value;return}inputH(e);pasEInput(e);if(e.target.id==='egq'&&R.eg){R.eg.q=e.target.value;R.eg.par=null;const el=$('eg-lista');if(el)el.innerHTML=egLista()}if(R.cm&&e.target.id==='cmTxt')R.cm.txt=e.target.value;if(R.cm&&e.target.id==='cmDia')R.cm.dia=e.target.value;if(R.pf&&e.target.id==='pfNom')R.pf.nom=e.target.value;if(R.ab&&e.target.id==='abtx')R.ab.msg=e.target.value;if(R.ab&&e.target.id==='abotro')R.ab.txt=e.target.value;if(R.vista==='tform'&&R.tf)TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&AN.input(e.target,R.af)&&e.target.dataset.ak)AN.refresca(document,R.af,aOpts())});
+document.addEventListener('input',e=>{if(e.target.id==='anDic'){AND.txt=e.target.value;return}if(e.target.id==='pl-dic'){PL.dic.txt=e.target.value;return}inputH(e);pasEInput(e);if(e.target.id==='egq'&&R.eg){R.eg.q=e.target.value;R.eg.par=null;const el=$('eg-lista');if(el)el.innerHTML=egLista()}if(R.cm&&e.target.id==='cmTxt')R.cm.txt=e.target.value;if(R.cm&&e.target.id==='cmDia')R.cm.dia=e.target.value;if(R.pf&&e.target.id==='pfNom')R.pf.nom=e.target.value;if(R.ab&&e.target.id==='abtx')R.ab.msg=e.target.value;if(R.ab&&e.target.id==='abotro')R.ab.txt=e.target.value;if(R.vista==='tform'&&R.tf)TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&AN.input(e.target,R.af)&&e.target.dataset.ak)AN.refresca(document,R.af,aOpts())});
 document.addEventListener('keydown',e=>{if(R.vista==='aform')AN.tecla(e)});
-document.addEventListener('change',e=>{changeH(e);if(R.vista==='tform'&&R.tf&&e.target.tagName==='SELECT')TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&e.target.dataset.af==='dia'){R.af.dia=e.target.value;pintar()}});
+document.addEventListener('change',e=>{if(e.target&&e.target.dataset&&e.target.dataset.fb!=null){const id=e.target.dataset.fb,v=fbSel().filter(z=>z!==id);if(e.target.checked)v.push(id);escr(LS_FB,v);pintar();return}if(e.target&&!R.yo&&plCambio(e.target))return;changeH(e);if(R.vista==='tform'&&R.tf&&e.target.tagName==='SELECT')TS.input(e.target,R.tf);if(R.vista==='aform'&&R.af&&e.target.dataset.af==='dia'){R.af.dia=e.target.value;pintar()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cl'){const b=document.querySelector('[data-act=entrar]');if(b)b.click()}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&R.cfg&&Date.now()-R.t>3*60000)cargar()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&flJobVivo())flJobBusca()});
