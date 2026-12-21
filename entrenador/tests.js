@@ -403,7 +403,7 @@ const EXPL = {
   horiz: 'Saltos horizontales: pie parado (1 salto), bicuple (2), triple (3), penta (5) y décuple (10). Los <b>metros por salto</b> dicen cuánto mantienes la distancia salto a salto (fuerza reactiva horizontal). Los lanzados, cuánto aprovechas la velocidad de entrada.',
   iso: 'Isometría: la fuerza máxima contra algo que no se mueve, medida con una plataforma. Se compara con tu peso (× peso) y con un objetivo. <b>F 100 ms</b>: la fuerza en los primeros 100 ms (rapidez). <b>Al 80 %</b>: lo que tardas en llegar al 80 % de tu máximo.',
   pesas: '<b>Perfil carga–velocidad</b>: con varias cargas y la velocidad media de la barra (encoder) se traza una recta. Con ella se estima tu 1RM sin llegar al fallo, cuánta velocidad pierdes cada 10 kg y con qué kilos trabajas cada cualidad. La <b>potencia</b> = fuerza × velocidad (kilos × 9,81 × m/s): su curva tiene un máximo, tu carga de potencia máxima.',
-  compe: 'El análisis de tu carrera: tiempo y velocidad de cada tramo, dónde pierdes y, con los pasos, si es por frecuencia o por amplitud.',
+  compe: 'El análisis de tu carrera: tiempo y velocidad de cada tramo, dónde pierdes y, con los pasos, si es por frecuencia o por amplitud. En 400 m vallas, además, tu carrera frente a 513 de Mundiales y JJOO (tesis de Nerea Casal, 2023): tu nivel, tu tipo de atleta y tu reparto.',
   lact: 'El <b>lactato</b> se mide con una gota de sangre del dedo o de la oreja. El basal, en reposo; después del esfuerzo, al acabar y en varios minutos. El <b>pico</b> dice cuánto has tirado de la vía rápida (glucolítica); lo que baja después, lo bien que lo quitas.',
   umb: 'Los <b>umbrales</b> son los cambios de intensidad del cuerpo. El <b>ventilatorio (VT1)</b>: hasta ahí puedes hablar y aguantar mucho tiempo. El <b>anaeróbico (VT2)</b>: el ritmo más alto que aguantas sin que el lactato se dispare (sobre 4 mmol/L), unos 30–60 min. <b>Zona 2</b>: rodaje suave, debajo del VT1. <b>Zona 4</b>: alrededor del umbral anaeróbico.',
   smo2: 'El <b>SmO2</b> es el % de oxígeno en el músculo, medido con un sensor de luz (Moxy) pegado a la pierna. Baja cuando el músculo usa más oxígeno del que le llega y sube al recuperar. La <b>THb</b> es la sangre que hay en esa zona.',
@@ -727,7 +727,7 @@ function informe(it, items, corto) {
     }
     if (R.filas.length && !corto) o += '<div class="ts-tab ts-t4"><div><span>Carga</span><b>Vel. máx.</b><b>Pérdida</b><b>Tiempo</b></div>' + R.filas.map(f => '<div><span>' + n(f.kg, 1) + ' kg</span><b>' + n(f.v, 2) + ' m/s</b><b>' + (f.dec != null ? n(f.dec, 1) + ' %' : '—') + '</b><b>' + (f.t != null ? n(f.t, 2) + ' s' + (f.dist ? ' · ' + n(f.dist) + ' m' : '') : f.dist ? n(f.dist) + ' m' : '—') + '</b></div>').join('') + '</div>';
     o += nota(esc(R.modo) + (num(d.peso) ? ' · tu peso ' + n(num(d.peso), 1) + ' kg' : ''));
-  } else if (tipo === 'compe') o += compeInforme(it, corto);
+  } else if (tipo === 'compe') o += compeInforme(it, corto, items);
   return o;
 }
 function isoBloque(R) {
@@ -755,7 +755,7 @@ function lvSvg(R, txt) {
   s += '<text x="' + (pl - 4) + '" y="' + (y(y0) + 4) + '" font-size="10" text-anchor="end" fill="currentColor" opacity=".7">' + n(y0, 1) + '</text>';
   return s + '</svg>' + nota(txt || 'Velocidad media (m/s) con cada carga. La recta es tu perfil carga–velocidad.');
 }
-function compeInforme(it, corto) {
+function compeInforme(it, corto, items) {
   const R = C(it), d = it.d || {}, vallas = d.prueba === '400 m vallas';
   let o = kpi([['Marca', R.marca, d.viento ? 'viento ' + d.viento : ''], d.puesto ? ['Puesto', esc(d.puesto) + '.º', d.calle ? 'calle ' + d.calle : ''] : null, R.perd != null ? ['Pérdida', n(R.perd, 1) + ' %', 'del mejor al peor tramo'] : null]);
   if (!R.T.length) return o + nota('Sin parciales: con ellos sale la velocidad de cada tramo.');
@@ -764,7 +764,7 @@ function compeInforme(it, corto) {
     o += barras(R.T.map((x, i) => ({ l: i === 0 ? 'H1' : i === R.T.length - 1 ? 'Meta' : 'H' + (i + 1), v: x.t, c: x.pasos ? ['#16a34a', '#2f5fd0', '#7c3aed', '#f97316'][Math.max(0, Math.min(3, Math.round(x.pasos) - 14 - 1))] : AZ })), { titulo: 'Tiempo hasta cada valla', fmt: v => n(v, 2), suelo: 0 });
     o += nota('Segundos de valla a valla (el primero, de la salida a la H1).' + (T.length >= 2 ? ' De la H1–H2 a la última pasas de <b>' + n(T[0].t, 2) + ' s</b> a <b>' + n(T[T.length - 1].t, 2) + ' s</b>.' : ''));
     if ((d.at || []).some(Boolean) || R.T.some(x => x.pasos)) o += '<div class="ts-tab ts-t3"><div><span>Valla</span><b>Pasos</b><b>Pierna</b></div>' + VALLAS.map((h, i) => { const x = R.T.find(t => t.a === VALLA_M[i]); return (x && x.pasos) || (d.at || [])[i] ? '<div><span>' + h + '</span><b>' + (x && x.pasos ? n(x.pasos) : '—') + '</b><b>' + esc((d.at || [])[i] || '—') + '</b></div>' : ''; }).join('') + '</div>' + nota('I = izquierda · D = derecha.');
-    return o + vallasInforme(it, corto);
+    return o + vallasInforme(it, corto, items);
   }
   const es400 = d.prueba === '400 m';
   if (es400) {
@@ -787,11 +787,131 @@ function compeInforme(it, corto) {
   return o;
 }
 
-function vallasInforme(it, corto) {   // 400 m vallas: el 200 estimado, bloques, intervalos con semáforo, amplitud, cadencia, pierna y curva
+// ---------- 400 m vallas frente a la tesis de Nerea Casal (2023) ----------
+// Medias de 513 carreras (161 vallistas: 80 hombres y 81 mujeres) de los Mundiales de Doha 2019 y Oregón 2022, los JJOO de Tokio 2020
+// y el Europeo de Múnich 2022, en todas las rondas. Tiempos al primer apoyo tras cada valla.
+// Casal García, N. (2023). Análisis de la estructura rítmica y la distribución del esfuerzo en los 400 metros vallas de alto nivel.
+// Tesis doctoral, Universitat de Barcelona (INEFC). Licencia CC BY-NC-ND 4.0: se usan sus medias citándola, sin copiar su texto.
+// NC[sexo][grupo]: n (carreras), t [media, DE, mín, máx] de la marca, I (11 tramos: salida–H1, H1–H2 … H9–H10, H10–meta; s),
+// p (pasos medios de cada tramo) y s {clave: [media, DE]}: d2/d2p 2.º − 1.er 200 (s y % de la marca) · b1, b2, b3 % de la marca
+// de la H1 a la H4, de la H4 a la H7 y de la H7 a la H10 · h5 del apoyo tras la H5 al 200 (s) · cur % de vallas de curva
+// (1, 2, 6, 7 y 8) con la izquierda · pt pasos totales (con los 10 de las vallas) · lon m por paso · fr pasos por segundo ·
+// ip intervalo medio · rap/len intervalo más rápido y más lento · dif/difp lento − rápido (s y % del rápido) · per/perp pérdida
+// media entre intervalos seguidos (s y % del intervalo medio) · v10/v10p H10 − 2 × H5 (s y % de 2 × H5) · pm pasos medios por
+// intervalo · d91 pasos de la 9.ª unidad − la 1.ª · loc unidad del 1.er cambio de ritmo · cam cambios de ritmo · tr reacción.
+// Grupos: fin/semi/elim (rondas), alto/inter/bajo (tercios por marca), vel/tec/res (tercios por el % de la H1 a la H4; Iskra y cols. 2021).
+const NC = {
+  H: {
+    fin: {n:32,t:[48.01,1.06,45.94,50.46],I:[5.872,3.623,3.71,3.758,3.863,4.034,4.228,4.374,4.51,4.64,5.395],p:[20.38,13.03,13,12.88,12.88,13.12,13.38,13.72,14,14.34,17.42],s:{d2:[3.245,0.76],d2p:[6.745,1.493],b1:[23.106,0.457],b2:[25.259,0.394],b3:[28.166,0.59],h5:[1.555,0.132],cur:[52.5,41.814],pt:[168.14,4.708],lon:[2.381,0.066],fr:[3.503,0.064],ip:[4.082,0.096],rap:[3.623,0.095],len:[4.648,0.201],dif:[1.025,0.212],difp:[28.361,6.169],per:[0.127,0.028],perp:[3.218,0.767],v10:[0.96,0.609],v10p:[2.315,1.482],pm:[13.372,0.416],d91:[1.313,0.78],loc:[6.167,1.931],cam:[1.469,0.671],tr:[0.174,0.026]}},
+    semi: {n:93,t:[49.17,0.88,47.3,52.01],I:[6.02,3.735,3.807,3.885,4.004,4.149,4.328,4.469,4.614,4.73,5.434],p:[20.87,13.29,13.29,13.25,13.28,13.51,13.88,14.16,14.53,14.64,17.8],s:{d2:[3.085,0.757],d2p:[6.271,1.507],b1:[23.238,0.448],b2:[25.383,0.315],b3:[28.09,0.435],h5:[1.592,0.151],cur:[61.29,32.006],pt:[172.5,6.482],lon:[2.322,0.085],fr:[3.508,0.113],ip:[4.191,0.078],rap:[3.731,0.097],len:[4.732,0.147],dif:[1.002,0.184],difp:[26.939,5.375],per:[0.124,0.024],perp:[2.968,0.562],v10:[0.838,0.545],v10p:[1.972,1.29],pm:[13.759,0.565],d91:[1.355,0.67],loc:[6,1.373],cam:[1.398,0.645],tr:[0.18,0.032]}},
+    elim: {n:133,t:[50.04,0.96,48.38,53.07],I:[6.066,3.806,3.888,3.979,4.101,4.248,4.399,4.543,4.69,4.804,5.516],p:[21.02,13.44,13.44,13.42,13.44,13.74,14.09,14.39,14.69,14.8,17.98],s:{d2:[3,0.807],d2p:[5.984,1.561],b1:[23.329,0.438],b2:[25.477,0.346],b3:[28.049,0.514],h5:[1.68,0.116],cur:[60,31.334],pt:[174.45,7.198],lon:[2.297,0.093],fr:[3.486,0.123],ip:[4.273,0.08],rap:[3.804,0.1],len:[4.81,0.179],dif:[1.006,0.199],difp:[26.526,5.584],per:[0.125,0.025],perp:[2.917,0.572],v10:[0.844,0.595],v10p:[1.947,1.382],pm:[13.94,0.631],d91:[1.368,0.621],loc:[5.772,1.502],cam:[1.481,0.67],tr:[0.18,0.033]}},
+    alto: {n:86,t:[48.27,0.7,45.94,49.06],I:[5.926,3.667,3.742,3.805,3.922,4.068,4.248,4.387,4.516,4.634,5.352],p:[20.51,13.04,13.01,12.93,12.93,13.07,13.41,13.69,14.05,14.23,17.3],s:{d2:[2.974,0.667],d2p:[6.163,1.374],b1:[23.234,0.397],b2:[25.354,0.361],b3:[28.048,0.489],h5:[1.583,0.17],cur:[52.791,40.574],pt:[168.163,4.398],lon:[2.38,0.061],fr:[3.484,0.082],ip:[4.11,0.064],rap:[3.663,0.089],len:[4.64,0.141],dif:[0.977,0.178],difp:[26.763,5.315],per:[0.121,0.024],perp:[2.984,0.636],v10:[0.791,0.486],v10p:[1.893,1.186],pm:[13.372,0.379],d91:[1.198,0.749],loc:[6.372,1.644],cam:[1.267,0.658],tr:[0.174,0.028]}},
+    inter: {n:86,t:[49.47,0.21,49.08,49.83],I:[6.054,3.779,3.846,3.937,4.052,4.19,4.358,4.486,4.634,4.736,5.394],p:[20.92,13.33,13.34,13.31,13.35,13.63,14,14.26,14.61,14.72,17.81],s:{d2:[2.84,0.756],d2p:[5.742,1.53],b1:[23.374,0.462],b2:[25.472,0.347],b3:[28.01,0.494],h5:[1.645,0.078],cur:[63.953,29.075],pt:[173.262,6.015],lon:[2.311,0.079],fr:[3.503,0.121],ip:[4.224,0.026],rap:[3.776,0.081],len:[4.741,0.123],dif:[0.964,0.188],difp:[25.642,5.508],per:[0.12,0.024],perp:[2.833,0.568],v10:[0.735,0.575],v10p:[1.718,1.359],pm:[13.837,0.52],d91:[1.395,0.538],loc:[5.847,1.492],cam:[1.5,0.609],tr:[0.179,0.033]}},
+    bajo: {n:86,t:[50.69,0.77,49.86,53.07],I:[6.096,3.827,3.921,4.01,4.135,4.299,4.45,4.613,4.77,4.9,5.667],p:[21.22,13.64,13.64,13.63,13.66,14.05,14.37,14.73,14.99,15.12,18.42],s:{d2:[3.368,0.832],d2p:[6.641,1.614],b1:[23.197,0.469],b2:[25.421,0.329],b3:[28.177,0.496],h5:[1.671,0.144],cur:[61.86,27.03],pt:[177.471,6.855],lon:[2.257,0.085],fr:[3.501,0.133],ip:[4.325,0.065],rap:[3.826,0.107],len:[4.904,0.162],dif:[1.079,0.2],difp:[28.301,5.692],per:[0.134,0.025],perp:[3.102,0.572],v10:[1.043,0.624],v10p:[2.394,1.452],pm:[14.203,0.604],d91:[1.477,0.646],loc:[5.512,1.298],cam:[1.581,0.677],tr:[0.184,0.034]}},
+    vel: {n:85,t:[49.63,1.29,45.94,53.07],I:[5.954,3.683,3.77,3.848,3.995,4.174,4.375,4.553,4.732,4.88,5.665],p:[20.82,13.18,13.16,13.16,13.18,13.41,13.88,14.27,14.65,14.88,18.01],s:{d2:[3.829,0.606],d2p:[7.706,1.142],b1:[22.773,0.247],b2:[25.278,0.361],b3:[28.542,0.376],h5:[1.65,0.135],cur:[66.353,30.583],pt:[172.606,5.653],lon:[2.32,0.072],fr:[3.479,0.1],ip:[4.223,0.112],rap:[3.683,0.1],len:[4.883,0.164],dif:[1.2,0.133],difp:[32.612,3.771],per:[0.15,0.017],perp:[3.565,0.422],v10:[1.465,0.388],v10p:[3.45,0.918],pm:[13.753,0.494],d91:[1.706,0.531],loc:[6.094,1.342],cam:[1.635,0.553],tr:[0.177,0.033]}},
+    tec: {n:86,t:[49.34,1.11,46.29,52.75],I:[6.031,3.75,3.822,3.91,4.028,4.166,4.34,4.476,4.632,4.747,5.441],p:[20.77,13.29,13.27,13.23,13.27,13.54,13.91,14.09,14.57,14.7,17.83],s:{d2:[3.043,0.394],d2p:[6.164,0.76],b1:[23.269,0.132],b2:[25.402,0.291],b3:[28.077,0.311],h5:[1.609,0.133],cur:[57.907,33.89],pt:[172.453,7.088],lon:[2.323,0.092],fr:[3.495,0.107],ip:[4.208,0.1],rap:[3.748,0.092],len:[4.751,0.159],dif:[1.003,0.112],difp:[26.775,2.927],per:[0.125,0.014],perp:[2.971,0.315],v10:[0.82,0.265],v10p:[1.905,0.615],pm:[13.762,0.623],d91:[1.407,0.658],loc:[5.817,1.533],cam:[1.512,0.664],tr:[0.18,0.032]}},
+    res: {n:87,t:[49.45,1.08,46.17,52.6],I:[6.09,3.838,3.916,3.993,4.086,4.216,4.341,4.458,4.558,4.647,5.312],p:[21.06,13.53,13.55,13.47,13.49,13.79,13.99,14.31,14.43,14.49,17.71],s:{d2:[2.329,0.449],d2p:[4.71,0.909],b1:[23.752,0.21],b2:[25.565,0.33],b3:[27.626,0.289],h5:[1.64,0.152],cur:[54.483,33.645],pt:[173.822,7.923],lon:[2.306,0.104],fr:[3.514,0.131],ip:[4.228,0.099],rap:[3.833,0.101],len:[4.654,0.137],dif:[0.821,0.11],difp:[21.45,2.97],per:[0.101,0.015],perp:[2.396,0.35],v10:[0.297,0.312],v10p:[0.682,0.709],pm:[13.895,0.694],d91:[0.966,0.559],loc:[5.782,1.672],cam:[1.207,0.684],tr:[0.18,0.032]}},
+  },
+  M: {
+    fin: {n:31,t:[53.84,1.41,50.68,56.02],I:[6.449,4.094,4.212,4.304,4.423,4.56,4.7,4.874,5.016,5.173,6.032],p:[22.19,14.77,14.77,14.84,14.84,15.06,15.16,15.52,15.77,16.07,19.52],s:{d2:[3.292,0.769],d2p:[6.093,1.294],b1:[23.43,0.374],b2:[25.417,0.242],b3:[27.975,0.303],h5:[1.79,0.066],cur:[49.032,34.962],pt:[188.52,5.791],lon:[2.125,0.063],fr:[3.13,0.652],ip:[4.595,0.112],rap:[4.094,0.098],len:[5.179,0.215],dif:[1.085,0.194],difp:[26.506,4.821],per:[0.135,0.025],perp:[2.928,0.495],v10:[0.84,0.488],v10p:[1.788,1.038],pm:[15.201,0.5],d91:[1.29,0.824],loc:[6.071,1.923],cam:[1.516,0.851],tr:[0.183,0.039]}},
+    semi: {n:94,t:[55.29,1.37,52.17,60.36],I:[6.518,4.16,4.291,4.4,4.53,4.703,4.87,5.057,5.214,5.365,6.183],p:[22.43,15.01,15.06,15.09,15.13,15.5,15.72,16.12,16.48,16.72,20.05],s:{d2:[3.786,1.105],d2p:[6.821,1.84],b1:[23.247,0.467],b2:[25.511,0.376],b3:[28.271,0.614],h5:[1.853,0.146],cur:[53.83,32.926],pt:[193.31,6.629],lon:[2.072,0.07],fr:[3.496,0.093],ip:[4.733,0.119],rap:[4.16,0.102],len:[5.374,0.273],dif:[1.214,0.267],difp:[29.214,6.53],per:[0.151,0.035],perp:[3.174,0.668],v10:[1.317,0.748],v10p:[2.762,1.574],pm:[15.648,0.579],d91:[1.713,0.728],loc:[5.641,1.739],cam:[1.723,0.768],tr:[0.185,0.034]}},
+    elim: {n:130,t:[56,1.09,53.9,59.46],I:[6.563,4.228,4.341,4.468,4.624,4.794,4.938,5.114,5.285,5.425,6.222],p:[22.76,15.12,15.14,15.14,15.31,15.69,15.92,16.28,16.68,16.91,20.18],s:{d2:[3.765,0.868],d2p:[6.71,1.474],b1:[23.283,0.446],b2:[25.593,0.39],b3:[28.252,0.494],h5:[1.894,0.108],cur:[53.538,30.009],pt:[195.15,6.337],lon:[2.052,0.067],fr:[3.485,0.094],ip:[4.802,0.092],rap:[4.226,0.105],len:[5.43,0.212],dif:[1.203,0.228],difp:[28.538,5.747],per:[0.15,0.029],perp:[3.113,0.573],v10:[1.33,0.649],v10p:[2.756,1.365],pm:[15.805,0.537],d91:[1.792,0.631],loc:[5.508,1.475],cam:[1.862,0.679],tr:[0.188,0.041]}},
+    alto: {n:84,t:[54,0.88,50.68,54.91],I:[6.45,4.104,4.223,4.331,4.469,4.62,4.749,4.895,5.042,5.16,5.955],p:[22.12,14.77,14.77,14.83,14.88,15.11,15.24,15.51,15.88,16.02,19.26],s:{d2:[3.187,0.544],d2p:[5.898,0.977],b1:[23.443,0.326],b2:[25.61,0.328],b3:[27.958,0.364],h5:[1.828,0.105],cur:[49.286,36.793],pt:[188.405,4.593],lon:[2.125,0.052],fr:[3.368,0.406],ip:[4.621,0.081],rap:[4.103,0.094],len:[5.166,0.128],dif:[1.062,0.141],difp:[25.939,3.747],per:[0.132,0.018],perp:[2.857,0.384],v10:[0.896,0.442],v10p:[1.905,0.948],pm:[15.226,0.409],d91:[1.25,0.578],loc:[6.215,1.715],cam:[1.31,0.64],tr:[0.181,0.032]}},
+    inter: {n:85,t:[55.42,0.3,54.93,55.93],I:[6.54,4.191,4.31,4.424,4.56,4.738,4.883,5.075,5.215,5.35,6.137],p:[22.47,15.06,15.09,15.08,15.13,15.6,15.77,16.19,16.52,16.78,20.12],s:{d2:[3.647,0.74],d2p:[6.582,1.338],b1:[23.32,0.385],b2:[25.581,0.327],b3:[28.221,0.463],h5:[1.863,0.141],cur:[52.471,29.757],pt:[193.806,5.971],lon:[2.066,0.064],fr:[3.48,0.191],ip:[4.75,0.038],rap:[4.191,0.087],len:[5.361,0.123],dif:[1.171,0.183],difp:[28.021,4.886],per:[0.145,0.025],perp:[3.051,0.52],v10:[1.237,0.537],v10p:[2.589,1.154],pm:[15.695,0.514],d91:[1.718,0.548],loc:[5.741,1.441],cam:[1.765,0.61],tr:[0.186,0.039]}},
+    bajo: {n:86,t:[56.98,0.83,55.94,60.36],I:[6.606,4.264,4.387,4.511,4.664,4.836,5.017,5.217,5.417,5.602,6.456],p:[23.11,15.28,15.33,15.33,15.55,15.92,16.26,16.66,17.08,17.41,20.75],s:{d2:[4.298,1.144],d2p:[7.529,1.923],b1:[23.104,0.539],b2:[25.436,0.435],b3:[28.491,0.599],h5:[1.907,0.111],cur:[57.442,27.576],pt:[198.657,5.062],lon:[2.015,0.051],fr:[3.487,0.091],ip:[4.88,0.069],rap:[4.262,0.095],len:[5.604,0.239],dif:[1.342,0.287],difp:[31.595,7.301],per:[0.167,0.036],perp:[3.425,0.715],v10:[1.656,0.802],v10p:[3.411,1.7],pm:[16.089,0.451],d91:[2.128,0.7],loc:[4.953,1.502],cam:[2.221,0.676],tr:[0.192,0.043]}},
+    vel: {n:84,t:[56.03,1.37,53.3,60.36],I:[6.528,4.139,4.255,4.382,4.546,4.757,4.948,5.173,5.359,5.539,6.406],p:[22.64,15.02,15.02,15.04,15.17,15.63,15.89,16.38,16.75,17.07,20.46],s:{d2:[4.604,0.998],d2p:[8.192,1.611],b1:[22.806,0.358],b2:[25.414,0.444],b3:[28.676,0.513],h5:[1.865,0.163],cur:[58.81,29.51],pt:[195.083,6.166],lon:[2.053,0.064],fr:[3.481,0.085],ip:[4.789,0.118],rap:[4.138,0.094],len:[5.549,0.271],dif:[1.411,0.251],difp:[34.102,6.098],per:[0.175,0.033],perp:[3.647,0.635],v10:[1.927,0.64],v10p:[4.041,1.346],pm:[15.773,0.53],d91:[2.048,0.759],loc:[5.595,1.441],cam:[2.071,0.788],tr:[0.195,0.044]}},
+    tec: {n:86,t:[55.42,1.35,51.58,58.84],I:[6.529,4.191,4.312,4.416,4.566,4.732,4.88,5.051,5.222,5.362,6.156],p:[22.55,15.02,15.05,15.06,15.17,15.52,15.67,15.96,16.41,16.63,19.88],s:{d2:[3.651,0.424],d2p:[6.582,0.687],b1:[23.313,0.111],b2:[25.575,0.304],b3:[28.21,0.329],h5:[1.868,0.105],cur:[51.395,33.542],pt:[192.924,7.128],lon:[2.077,0.077],fr:[3.433,0.278],ip:[4.749,0.125],rap:[4.189,0.104],len:[5.364,0.179],dif:[1.175,0.116],difp:[28.042,2.635],per:[0.146,0.015],perp:[3.08,0.282],v10:[1.232,0.306],v10p:[2.561,0.62],pm:[15.617,0.624],d91:[1.605,0.638],loc:[5.476,1.78],cam:[1.721,0.68],tr:[0.183,0.028]}},
+    res: {n:85,t:[54.99,1.34,50.68,57.13],I:[6.542,4.23,4.354,4.47,4.583,4.707,4.825,4.968,5.099,5.219,5.995],p:[22.52,15.07,15.13,15.15,15.22,15.48,15.71,16.04,16.34,16.53,19.82],s:{d2:[2.902,0.411],d2p:[5.273,0.702],b1:[23.738,0.168],b2:[25.634,0.329],b3:[27.795,0.302],h5:[1.866,0.094],cur:[49.176,31.252],pt:[193.006,6.605],lon:[2.076,0.071],fr:[3.423,0.36],ip:[4.717,0.12],rap:[4.23,0.119],len:[5.225,0.169],dif:[0.995,0.118],difp:[23.548,2.845],per:[0.124,0.015],perp:[2.619,0.3],v10:[0.647,0.318],v10p:[1.338,0.655],pm:[15.632,0.572],d91:[1.459,0.589],loc:[5.793,1.661],cam:[1.518,0.648],tr:[0.182,0.04]}},
+  },
+};
+const NC_NOM = { fin: 'Finalistas', semi: 'Semifinalistas', elim: 'Eliminatorias', alto: 'Rendimiento alto', inter: 'Rendimiento intermedio', bajo: 'Rendimiento bajo', vel: 'Tipo velocidad', tec: 'Tipo técnico', res: 'Tipo resistencia' };
+const NC_SEXO = { H: 'hombres', M: 'mujeres' };
+const NC_TIPO = { H: [23.045, 23.485], M: [23.135, 23.515] };   // cortes del % de la marca de la H1 a la H4: por debajo, velocidad; por encima, resistencia
+const NC_PROP = { H: [[48, 3.6, 4.5, 0.9], [49, 3.7, 4.7, 1.0], [50, 3.8, 4.75, 1.0]], M: [[53, 4.0, 5.0, 1.0], [54, 4.1, 5.1, 1.1], [55, 4.1, 5.2, 1.1], [56, 4.2, 5.3, 1.2]] };   // propuesta de la tesis por franja de marca: [hasta (s), intervalo más rápido, más lento, diferencia]
+const NC_D2 = { H: 5, M: 6 }, NC_PER = 3;   // aceptable: 2.º − 1.er 200 en % de la marca (Lindeman 1995; la tesis propone el 6 % en mujeres) y pérdida media entre intervalos (%)
+const NC_CURVA = [0, 1, 5, 6, 7];   // H1, H2, H6, H7 y H8: las vallas de curva
+const refSx = items => { const L = ordena((items || []).filter(x => x && x.d && (x.d.ref === 'H' || x.d.ref === 'M'))); return L.length ? L[L.length - 1].d.ref : null; };
+const ncK = sx => { const L = (sx ? [sx] : ['H', 'M']).flatMap(s => ['alto', 'inter', 'bajo'].map(g => NC[s][g].s.h5[0] / NC[s][g].I[5])); return L.reduce((a, b) => a + b, 0) / L.length; };   // del apoyo tras la H5 al 200: ≈ 39 % del intervalo H5–H6
+const ncNivel = (sx, t) => { const G = NC[sx]; return !(t > 0) ? null : t <= G.alto.t[3] ? 'alto' : t <= G.inter.t[3] ? 'inter' : t <= G.bajo.t[3] ? 'bajo' : 'fuera'; };
+const ncTipo = (sx, p) => p == null ? null : p < NC_TIPO[sx][0] ? 'vel' : p > NC_TIPO[sx][1] ? 'res' : 'tec';
+function ncRitmo(u) {   // pasos de las 9 unidades rítmicas (H1–H2 … H9–H10): estructura (n, n+1, n+1+1, n+2, n−1…), cambios y tramos
+  if (u.length !== 9 || u.some(x => !(x > 0))) return null;
+  const ch = [], tr = []; let ini = 1;
+  for (let k = 1; k <= 9; k++) {
+    if (k < 9 && u[k] !== u[k - 1]) ch.push({ ur: k + 1, de: u[k - 1], a: u[k], d: u[k] - u[k - 1] });
+    if (k === 9 || u[k] !== u[k - 1]) { tr.push(n(u[k - 1]) + ' (H' + ini + '–H' + (k + 1) + ')'); ini = k + 1; }
+  }
+  return { n: u[0], ch, est: 'n' + ch.map(c => (c.d > 0 ? '+' : '−') + n(Math.abs(c.d))).join(''), tr };
+}
+function ncRefs(sx) {   // las carreras medias de la tesis como carreras de referencia (no se cambian ni se borran)
+  const L = [];
+  (sx ? [sx] : ['H', 'M']).forEach(s => ['fin', 'semi', 'elim', 'alto', 'inter', 'bajo', 'vel', 'tec', 'res'].forEach(k => {
+    const g = NC[s][k]; let c = 0; const t = g.I.map(x => (c += x).toFixed(2));
+    L.push({ id: 'nc-' + s + '-' + k, nc: s, n: NC_NOM[k] + ' · ' + NC_SEXO[s], prueba: '400 m vallas', tramo: 0, marca: t[10], t, src: 'Tesis de N. Casal (2023) · media de ' + g.n + ' carreras' });
+  }));
+  return L;
+}
+const NC_CONC = {
+  H: 'En hombres, el grupo de rendimiento alto es sobre todo de tipo resistencia (40,7 %) y técnico (38,7 %); de velocidad, un 20,9 %. En las finales, el 2.º 200 es lo que más va con la marca (rho = 0,91), así que perder poco al final pesa mucho; y menos cambios de ritmo van con mejores marcas.',
+  M: 'En mujeres, el grupo de rendimiento alto es sobre todo de tipo velocidad (36 %), resistencia (32,6 %) y técnico (31,4 %): salir rápido cuenta, pero el tramo de la H7 a la H10 explica el 81 % de las diferencias de marca. En las finales, cuanto menor es la diferencia entre los dos 200 y entre el intervalo más lento y el más rápido, mejor marca.'
+};
+const NC_EST = {
+  H: 'En hombres de rendimiento alto, el 97,7 % hace 13 pasos en la 1.ª unidad; de ellos, el 41,6 % sigue n+1 y el 21,4 %, n+1+1 (con 13 pasos, en toda la muestra: n+1+1 un 43,4 % y n+1 un 35 %). La estructura más usada en hombres es n+1.',
+  M: 'En mujeres de rendimiento alto, el 75 % hace 15 pasos en la 1.ª unidad y el 23,8 %, 14. Con 15, la mayoría del grupo alto sigue n+1 (66,6 %); con 14, lo más usado es n+1+1 (58,8 %). Las finalistas y el grupo alto usan sobre todo n+1; los grupos intermedio y bajo, n+1+1 (56,5 % y 61,6 %).'
+};
+const NC_TTXT = { vel: 'sales más rápido (gastas menos % de tu marca de la H1 a la H4) y sueles perder más al final', tec: 'repartes en la zona media: ni sales muy rápido ni guardas mucho', res: 'sales más contenido y pierdes menos al final' };
+function ncInforme(it, R, tA, items, corto) {   // la carrera frente a los grupos de la tesis
+  const d = it.d || {}, sx = d.ref === 'H' || d.ref === 'M' ? d.ref : refSx(items), F = R.final;
+  let o = '<p class="ts-st">Frente a la tesis de Nerea Casal</p>';
+  if (!sx) return o + nota('Elige en el test «Comparar con la tesis»: hombres o mujeres. Así esta carrera sale frente a 513 de Mundiales, JJOO y el Europeo (2019–2022).');
+  if (!F) return o + nota('Hace falta la marca final para compararla con la tesis.');
+  const G = NC[sx], niv = ncNivel(sx, F), sxT = NC_SEXO[sx], h = VALLA_M.slice(0, 10).map(m => tA(m)), T = [], Y = {};
+  for (let i = 0; i < 11; i++) { const a = i ? h[i - 1] : 0, b = i < 10 ? h[i] : F; T.push(a != null && b != null && b > a ? b - a : null); }
+  const pc = (a, b) => h[a] && h[b] && h[b] > h[a] ? (h[b] - h[a]) / F * 100 : null;
+  Y.b1 = pc(0, 3); Y.b2 = pc(3, 6); Y.b3 = pc(6, 9);
+  const Iv = T.slice(1, 10);
+  if (Iv.every(x => x > 0)) { Y.rap = Math.min(...Iv); Y.len = Math.max(...Iv); Y.dif = Y.len - Y.rap; Y.difp = Y.dif / Y.rap * 100; Y.ip = Iv.reduce((a, b) => a + b, 0) / 9; Y.perp = (Iv[8] - Iv[0]) / 8 / Y.ip * 100; }
+  if (h[4] && h[9] && h[9] > h[4]) { Y.v10 = h[9] - 2 * h[4]; Y.v10p = Y.v10 / (2 * h[4]) * 100; }
+  if (h[4] && h[5] && h[5] > h[4]) { const t2 = h[4] + ncK(sx) * (h[5] - h[4]); Y.d2p = (F - 2 * t2) / F * 100; }
+  const pM = VALLA_M.map(m => { const x = R.T.find(t => t.a === m); return x && x.pasos ? x.pasos : null; }), rit = ncRitmo(pM.slice(1, 10));
+  if (pM.every(x => x > 0)) { Y.pt = pM.reduce((a, b) => a + b, 0) + 10; Y.lon = 400 / Y.pt; Y.fr = Y.pt / F; }
+  if (rit) { Y.pm = pM.slice(1, 10).reduce((a, b) => a + b, 0) / 9; Y.d91 = pM[9] - pM[1]; Y.cam = rit.ch.length; }
+  const at = d.at || []; if (NC_CURVA.every(i => at[i])) Y.cur = NC_CURVA.filter(i => at[i] === 'I').length / 5 * 100;
+  const tipo = ncTipo(sx, Y.b1), cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  o += kpi([['Nivel en la tesis', esc(niv === 'fuera' ? 'Fuera de la muestra' : cap(NC_NOM[niv].replace('Rendimiento ', ''))), niv === 'fuera' ? 'la marca más lenta de ' + sxT + ': ' + fT(G.bajo.t[3]) : fT(G[niv].t[2]) + '–' + fT(G[niv].t[3]) + (G[niv].t[3] < 60 ? ' s' : '') + ' · ' + sxT], tipo ? ['Tipo de atleta', esc(cap(NC_NOM[tipo].replace('Tipo ', ''))), n(Y.b1, 2) + ' % de la H1 a la H4'] : null]);
+  if (corto) return o;
+  o += que('Los grupos de la tesis son tercios de la muestra: por marca (rendimiento alto, intermedio y bajo) y por reparto (tipo velocidad, técnico o resistencia, según el % de la marca que se gasta de la H1 a la H4). Los datos en % valen para cualquier nivel; los tiempos, para marcas cercanas a las de la muestra.');
+  if (niv === 'fuera') o += nota('Tu marca es más lenta que la más lenta de la muestra de ' + sxT + ' (' + fT(G.bajo.t[3]) + '): fíjate sobre todo en los datos en %, el reparto, que valen para cualquier nivel.');
+  if (tipo) o += nota('Por tu reparto eres de tipo <b>' + esc(NC_NOM[tipo].replace('Tipo ', '')) + '</b>: ' + NC_TTXT[tipo] + '. Pérdida media por intervalo en la tesis: tipo velocidad ' + n(G.vel.s.perp[0], 1) + ' %, técnico ' + n(G.tec.s.perp[0], 1) + ' %, resistencia ' + n(G.res.s.perp[0], 1) + ' %. Cortes (' + sxT + '): velocidad por debajo del ' + n(NC_TIPO[sx][0], 2) + ' % y resistencia por encima del ' + n(NC_TIPO[sx][1], 2) + ' %.');
+  const GR3 = ['alto', 'inter', 'bajo'], col = g => g === niv ? ' style="color:var(--pri)"' : '';
+  const FIL = [['2.º − 1.er 200 ≈ (% de la marca)', 'd2p', 1], ['H1–H4 (% de la marca)', 'b1', 2], ['H4–H7 (% de la marca)', 'b2', 2], ['H7–H10 (% de la marca)', 'b3', 2], ['Intervalo medio (s)', 'ip', 2], ['Intervalo más rápido (s)', 'rap', 2], ['Intervalo más lento (s)', 'len', 2], ['Lento − rápido (s)', 'dif', 2], ['Lento − rápido (% del rápido)', 'difp', 1], ['Pérdida media por intervalo (%)', 'perp', 1], ['H10 − 2 × H5 (s)', 'v10', 2], ['Pasos totales', 'pt', 1], ['Metros por paso', 'lon', 2], ['Pasos por segundo', 'fr', 2], ['Pasos medios por intervalo', 'pm', 1], ['Pasos 9.ª − 1.ª unidad', 'd91', 1], ['Cambios de ritmo', 'cam', 1], ['Vallas de curva con la izquierda (%)', 'cur', 0]];
+  o += '<p class="ts-st">Tú frente a los tres grupos de ' + sxT + '</p><div class="ts-tab ts-t5"><div><span>Dato</span><b>Tú</b><b>Alto</b><b>Interm.</b><b>Bajo</b></div>'
+    + '<div><span>Marca (s)</span><b>' + fT(F) + '</b>' + GR3.map(g => '<b' + col(g) + '>' + fT(G[g].t[0]) + '</b>').join('') + '</div>'
+    + FIL.filter(f => Y[f[1]] != null).map(([l, k, nd]) => '<div><span>' + l + '</span><b>' + n(Y[k], nd) + '</b>' + GR3.map(g => '<b' + col(g) + '>' + n(G[g].s[k][0], nd) + '</b>').join('') + '</div>').join('') + '</div>';
+  o += nota('Medias de cada grupo' + (niv !== 'fuera' ? '; en azul, el de tu marca' : '') + '. El 2.º − 1.er 200 sale de tu paso estimado por el 200.');
+  if (Y.d2p != null) { const L = NC_D2[sx]; o += semBloque('Diferencia entre los dos 200', Y.d2p, [[L, 'Equilibrada', CV.ve], [Infinity, 'Desequilibrada', CV.na]], { lo: 0, hi: 12, fmt: x => n(x, 1) + ' %', ref: 'El 2.º 200 menos el 1.º, en % de la marca. Aceptable hasta el ' + n(L) + ' % (' + (sx === 'H' ? 'Lindeman, 1995' : 'la tesis lo sube al 6 % en mujeres, la media de su grupo alto') + '). Grupos de la tesis: alto ' + n(G.alto.s.d2p[0], 1) + ' %, intermedio ' + n(G.inter.s.d2p[0], 1) + ' %, bajo ' + n(G.bajo.s.d2p[0], 1) + ' %.' }); }
+  if (Y.perp != null) o += semBloque('Pérdida media entre intervalos', Y.perp, [[NC_PER, 'Dentro del 3 %', CV.ve], [Infinity, 'Por encima del 3 %', CV.na]], { lo: 0, hi: 6, fmt: x => n(x, 1) + ' %', ref: 'Lo que tarda de más cada intervalo respecto al anterior, de media, en % de tu intervalo medio. La tesis propone un 3 % como máximo aceptable en hombres y mujeres. Grupos: alto ' + n(G.alto.s.perp[0], 1) + ' %, intermedio ' + n(G.inter.s.perp[0], 1) + ' %, bajo ' + n(G.bajo.s.perp[0], 1) + ' %.' });
+  if (Y.dif != null) {
+    const A = NC_PROP[sx], fr = A.findIndex(b => F < b[0]);
+    if (fr >= 0) { const b = A[fr]; o += nota('<b>Propuesta de la tesis para marcas ' + (fr ? 'de ' + n(A[fr - 1][0]) + ' a ' + n(b[0]) + ' s' : 'por debajo de ' + n(b[0]) + ' s') + '</b>: intervalo más rápido ≈ ' + n(b[1], 2) + ' s, el más lento ≈ ' + n(b[2], 2) + ' s (diferencia ≈ ' + n(b[3], 1) + ' s). Tú: ' + n(Y.rap, 2) + ' s, ' + n(Y.len, 2) + ' s (' + n(Y.dif, 2) + ' s).'); }
+    o += nota(sx === 'H' ? 'En hombres, la diferencia entre el intervalo más lento y el más rápido ronda 1 s en todos los grupos de la tesis; los mejores están cerca o por debajo. Más que la diferencia, cuenta el tiempo de cada uno: que el rápido sea rápido y que el lento no se dispare.' : 'En mujeres, la tesis propone que la diferencia entre el intervalo más lento y el más rápido no pase de 1,2 s (antes se proponía 1,4 s). Para subir de grupo, lo que más cambia es el intervalo más lento.');
+  }
+  if (rit) o += nota('<b>Tu estructura rítmica:</b> ' + rit.tr.join(' · ') + ' → <b>' + esc(rit.est) + '</b>' + (rit.ch.length ? ', ' + rit.ch.length + (rit.ch.length === 1 ? ' cambio' : ' cambios') + '; el primero en la unidad ' + rit.ch[0].ur + ' (H' + rit.ch[0].ur + '–H' + (rit.ch[0].ur + 1) + ')' : ', sin cambios') + '. En la tesis (' + sxT + '), el grupo alto hace ' + n(G.alto.s.cam[0], 1) + ' cambios de media y el primero en la unidad ' + n(G.alto.s.loc[0], 1) + '; el bajo, ' + n(G.bajo.s.cam[0], 1) + ' y en la ' + n(G.bajo.s.loc[0], 1) + '.') + nota(NC_EST[sx]);
+  const A = G.alto, fx = F / A.t[0], nomT = i => i === 0 ? 'Salida–H1' : i === 10 ? 'H10–meta' : 'H' + i + '–H' + (i + 1);
+  if (T.filter(x => x != null).length >= 3) {
+    o += '<p class="ts-st">Tu marca con el reparto del grupo alto</p><div class="ts-tab ts-t4"><div><span>Tramo</span><b>Tú</b><b>Modelo</b><b>Dif.</b></div>' + T.map((x, i) => x == null ? '' : '<div><span>' + nomT(i) + '</span><b>' + n(x, 2) + '</b><b>' + n(A.I[i] * fx, 2) + '</b><b style="color:' + colDif(x - A.I[i] * fx) + '">' + sg(x - A.I[i] * fx, 2) + '</b></div>').join('') + '</div>';
+    o += nota('Modelo: el reparto medio del grupo alto de ' + sxT + ' (' + fT(A.t[0]) + ' s) llevado a tu marca. En verde, los tramos que corres más rápido que el modelo; en rojo, los más lentos. Para compararla con otros grupos (finalistas, tipo velocidad…), usa «Comparar con otra carrera».');
+  }
+  const meta = tiempo(d.mobj);
+  if (meta) { let c = 0; const Pm = A.I.map(x => (c += x * meta / A.t[0])); o += nota('<b>Para tu objetivo (' + esc(fT(meta)) + ')</b>, con el reparto del grupo alto pasarías: ' + Pm.slice(0, 10).map((x, i) => 'H' + (i + 1) + ' ' + fT(x)).join(' · ') + '.'); }
+  o += nota('<b>Lo que concluye la tesis:</b> ' + NC_CONC[sx] + ' No hay un único reparto óptimo; las carreras más equilibradas y con menos pasos van con las mejores marcas, y con las zapatillas de placa y las pistas nuevas se tiende a dar menos pasos.');
+  return o + '<p class="ts-fuente">Fuente: Casal García, N. (2023). <i>Análisis de la estructura rítmica y la distribución del esfuerzo en los 400 metros vallas de alto nivel</i>. Tesis doctoral, Universitat de Barcelona (INEFC). 513 carreras de 161 vallistas en Doha 2019, Tokio 2020, Oregón 2022 y Múnich 2022; tiempos al primer apoyo tras cada valla. Licencia CC BY-NC-ND 4.0.</p>';
+}
+function vallasInforme(it, corto, items) {   // 400 m vallas: el 200 estimado, bloques, intervalos con semáforo, amplitud, cadencia, pierna y curva
   const R = C(it), d = it.d || {}, tA = m => { if (m === 400) return R.final; const i = R.P.indexOf(m); return i >= 0 ? tiempo((d.t || [])[i]) : null; };
   let o = '';
-  const t5 = tA(185), t6 = tA(220);
-  if (t5 && t6 && t6 > t5 && R.final) { const v56 = 35 / (t6 - t5), t200 = t5 + 15 / v56, s2 = R.final - t200; o += '<p class="ts-st">Los dos 200</p>' + kpi([['1.er 200', '≈ ' + fT(t200), 'estimado'], ['2.º 200', '≈ ' + fT(s2), 'estimado'], ['Diferencial', sg(s2 - t200, 2) + ' s', '2.º − 1.er 200']]) + nota('El paso por el 200 se estima con tu velocidad de la H5 a la H6 (' + n(v56, 2) + ' m/s): el tiempo en la H5 más los 15 m que faltan a esa velocidad.'); }
+  const t5 = tA(185), t6 = tA(220), sx = d.ref === 'H' || d.ref === 'M' ? d.ref : refSx(items);
+  if (t5 && t6 && t6 > t5 && R.final) { const k = ncK(sx), t200 = t5 + k * (t6 - t5), s2 = R.final - t200; o += '<p class="ts-st">Los dos 200</p>' + kpi([['1.er 200', '≈ ' + fT(t200), 'estimado'], ['2.º 200', '≈ ' + fT(s2), 'estimado'], ['Diferencial', sg(s2 - t200, 2) + ' s', '2.º − 1.er 200']]) + nota('El paso por el 200 se estima como en la tesis de Nerea Casal: tu tiempo en la H5 más el ' + n(k * 100) + ' % de lo que tardas de la H5 a la H6, que es lo que se tarda de media en 513 carreras de alto nivel' + (sx ? ' (' + NC_SEXO[sx] + ')' : '') + '.'); }
   const r2 = x => Math.round(x * 100) / 100, I = []; for (let k = 1; k <= 9; k++) { const a = tA(VALLA_M[k - 1]), b = tA(VALLA_M[k]); if (a && b && b > a) I.push({ n: 'H' + k + '–H' + (k + 1), t: r2(b - a) }); }
   if (I.length >= 2) {
     o += '<p class="ts-st">De valla a valla</p>' + barras(I.map((x, i) => ({ l: 'H' + (i + 2), v: x.t, c: i ? nivel(r2(x.t - I[i - 1].t), ZPAR)[2] : AZ })), { titulo: 'Tiempo de valla a valla', fmt: v => n(v, 2) });
@@ -810,7 +930,7 @@ function vallasInforme(it, corto) {   // 400 m vallas: el 200 estimado, bloques,
   const at = (d.at || []).slice(0, 10).filter(Boolean);
   if (at.length) { const iz = at.filter(x => x === 'I').length; o += kpi([['Ataca con la izquierda', n(iz / at.length * 100) + ' %', iz + ' de ' + at.length + ' vallas'], ['Ataca con la derecha', n((at.length - iz) / at.length * 100) + ' %', (at.length - iz) + ' de ' + at.length + ' vallas']]); }
   if (R.T.length >= 3) o += '<p class="ts-st">Curva de velocidad</p>' + linea(R.T.map(x => ({ l: hNom(x.a), v: x.v })), { titulo: 'Velocidad en cada tramo', fmt: v => n(v, 2) }) + nota('m/s de la salida a la H1, de valla a valla y de la H10 a la meta.');
-  return o;
+  return o + ncInforme(it, R, tA, items, corto);
 }
 
 // ---------- comparar con otra carrera (paso P) ----------
@@ -859,18 +979,21 @@ function pares(F, o) {   // barras por parejas, en horizontal: azul esta carrera
   s += '<text x="' + pl + '" y="' + (H - 3) + '" font-size="10" text-anchor="middle" fill="currentColor" opacity=".7">' + esc(fmt(lo)) + '</text>';
   return s + '</svg>';
 }
-const refSub = (r, at, opts) => [r.aid ? (at ? 'Tuya' : opts && opts.nomAt ? 'De ' + opts.nomAt : 'Para una sola persona') : 'Del grupo', r.src, r.dia ? fDia(r.dia) : ''].filter(Boolean).join(' · ');
+const refSub = (r, at, opts) => r.nc ? r.src : [r.aid ? (at ? 'Tuya' : opts && opts.nomAt ? 'De ' + opts.nomAt : 'Para una sola persona') : 'Del grupo', r.src, r.dia ? fDia(r.dia) : ''].filter(Boolean).join(' · ');
 function cmpCard(it, items, opts, V) {
   const d = it.d || {}, pr = d.prueba || '', vallas = pr === '400 m vallas', at = opts.quien === 'at';
   const otras = ordena(items.filter(x => x.tipo === 'compe' && x.id !== it.id && x.est !== 'rech' && (x.d || {}).prueba === pr && curva(x.d || {}).fin)).reverse().slice(0, 12);
-  const refs = (opts.refs || []).filter(r => r && r.prueba === pr).sort((a, b) => (a.aid ? 1 : 0) - (b.aid ? 1 : 0) || String(a.n || '').localeCompare(String(b.n || ''), 'es'));
+  const refsU = (opts.refs || []).filter(r => r && r.prueba === pr).sort((a, b) => (a.aid ? 1 : 0) - (b.aid ? 1 : 0) || String(a.n || '').localeCompare(String(b.n || ''), 'es'));
+  const refsN = vallas ? ncRefs(d.ref === 'H' || d.ref === 'M' ? d.ref : refSx(items)) : [], refs = refsU.concat(refsN);
+  const refBtn = r => '<button class="ts-fila" data-act="tsv" data-arg="cmp:r:' + esc(r.id) + '"><span class="ts-fi"><b>' + esc(r.n) + '</b><small>' + esc(refSub(r, at, opts)) + '</small></span><span class="ts-fd"><b>' + esc(fT(curva(r).fin)) + '</b></span></button>';
   const sel = String((V && V.cmp) || ''), k = sel.slice(0, 2), id = sel.slice(2);
   const otro = k === 'c:' ? items.find(x => x.id === id && x.id !== it.id && x.tipo === 'compe' && (x.d || {}).prueba === pr) : k === 'r:' ? refs.find(r => r.id === id) : null;
   let o = '<div class="ts-card ts-cmp" id="tsCmp"><div class="ts-ch"><h3>Comparar con otra carrera</h3>' + (otro ? '<button class="ts-lnk" data-act="tsv" data-arg="cmp:">Cambiar</button>' : '') + '</div>';
   if (!otro) {
     o += '<p class="ts-sub">' + (at ? 'En qué tramo gastas más parte de tu tiempo que en otra carrera: otra tuya, una final, un rival…' : 'En qué tramo gasta más parte de su tiempo que en otra carrera: otra suya, una final, un rival…') + '</p>';
     if (otras.length) o += '<p class="ts-st">' + (at ? 'Tus' : 'Sus') + ' otras competiciones de ' + esc(pr) + '</p>' + otras.map(x => { const dd = x.d || {}; return '<button class="ts-fila" data-act="tsv" data-arg="cmp:c:' + esc(x.id) + '"><span class="ts-fi"><b>' + esc(fDiaL(x.dia)) + '</b><small>' + esc([dd.compe, dd.ronda].filter(Boolean).join(' · ') || pr) + '</small></span><span class="ts-fd"><b>' + esc(C(x).marca) + '</b></span></button>'; }).join('');
-    if (refs.length) o += '<p class="ts-st">Carreras de referencia de ' + esc(pr) + '</p>' + refs.map(r => '<button class="ts-fila" data-act="tsv" data-arg="cmp:r:' + esc(r.id) + '"><span class="ts-fi"><b>' + esc(r.n) + '</b><small>' + esc(refSub(r, at, opts)) + '</small></span><span class="ts-fd"><b>' + esc(fT(curva(r).fin)) + '</b></span></button>').join('');
+    if (refsU.length) o += '<p class="ts-st">Carreras de referencia de ' + esc(pr) + '</p>' + refsU.map(refBtn).join('');
+    if (refsN.length) o += '<p class="ts-st">Medias de la tesis de Nerea Casal (Mundiales, JJOO y Europeo 2019–2022)</p>' + refsN.map(refBtn).join('');
     if (!otras.length && !refs.length) o += '<p class="ts-vacio">Aún no hay otra carrera de ' + esc(pr) + ' para comparar.</p>';
     if (opts.refPuede) o += '<button class="ts-add" data-act="tsRefNueva" data-arg="' + esc(pr + '|' + (d.tramo || '')) + '">+ Añadir una carrera de referencia</button>';
     else if (opts.refAviso) o += '<p class="ts-ayuda">' + esc(opts.refAviso) + '</p>';
@@ -898,7 +1021,7 @@ function cmpCard(it, items, opts, V) {
     const obj = T.slice(0, -1).map(s => [s.a, X.A.fin * s.cb / X.B.fin]);
     if (obj.length) o += nota((at ? 'Con tu marca (' : 'Con esta marca (') + esc(fT(X.A.fin)) + ') y el reparto de la otra, los pasos serían: ' + obj.map(([m, t]) => '<b>' + esc(vallas ? hNom(m) : m + ' m') + '</b> ' + esc(fT(t))).join(' · ') + '.');
   }
-  if (esRef && opts.refEdita && opts.refEdita(otro)) o += '<div class="ts-dos"><button class="ts-btn ts-sec" data-act="tsRefBorrar" data-arg="' + esc(otro.id) + '">Borrar la referencia</button><button class="ts-btn" data-act="tsRefEditar" data-arg="' + esc(otro.id) + '">Cambiar</button></div>';
+  if (esRef && !otro.nc && opts.refEdita && opts.refEdita(otro)) o += '<div class="ts-dos"><button class="ts-btn ts-sec" data-act="tsRefBorrar" data-arg="' + esc(otro.id) + '">Borrar la referencia</button><button class="ts-btn" data-act="tsRefEditar" data-arg="' + esc(otro.id) + '">Cambiar</button></div>';
   return o + '</div>';
 }
 // formulario de una carrera de referencia: F = {tipo: 'ref', id?, dia, d: {n, prueba, tramo, marca, t, src, aid}}
@@ -1319,7 +1442,9 @@ function form(F, opts) {
     o += grupo('¿Has contado los pasos?', ops('pasos', [['1', 'Sí'], ['0', 'No los he contado']], d.pasos ? '1' : '0', 'ts-ops2'));
     if (d.pasos) o += grupo(vallas ? 'Pasos hasta cada valla' : 'Pasos en cada tramo', P.map((x, i) => campo(F, 'p.' + i, vallas ? VALLAS[i] : x + ' m', '', 'numeric')).join(''), 'ts-tres');
     else o += '<p class="ts-ayuda">Sin pasos no salen la frecuencia ni la longitud; el resto del informe, sí. Si luego los cuentas en el vídeo, los añades.</p>';
-    if (vallas) o += grupo('Pierna de ataque (toca para cambiar)', VALLAS.slice(0, 10).map((h, i) => '<button type="button" class="ts-op" data-act="ts" data-arg="ataque|' + i + '">' + h + ' · ' + esc((d.at || [])[i] || '—') + '</button>').join(''), 'ts-ops5');
+    if (vallas) o += grupo('Pierna de ataque (toca para cambiar)', VALLAS.slice(0, 10).map((h, i) => '<button type="button" class="ts-op" data-act="ts" data-arg="ataque|' + i + '">' + h + ' · ' + esc((d.at || [])[i] || '—') + '</button>').join(''), 'ts-ops5')
+      + grupo('Comparar con la tesis de Nerea Casal', ops('ref', [['H', 'Hombres'], ['M', 'Mujeres']], d.ref || '', 'ts-ops2')) + campo(F, 'mobj', 'Marca objetivo · opcional', '54,50', 'text')
+      + '<p class="ts-ayuda">Con hombres o mujeres, el informe compara la carrera con 513 de Mundiales, JJOO y el Europeo (2019–2022). Con una marca objetivo, te da los pasos por valla para conseguirla.</p>';
     o += '<label class="ts-campo">Sensaciones<textarea data-tk="sens" maxlength="2000" rows="3">' + esc(d.sens || '') + '</textarea></label>';
   }
   o += '<label class="ts-campo">Observaciones<textarea data-tf="obs" maxlength="2000" rows="3">' + esc(F.obs || '') + '</textarea></label>';
@@ -1351,6 +1476,7 @@ function valida(F) {   // null si se puede guardar; si no, qué falta
   const it = { tipo: F.tipo, d: F.d }, R = calc(it);
   if (!R.ms.length && F.tipo !== 'compe') return F.tipo === 'iso' ? 'Pon al menos la fuerza pico de una pierna.' : F.tipo === 'pesas' ? 'Pon al menos una carga.' : F.tipo === 'x1080' ? 'Pon el perfil del 1080 o al menos una carga con su velocidad.' : F.tipo === 'lact' ? 'Pon al menos un lactato después del esfuerzo.' : F.tipo === 'umb' ? 'Pon el ritmo de al menos un umbral o una zona.' : F.tipo === 'smo2' ? 'Pon el SmO2 basal y el mínimo.' : F.tipo === 'vam' ? 'Pon la duración y la distancia.' : 'Faltan los tiempos o las marcas.';
   if (F.tipo === 'compe' && !R.final && !R.T.length) return 'Pon la marca o los parciales.';
+  if (F.tipo === 'compe' && String(F.d.mobj || '').trim() && !tiempo(F.d.mobj)) return 'La marca objetivo no se entiende: escríbela como 54,50.';
   if (F.tipo === 'iso' && !num(F.d.peso)) return 'Pon tu peso: sin él no sale tu fuerza relativa.';
   return null;
 }
@@ -1379,7 +1505,7 @@ const CSS = '.ts-fle{vertical-align:-2px;margin-left:2px}.ts-met .ts-fuente a{co
   + '.ts-acc{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}.ts-acc:empty{display:none}.ts-acc3{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}.ts-dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ts-tres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ts-adds{display:flex;flex-direction:column;gap:8px}'
   + '.ts-add{min-height:46px;border:1px dashed #9db5ee;border-radius:12px;background:var(--card);color:var(--pri);font-weight:800;font-size:14px;cursor:pointer;padding:0 12px}.ts-lnk{background:none;border:0;color:var(--pri);font-weight:700;font-size:14px;padding:6px 0;cursor:pointer;min-height:36px;text-align:left}'
   + '.ts-btn{min-height:46px;border:0;border-radius:12px;background:var(--pri);color:#fff;font-weight:800;font-size:14px;cursor:pointer;padding:0 12px}.ts-btn.ts-sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}.ts-btn.ts-ok{background:#16a34a}.ts-abre{all:unset;display:flex;flex-direction:column;gap:10px;cursor:pointer}.ts-abre:focus-visible,.ts-fila:focus-visible,.ts-op:focus-visible,.ts-add:focus-visible,.ts-lnk:focus-visible,.ts-btn:focus-visible,.ts-seg button:focus-visible,.ts-pills button:focus-visible{outline:3px solid #93b4ff;outline-offset:2px}'
-  + '.ts-tab{display:flex;flex-direction:column;font-size:13px}.ts-tab div{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;padding:6px 0;border-top:1px solid var(--line);align-items:center}.ts-tab div:first-child{border-top:0}.ts-tab span{color:var(--mut);font-weight:700}.ts-tab b{font-variant-numeric:tabular-nums;text-align:right}.ts-t3 div{grid-template-columns:1.2fr 1fr 1fr}.ts-t4 div{grid-template-columns:1.3fr 1fr 1fr 1fr}.ts-t6 div{grid-template-columns:1fr repeat(5,1fr);font-size:12px}'
+  + '.ts-tab{display:flex;flex-direction:column;font-size:13px}.ts-tab div{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;padding:6px 0;border-top:1px solid var(--line);align-items:center}.ts-tab div:first-child{border-top:0}.ts-tab span{color:var(--mut);font-weight:700}.ts-tab b{font-variant-numeric:tabular-nums;text-align:right}.ts-t3 div{grid-template-columns:1.2fr 1fr 1fr}.ts-t4 div{grid-template-columns:1.3fr 1fr 1fr 1fr}.ts-t5 div{grid-template-columns:1.6fr repeat(4,1fr);font-size:12px}.ts-t6 div{grid-template-columns:1fr repeat(5,1fr);font-size:12px}'
   + '.ts-iso{display:flex;flex-direction:column;gap:8px}.ts-isof{display:grid;grid-template-columns:30px 1fr auto;gap:2px 8px;align-items:center;font-size:12px;font-weight:700;color:var(--mut)}.ts-isof b{color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}.ts-isof small{grid-column:2/4;font-size:11.5px}.ts-isob{position:relative;height:14px;background:var(--chip);border-radius:7px}.ts-isob i{display:block;height:100%;border-radius:7px}.ts-isob em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}'
   + '.ts-sem{display:flex;flex-wrap:wrap;gap:10px;margin:0;font-size:13px;font-weight:700}.ts-sem span{display:flex;align-items:center;gap:5px}.ts-sem i{width:10px;height:10px;border-radius:3px;display:inline-block}'
   + '.ts-grupo{display:flex;flex-direction:column;gap:6px}.ts-gt{font-size:13px;font-weight:700;color:var(--mut)}.ts-ops{display:grid;gap:6px}.ts-ops2{grid-template-columns:1fr 1fr}.ts-ops3{grid-template-columns:repeat(3,1fr)}.ts-ops4{grid-template-columns:repeat(4,1fr)}.ts-ops5{grid-template-columns:repeat(5,1fr)}'
@@ -1422,5 +1548,5 @@ function marcasUC(L, desde) {
   }
   return o;
 }
-G.TS = { rumbo, flecha, densidad, enRecta, windy, meteoCorto, meteoHTML, conMeteo, OMET, mssDe, perfilSalto, sfvOpt, hSalto, potDe, nivel, EXPL, TT, SEC, ORDEN, calc: C, clave, grupo: histGrupo, navG, marcasUC, vista, detalle, informe, nav, form, clic, input, valida, limpia, desde, resumen, nuevoD, CSS, tiempo, fT, fDia, fDiaL, perfilFV, barras, linea, chipEst, serie, curva, compara, nuevaRef, refDesde };
+G.TS = { rumbo, flecha, densidad, enRecta, windy, meteoCorto, meteoHTML, conMeteo, OMET, mssDe, perfilSalto, sfvOpt, hSalto, potDe, nivel, EXPL, TT, SEC, ORDEN, calc: C, clave, grupo: histGrupo, navG, marcasUC, vista, detalle, informe, nav, form, clic, input, valida, limpia, desde, resumen, nuevoD, CSS, tiempo, fT, fDia, fDiaL, perfilFV, barras, linea, chipEst, serie, curva, compara, nuevaRef, refDesde, NC, ncRefs, ncK, ncNivel, ncTipo, ncRitmo, refSx };
 })(typeof window !== 'undefined' ? window : globalThis);
