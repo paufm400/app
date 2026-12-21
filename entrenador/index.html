@@ -174,7 +174,7 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.41';
+const VERSION='Entrenador v1.42';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -2132,7 +2132,7 @@ function vRefs(){let o='<header class="top"><button class="ibtn" data-act="vista
  const pG=!R.yo||!!R.yo.refG,L=R.refs.L;
  o+='<div class="card"><p class="mut">Una final, un rival, un modelo. Con sus tiempos de paso, en cada competición de esa prueba sale «Comparar con otra carrera»: el % del tiempo y la velocidad de cada tramo. Las del grupo las ve todo el grupo; las que son para una sola persona, solo esa persona y quien vea sus tests.</p>'+(pG?'<button class="btn" data-act="refNuevaG">+ Nueva carrera del grupo</button>':'')+'</div>';
  if(!L.length)return o+'<div class="card"><p class="mut">Aún no hay ninguna. También se añaden desde la competición de un atleta, en «Comparar con otra carrera».</p></div></main>';
- ['60 m','100 m','200 m','400 m','800 m','400 m vallas'].forEach(p=>{const M=L.filter(r=>r.prueba===p).sort((a,b)=>(a.aid?1:0)-(b.aid?1:0)||String(a.n).localeCompare(String(b.n),'es'));if(!M.length)return;
+ TS.PRUEBAS.forEach(p=>{const M=L.filter(r=>r.prueba===p).sort((a,b)=>(a.aid?1:0)-(b.aid?1:0)||String(a.n).localeCompare(String(b.n),'es'));if(!M.length)return;
   o+='<div class="card"><h2>'+esc(p)+'</h2>'+M.map(r=>{const ed=refEdita(r),tx='<b>'+esc(r.n)+' · '+esc(TS.fT(TS.curva(r).fin))+'</b><span class="mut">'+esc([r.aid?'De '+atDe(r.aid).nombre:'Del grupo',r.src,r.dia?TS.fDia(r.dia):'',r.pn?'la metió '+r.pn:''].filter(Boolean).join(' · '))+'</span>';
    return ed?'<button class="nm2" data-act="tsRefEditar" data-arg="'+esc(r.id)+'">'+tx+'</button>':'<div class="nm2">'+tx+'</div>'}).join('')+'</div>'});
  return o+'</main>'}
@@ -2144,7 +2144,7 @@ async function refAcc(a,g){
  if(a==='tsRefNueva'){const[pr,tr]=g.split('|'),x=atDe(R.sel),pAt=!R.yo||pv(x,'testsE'),pG=!R.yo||!!R.yo.refG;
   R.tf=TS.nuevaRef(pr,tr,pAt?R.sel:'');R.tfPara=(pAt?[[R.sel,'Solo '+x.nombre]]:[]).concat(pG?[['','Todo el grupo']]:[]);R.tfAt=R.sel;R.volverTf='ftests';R.vista='tform';pintar();return true}
  if(a==='tsRefEditar'){const r=refDe(g);if(r&&refEdita(r)){R.tf=TS.refDesde(r);R.tfPara=[];R.volverTf=R.vista==='refs'?'refs':'ftests';R.vista='tform';pintar()}return true}
- if(a==='tfRefGuardar'){if(R.ocupado)return true;const mal=TS.valida(R.tf);if(mal){aviso(mal);return true}const it=TS.limpia(R.tf);R.ocupado=true;pintar();
+ if(a==='tfRefGuardar'){if(R.ocupado)return true;const mal=TS.valida(R.tf);if(mal){aviso(mal);return true}const it=TS.limpia(R.tf);if(/^1[01]0 m vallas$/.test(it.prueba)&&R.verAlm&&R.verAlm<57){aviso('Para guardar carreras de 110 o 100 m vallas, pega el almacén 5.7 en Apps Script');return true}R.ocupado=true;pintar();
   try{const r=await api('g.ref',{it},45000);R.refs={L:r.L||[],t:r.t||0};aviso('Guardada');R.tf=null;R.vista=R.volverTf||'refs';if(R.vista==='ftests'&&R.tv.det)R.tv.cmp='r:'+it.id}
   catch(e){aviso(e&&e.code==='accion'?'Pega el almacén 3.8 en Apps Script':e&&e.code==='red'?'No se ha podido guardar. Comprueba la conexión.':e&&e.msg?e.msg:'No se ha podido guardar')}
   R.ocupado=false;pintar();return true}
