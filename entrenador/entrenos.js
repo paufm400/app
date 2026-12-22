@@ -1,7 +1,9 @@
 /* Entrenos (paso U) · los tiempos y cargas que cada atleta apunta en «Hoy» (almacén 3.3, documento «Mis entrenos»),
    para buscarlos, ver los parecidos y comparar dos en Entrenador: dos suyos, o uno suyo con el de otra persona del grupo.
    Un entreno: {id, k: 'car'|'fue', dia, ti, rp: [{d, zn, col, s}], tt: [[seg…]], ej: [{n, s, r, kg, v}]}.
-   Con varios atletas, cada entreno lleva además {aid, an} (de quién es y su nombre). */
+   Con varios atletas, cada entreno lleva además {aid, an} (de quién es y su nombre).
+   Entrenador v1.45: también los de sus diarios antiguos que reconoce diarios.js ({pas: 1, o, sen, rpe, rec}); el mismo entreno de otro año
+   (3×3×300 = 9 × 300 m) es «parecido», y al comparar salen sus sensaciones y lo que apuntó esos días (o.diario). */
 (function (G) {
 'use strict';
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -38,27 +40,38 @@ function forma(x) {
 function parecido(a, b) {
   if (a === b || a.k !== b.k) return false;
   if (norm(a.ti) && norm(a.ti) === norm(b.ti)) return true;
+  if (G.DZ && G.DZ.mismo(a, b)) return true;
   if (a.k === 'fue') { const A = new Set((a.ej || []).map(e => norm(e.n)).filter(Boolean)); return (b.ej || []).some(e => A.has(norm(e.n))); }
   const fa = forma(a); return !!fa && fa === forma(b);
 }
-const quien = (x, o) => o && o.varios && x.an ? ' · ' + esc(x.an) : '';
+const quien = (x, o) => (o && o.varios && x.an ? ' · ' + esc(x.an) : '') + (x.pas ? ' · 📓 ' + esc((G.DZ && G.DZ.ORG[x.o]) || 'antes') + (x.ia ? ' (asistente)' : '') : '');
+const senTxt = x => x.sen || x.rpe != null ? '<div class="eg-sen">💬 ' + esc([x.sen || '', x.rpe != null ? 'RPE ' + nf1(x.rpe) : ''].filter(Boolean).join(' · ')) + '</div>' : '';
 function carCard(x, sel, o) {
   const m = media(x), hoy = o && o.hoy;
   return '<div class="card eg-ent"><div class="eg-fila"><div><small class="mut">' + esc(fDia(x.dia, hoy)) + quien(x, o) + '</small><h3>' + esc(x.ti || 'Carrera') + '</h3></div><button class="eg-cmpb" data-act="egCmp" data-arg="' + esc(x.uid || x.id) + '" aria-pressed="' + !!sel + '">' + (sel ? '✓ Comparando' : 'Comparar') + '</button></div>'
-    + (x.rp || []).map((g, gi) => { const T = ((x.tt || [])[gi] || []).filter(t => t > 0); if (!T.length) return ''; return '<div class="eg-gl"><span class="eg-z" style="background:' + esc(g.col || '#9ca3af') + '"></span>' + esc(dist(g.d) + ' m · ' + (g.zn || '')) + ': <b>' + T.map(tr).join(' · ') + '</b>' + (g.s ? ' <span class="mut">(marcado ' + tr(g.s) + ')</span>' : '') + '</div>'; }).join('')
+    + (x.rp || []).map((g, gi) => { const T = ((x.tt || [])[gi] || []).filter(t => t > 0); if (!T.length) return ''; return '<div class="eg-gl"><span class="eg-z" style="background:' + esc(g.col || '#9ca3af') + '"></span>' + esc(dist(g.d) + ' m' + (g.zn ? ' · ' + g.zn : '')) + ': <b>' + T.map(tr).join(' · ') + '</b>' + (g.s ? ' <span class="mut">(marcado ' + tr(g.s) + ')</span>' : '') + '</div>'; }).join('')
+    + (m == null ? '<div class="eg-gl mut">Sin tiempos apuntados</div>' : '') + (x.rec ? '<div class="eg-gl mut">Descansos: ' + esc(x.rec) + '</div>' : '') + senTxt(x)
     + '<div class="eg-pie">' + (m ? '<span class="mut">Media ' + tr(m) + '</span>' : '<span></span>') + '<button class="lnk" data-act="egPar" data-arg="' + esc(x.uid || x.id) + '">Parecidos ›</button></div></div>';
 }
 function fueCard(x, sel, o) {
   const hoy = o && o.hoy;
   return '<div class="card eg-ent"><div class="eg-fila"><div><small class="mut">' + esc(fDia(x.dia, hoy)) + quien(x, o) + '</small><h3>' + esc(x.ti || 'Fuerza') + '</h3></div><button class="eg-cmpb" data-act="egCmp" data-arg="' + esc(x.uid || x.id) + '" aria-pressed="' + !!sel + '">' + (sel ? '✓ Comparando' : 'Comparar') + '</button></div>'
-    + (x.ej || []).map(e => '<div class="eg-gl"><b>' + esc(e.n) + '</b> · ' + esc(ejTxt(e) || '—') + '</div>').join('')
+    + (x.ej || []).map(e => '<div class="eg-gl"><b>' + esc(e.n) + '</b> · ' + esc(ejTxt(e) || '—') + '</div>').join('') + senTxt(x)
     + '<div class="eg-pie"><span></span><button class="lnk" data-act="egPar" data-arg="' + esc(x.uid || x.id) + '">Parecidos ›</button></div></div>';
 }
 const reps = x => { const o = []; (x.rp || []).forEach((g, gi) => ((x.tt || [])[gi] || []).forEach((t, ri) => o.push({ l: dist(g.d) + ' m · ' + (ri + 1) + '.ª', t }))); return o; };
 const colTit = (x, o, otro) => { let n = ''; if (o && o.varios && x.an) { n = String(x.an).split(' ')[0]; if (otro && otro.an && otro.an !== x.an && String(otro.an).split(' ')[0] === n) n = String(x.an); n += ' · '; } return esc(n + fDia(x.dia, o && o.hoy)); };
 const difTxt = (d, u) => d == null ? '—' : (d < 0 ? '−' : d > 0 ? '+' : '') + nf(Math.abs(d), 2) + (u || '');
 // comparar dos: carrera, repetición a repetición; fuerza, ejercicio a ejercicio (kilos y velocidad)
+// al comparar, debajo: sus sensaciones de cada día y lo que apuntó (o.diario(x) devuelve ese texto ya en HTML)
 function cmp(a, b, o) {
+  if (a.dia > b.dia || (a.dia === b.dia && String(a.an || '') > String(b.an || ''))) [a, b] = [b, a];
+  const h = cmp0(a, b, o), dz = x => '<div><b>' + colTit(x, o, x === a ? b : a) + '</b>' + (x.sen ? '<p style="margin:4px 0">💬 ' + esc(x.sen) + '</p>' : '<p class="mut" style="margin:4px 0">Sin sensaciones apuntadas</p>')
+    + (x.rpe != null ? '<p style="margin:2px 0">RPE ' + nf1(x.rpe) + '</p>' : '') + (o.diario ? o.diario(x) || '' : '') + '</div>';
+  if (!o.diario && !a.sen && !b.sen && a.rpe == null && b.rpe == null) return h;
+  return h.slice(0, -6) + '<h3 class="eg-h3">Sensaciones y diario</h3><div class="eg-dias">' + dz(a) + dz(b) + '</div></div>';
+}
+function cmp0(a, b, o) {
   if (a.dia > b.dia || (a.dia === b.dia && String(a.an || '') > String(b.an || ''))) [a, b] = [b, a];
   const mismo = norm(a.ti) === norm(b.ti);
   let h = '<div class="card"><div class="eg-fila"><h2>Comparar</h2><button class="lnk" data-act="egCmpX">Quitar</button></div><p class="mut peq" style="margin-top:0">' + (mismo ? esc(a.ti || '') : esc(fDia(a.dia, o.hoy) + ': ' + (a.ti || '')) + '<br>' + esc(fDia(b.dia, o.hoy) + ': ' + (b.ti || ''))) + (o.varios && a.an !== b.an ? '<br>' + esc((a.an || '') + ' frente a ' + (b.an || '')) : '') + '</p>';
@@ -81,7 +94,7 @@ function cmp(a, b, o) {
 // progreso de una sesión que se repite (la media de cada día) o de un ejercicio (la carga más alta de cada día)
 function grupos(L, key) { const m = new Map(); for (const x of L) { const k = key(x); if (!k) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return [...m.entries()].filter(([, v]) => v.length >= 2).sort((a, b) => b[1].length - a[1].length); }
 function progCar(L, S, o) {
-  const Gs = grupos(L.filter(x => media(x) != null), x => norm(x.ti)); if (!Gs.length || !G.TS) return '';
+  const Gs = grupos(L.filter(x => media(x) != null), x => (G.DZ && G.DZ.clave(x)) || norm(x.ti)); if (!Gs.length || !G.TS) return '';
   const sel = Gs.find(([k]) => k === S.pt) || Gs[0], P = sel[1].slice().sort((a, b) => a.dia < b.dia ? -1 : 1).slice(-12);
   return '<div class="card"><h2>Su progreso</h2>' + (Gs.length > 1 ? '<div class="pills" role="group" aria-label="Qué sesión">' + Gs.slice(0, 6).map(([k, v]) => '<button class="pill" data-act="egPt" data-arg="' + esc(k) + '" aria-pressed="' + (k === sel[0]) + '">' + esc(v[0].ti) + '</button>').join('') + '</div>' : '<p class="mut peq" style="margin-top:0">' + esc(P[0].ti) + '</p>')
     + G.TS.linea(P.map(x => ({ l: fDia(x.dia, o.hoy).replace(/ \d{4}$/, ''), v: media(x) })), { fmt: tr, titulo: 'Progreso en ' + P[0].ti }) + '<p class="mut peq">La media de cada día. Más abajo, más rápido.</p></div>';
@@ -124,6 +137,7 @@ const CSS = '.eg-ent h3{margin:2px 0 6px;font-size:16px}.eg-fila{display:flex;al
   + '.eg-pie{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:13px}'
   + '.eg-tab>div{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:6px;padding:5px 0;border-top:1px solid var(--line,#e5e7eb);font-size:13px;align-items:center}.eg-tab>div b{text-align:right;font-weight:700}.eg-th{font-size:12px;opacity:.75;border-top:0!important}'
   + '.eg-tot{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:6px;padding:6px 0;border-top:2px solid currentColor;font-size:13px;font-weight:800}.eg-tot b{text-align:right}.eg-mej{color:#16a34a}.eg-peor{color:#dc2626}'
+  + '.eg-sen{font-size:13px;margin:4px 0 0}.eg-h3{margin:12px 0 4px;font-size:15px}.eg-dias{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px}.eg-dias>div{min-width:0;overflow-wrap:anywhere}'
   + '.eg-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.eg-q{width:100%;margin-top:10px;box-sizing:border-box}.eg-chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px}';
 G.EG = { norm, media, tr, forma, parecido, match, vista, cab, cmp, CSS };
 })(typeof window !== 'undefined' ? window : globalThis);

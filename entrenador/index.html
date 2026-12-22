@@ -172,12 +172,12 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 </head><body>
 <div id="app"><div class="wrap" style="padding-top:40vh;text-align:center"><div class="giro"></div></div></div>
 <div id="aviso" role="status" aria-live="polite"></div>
-<script src="tests.js"></script><script src="entrenos.js"></script><script src="carga.js"></script>
+<script src="tests.js"></script><script src="entrenos.js"></script><script src="diarios.js"></script><script src="carga.js"></script>
 <script src="antropo.js"></script><script src="lesion.js"></script><script src="salud.js"></script><script src="reloj.js"></script><script src="tiempo.js"></script>
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.44';
+const VERSION='Entrenador v1.45';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -237,7 +237,7 @@ const mes=s=>new Date(s+'T12:00:00Z').getUTCMonth(),avg=L=>L.reduce((a,v)=>a+v,0
 const colSeg=c=>/^#[0-9a-fA-F]{3,8}$/.test(String(c||''))?c:'#94a3b8';
 
 // ---------- estado ----------
-(function(){const st=document.createElement('style');st.textContent=TS.CSS+AN.CSS+LZ.CSS+SL.CSS+EG.CSS;document.head.appendChild(st)})();
+(function(){const st=document.createElement('style');st.textContent=TS.CSS+AN.CSS+LZ.CSS+SL.CSS+EG.CSS+DZ.CSS;document.head.appendChild(st)})();
 const R={cfg:null,L:null,hoy:null,regs:{},planes:{},rev:{off:{},foff:{},abre:'todo',um:Object.assign({},UM0),visto:{},leido:{},que:{}},miFirma:true,tests:null,testsErr:'',les:null,lesErr:'',sal:null,salErr:'',cal:null,calErr:'',ab:null,ocup:false,sf:null,srng:'mes',tsg:{ver:'rev',filtro:'todo',dia:null,k:null},tv:{sec:'carrera',sub:'resumen'},eq:{v:1,grupos:GR0.slice(),at:{}},ft:'hoy',semF:0,rzf:'todas',gf:{g:'',h:''},gv:{modo:'uno',dato:'rd',per:'d14',g:'',h:''},regsDesde:null,regsErr:null,tf:null,tfAt:null,an:{},anErr:{},anCar:{},av:{},af:null,afAt:null,
  dia:null,filtro:'todo',vista:'hoy',sel:null,verVerdes:false,cargando:false,err:'',t:0,
  ag:null,agErr:'',agvis:{},agpub0:null,doc:null,docErr:'',iv:{},ivErr:'',ivQuedan:0,verAlm:0,cv:{pest:'yo',mes:null,sel:null,sem:0,at:null,f:null,sf:null,stf:null,gcal:null,cop:null},dcv:{f:'todo',at:null}};
@@ -773,13 +773,18 @@ async function cargarEntT(){if(R.entTCarg)return;R.entTCarg=true;R.entTErr='';
 function egDatos(x){const S=egS(),nom=id=>((R.L||[]).find(y=>y.id===id)||{}).nombre||'';
  if(S.todos&&R.entT){const L=[];Object.keys(R.entT).forEach(id=>{if(!(R.L||[]).some(y=>y.id===id&&pv(y,'plan')))return;(R.entT[id]||[]).forEach(it=>L.push(Object.assign({aid:id,an:nom(id)},it)))});return{L,o:{hoy:R.hoy,varios:true,aid:x.id,cargando:R.entTCarg}}}
  return{L:(R.ent&&R.ent[x.id])||[],o:{hoy:R.hoy,cargando:R.entCarg===x.id||(R.ent&&R.ent[x.id]===undefined)}}}
-function egLista(){const x=(R.L||[]).find(y=>y.id===R.sel);if(!x)return'';const D=egDatos(x);return EG.vista(D.L,egS(),D.o)}
+function egLista(){const x=(R.L||[]).find(y=>y.id===R.sel);if(!x)return'';const D=egDatos(x);return EG.vista(D.L,egS(),Object.assign({diario:it=>egDiario(it.aid||x.id,it)},D.o))}
+// lo que apuntó ese día en su diario antiguo (Telegram, notas o CSV), al comparar dos entrenos
+function egDiario(id,it){const S=pasS(id),y=String(it.dia).slice(0,4);
+ if(S.idx==null){if(!S.err&&!S.pid)cargarPasE(id);return''}
+ if(!S.idx[y])return'';const Y=S.Y[y];if(!Y){if(!S.Ypid[y])setTimeout(()=>cargaAnoPasE(id,y),0);return'<p class="mut">Abriendo su diario de '+y+'…</p>'}
+ const T=((Y.d||{})[it.dia]||[]).map(z=>z.x).join('\n');return T?'<p style="white-space:pre-wrap;margin:4px 0">📓 '+esc(T.length>600?T.slice(0,600)+'…':T)+'</p>':''}
 function fEnt(x){const S=egS();R.ent=R.ent||{};R.entErr=R.entErr||{};
  if(R.ent[x.id]===undefined&&!R.entErr[x.id])cargarEnt(x.id);if(S.todos&&!R.entT&&!R.entTErr)cargarEntT();
  const err=R.entErr[x.id]||(S.todos&&R.entTErr);
- return '<div class="card"><p class="mut" style="margin-top:0">Los tiempos y las cargas que apunta en «Hoy». Busca, mira los parecidos y compara dos: suyos o con los de otra persona del grupo.</p>'+EG.cab(S,{grupo:(R.L||[]).filter(y=>pv(y,'plan')).length>1})+'</div>'
+ return '<div class="card"><p class="mut" style="margin-top:0">Los tiempos y las cargas que apunta en «Hoy» y los entrenos de sus temporadas pasadas (📓) que la app ha reconocido. Busca, mira los parecidos (el mismo entreno de otro año también) y compara dos: suyos o con los de otra persona del grupo.</p>'+EG.cab(S,{grupo:(R.L||[]).filter(y=>pv(y,'plan')).length>1})+'</div>'
   +(err?'<div class="card"><p class="mut">'+(err==='accion'?'Tu almacén aún no tiene esta parte: pega el código nuevo en Apps Script y haz «Nueva versión».':'No se han podido traer sus entrenos.')+' <button class="lnk" data-act="egRe">Reintentar</button></p></div>':'')
-  +'<div id="eg-lista">'+egLista()+'</div>'+fPas(x)}
+  +'<div id="eg-lista">'+egLista()+'</div>'+fPas(x)+(R.yo?'':fDzE(x))}
 // ---- temporadas pasadas (almacén 4.3): lo que el atleta volcó de Telegram o de un bloc de notas. Solo lectura.
 const PAS_ORG={tg:'Telegram',bloc:'Bloc de notas',otro:'Otro'};
 const pasSin=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
@@ -794,7 +799,7 @@ function fPas(x){const S=pasS(x.id);if(S.idx==null&&!S.err)cargarPasE(x.id);
  if(S.err)return o+'<p class="mut">'+(S.err==='accion'?'Tu almacén aún no tiene esta parte (4.3): pega el código nuevo en Apps Script y haz «Nueva versión».':'No se ha podido traer.')+' <button class="lnk" data-act="pasERe">Reintentar</button></p></div>';
  if(S.idx==null)return o+'<p class="mut">Cargando…</p></div>';
  const anos=Object.keys(S.idx).sort();
- if(!anos.length)return o+'<p class="mut">Aún no ha volcado nada. Lo hace en su app: Yo › Temporadas pasadas (su chat de Telegram o sus notas). Lo de su reloj, en Mi reloj › «Traer todo mi historial».</p></div>';
+ if(!anos.length)return o+'<p class="mut">Aún no ha volcado nada. Lo hace en su app: Yo › Temporadas pasadas (su chat de Telegram, sus notas o el CSV de otra app), o lo subes tú en «Sus diarios de antes». Lo de su reloj, en Mi reloj › «Traer todo mi historial».</p></div>';
  const sel=S.ano&&anos.includes(S.ano)?S.ano:anos[anos.length-1],r=S.idx[sel]||{n:0,o:{}};
  o+='<p class="mut" style="margin-top:0">Lo que apuntaba antes de la app, por días: de su Telegram o de sus notas.</p><div class="pills" role="group" aria-label="Año">'+anos.slice().reverse().map(a=>'<button class="pill" data-act="pasEAno" data-arg="'+a+'" aria-pressed="'+(a===sel)+'">'+a+' ('+S.idx[a].n+')</button>').join('')+'</div>'
   +'<p class="mut"><b>'+sel+':</b> '+r.n+' días · '+Object.keys(r.o||{}).map(k=>esc(PAS_ORG[k]||k)+' '+r.o[k]).join(' · ')+'</p>';
@@ -813,6 +818,95 @@ function pasEAcc(a,g){if(!/^pasE[A-Z]/.test(a))return false;const S=pasS(R.sel);
  else if(a==='pasEMes')S.mes=g;
  else return false;
  pintar();return true}
+// ---- diarios antiguos (Entrenador v1.45 · almacén 6.0): subir por el atleta su chat de Telegram, sus notas o el CSV de otra app,
+// reconocer sus entrenos (series con tiempos, ejercicios con kilos, RPE y sensaciones) y guardarlos en sus entrenos para compararlos con los de ahora.
+// Lo normal es que lo suba cada atleta en su app (Yo › Temporadas pasadas); esto es para cuando te lo pasa a ti. Solo el entrenador principal.
+function dzS(id){R.dz=R.dz||{};return R.dz[id]||(R.dz[id]={ab:false,f:'tg',tg:null,bloc:{txt:'',ano:'',L:null},csv:null,E:null,quita:{},todos:false,iaPid:false,iaH:{},nota:'',g:0,rec:null})}
+const dzOrg=D=>D.f==='tg'?'tg':D.f==='csv'?'csv':'bloc';
+function dzPrev(D){if(D.f==='tg')return D.tg?DZ.junta(D.tg.L,D.tg.sel):[];if(D.f==='csv')return D.csv&&D.csv.R?D.csv.R.L:[];return D.bloc.L?DZ.junta(D.bloc.L,null):[]}
+function dzE(D){if(D.E)return D.E;D.E=D.f==='csv'?(D.csv&&D.csv.R?D.csv.R.E.slice():[]):DZ.leeDias(dzPrev(D),dzOrg(D));return D.E}
+function dzRehace(D){D.E=null;D.quita={};D.todos=false;D.iaH={};D.nota=''}
+const dzIaSi=x=>!!(x.anexo&&x.anexo.ent==='si'),dzSalSi=x=>!!(x.anexo&&x.anexo.sal==='si'&&x.anexo.salIa==='si');
+function dzIaHTML(x,dud,act,pid){if(!dud.length)return'';
+ if(!dzIaSi(x))return'<p class="mut">'+dud.length+(dud.length===1?' día tiene':' días tienen')+' números que no entiendo. No dijo que sí a la IA (pregunta 1 de su anexo): revísalos a mano.</p>';
+ return'<button class="btn sec" style="width:100%" data-act="'+act+'"'+(pid?' disabled':'')+'>'+(pid?'El asistente está leyendo…':'Que el asistente lea '+(dud.length===1?'el día':'los '+dud.length+' días')+' que no entiendo')+'</button><p class="mut">Le llega solo el texto de esos días, sin nombres'+(dzSalSi(x)?'':' ni las líneas que hablan de dolor, lesiones o sueño')+'. Lo revisas aquí antes de guardar.</p>'}
+function fDzE(x){if(!altaOk(x))return'';const D=dzS(x.id),E0=((R.ent&&R.ent[x.id])||[]).filter(y=>y.pas),por={},P=pasS(x.id);E0.forEach(y=>{por[y.o]=(por[y.o]||0)+1});
+ let o='<div class="card" id="dz"><h2>Sus diarios de antes</h2>';
+ if(E0.length)o+='<p>En sus entrenos hay <b>'+E0.length+'</b> reconocidos de antes ('+Object.keys(por).map(k=>esc(DZ.ORG[k]||k)+' '+por[k]).join(' · ')+'): salen arriba con 📓.</p>';
+ if(D.rec)return o+dzRecHTML(x,D)+'</div>';
+ if(!D.ab)return o+'<p class="mut">Lo normal es que lo suba cada atleta en su app (Yo › Temporadas pasadas) y le reconozca los entrenos. Si te lo pasa a ti, súbelo aquí: su chat de Telegram, sus notas o el CSV de la app que usaba.</p>'
+  +'<div class="dos"><button class="btn sec" data-act="dzAbre">Subir un diario suyo</button>'+(P.idx&&Object.keys(P.idx).length?'<button class="btn sec" data-act="dzRec">Reconocer lo ya volcado</button>':'')+'</div>'
+  +(E0.length?'<p class="mut">¿Algo mal leído? '+Object.keys(por).map(k=>'<button class="lnk" data-act="dzB" data-arg="'+esc(k)+'">quitar los de '+esc(DZ.ORG[k]||k)+'</button>').join(' · ')+'</p>':'')+'</div>';
+ o+='<div class="pills" role="group" aria-label="De dónde">'+[['tg','Telegram'],['bloc','Bloc de notas'],['csv','CSV de otra app']].map(([k,t])=>'<button class="pill" data-act="dzF" data-arg="'+k+'" aria-pressed="'+(D.f===k)+'">'+t+'</button>').join('')+'</div>';
+ if(D.f==='tg'){o+='<p class="mut">En el ordenador, Telegram Desktop › el chat › ⋮ › <b>Exportar historial del chat</b>, sin fotos ni vídeos y en JSON (también vale HTML).</p><button class="btn sec" style="width:100%" data-act="dzTg">Elegir el archivo de Telegram</button>';
+  if(D.tg){const Q=Object.keys(D.tg.quien).sort((a,b)=>D.tg.quien[b]-D.tg.quien[a]);o+='<p class="mut">'+esc(D.tg.nom)+': '+D.tg.L.length+' mensajes. ¿De quién?</p>'+Q.map(k=>'<label class="fila" style="gap:8px"><input type="checkbox" data-dzde="'+esc(k)+'"'+(D.tg.sel[k]?' checked':'')+'> '+esc(k)+' <span class="mut">('+D.tg.quien[k]+')</span></label>').join('')}}
+ else if(D.f==='bloc')o+='<p class="mut">Pega sus notas. Cada fecha al principio de una línea empieza un día («12/03/2024», «12 de marzo», «2024-03-12»…).</p><textarea id="dzTxt" class="inp" rows="6" style="width:100%" placeholder="12/03/2024&#10;6×300: 45,2 45,8 46,0 46,1 46,5 47,0&#10;Sensaciones: buenas">'+esc(D.bloc.txt)+'</textarea>'
+  +'<div class="dos"><input id="dzAno" class="inp" inputmode="numeric" maxlength="4" placeholder="Año si no lo pone" value="'+esc(D.bloc.ano)+'"><button class="btn sec" data-act="dzLeer">Leer las fechas</button></div>';
+ else{o+='<p class="mut">En Excel o Google Sheets: Archivo › Descargar › CSV. Una fila por día, por serie o por ejercicio.</p><button class="btn sec" style="width:100%" data-act="dzCsv">Elegir el CSV</button>';
+  if(D.csv)o+='<p class="mut">'+esc(D.csv.nom)+': '+D.csv.F.length+' filas. Qué es cada columna:</p>'+DZ.mapaHTML(D.csv.cab,D.csv.M)+'<button class="btn sec" style="width:100%" data-act="dzCsvLeer"'+(D.csv.M.fecha==null?' disabled':'')+'>Leer el CSV</button>'+(D.csv.R&&D.csv.R.sinFecha?'<p class="mut">'+D.csv.R.sinFecha+' filas sin fecha se quedan fuera.</p>':'')}
+ const V=dzPrev(D),listo=(D.f==='tg'&&D.tg)||(D.f==='bloc'&&D.bloc.L)||(D.f==='csv'&&D.csv&&D.csv.R);
+ if(listo&&!V.length)o+='<p class="mut">⚠️ No he encontrado días con fecha.</p>';
+ if(listo&&V.length){const E=dzE(D),nE=E.filter(y=>!D.quita[y.id]).length,dud=DZ.dudosos(V,E).filter(e=>!D.iaH[e.dia]);
+  o+='<h3>Antes de guardar</h3><p><b>'+V.length+' días</b>, del '+esc(DZ.diaCorto(V[0].dia))+' al '+esc(DZ.diaCorto(V[V.length-1].dia))+'.</p>'+DZ.revisa(E,D.quita,{todos:D.todos,act:'dzQuita',actTodos:'dzTodos'})+dzIaHTML(x,dud,'dzIa',D.iaPid)+(D.nota?'<p class="mut">🟣 '+esc(D.nota)+'</p>':'')
+   +'<div class="dos"><button class="btn" data-act="dzGuarda"'+(D.g?' disabled':'')+'>'+(D.g?'Guardando… '+D.g+' %':'Guardar '+V.length+(V.length===1?' día':' días')+(nE?' y '+nE+(nE===1?' entreno':' entrenos'):''))+'</button><button class="btn sec" data-act="dzX"'+(D.g?' disabled':'')+'>Cancelar</button></div>'}
+ else o+='<button class="lnk" data-act="dzCierra">Cerrar</button>';
+ return o+'</div>'}
+function dzRecHTML(x,D){const R0=D.rec;if(R0.pid)return'<p class="mut">Leyendo '+esc(R0.pid)+'…</p>';
+ const nOk=R0.E.filter(y=>!R0.quita[y.id]).length,dud=R0.dud.filter(e=>!R0.iaH[e.o+e.dia]);
+ return'<p class="mut">De lo que ya había volcado (Telegram, notas o CSV). Si los vuelves a guardar, las sensaciones y el RPE que haya añadido se quedan.</p>'+DZ.revisa(R0.E,R0.quita,{todos:R0.todos,act:'dzRecQuita',actTodos:'dzRecTodos'})+dzIaHTML(x,dud,'dzRecIa',R0.iaPid)+(R0.nota?'<p class="mut">🟣 '+esc(R0.nota)+'</p>':'')
+  +'<div class="dos"><button class="btn" data-act="dzRecGuarda"'+(R0.g||!nOk?' disabled':'')+'>'+(R0.g?'Guardando… '+R0.g+' %':'Guardar '+nOk+(nOk===1?' entreno':' entrenos'))+'</button><button class="btn sec" data-act="dzRecX">Cancelar</button></div>'}
+function dzPide(acc,multi,cb){const f=document.createElement('input');f.type='file';f.accept=acc;f.multiple=!!multi;f.hidden=true;
+ f.addEventListener('change',()=>{const L=f.files?[...f.files]:[];f.remove();if(!L.length)return;Promise.all(L.map(z=>z.size>40*1024*1024?Promise.reject(new Error('grande')):z.text().then(t=>({n:z.name,t})))).then(cb,()=>aviso('El archivo pasa de 40 MB o no se puede leer'))});document.body.appendChild(f);f.click()}
+async function dzIaLee(id,dud,org){const T=[];let t=[],n=0;dud.forEach(e=>{const s2=Math.min(e.x.length,1500)+20;if(t.length>=40||(t.length&&n+s2>13000)){T.push(t);t=[];n=0}t.push({dia:e.dia,x:e.x.slice(0,1500)});n+=s2});if(t.length)T.push(t);
+ const E=[],H=[];let nota='';for(const L of T.slice(0,5)){const r=await api('g.iaEnt',{id,D:L},150000);E.push(...DZ.deIa(r&&r.D,org));if(r&&r.nota)nota=r.nota;H.push(...L.map(z=>z.dia))}
+ return{E,H,nota,quedan:T.length>5}}
+const dzErr=e=>e&&e.code==='accion'?'Tu almacén aún no tiene esta parte (6.0): pega el código nuevo en Apps Script y haz «Nueva versión».':(e&&e.message)||'No se ha podido';
+function dzRefresca(id){if(R.ent)delete R.ent[id];if(R.entT)delete R.entT[id];if(R.pas)delete R.pas[id]}
+async function dzAcc(a,g){if(!/^dz[A-Z]/.test(a))return false;const x=(R.L||[]).find(y=>y.id===R.sel);if(!x)return true;const D=dzS(x.id);
+ if(a==='dzAbre'){D.ab=true}
+ else if(a==='dzCierra'){D.ab=false}
+ else if(a==='dzF'){D.f=g;dzRehace(D)}
+ else if(a==='dzTg'){dzPide('.json,.html,application/json,text/html',true,F=>{const L=[];F.forEach(z=>{try{if(/^\s*[{[]/.test(z.t))L.push(...DZ.tgJson(JSON.parse(z.t)));else L.push(...DZ.tgHtml(z.t))}catch(e){aviso('No es una exportación de Telegram: '+z.n)}});
+  if(!L.length){aviso('No hay mensajes con texto');return}const quien={};L.forEach(e=>{quien[e.de]=(quien[e.de]||0)+1});const sel={};Object.keys(quien).forEach(k=>sel[k]=true);D.tg={L,quien,sel,nom:F.map(z=>z.n).join(', ')};dzRehace(D);pintar()});return true}
+ else if(a==='dzLeer'){D.bloc.txt=($('dzTxt')||{}).value||D.bloc.txt;D.bloc.ano=(($('dzAno')||{}).value||'').replace(/\D/g,'').slice(0,4);D.bloc.L=DZ.bloc(D.bloc.txt,D.bloc.ano,R.hoy);dzRehace(D)}
+ else if(a==='dzCsv'){dzPide('.csv,.tsv,.txt,text/csv,text/plain',false,F=>{const C=DZ.csv(F[0].t.slice(0,5000000));if(!C.cab.length||!C.F.length){aviso('Ese archivo no tiene filas');return}D.csv={nom:F[0].n,cab:C.cab,F:C.F.slice(0,20000),M:DZ.mapa(C.cab),R:null};dzRehace(D);pintar()});return true}
+ else if(a==='dzCsvLeer'){if(D.csv)D.csv.R=DZ.deCsv(D.csv.F,D.csv.M,D.csv.cab,'csv');dzRehace(D)}
+ else if(a==='dzQuita'){if(D.quita[g])delete D.quita[g];else D.quita[g]=true}
+ else if(a==='dzTodos')D.todos=!D.todos;
+ else if(a==='dzX'){if(D.f==='tg')D.tg=null;else if(D.f==='csv')D.csv=null;else D.bloc.L=null;dzRehace(D)}
+ else if(a==='dzIa'){if(D.iaPid)return true;const E=dzE(D),dud=DZ.dudosos(dzPrev(D),E).filter(e=>!D.iaH[e.dia]);if(!dud.length)return true;D.iaPid=true;pintar();
+  try{const r=await dzIaLee(x.id,dud,dzOrg(D));D.E=E.concat(r.E.filter(y=>!E.some(z=>z.id===y.id)));r.H.forEach(d=>D.iaH[d]=1);D.nota=(r.nota||'')+(r.quedan?' Quedan días: vuelve a pulsar.':'');aviso(r.E.length?'El asistente ha reconocido '+r.E.length+(r.E.length===1?' entreno más':' entrenos más'):'El asistente no ha visto más entrenos')}
+  catch(e){aviso(dzErr(e))}D.iaPid=false}
+ else if(a==='dzGuarda'){const V=dzPrev(D);if(!V.length||D.g)return true;const org=dzOrg(D),E=dzE(D).filter(y=>!D.quita[y.id]);
+  const T=[];let t=[],tam=0;V.forEach(e=>{const s2=e.x.length+20;if(t.length>=150||tam+s2>250000){T.push(t);t=[];tam=0}t.push(e);tam+=s2});if(t.length)T.push(t);
+  const tE=[];for(let i=0;i<E.length;i+=300)tE.push(E.slice(i,i+300));const tot=T.length+tE.length;let h=0,nE=0;D.g=1;pintar();
+  try{for(const L of T){await api('g.pasG',{id:x.id,org,L},90000);h++;D.g=Math.max(1,Math.round(100*h/tot));pintar()}
+   for(const L of tE){await api('g.entL',{id:x.id,L},90000);nE+=L.length;h++;D.g=Math.max(1,Math.round(100*h/tot));pintar()}
+   if(org==='tg')D.tg=null;else if(org==='csv')D.csv=null;else D.bloc={txt:'',ano:D.bloc.ano,L:null};dzRehace(D);D.ab=false;dzRefresca(x.id);aviso((V.length===1?'Guardado 1 día':'Guardados '+V.length+' días')+(nE?' y '+nE+(nE===1?' entreno':' entrenos'):''))}
+  catch(e){aviso(dzErr(e)+(h?' Lo guardado se queda: vuelve a pulsar y sigue.':''))}D.g=0}
+ else if(a==='dzRec'){const P=pasS(x.id),anos=Object.keys(P.idx||{}).sort();if(!anos.length)return true;D.rec={pid:anos[0],E:[],quita:{},todos:false,dud:[],iaH:{},nota:'',g:0};pintar();
+  try{const porO={};for(const y of anos){D.rec.pid=y;pintar();if(!P.Y[y]){const r=await api('g.pasAno',{id:x.id,ano:y},45000);P.Y[y]=r&&r.ano||{d:{}};P.Ypid[y]=false}
+    const Y=P.Y[y];Object.keys(Y.d||{}).sort().forEach(f=>{const po={};(Y.d[f]||[]).forEach(z=>{(po[z.o]=po[z.o]||[]).push(z.x)});Object.keys(po).forEach(o2=>(porO[o2]=porO[o2]||[]).push({dia:f,x:po[o2].join('\n')}))})}
+   const E=[],dud=[];Object.keys(porO).forEach(o2=>{const e=DZ.leeDias(porO[o2],o2);E.push(...e);dud.push(...DZ.dudosos(porO[o2],e).map(z=>Object.assign({o:o2},z)))});
+   if(D.rec){D.rec.E=E;D.rec.dud=dud;D.rec.pid=false}}
+  catch(e){D.rec=null;aviso(dzErr(e))}}
+ else if(a==='dzRecQuita'){const R0=D.rec;if(R0){if(R0.quita[g])delete R0.quita[g];else R0.quita[g]=true}}
+ else if(a==='dzRecTodos'){if(D.rec)D.rec.todos=!D.rec.todos}
+ else if(a==='dzRecX')D.rec=null;
+ else if(a==='dzRecIa'){const R0=D.rec;if(!R0||R0.iaPid)return true;const dud=R0.dud.filter(e=>!R0.iaH[e.o+e.dia]);if(!dud.length)return true;R0.iaPid=true;pintar();
+  try{const o2=dud[0].o,r=await dzIaLee(x.id,dud.filter(e=>e.o===o2),o2);R0.E=R0.E.concat(r.E.filter(y=>!R0.E.some(z=>z.id===y.id)));r.H.forEach(d=>R0.iaH[o2+d]=1);R0.nota=(r.nota||'')+(r.quedan||dud.some(e=>e.o!==o2)?' Quedan días: vuelve a pulsar.':'')}
+  catch(e){aviso(dzErr(e))}R0.iaPid=false}
+ else if(a==='dzRecGuarda'){const R0=D.rec;if(!R0||R0.g)return true;const E=R0.E.filter(y=>!R0.quita[y.id]);if(!E.length)return true;R0.g=1;pintar();let n=0;
+  try{for(let i=0;i<E.length;i+=300){await api('g.entL',{id:x.id,L:E.slice(i,i+300)},90000);n=Math.min(E.length,i+300);R0.g=Math.max(1,Math.round(100*n/E.length));pintar()}D.rec=null;dzRefresca(x.id);aviso('Guardados '+n+' entrenos en sus entrenos')}
+  catch(e){R0.g=0;aviso(dzErr(e))}}
+ else if(a==='dzB'){if(!confirm('¿Quitar de sus entrenos los reconocidos de '+(DZ.ORG[g]||g)+'? Lo que apunta en la app y el texto de cada día se quedan.'))return true;
+  try{const r=await api('g.entLB',{id:x.id,org:g},45000);dzRefresca(x.id);aviso('Quitados '+((r&&r.quitados)||0))}catch(e){aviso(dzErr(e))}}
+ else return false;
+ pintar();return true}
+document.addEventListener('input',e=>{const t=e.target;if(!R.dz||!R.sel||!R.dz[R.sel])return;const D=R.dz[R.sel];if(t.id==='dzTxt'){D.bloc.txt=t.value;D.bloc.L=null;D.E=null}else if(t.id==='dzAno'){D.bloc.ano=t.value.replace(/\D/g,'').slice(0,4)}});
+document.addEventListener('change',e=>{const t=e.target;if(!R.dz||!R.sel||!R.dz[R.sel])return;const D=R.dz[R.sel];
+ if(t.dataset&&t.dataset.dzmapa!=null&&D.csv){if(t.value==='')delete D.csv.M[t.dataset.dzmapa];else D.csv.M[t.dataset.dzmapa]=+t.value;D.csv.R=null;dzRehace(D);pintar()}
+ else if(t.dataset&&t.dataset.dzde!=null&&D.tg){D.tg.sel[t.dataset.dzde]=t.checked;dzRehace(D);pintar()}});
 function pasEInput(e){if(e.target.id!=='pasEq'||!R.pas||!R.pas[R.sel])return;const S=R.pas[R.sel];S.q=e.target.value;
  const anos=Object.keys(S.idx||{}).sort(),sel=S.ano&&anos.includes(S.ano)?S.ano:anos[anos.length-1],el=$('pasE-dias');if(el&&sel)el.innerHTML=pasEDias(R.sel,sel)}
 async function egAcc(a,g,t){if(!/^eg[A-Z]/.test(a))return false;const S=egS();
@@ -3414,7 +3508,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='ivHistE'){const [i,m]=String(g).split('|');histE(i,m==='mas');return}
  if(a==='ivAnoE'){const [i,y]=String(g).split('|');R.ivAnoE=R.ivAnoE||{};R.ivAnoE[i]=y;R.ivMesE=R.ivMesE||{};R.ivMesE[i]=null;if(IVA_PID[i+'|'+y]==='err')IVA_PID[i+'|'+y]=false;pintar();return}
  if(a==='ivMesE'){const [i,m]=String(g).split('|');R.ivMesE=R.ivMesE||{};R.ivMesE[i]=m;pintar();return}
- if(pasEAcc(a,g))return;if(await egAcc(a,g,t))return;if(await ficAcc(a,g))return;if(await refAcc(a,g))return;if(await fedAcc(a,g))return;if(await mtAcc(a,g))return;if(await accH(a,g,t))return;
+ if(pasEAcc(a,g))return;if(await dzAcc(a,g))return;if(await egAcc(a,g,t))return;if(await ficAcc(a,g))return;if(await refAcc(a,g))return;if(await fedAcc(a,g))return;if(await mtAcc(a,g))return;if(await accH(a,g,t))return;
  if(await iaAcc(a,g))return;
  if(a==='vista'){R.ab=null;R.cv.f=R.cv.sf=R.cv.stf=null;R.vista=g;if(g==='hoy')R.dia=R.dia||R.hoy;if(g==='pers'){R.pf=null;cargarPer()}if(g==='fic'){R.ff=null;cargarFic()}if(g==='refs')cargarRefs();pintar();return}
  if(await accN(a,g))return;
