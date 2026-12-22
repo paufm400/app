@@ -177,7 +177,7 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.46';
+const VERSION='Entrenador v1.47';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -2009,7 +2009,7 @@ const PL={ini:false,cfg:null,cfgOk:false,cfgPid:false,cfgSucio:false,M:{},pend:{
 const plCfg0=()=>({v:1,ini:{m:'10:00',t:'18:00'},dias:{},umb:3,sem:{}});
 function plNormCfg(c){c=c&&typeof c==='object'?c:{};const o=plCfg0(),hh=v=>/^\d{1,2}:\d{2}$/.test(String(v||''))?String(v).padStart(5,'0'):'';
  ['m','t'].forEach(k=>{const v=hh((c.ini||{})[k]);if(v)o.ini[k]=v});
- for(let i=0;i<7;i++){const z=(c.dias||{})[i]||{},w={};['m','t'].forEach(k=>{const v=hh(z[k]);if(v)w[k]=v});if(Object.keys(w).length)o.dias[i]=w}
+ for(let i=0;i<7;i++){const z=(c.dias||{})[i]||{},w={};['m','t'].forEach(k=>{const v=hh(z[k]);if(v)w[k]=v});if(z.no===true)w.no=true;if(Object.keys(w).length)o.dias[i]=w}
  o.umb=Math.max(0,Math.min(30,Math.round(num(c.umb!=null?c.umb:3))));
  if(c.sem&&typeof c.sem==='object')for(const id in c.sem){const a=c.sem[id];if(Array.isArray(a)&&a.length===7)o.sem[id]=a.map(v=>['m','t','mt','-'].indexOf(v)>=0?v:'')}
  return o}
@@ -2061,7 +2061,10 @@ function plNom(id){const x=(R.L||[]).find(y=>y.id===id);if(!x)return'—';const 
  const dup=plAct().some(y=>y.id!==id&&corto(y.nombre).toLowerCase()===n.toLowerCase());return(dup&&w[1]?n+' '+w[1].slice(0,1)+'.':n).slice(0,16)}
 // el turno de cada día (L…D): lo que pusiste en el horario de la asistencia; si no, su horario del grupo y, si es mixto, su ficha.
 // Sábado, mañana; domingo, descanso (como en tu hoja).
-function plSemDe(x){const c=plC(),s=c.sem[x.id];if(s)return{a:s.slice(),tuyo:true};
+// v1.47: un día «Sin entreno» del grupo (Horario y turnos) cuenta como «no viene» para todos, aunque su turno diga otra cosa
+const plSinEnt=i=>!!((plC().dias[i]||{}).no);
+function plSemDe(x){const S=plSemDe0(x);S.a=S.a.map((v,i)=>plSinEnt(i)?'-':v);return S}
+function plSemDe0(x){const c=plC(),s=c.sem[x.id];if(s)return{a:s.slice(),tuyo:true};
  const F=temAt(x.id),H=F&&F.hor||{},h=horDe(x)||(H.t==='m'?'m':H.t==='t'?'t':H.t==='mixto'?'x':''),mix=h==='x'&&H.mix?H.mix:null,K=['L','M','X','J','V'],FM={M:'m',T:'t',MT:'mt','-':'-'};
  const a=K.map(k=>mix?FM[mix[k]||'T']:h==='m'?'m':h==='t'?'t':'');a.push(mix&&mix.S?FM[mix.S]||'m':'m');a.push('-');return{a,tuyo:false}}
 const plTnDe=(x,d)=>plSemDe(x).a[dow(d)]||'';
@@ -2079,7 +2082,7 @@ function plEstTxt(e){return e.a==='si'?'✅ Ha venido'+(e.h?' a las '+e.h:'')+' 
 function plHoyCard(){plIni();const d=hoyLocal(),m=d.slice(0,7);if(!PL.cfgOk)plCfgCarga();if(!PL.carg[m])plCarga(m);
  const tn=plTnDef(d),esp=plEsperados(d,tn),sinH=plAct().filter(x=>!plTnDe(x,d)).length,M=plMes(m).d[d]||{},v=esp.filter(x=>M[x.id]&&M[x.id].a==='si').length,no=esp.filter(x=>M[x.id]&&M[x.id].a!=='si').length;
  return'<button class="card dcbtn" data-act="plAbre" style="width:100%"><span style="font-size:20px" aria-hidden="true">📋</span><span class="sp"><b>Pasar lista · '+PL_TN[tn].toLowerCase()+' ('+plIniDe(d,tn)+')</b><br><span class="mut">'
-  +(esp.length?v+' de '+esp.length+(v===1?' ha llegado':' han llegado')+(no?' · '+no+' no':''):sinH?sinH+(sinH===1?' atleta sin turno puesto':' atletas sin turno puesto')+': toca para pasar lista':'Nadie en este turno: toca para ver el horario')+'</span></span></button>'}
+  +(esp.length?v+' de '+esp.length+(v===1?' ha llegado':' han llegado')+(no?' · '+no+' no':''):sinH?sinH+(sinH===1?' atleta sin turno puesto':' atletas sin turno puesto')+': toca para pasar lista':plSinEnt(dow(d))?'Hoy no hay entreno':'Nadie en este turno: toca para ver el horario')+'</span></span></button>'}
 function plAjCard(){return'<div class="card"><h2>Asistencia</h2><p class="mut">Pasar lista con «Ha llegado» (cuenta los minutos tarde desde la hora de empezar), las faltas con su motivo, dictarla, y sus gráficas por mes y temporada. Solo la ves tú.</p><div class="fila" style="gap:8px;flex-wrap:wrap"><button class="btn sec" data-act="plAbre">Pasar lista</button><button class="btn sec" data-act="vista" data-arg="lhor">Horario y turnos</button></div></div>'}
 // ---- la pantalla
 function vLista(){plIni();if(!PL.cfgOk)plCfgCarga();const d=PL.dia||(PL.dia=hoyLocal()),m=d.slice(0,7);if(!PL.carg[m])plCarga(m);
@@ -2095,7 +2098,7 @@ function plDia(d,tn){const hoy=hoyLocal(),esHoy=d===hoy,M=plMes(d.slice(0,7)).d[
   +'<div class="pills" role="group" aria-label="Turno" style="margin-top:8px">'+['m','t'].map(k=>'<button class="pill" data-act="plTn" data-arg="'+k+'" aria-pressed="'+(tn===k)+'">'+PL_TN[k]+' · '+plIniDe(d,k)+' ('+plEsperados(d,k).length+')</button>').join('')+'</div>'
   +(esHoy?'<p id="pl-reloj" class="mut" style="margin:8px 0 0">'+plRelojTxt(d,tn)+'</p>':'<p class="mut" style="margin:8px 0 0">Otro día: «Ha llegado» lo apunta a su hora; si llegó tarde, pon los minutos en «Cambiar».</p>')
   +'<p style="margin:8px 0 0">'+plCuenta(esp.concat(sinH.filter(x=>M[x.id])),M)+'</p></div>';
- o+='<div class="card"><h2>'+PL_TN[tn]+': '+esp.length+(esp.length===1?' atleta':' atletas')+'</h2>'+(esp.length?esp.map(x=>plFila(x,d,M,false)).join(''):'<p class="mut">Nadie tiene este turno este día'+(sinH.length?'':'. Revisa los turnos en ⚙️ Horario')+'.</p>')
+ o+='<div class="card"><h2>'+PL_TN[tn]+': '+esp.length+(esp.length===1?' atleta':' atletas')+'</h2>'+(esp.length?esp.map(x=>plFila(x,d,M,false)).join(''):plSinEnt(dow(d))?'<p class="mut">'+DIAS[dow(d)][0].toUpperCase()+DIAS[dow(d)].slice(1)+': sin entreno (⚙️ Horario). Si viene alguien, márcalo en «Ver los demás».</p>':'<p class="mut">Nadie tiene este turno este día'+(sinH.length?'':'. Revisa los turnos en ⚙️ Horario')+'.</p>')
   +(sinH.length?'<span class="sup" style="display:block;margin-top:12px">Sin turno puesto ('+sinH.length+')</span><p class="mut" style="margin:2px 0">Pon su turno en ⚙️ Horario y saldrán en el suyo. Mientras, márcalos aquí.</p>'+sinH.map(x=>plFila(x,d,M,false)).join(''):'');
  const falt=esp.filter(x=>!M[x.id]);
  if(falt.length&&(!esHoy||plMinAhora(d,tn)>0))o+=PL.cierra?'<div class="fila" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn peq" data-act="plCierra" data-arg="si">Sí, marcar '+falt.length+' como no ha venido (no avisó)</button><button class="btn sec peq" data-act="plCierra" data-arg="no">Cancelar</button></div>'
@@ -2256,13 +2259,14 @@ function vLHor(){plIni();if(!PL.cfgOk)plCfgCarga();const c=plC();
  o+='<div class="card"><h2>Hora de empezar</h2><p class="mut">«Ha llegado» cuenta los minutos tarde desde esta hora.</p>'
   +'<div class="fila" style="gap:14px;flex-wrap:wrap"><label class="mut">Mañana <input type="time" class="inp" data-plini="m" value="'+c.ini.m+'" style="width:auto"></label><label class="mut">Tarde <input type="time" class="inp" data-plini="t" value="'+c.ini.t+'" style="width:auto"></label></div>'
   +'<button class="lnk" data-act="plDiasVer" aria-expanded="'+!!PL.diasVer+'" style="display:block;margin-top:8px">'+(PL.diasVer?'Ocultar':'Si algún día empieza a otra hora')+(Object.keys(c.dias).length?' ('+Object.keys(c.dias).length+')':'')+'</button>'
-  +(PL.diasVer?'<table class="plt"><tr><th></th><th>Mañana</th><th>Tarde</th></tr>'+[0,1,2,3,4,5,6].map(i=>'<tr><td>'+DIAS[i]+'</td>'+['m','t'].map(k=>'<td><input type="time" class="inp" data-pldia="'+i+'|'+k+'" value="'+((c.dias[i]||{})[k]||'')+'" aria-label="'+DIAS[i]+', '+PL_TN[k].toLowerCase()+'"></td>').join('')+'</tr>').join('')
-  +'</table><p class="mut">Vacío: la hora de arriba.</p>':'')
+  +(PL.diasVer?'<table class="plt"><tr><th></th><th>Mañana</th><th>Tarde</th><th>Sin entreno</th></tr>'+[0,1,2,3,4,5,6].map(i=>'<tr><td>'+DIAS[i]+'</td>'+['m','t'].map(k=>'<td><input type="time" class="inp" data-pldia="'+i+'|'+k+'" value="'+((c.dias[i]||{})[k]||'')+'" aria-label="'+DIAS[i]+', '+PL_TN[k].toLowerCase()+'"'+(plSinEnt(i)?' disabled':'')+'></td>').join('')+'<td style="text-align:center"><input type="checkbox" data-plno="'+i+'"'+(plSinEnt(i)?' checked':'')+' aria-label="'+DIAS[i]+': sin entreno" style="width:22px;height:22px"></td></tr>').join('')
+  +'</table><p class="mut">Vacío: la hora de arriba. «Sin entreno»: ese día no se espera a nadie (si viene alguien, márcalo en «Ver los demás»).</p>':'')
+  +([0,1,2,3,4,5].filter(plSinEnt).length?'<p class="mut" style="margin:6px 0 0">Sin entreno: '+[0,1,2,3,4,5].filter(plSinEnt).map(i=>DIAS[i]).join(', ')+'.</p>':'')
   +'<label class="mut" style="display:block;margin-top:8px">Día con retraso: más de <input type="number" min="0" max="30" inputmode="numeric" class="inp" data-plumb="1" value="'+c.umb+'" style="width:70px"> minutos tarde (en tu hoja, 3)</label></div>';
  const L=plAct(),LB={m:'M',t:'T',mt:'MT','-':'–'};
  o+='<div class="card"><h2>Turno de cada atleta</h2><p class="mut">Toca para cambiar: M mañana, T tarde, MT los dos, – no viene. En gris, lo que sale de su horario del grupo o de su ficha; al tocarlo, queda el tuyo.</p>'
   +(L.length?'<div style="overflow-x:auto"><table class="plt"><tr><th></th>'+DL.map(l=>'<th>'+l+'</th>').join('')+'<th></th></tr>'
-  +L.map(x=>{const S=plSemDe(x);return'<tr><td>'+esc(plNom(x.id))+'</td>'+S.a.map((v,i)=>'<td><button class="plsem'+(S.tuyo?'':' def')+'" data-act="plSem" data-arg="'+esc(x.id)+'|'+i+'" aria-label="'+esc(x.nombre)+', '+DIAS[i]+': '+plTnTxt(v)+'">'+(LB[v]||'?')+'</button></td>').join('')
+  +L.map(x=>{const S=plSemDe(x);return'<tr><td>'+esc(plNom(x.id))+'</td>'+S.a.map((v,i)=>'<td><button class="plsem'+(S.tuyo&&!plSinEnt(i)?'':' def')+'" data-act="plSem" data-arg="'+esc(x.id)+'|'+i+'"'+(plSinEnt(i)?' disabled':'')+' aria-label="'+esc(x.nombre)+', '+DIAS[i]+': '+(plSinEnt(i)?'sin entreno':plTnTxt(v))+'">'+(LB[v]||'?')+'</button></td>').join('')
    +'<td>'+(S.tuyo?'<button class="lnk" data-act="plSemQuita" data-arg="'+esc(x.id)+'" aria-label="'+esc(x.nombre)+': volver a lo de su horario">↺</button>':'')+'</td></tr>'}).join('')+'</table></div>':'<p class="mut">Aún no hay atletas.</p>')+'</div>';
  return o+'</main>'}
 // clics y cambios de la asistencia (los llama el despachador)
@@ -2288,7 +2292,7 @@ function plAccion(a,g){const d=PL.dia||hoyLocal(),tn=PL.tn||plTnDef(d),[id,k]=St
  if(a==='plPropGuarda'){plPropGuarda();return true}
  if(a==='plMes'){const mHoy=hoyLocal().slice(0,7),cur=PL.mes||mHoy;if(g==='T')PL.mes='T'+plTemp(cur[0]==='T'?mHoy:cur);else if(g==='m')PL.mes=cur[0]==='T'?mHoy:cur;else{const nu=plMesMas(cur[0]==='T'?mHoy:cur,+g);PL.mes=nu>mHoy?mHoy:nu}pintar();return true}
  if(a==='plReintenta'){Object.keys(PL.carg).forEach(m=>{if(PL.carg[m]==='err')delete PL.carg[m]});pintar();return true}
- if(a==='plSem'&&x){const c=plC(),S=plSemDe(x),O=['m','t','mt','-'],i=+k;S.a[i]=O[(O.indexOf(S.a[i])+1)%O.length];c.sem[id]=S.a;plCfgGuarda();pintar();return true}
+ if(a==='plSem'&&x){const c=plC(),S=plSemDe0(x),O=['m','t','mt','-'],i=+k;if(plSinEnt(i))return true;S.a[i]=O[(O.indexOf(S.a[i])+1)%O.length];c.sem[id]=S.a;plCfgGuarda();pintar();return true}
  if(a==='plSemQuita'){delete plC().sem[id];plCfgGuarda();pintar();return true}
  return false}
 function plCambio(el){const d=PL.dia||hoyLocal(),c=plC();
@@ -2301,6 +2305,7 @@ function plCambio(el){const d=PL.dia||hoyLocal(),c=plC();
  if(el.dataset.plmot!=null){const p=PL.dic.prop&&PL.dic.prop.L[+el.dataset.plmot];if(p)p.mot=el.value;return true}
  if(el.dataset.plmin!=null){const p=PL.dic.prop&&PL.dic.prop.L[+el.dataset.plmin];if(p){p.min=el.value===''?null:Math.max(0,Math.round(num(el.value)));if(p.min!=null)p.duda=''}return true}
  if(el.dataset.plini){if(/^\d{2}:\d{2}$/.test(el.value)){c.ini[el.dataset.plini]=el.value;plCfgGuarda()}return true}
+ if(el.dataset.plno!=null){const i=el.dataset.plno,z=c.dias[i]||(c.dias[i]={});if(el.checked)z.no=true;else delete z.no;if(!Object.keys(z).length)delete c.dias[i];plCfgGuarda();pintar();return true}
  if(el.dataset.pldia){const[i,k]=el.dataset.pldia.split('|'),z=c.dias[i]||(c.dias[i]={});if(/^\d{2}:\d{2}$/.test(el.value))z[k]=el.value;else delete z[k];if(!Object.keys(z).length)delete c.dias[i];plCfgGuarda();return true}
  if(el.dataset.plumb){c.umb=Math.max(0,Math.min(30,Math.round(num(el.value))));plCfgGuarda();return true}
  return false}
