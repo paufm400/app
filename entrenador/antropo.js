@@ -70,6 +70,20 @@ function calc(d, dia, nac) {
   const conA = asim.filter(x => x.a != null), mayor = conA.length ? conA.reduce((a, b) => b.a > a.a ? b : a) : null;
   return { s6, s8, grasa, sinGrasa, mg, mlg, peso, en, me, ec, soma, xy: soma ? [ec - en, 2 * me - en - ec] : null, tipo: soma ? tipoSoma(soma) : '', asim, mayor, faltan: ORDEN.filter(k => g(k) == null), edad };
 }
+// Temporada: de septiembre a agosto (la de 2023-24 va del 1-9-2023 al 31-8-2024).
+const MES_INI = 9, tempDe = dia => { const p = pD(dia).map(Number); return p[1] >= MES_INI ? p[0] : p[0] - 1; }, tempLab = a => a + '-' + String(a + 1).slice(2);
+// La medición más cercana a un año antes de la i (entre 9,5 y 14,5 meses antes); con key, solo las que tienen ese sumatorio.
+function haceUn(L, i, R, key) {
+  const t = Date.parse(L[i].dia) - 365.25 * 864e5; let b = -1, bd = 76 * 864e5;
+  for (let j = 0; j < i; j++) { if (key && R[j][key] == null) continue; const d = Math.abs(Date.parse(L[j].dia) - t); if (d < bd) { bd = d; b = j; } }
+  return b;
+}
+// El mejor sumatorio (el más bajo) de cada temporada, de la más antigua a la más nueva.
+function temporadas(L, R, key) {
+  const T = {};
+  L.forEach((it, i) => { if (R[i][key] == null) return; const a = tempDe(it.dia), t = T[a] || (T[a] = { a, lab: tempLab(a), idx: [], mej: i }); t.idx.push(i); if (R[i][key] < R[t.mej][key]) t.mej = i; });
+  return Object.values(T).sort((x, y) => x.a - y.a).map(t => Object.assign(t, { n: t.idx.length, v: R[t.mej][key] }));
+}
 const ordena = L => L.slice().sort((a, b) => a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : (a.t || 0) - (b.t || 0));
 function frase(x) {
   if (!x || x.a == null) return '';
@@ -161,15 +175,23 @@ function vista(items, V, o) {
   if (V.det) { const it = L.find(x => x.id === V.det); if (it) return detalle(it, L, o); V.det = null; }
   if (V.lista) return lista(L, o);
   if (!L.length) return vacio(o);
-  const N = V.suma === 8 ? 8 : 6, key = N === 8 ? 's8' : 's6', R = L.map(it => calc(it.d, it.dia, o.nac)), ia = L.length - 1, A = L[ia], RA = R[ia];
+  const N = V.suma === 8 ? 8 : 6, key = N === 8 ? 's8' : 's6', R = L.map(it => calc(it.d, it.dia, o.nac)), ult = L.length - 1, su = o.quien === 'ent' ? 'Su' : 'Tu';
+  const TT = temporadas(L, R, key);
+  if (V.tcmp != null) { const j = TT.findIndex(t => t.a === +V.tcmp); if (j > 0) { V.base = L[TT[j].mej].id; V.comp = L[TT[j - 1].mej].id; } V.tcmp = null; V.elige = false; }
+  let ia = V.base ? L.findIndex(x => x.id === V.base) : -1; if (ia < 0) ia = ult;
+  const esUlt = ia === ult, A = L[ia], RA = R[ia];
   let ci = V.comp ? L.findIndex(x => x.id === V.comp) : -1; if (ci < 0 || ci >= ia) ci = ia - 1;
-  const C = ci >= 0 ? L[ci] : null, RC = C ? R[ci] : null;
+  const C = ci >= 0 ? L[ci] : null, RC = C ? R[ci] : null, h1 = ia > 0 ? haceUn(L, ia, R, null) : -1;
   const mesRep = {}; L.forEach(it => { const m = fMesC(it.dia); mesRep[m] = (mesRep[m] || 0) + 1; });
-  const et = it => mesRep[fMesC(it.dia)] > 1 ? fDia(it.dia) : fMesC(it.dia), cFe = C ? et(C) : '';
+  const et = it => mesRep[fMesC(it.dia)] > 1 ? fDia(it.dia) : fMesC(it.dia), cFe = C ? et(C) : '', etA = et(A), nA = esUlt ? 'Ahora' : etA;
   let mej = -1; R.forEach((x, i) => { if (x[key] != null && (mej < 0 || x[key] < R[mej][key])) mej = i; });
-  let h = '<p class="ts-sub">Cineantropometría (ISAK) · ' + L.length + (L.length === 1 ? ' medición' : ' mediciones' + ' desde ' + fMes(L[0].dia)) + ' · la última, ' + fDiaL(A.dia) + '</p>';
-  if (RA.faltan.length) h += '<div class="ts-aviso">A la última medición le faltan ' + RA.faltan.length + (RA.faltan.length === 1 ? ' medida' : ' medidas') + ': ' + esc(RA.faltan.slice(0, 6).map(k => NOM[k].toLowerCase()).join(', ') + (RA.faltan.length > 6 ? '…' : '.')) + (puedeCambiar(A, o) && o.puede ? ' ' + '<button class="ts-lnk" data-act="anEditar" data-arg="' + esc(A.id) + '">Completarla</button>' : '') + '</div>';
-  if (C) h += '<div class="an-grupo"><span class="an-gt">Comparar «ahora» (' + esc(et(A)) + ') con:</span><div class="ts-pills">' + L.slice(0, -1).map((it, i) => ({ it, i })).reverse().map(({ it, i }) => '<button type="button" data-act="anv" data-arg="comp:' + esc(it.id) + '" aria-pressed="' + (i === ci) + '">' + (i === mej ? '★ ' : '') + esc(et(it)) + '</button>').join('') + '</div></div>';
+  let h = '<p class="ts-sub">Cineantropometría (ISAK) · ' + L.length + (L.length === 1 ? ' medición' : ' mediciones' + ' desde ' + fMes(L[0].dia)) + ' · la última, ' + fDiaL(L[ult].dia) + '</p>';
+  if (L.length > 2) h += '<div class="an-grupo"><span class="an-gt">Medición principal:</span><div class="an-base"><b>' + esc(fDiaL(A.dia)) + '</b><small>' + (esUlt ? 'la última' : 'no es la última') + '</small>'
+    + btnV('elige', V.elige ? 'Cerrar' : 'Elegir otra') + (esUlt ? '' : btnV('base:', 'Volver a la última')) + '</div>'
+    + (V.elige ? '<div class="ts-pills">' + L.map((it, i) => ({ it, i })).reverse().map(({ it, i }) => '<button type="button" data-act="anv" data-arg="base:' + esc(it.id) + '" aria-pressed="' + (i === ia) + '">' + (i === mej ? '★ ' : '') + esc(et(it)) + '</button>').join('') + '</div>' : '') + '</div>';
+  if (RA.faltan.length) h += '<div class="ts-aviso">' + (esUlt ? 'A la última medición' : 'A la medición del ' + esc(fDiaL(A.dia))) + ' le faltan ' + RA.faltan.length + (RA.faltan.length === 1 ? ' medida' : ' medidas') + ': ' + esc(RA.faltan.slice(0, 6).map(k => NOM[k].toLowerCase()).join(', ') + (RA.faltan.length > 6 ? '…' : '.')) + (puedeCambiar(A, o) && o.puede ? ' ' + '<button class="ts-lnk" data-act="anEditar" data-arg="' + esc(A.id) + '">Completarla</button>' : '') + '</div>';
+  if (C) h += '<div class="an-grupo"><span class="an-gt">Comparar ' + (esUlt ? '«ahora» (' + esc(etA) + ')' : 'la de ' + esc(etA)) + ' con:</span><div class="ts-pills">' + L.slice(0, ia).map((it, i) => ({ it, i })).reverse().map(({ it, i }) => '<button type="button" data-act="anv" data-arg="comp:' + esc(it.id) + '" aria-pressed="' + (i === ci) + '">' + (i === mej ? '★ ' : '') + esc(et(it)) + (i === h1 ? ' · hace 1 año' : '') + '</button>').join('') + '</div></div>';
+  else if (L.length > 1) h += '<p class="ts-sub">Es la primera medición: no hay ninguna anterior con la que compararla.</p>';
   h += '<div class="an-grupo"><span class="an-gt">Sumatorio de pliegues:</span><div class="ts-seg an-seg2">' + btnV('suma:6', 'Σ 6', N === 6, 'an-sb') + btnV('suma:8', 'Σ 8', N === 8, 'an-sb') + '</div><p class="ts-sub">' + (N === 8 ? 'Σ 8: bicipital, tricipital, subescapular, supraespinal, iliocrestal, abdominal, muslo y pantorrilla. El % de grasa (Carter) se calcula siempre con Σ 6.' : 'Σ 6: los de Carter (sin bicipital ni iliocrestal). Con Σ 8 se suman los dos.') + '</p></div>';
   // resumen
   const som = x => x.soma ? x.soma.map(v => n(v, 1)).join(' · ') : '—';
@@ -180,19 +202,30 @@ function vista(items, V, o) {
     + kp(N === 8 ? 'Grasa (Carter, con Σ 6)' : 'Grasa (Carter)', RA.grasa, RC && RC.grasa, 1, ' %', 'menos', cFe, RA.grasa == null ? RA.sinGrasa : '')
     + kp('Masa libre de grasa', RA.mlg, RC && RC.mlg, 1, ' kg', 'mas', cFe, RA.mlg == null ? (RA.grasa == null ? 'con el % de grasa' : 'falta el peso') : '')
     + '<div><span>Somatotipo</span><b>' + som(RA) + '</b><small>' + esc(RA.tipo || 'endo · meso · ecto') + (RC && RC.soma ? ' · ' + esc(cFe) + ': ' + som(RC) : '') + '</small></div>'
-    + (M ? '<div><span>Tu mejor Σ ' + N + '</span><b>' + n(M[key], 1) + ' mm</b><small>' + esc(fMes(L[mej].dia)) + (mej !== ia && RA[key] != null ? ' · ahora <em class="an-neu">' + sg(RA[key] - M[key], 1) + ' mm</em>' : mej === ia ? ' · es la de ahora' : '') + '</small></div>' : '')
-    + '</div><p class="ts-sub">Cambio = ahora − comparación. Un cambio no es, por sí solo, una mejora.</p></div>';
+    + (M ? '<div><span>Tu mejor Σ ' + N + '</span><b>' + n(M[key], 1) + ' mm</b><small>' + esc(fMes(L[mej].dia)) + (mej !== ia && RA[key] != null ? ' · ' + (esUlt ? 'ahora' : esc(etA)) + ' <em class="an-neu">' + sg(RA[key] - M[key], 1) + ' mm</em>' : mej === ia ? (esUlt ? ' · es la de ahora' : ' · es esta') : '') + '</small></div>' : '')
+    + '</div><p class="ts-sub">Cambio = ' + (esUlt ? 'ahora' : esc(etA)) + ' − comparación. Un cambio no es, por sí solo, una mejora.</p></div>';
   // evolución del sumatorio
   if (L.length > 1 && R.filter(x => x[key] != null).length > 1) {
     h += '<div class="ts-card"><div class="ts-ch"><h3>Σ ' + N + ' pliegues (mm)</h3>' + (M ? '<span class="an-best">★ Tu mejor: ' + n(M[key], 1) + ' · ' + esc(fMes(L[mej].dia)) + '</span>' : '') + '</div>'
       + evoSvg(L.map((it, i) => ({ v: R[i][key], l: et(it), mejor: i === mej, comp: i === ci, ahora: i === ia })), { titulo: 'Evolución del sumatorio de ' + N + ' pliegues' })
       + '<p class="ts-ley"><i class="an-dot" style="background:' + VE + '"></i>Tu mejor (menos pliegues)<i class="an-ring"></i>Con la que comparas</p></div>';
   }
+  // por temporadas: el mejor Σ de cada una y el cambio frente a la anterior
+  if (TT.length > 1) {
+    const MB = TT.reduce((a, t) => t.v < a.v ? t : a);
+    h += '<div class="ts-card"><h3>Por temporadas · Σ ' + N + ' (mm)</h3><p class="ts-sub">' + su + ' mejor Σ ' + N + ' de cada temporada (de septiembre a agosto) y el cambio frente a la temporada anterior.</p>'
+      + evoSvg(TT.map(t => ({ v: t.v, l: t.lab, mejor: t === MB, comp: false, ahora: t.idx.indexOf(ia) >= 0 })), { titulo: 'Mejor sumatorio de ' + N + ' pliegues de cada temporada' })
+      + '<div class="an-tem"><div class="an-th"><span>Temporada</span><span>Mejor Σ ' + N + '</span><span>Cambio</span><span></span></div>'
+      + TT.map((t, j) => { const p = j > 0 ? TT[j - 1] : null, d = p ? t.v - p.v : null;
+        return '<div><span><b>' + t.lab + '</b><small>' + t.n + (t.n === 1 ? ' medición' : ' mediciones') + '</small></span><span><b>' + (t === MB ? '★ ' : '') + n(t.v, 1) + '</b><small>' + esc(fDiaL(L[t.mej].dia)) + '</small></span><em class="' + (d == null ? 'an-neu' : difCls(d, 'menos')) + '">' + (d == null ? '' : sg(d, 1)) + '</em>'
+          + (p ? '<button type="button" class="ts-lnk" data-act="anv" data-arg="tcmp:' + t.a + '" aria-label="Comparar la mejor de ' + t.lab + ' con la mejor de ' + p.lab + '">Comparar</button>' : '<span></span>') + '</div>'; }).reverse().join('')
+      + '</div><p class="ts-sub">«Comparar» pone arriba la mejor de esa temporada frente a la mejor de la anterior. Un cambio no es, por sí solo, una mejora.</p></div>';
+  }
   // pliegue a pliegue
   const PK = N === 8 ? PLI : S6K, va = PK.map(k => num(A.d[k])), vc = PK.map(k => C ? num(C.d[k]) : null), todas = va.concat(vc).filter(v => v != null);
   if (todas.length) {
     const lo = Math.max(0, Math.floor(Math.min(...todas) - 1)), hi = Math.max(...todas) * 1.08, w = v => Math.max(3, (v - lo) / (hi - lo) * 100).toFixed(1);
-    h += '<div class="ts-card"><h3>Pliegue a pliegue (mm)</h3><p class="ts-ley"><i class="an-dot" style="background:' + AZ + '"></i>Ahora' + (C ? '<i class="an-dot" style="background:' + NA + '"></i>' + esc(fDiaL(C.dia)) : '') + '</p><div class="an-pls">'
+    h += '<div class="ts-card"><h3>Pliegue a pliegue (mm)</h3><p class="ts-ley"><i class="an-dot" style="background:' + AZ + '"></i>' + (esUlt ? 'Ahora' : esc(fDiaL(A.dia))) + (C ? '<i class="an-dot" style="background:' + NA + '"></i>' + esc(fDiaL(C.dia)) : '') + '</p><div class="an-pls">'
       + PK.map((k, j) => {
         const a = va[j], c = vc[j], d = a != null && c != null ? a - c : null;
         const bar = (v, col) => v == null ? '<div class="an-bar"><span class="an-sin">—</span></div>' : '<div class="an-bar"><i style="width:' + w(v) + '%;background:' + col + '"></i><b>' + n(v, 1) + '</b></div>';
@@ -203,18 +236,18 @@ function vista(items, V, o) {
   // somatocarta
   if (RA.xy) {
     const zoom = V.zoom !== false, tod = !!V.todas, P = [];
-    L.forEach((it, i) => { if (!R[i].xy) return; const que = i === ia ? 'ahora' : i === ci ? 'comp' : tod ? 'otro' : null; if (que || tod) P.push({ xy: R[i].xy, que: que || 'otro', l: i === ia ? 'Ahora · ' + et(it) : et(it) }); });
-    const tab = [['Ahora', RA, 'an-az']].concat(RC && RC.soma ? [[cFe, RC, 'an-na']] : []);
+    L.forEach((it, i) => { if (!R[i].xy) return; const que = i === ia ? 'ahora' : i === ci ? 'comp' : tod ? 'otro' : null; if (que || tod) P.push({ xy: R[i].xy, que: que || 'otro', l: i === ia && esUlt ? 'Ahora · ' + et(it) : et(it) }); });
+    const tab = [[nA, RA, 'an-az']].concat(RC && RC.soma ? [[cFe, RC, 'an-na']] : []);
     h += '<div class="ts-card"><div class="ts-ch"><h3>Somatocarta (Heath-Carter)</h3>' + btnV('zoom', zoom ? 'Ver entera' : 'Acercar', null, 'ts-btn ts-sec an-pq') + '</div>'
       + somaSvg(P, zoom)
       + (L.filter((x, i) => R[i].xy).length > 2 ? btnV('todas', tod ? 'Solo ahora y la comparación' : 'Ver todas mis mediciones', null) : '')
       + '<div class="ts-tab ts-t4 an-soma"><div><span></span><span>Endo</span><span>Meso</span><span>Ecto</span></div>'
       + tab.map(([t, x, cl]) => '<div><span class="' + cl + '">' + esc(t) + '</span><b>' + n(x.en, 1) + '</b><b>' + n(x.me, 1) + '</b><b>' + n(x.ec, 1) + '</b></div>').join('')
       + (RC && RC.soma ? '<div><span>Cambio</span><b>' + sg(RA.en - RC.en, 1) + '</b><b>' + sg(RA.me - RC.me, 1) + '</b><b>' + sg(RA.ec - RC.ec, 1) + '</b></div>' : '') + '</div>'
-      + '<p class="ts-nota">Ahora: <b>' + esc(RA.tipo) + '</b>' + (RC && RC.tipo && RC.tipo !== RA.tipo ? ' (' + esc(cFe) + ': ' + esc(RC.tipo.toLowerCase()) + ')' : '') + '.</p></div>';
+      + '<p class="ts-nota">' + esc(nA) + ': <b>' + esc(RA.tipo) + '</b>' + (RC && RC.tipo && RC.tipo !== RA.tipo ? ' (' + esc(cFe) + ': ' + esc(RC.tipo.toLowerCase()) + ')' : '') + '.</p></div>';
   } else if (R.some(x => x.xy)) {
     const falt = ['alt', 'peso', 'tri', 'sub', 'sup', 'hum', 'fem', 'brc', 'pan_d', 'pnt'].filter(k => num(A.d[k]) == null);
-    h += '<div class="ts-card"><h3>Somatocarta (Heath-Carter)</h3><p class="ts-nota">Para el somatotipo de la última medición faltan: ' + esc(falt.map(k => NOM[k].toLowerCase()).join(', ')) + '. Cuando esté completa, saldrá aquí con las anteriores.</p></div>';
+    h += '<div class="ts-card"><h3>Somatocarta (Heath-Carter)</h3><p class="ts-nota">Para el somatotipo de ' + (esUlt ? 'la última medición' : 'esta medición') + ' faltan: ' + esc(falt.map(k => NOM[k].toLowerCase()).join(', ')) + '. Cuando esté completa, saldrá aquí con las anteriores.</p></div>';
   }
   // perímetros D/I
   const per = RA.asim.filter(x => x.d != null || x.i != null);
@@ -258,8 +291,12 @@ function detalle(it, L, o) {
   return h;
 }
 function nav(arg, V) {
-  const [a, b] = String(arg).split(':');
+  const s = String(arg), i = s.indexOf(':'), a = i < 0 ? s : s.slice(0, i), b = i < 0 ? '' : s.slice(i + 1);
   if (a === 'comp') V.comp = b;
+  else if (a === 'base') { V.base = b; V.elige = false; }
+  else if (a === 'elige') V.elige = !V.elige;
+  else if (a === 'tcmp') V.tcmp = b;
+  else if (a === 'gord') V.gord = b;
   else if (a === 'suma') V.suma = +b === 8 ? 8 : 6;
   else if (a === 'zoom') V.zoom = V.zoom === false;
   else if (a === 'todas') V.todas = !V.todas;
@@ -369,6 +406,40 @@ function resumen(items, nac) {
   const A = L[L.length - 1], X = calc(A.d, A.dia, nac);
   return fDiaL(A.dia) + (X.s6 != null ? ' · Σ6 ' + n(X.s6, 1) + ' mm' : '') + (X.peso ? ' · ' + n(X.peso, 1) + ' kg' : '') + ' · ' + L.length + (L.length === 1 ? ' medición' : ' mediciones');
 }
+// ---------- el grupo (app del entrenador) ----------
+// AT: [{id, nombre, sub, nac, items (null mientras carga), err}] · V: {suma, gord}. Cada fila abre su antropometría (data-act="ganAt").
+function grupo(AT, V) {
+  const N = V.suma === 8 ? 8 : 6, key = N === 8 ? 's8' : 's6', ord = ['sum', 'cam', 'fec', 'nom'].indexOf(V.gord) >= 0 ? V.gord : 'sum';
+  const F = [], sinMed = [], car = [], mal = [];
+  (AT || []).forEach(x => {
+    if (x.items == null) { (x.err ? mal : car).push(x); return; }
+    const L = ordena(x.items), R = L.map(it => calc(it.d, it.dia, x.nac)), ok = L.map((it, i) => i).filter(i => R[i][key] != null);
+    if (!ok.length) { sinMed.push(x); return; }
+    const u = ok[ok.length - 1]; let mej = ok[0]; ok.forEach(i => { if (R[i][key] < R[mej][key]) mej = i; });
+    const h = haceUn(L, u, R, key), pr = ok.length > 1 ? ok[ok.length - 2] : -1, ref = h >= 0 ? h : pr;
+    F.push({ x, L, u, mej, ref, anio: h >= 0, v: R[u][key], vm: R[mej][key], d: ref >= 0 ? R[u][key] - R[ref][key] : null, dia: L[u].dia });
+  });
+  const cmpN = (a, b) => String(a.x.nombre).localeCompare(String(b.x.nombre), 'es');
+  F.sort(ord === 'nom' ? cmpN : ord === 'fec' ? (a, b) => (a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : cmpN(a, b)) : ord === 'cam' ? (a, b) => (a.d == null) - (b.d == null) || (a.d || 0) - (b.d || 0) || cmpN(a, b) : (a, b) => a.v - b.v || cmpN(a, b));
+  const bg = (arg, t, on) => '<button type="button" class="' + (arg.slice(0, 5) === 'suma:' ? 'an-sb' : '') + '" data-act="gan" data-arg="' + esc(arg) + '" aria-pressed="' + !!on + '">' + t + '</button>';
+  let o = '<div class="an-grupo"><span class="an-gt">Sumatorio de pliegues:</span><div class="ts-seg an-seg2">' + bg('suma:6', 'Σ 6', N === 6) + bg('suma:8', 'Σ 8', N === 8) + '</div></div>'
+    + '<div class="an-grupo"><span class="an-gt">Ordenar por:</span><div class="ts-pills">' + [['sum', 'Σ más bajo'], ['cam', 'Más baja en un año'], ['fec', 'Hace más que no se mide'], ['nom', 'Nombre']].map(([k, t]) => bg('gord:' + k, t, ord === k)).join('') + '</div></div>';
+  if (F.length) {
+    const vs = F.map(f => f.v).concat(F.map(f => f.vm)), lo = Math.max(0, Math.floor(Math.min(...vs) - 2)), hi = Math.max(...vs) * 1.06, w = v => Math.max(2, (v - lo) / (hi - lo) * 100).toFixed(1);
+    o += '<div class="ts-card"><h3>Σ ' + N + ' de su última medición (mm)</h3><div class="an-gl">'
+      + F.map(f => { const lab = f.d == null ? 'solo una' : f.anio ? 'en 1 año' : 'desde ' + fMesC(f.L[f.ref].dia);
+        return '<button type="button" class="an-ga" data-act="ganAt" data-arg="' + esc(f.x.id) + '"><span class="an-gn"><b>' + esc(f.x.nombre) + '</b><small>' + esc([f.x.sub, fDiaL(f.dia)].filter(Boolean).join(' · ')) + '</small></span>'
+          + '<span class="an-gbar"><i style="width:' + w(f.v) + '%"></i>' + (f.mej !== f.u ? '<u style="left:' + w(f.vm) + '%" title="Su mejor"></u>' : '') + '<b>' + n(f.v, 1) + '</b></span>'
+          + '<span class="an-gd"><em class="' + (f.d == null ? 'an-neu' : difCls(f.d, 'menos')) + '">' + (f.d == null ? '—' : sg(f.d, 1)) + '</em><small>' + esc(lab) + '</small></span>'
+          + '<small class="an-gm">' + (f.mej === f.u ? '★ Es su mejor Σ ' + N : 'Su mejor: ' + n(f.vm, 1) + ' (' + esc(fMesC(f.L[f.mej].dia)) + ') · ' + sg(f.v - f.vm, 1) + ' mm') + '</small></button>'; }).join('')
+      + '</div><p class="ts-ley"><i class="an-dot" style="background:' + AZ + '"></i>Su última<i class="an-tk"></i>Su mejor</p>'
+      + '<p class="ts-sub">' + (lo > 0 ? 'Las barras empiezan en ' + lo + ' mm. ' : '') + 'El cambio es frente a su medición de hace un año (de 9,5 a 14,5 meses antes); si no la hay, frente a la anterior. Un cambio no es, por sí solo, una mejora.</p></div>';
+  } else if (!car.length) o += '<div class="ts-card"><p class="ts-nota">Ninguno tiene todavía una medición con los ' + N + ' pliegues.</p></div>';
+  if (car.length) o += '<p class="ts-sub" style="text-align:center">Cargando ' + car.length + (car.length === 1 ? ' atleta' : ' atletas') + '…</p>';
+  if (sinMed.length) o += '<p class="ts-nota">Sin mediciones con los ' + N + ' pliegues: ' + esc(sinMed.map(x => x.nombre).join(', ')) + '.</p>';
+  if (mal.length) o += '<p class="ts-nota">No se han podido cargar: ' + esc(mal.map(x => x.nombre).join(', ')) + '. <button type="button" class="ts-lnk" data-act="ganRe">Reintentar</button></p>';
+  return o;
+}
 const CSS = '.an-grupo{display:flex;flex-direction:column;gap:6px}.an-gt{font-size:13px;font-weight:700;color:var(--mut)}.an-seg2{grid-template-columns:1fr 1fr}.an-seg2 .an-sb{min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-size:15px;font-weight:800;cursor:pointer}.an-seg2 .an-sb[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(29,35,48,.18)}'
   + '.an-kpis{display:grid;grid-template-columns:1fr 1fr;gap:6px}.an-kpis div{background:var(--chip);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:1px;min-width:0}.an-kpis span{font-size:12px;color:var(--mut);font-weight:700}.an-kpis b{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}.an-kpis small{font-size:11.5px;color:var(--mut);line-height:1.35}'
   + '.an-kpis em,.an-pl em{font-style:normal;font-weight:800}.an-mej{color:#15803d}.an-peor{color:#b45309}.an-neu{color:var(--mut)}.an-best{font-size:12px;font-weight:800;color:#15803d}.an-az{color:#2f5fd0!important;font-weight:800!important}.an-na{color:#c2410c!important;font-weight:800!important}'
@@ -381,6 +452,12 @@ const CSS = '.an-grupo{display:flex;flex-direction:column;gap:6px}.an-gt{font-si
   + '.an-f1{display:grid;grid-template-columns:1fr 96px 30px;gap:8px;align-items:center}.an-f2{display:grid;grid-template-columns:1fr 84px 84px;gap:8px;align-items:center}.an-f1 label,.an-f2>div{display:flex;flex-direction:column;font-size:14px;min-width:0}.an-f1 small,.an-f2 small{font-size:11.5px;color:var(--mut)}.an-cab span{font-size:12px;font-weight:700;color:var(--mut);text-align:center}.an-u{font-size:12px;color:var(--mut);font-weight:700}'
   + '.an-in{width:100%;min-width:0;min-height:44px;box-sizing:border-box;border-radius:10px;padding:0 6px;font-family:inherit;font-size:17px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;color:var(--ink);border:1px solid var(--line);background:var(--card)}.an-in.an-sig{border:2px solid var(--pri);background:#f3f6fe}.an-in.an-avi{border:2px solid #f59e0b;background:#fff7ed}.an-in:focus{outline:3px solid #93b4ff;outline-offset:1px}'
   + '.an-av{margin:-2px 0 0;font-size:12.5px;font-weight:700;color:#9a3412}.an-calc{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px}'
+  + '.an-base{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.an-base b{font-size:15px}.an-base small{font-size:12px;color:var(--mut)}'
+  + '.an-tem{display:flex;flex-direction:column}.an-tem>div{display:grid;grid-template-columns:1fr 1fr 62px 78px;gap:6px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}.an-tem>div>span{display:flex;flex-direction:column;min-width:0}.an-tem small{font-size:11.5px;color:var(--mut)}.an-tem b{font-variant-numeric:tabular-nums}.an-tem em{font-style:normal;font-weight:800;text-align:right}.an-tem .an-th{border-top:0;font-size:12px;font-weight:700;color:var(--mut);padding-top:0}.an-tem .ts-lnk{justify-self:end}'
+  + '.an-gl{display:flex;flex-direction:column}.an-ga{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.3fr) 58px;gap:4px 8px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:9px 0;color:inherit;font:inherit;cursor:pointer}.an-ga:first-child{border-top:0}'
+  + '.an-gn{display:flex;flex-direction:column;min-width:0}.an-gn b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.an-gn small,.an-gd small{font-size:11.5px;color:var(--mut)}.an-gm{grid-column:1/-1;font-size:11.5px;color:var(--mut)}'
+  + '.an-gbar{position:relative;display:flex;align-items:center;gap:5px;height:18px}.an-gbar i{display:block;height:13px;border-radius:4px;background:#2f5fd0}.an-gbar u{position:absolute;top:0;width:3px;height:18px;margin-left:-1.5px;border-radius:2px;background:#16a34a}.an-gbar b{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}'
+  + '.an-gd{display:flex;flex-direction:column;align-items:flex-end}.an-gd em{font-style:normal;font-weight:800;font-size:14px}.an-tk{display:inline-block;width:3px;height:12px;border-radius:2px;background:#16a34a;margin-left:10px;vertical-align:-1px}'
   + '@media (prefers-color-scheme:dark){.an-mej{color:#4ade80}.an-peor{color:#fbbf24}.an-best{color:#4ade80}.an-alto{background:#3a2a0a;color:#fde68a}.an-in.an-sig{background:#1c2540}.an-in.an-avi{background:#3a2a0a}.an-av{color:#fbbf24}.an-az{color:#93b4ff!important}.an-na{color:#fdba74!important}}';
-G.AN = { ORDEN, NOM, UNI, SECS, calc, tipoSoma, vista, nav, form, refresca, input, clic, tecla, valida, limpia, desde, nuevo, antesDe, filaHoja, resumen, ordena, fDiaL, CSS };
+G.AN = { ORDEN, NOM, UNI, SECS, calc, tipoSoma, vista, grupo, temporadas, haceUn, tempDe, nav, form, refresca, input, clic, tecla, valida, limpia, desde, nuevo, antesDe, filaHoja, resumen, ordena, fDiaL, CSS };
 })(typeof window !== 'undefined' ? window : globalThis);

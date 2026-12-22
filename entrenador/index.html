@@ -177,7 +177,7 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.45';
+const VERSION='Entrenador v1.46';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -238,7 +238,7 @@ const colSeg=c=>/^#[0-9a-fA-F]{3,8}$/.test(String(c||''))?c:'#94a3b8';
 
 // ---------- estado ----------
 (function(){const st=document.createElement('style');st.textContent=TS.CSS+AN.CSS+LZ.CSS+SL.CSS+EG.CSS+DZ.CSS;document.head.appendChild(st)})();
-const R={cfg:null,L:null,hoy:null,regs:{},planes:{},rev:{off:{},foff:{},abre:'todo',um:Object.assign({},UM0),visto:{},leido:{},que:{}},miFirma:true,tests:null,testsErr:'',les:null,lesErr:'',sal:null,salErr:'',cal:null,calErr:'',ab:null,ocup:false,sf:null,srng:'mes',tsg:{ver:'rev',filtro:'todo',dia:null,k:null},tv:{sec:'carrera',sub:'resumen'},eq:{v:1,grupos:GR0.slice(),at:{}},ft:'hoy',semF:0,rzf:'todas',gf:{g:'',h:''},gv:{modo:'uno',dato:'rd',per:'d14',g:'',h:''},regsDesde:null,regsErr:null,tf:null,tfAt:null,an:{},anErr:{},anCar:{},av:{},af:null,afAt:null,
+const R={cfg:null,L:null,hoy:null,regs:{},planes:{},rev:{off:{},foff:{},abre:'todo',um:Object.assign({},UM0),visto:{},leido:{},que:{}},miFirma:true,tests:null,testsErr:'',les:null,lesErr:'',sal:null,salErr:'',cal:null,calErr:'',ab:null,ocup:false,sf:null,srng:'mes',tsg:{ver:'rev',filtro:'todo',dia:null,k:null},tv:{sec:'carrera',sub:'resumen'},eq:{v:1,grupos:GR0.slice(),at:{}},ft:'hoy',semF:0,rzf:'todas',gf:{g:'',h:''},gv:{modo:'uno',dato:'rd',per:'d14',g:'',h:''},gav:{suma:6,gord:'sum',g:''},regsDesde:null,regsErr:null,tf:null,tfAt:null,an:{},anErr:{},anCar:{},av:{},af:null,afAt:null,
  dia:null,filtro:'todo',vista:'hoy',sel:null,verVerdes:false,cargando:false,err:'',t:0,
  ag:null,agErr:'',agvis:{},agpub0:null,doc:null,docErr:'',iv:{},ivErr:'',ivQuedan:0,verAlm:0,cv:{pest:'yo',mes:null,sel:null,sem:0,at:null,f:null,sf:null,stf:null,gcal:null,cop:null},dcv:{f:'todo',at:null}};
 
@@ -486,7 +486,7 @@ const ICO={hoy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
  ts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
  gr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 8-8"/><path d="M3 21h18"/></svg>',
  aj:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>'};
-function tabs(){const t=R.yo?[['hoy','Revisión',ICO.hoy]].concat((R.L||[]).some(x=>pv(x,'tests'))?[['tests','Tests',ICO.ts]]:[]).concat([['atletas','Atletas',ICO.atl],['ajustes','Tú',ICO.aj]]):[['hoy','Revisión',ICO.hoy],['grupo','Grupo',ICO.gr],['tests','Tests',ICO.ts],['atletas','Atletas',ICO.atl],['ajustes','Ajustes',ICO.aj]],v=R.vista==='ftests'&&R.volverFt==='tests'?'tests':R.vista==='ficha'||R.vista==='ftests'||R.vista==='fantro'||R.vista==='aform'?'atletas':R.vista==='tform'?(R.volverTf==='tests'?'tests':R.volverTf==='refs'?'ajustes':'atletas'):R.vista==='cal'||R.vista==='docs'||R.vista==='lista'||R.vista==='lhor'?'hoy':R.vista==='pers'||R.vista==='fic'||R.vista==='refs'||R.vista==='pista'?'ajustes':R.vista,np=R.yo&&!(R.L||[]).some(x=>pv(x,'testsE'))?0:pendientes().length;
+function tabs(){const t=R.yo?[['hoy','Revisión',ICO.hoy]].concat((R.L||[]).some(x=>pv(x,'tests'))?[['tests','Tests',ICO.ts]]:[]).concat([['atletas','Atletas',ICO.atl],['ajustes','Tú',ICO.aj]]):[['hoy','Revisión',ICO.hoy],['grupo','Grupo',ICO.gr],['tests','Tests',ICO.ts],['atletas','Atletas',ICO.atl],['ajustes','Ajustes',ICO.aj]],v=R.vista==='ftests'&&R.volverFt==='tests'?'tests':R.vista==='gantro'?(R.volverGA==='grupo'&&!R.yo?'grupo':'atletas'):R.vista==='ficha'||R.vista==='ftests'||R.vista==='fantro'||R.vista==='aform'?'atletas':R.vista==='tform'?(R.volverTf==='tests'?'tests':R.volverTf==='refs'?'ajustes':'atletas'):R.vista==='cal'||R.vista==='docs'||R.vista==='lista'||R.vista==='lhor'?'hoy':R.vista==='pers'||R.vista==='fic'||R.vista==='refs'||R.vista==='pista'?'ajustes':R.vista,np=R.yo&&!(R.L||[]).some(x=>pv(x,'testsE'))?0:pendientes().length;
  return '<nav class="tabs" aria-label="Secciones">'+t.map(([k,n,i])=>'<button data-act="vista" data-arg="'+k+'"'+(v===k?' aria-current="page"':'')+'>'+i+n+(k==='tests'&&np?'<span class="bad" aria-label="'+np+' pendientes">'+np+'</span>':'')+'</button>').join('')+'</nav>'}
 function cab(peq,tit,der){return '<header class="top"><div class="tx"><small>'+peq+'</small><h1>'+tit+'</h1></div>'+(der||'')+'</header>'}
 const btnAct=()=>'<button class="ibtn" data-act="recargar" aria-label="Actualizar"'+(R.cargando?' disabled':'')+'>'+(R.cargando?'…':'↻')+'</button>';
@@ -628,6 +628,7 @@ function vAtletas(){const d=R.hoy,L=(R.L||[]).slice().sort((a,b)=>(a.activo===fa
  let o=cab((R.yo?esc(R.yo.nom):'Entrenador')+(estPie()?' · '+estPie():''),R.yo?'Tus atletas':'Atletas',btnAct())+'<main class="wrap">';
  if(!R.L)return o+'<div class="card"><div class="giro"></div></div></main>';
  if(!L.length)return o+'<div class="card"><p class="mut">'+(R.yo?'Aún no tienes atletas: salen cuando el entrenador te asigne un grupo o cuando un atleta te dé acceso.':'Aún no hay atletas en la app. Los añades en el Cuantificador › Grupo («Crear su código»).')+'</p></div></main>';
+ if(L.some(antroOk))o+='<button class="btn sec" data-act="ganIr" data-arg="atletas">Antropometría de todos ›</button>';
  o+='<div class="card">'+L.map(x=>{const e=estadoAlta(x),a=altaOk(x)&&x.activo!==false?analiza(x,d):null;
   const st=a?(a.estado==='nosal'?(R.yo?'':'Sin salud'):a.b?'Readiness '+Math.round(a.rd):'Sin contestar hoy'):'';
   return '<div class="fl">'+(a?'<span class="dot d-'+a.estado+'"></span>':'<span class="dot" style="background:transparent"></span>')+
@@ -1053,6 +1054,7 @@ function vGrupoT(){const G=R.gv,act=(R.L||[]).filter(x=>x.activo!==false&&altaOk
  let o=cab('Entrenador'+(estPie()?' · '+estPie():''),'El grupo',btnAct())+'<main class="wrap">';
  if(!R.L)return o+'<div class="card"><div class="giro"></div></div></main>';
  o+='<p class="mut" style="margin:0 4px">Tendencias, comparar grupos y horarios, y molestias que se repiten. Solo atletas con el alta hecha que comparten su salud.</p>';
+ if((R.L||[]).some(antroOk))o+='<button class="btn sec" data-act="ganIr" data-arg="grupo">Antropometría del grupo ›</button>';
  if(!act.length)return o+'<div class="card"><p class="mut">Aún no hay ninguno. Cuando entren, firmen y digan que sí a la 2 del anexo 3, aquí verás sus tendencias.</p></div></main>';
  const pill=(act2,k,n,on)=>'<button class="pill" data-act="'+act2+'" data-arg="'+esc(k)+'" aria-pressed="'+on+'">'+n+'</button>';
  o+='<div class="pills" role="group" aria-label="Cómo verlo">'+[['uno','Un grupo'],['grupos','Comparar grupos'],['horario','Mañana y tarde']].map(([k,n])=>pill('gv','modo:'+k,n,G.modo===k)).join('')+'</div>';
@@ -2515,6 +2517,23 @@ function vFAntro(){const x=atDe(R.sel),its=R.an[R.sel],err=R.anErr[R.sel],sal=R.
  if(!its){if(!err&&!R.anCar[R.sel])setTimeout(()=>cargarAntro(R.sel),0);
   return o+(err?'<div class="card"><p>'+(err==='accion'?'Pega el almacén 3 en tu Google.':err==='sinSalud'?'No comparte sus datos de salud.':'No se ha podido cargar. Comprueba la conexión.')+'</p><button class="btn sec" data-act="verAntro" data-arg="'+x.id+'">Reintentar</button></div>':'<p class="mut" style="text-align:center">Cargando sus mediciones…</p>')+'</main>'}
  return o+AN.vista(its,R.av,{quien:'ent',puede:anE,nac:(x.ficha||{}).nac,pid:R.yo?R.yo.id:null})+'</main>'}
+// ---- antropometría de todo el grupo (Entrenador v1.46): el Σ 6 o Σ 8 de la última medición de cada uno, su mejor y el cambio en un año.
+// Solo quienes comparten su salud (sí a la 2 del anexo 3); el staff, solo los que puede ver con «Antropometría». Se carga atleta a atleta (3 a la vez).
+const antroOk=x=>x.activo!==false&&altaOk(x)&&(R.yo?pv(x,'ant'):!!(x.anexo&&x.anexo.sal==='si'));
+async function cargarAntroGrupo(ids){if(R.ganCar)return;R.ganCar=1;const q=ids.slice();
+ const w=async()=>{while(q.length){const id=q.shift();if(R.an[id]!==undefined||R.anCar[id])continue;await cargarAntro(id);if(R.vista==='gantro')pintar()}};
+ try{await Promise.all([w(),w(),w()])}finally{R.ganCar=0}if(R.vista==='gantro')pintar()}
+function vGAntro(){const G=R.gav,todos=(R.L||[]).filter(antroOk),gs=R.yo?[]:R.eq.grupos.filter(g=>todos.some(x=>grupoDe(x)===g)),g=gs.indexOf(G.g)>=0?G.g:'',L=todos.filter(x=>!g||grupoDe(x)===g);
+ let o='<header class="top"><button class="ibtn" data-act="ganVolver" aria-label="Volver">‹</button><div class="tx"><small>'+(R.yo?'Tus atletas':'El grupo')+'</small><h1>Antropometría</h1></div>'+(todos.length?'<button class="ibtn" data-act="ganRe" data-arg="todo" aria-label="Volver a cargar">↻</button>':'')+'</header><main class="wrap">';
+ if(!R.L)return o+'<div class="card"><div class="giro"></div></div></main>';
+ if(!todos.length)return o+'<div class="card"><p class="mut">'+(R.yo?'Ninguno de tus atletas te deja ver su antropometría.':'Aún no hay ninguno. Salen los que tienen el alta hecha y dicen que sí a la 2 del anexo 3 (datos de salud).')+'</p></div></main>';
+ const falta=L.filter(x=>R.an[x.id]===undefined&&!R.anErr[x.id]&&!R.anCar[x.id]).map(x=>x.id);if(falta.length)setTimeout(()=>cargarAntroGrupo(falta),0);
+ o+='<p class="mut" style="margin:0 4px">El sumatorio de pliegues de la última medición de cada uno, su mejor y cuánto ha cambiado en un año. Toca a alguien para ver toda su antropometría.</p>';
+ if(gs.length>1)o+='<div class="pills" role="group" aria-label="Grupo"><button class="pill" data-act="gan" data-arg="g:" aria-pressed="'+!g+'">Todos</button>'+gs.map(k=>'<button class="pill" data-act="gan" data-arg="g:'+esc(k)+'" aria-pressed="'+(g===k)+'">'+esc(k)+'</button>').join('')+'</div>';
+ o+='<div class="card">'+AN.grupo(L.map(x=>({id:x.id,nombre:x.nombre,sub:[gs.length>1&&!g?grupoDe(x):'',horDe(x)?HORN[horDe(x)]:''].filter(Boolean).join(' · '),nac:(x.ficha||{}).nac,items:R.an[x.id]===undefined?null:R.an[x.id],err:R.anErr[x.id]})),G)+'</div>';
+ if(!R.yo){const no=(R.L||[]).filter(x=>x.activo!==false&&altaOk(x)&&!antroOk(x)&&(!g||grupoDe(x)===g)).length;
+  if(no)o+='<p class="mut peq" style="margin:0 4px">'+no+(no===1?' atleta no comparte':' atletas no comparten')+' sus datos de salud (pregunta 2 del anexo 3): no '+(no===1?'sale':'salen')+' aquí.</p>'}
+ return o+'</main>'}
 function aOpts(){return Object.assign({hoy:R.hoy,nac:(atDe(R.afAt).ficha||{}).nac},AN.antesDe(R.an[R.afAt]||[],R.af))}
 // fila 76 (almacén 5.9): dictar las medidas mientras mides; el asistente pone cada número en su casilla y tú lo revisas antes de guardar
 // Solo va el texto (sin nombres). La antropometría va con la salud: con el sí a la 2 y a la 3 (y a la 1).
@@ -2781,7 +2800,7 @@ document.addEventListener('input',e=>{if(e.target.id==='ficQ'){R.ficQ=e.target.v
 function vista(){if(!R.cfg)return vClave();
  if(R.vista==='tform'&&R.tf)return vTForm();
  if(R.vista==='aform'&&R.af)return vAForm();
- const v=R.vista==='pista'&&R.pisF&&!R.yo?vPista():R.vista==='lista'&&!R.yo?vLista():R.vista==='lhor'&&!R.yo?vLHor():R.vista==='asis'?vAsis():R.vista==='refs'?vRefs():R.vista==='fic'?vFic():R.vista==='pers'&&!R.yo?vPers():R.vista==='cal'?vCal():R.vista==='docs'?vDocs():R.vista==='grupo'?vGrupoT():R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+fab()+tabs()}
+ const v=R.vista==='pista'&&R.pisF&&!R.yo?vPista():R.vista==='lista'&&!R.yo?vLista():R.vista==='lhor'&&!R.yo?vLHor():R.vista==='asis'?vAsis():R.vista==='refs'?vRefs():R.vista==='fic'?vFic():R.vista==='pers'&&!R.yo?vPers():R.vista==='cal'?vCal():R.vista==='docs'?vDocs():R.vista==='gantro'?vGAntro():R.vista==='grupo'?vGrupoT():R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+fab()+tabs()}
 let ultVista='';
 function pintar(){const app=$('app'),cl=R.vista+'|'+R.sel+(R.vista==='ficha'?R.ft+(R.sf?'sf'+R.sf.k:''):'')+(R.vista==='ftests'?TS.clave(R.tv):'')+(R.vista==='tests'?R.tsg.ver+R.tsg.filtro:'')+(R.vista==='fantro'?JSON.stringify(R.av):'')+(R.vista==='tform'&&R.tf?R.tf.tipo:'')+(R.vista==='cal'?R.cv.pest+(R.cv.f?'f':'')+(R.cv.sf?'s':'')+(R.cv.stf?'t':''):'')+(R.vista==='fic'&&R.ff?'ff'+(R.ff.k||R.ff.id||'n'):'')+(R.vista==='lista'?PL.ver:''),y=window.scrollY;app.innerHTML=vista();window.scrollTo(0,cl===ultVista?y:0);ultVista=cl}
 
@@ -3516,7 +3535,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='filtro'){R.filtro=R.filtro===g&&g!=='todo'?'todo':g;pintar();return}
  if(a==='verdes'){R.verVerdes=!R.verVerdes;pintar();return}
  if(a==='ficha'){if(R.sel!==g&&R.eg){R.eg.q='';R.eg.cmp=[];R.eg.par=null;R.eg.pt=null;R.eg.ej=null}if(R.vista!=='ficha')R.volverA=R.vista;R.sf=null;R.ab=null;R.sel=g;R.ft='hoy';R.semF=0;R.vista='ficha';pintar();return}
- if(a==='ft'){R.ft=g;R.sf=null;if(g==='tests'){R.tv={sec:'carrera',sub:'resumen'};R.volverFt='ficha';R.vista='ftests'}else if(g==='antro'){R.av={};R.vista='fantro';const x=atDe(R.sel);if((R.yo?pv(x,'ant'):x.anexo&&x.anexo.sal==='si')&&(R.an[R.sel]===undefined||R.anErr[R.sel])&&!R.anCar[R.sel])cargarAntro(R.sel)}else R.vista='ficha';pintar();return}
+ if(a==='ft'){R.ft=g;R.sf=null;R.anDeG=false;if(g==='tests'){R.tv={sec:'carrera',sub:'resumen'};R.volverFt='ficha';R.vista='ftests'}else if(g==='antro'){R.av={};R.vista='fantro';const x=atDe(R.sel);if((R.yo?pv(x,'ant'):x.anexo&&x.anexo.sal==='si')&&(R.an[R.sel]===undefined||R.anErr[R.sel])&&!R.anCar[R.sel])cargarAntro(R.sel)}else R.vista='ficha';pintar();return}
  if(a==='fAdd'){if(g==='antro'){nuevoAntro(R.sel);return}R.tv={sec:g,sub:'resumen'};R.volverFt='ficha';nuevoTest(g+':');return}
  if(a==='semF'){R.semF=Math.max(-12,Math.min(4,R.semF+(+g)));pintar();return}
  if(a==='rzf'){R.rzf=g;pintar();return}
@@ -3531,9 +3550,14 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='volver'){R.vista=R.volverA||'hoy';pintar();return}
  if(a==='visto'){const v=R.rev.visto[R.dia]||(R.rev.visto[R.dia]={});v[g]=Date.now();if(R.dia===R.hoy){leeTodo(g);evVistos(g)}if(R.ab&&R.ab.id===g)R.ab=null;guardarRev();if(R.vista==='ficha')R.vista=R.volverA||'hoy';pintar();aviso('Revisado');return}
  if(a==='deshacer'){const v=R.rev.visto[R.dia]||{};delete v[g];if(R.rev.que[R.dia])delete R.rev.que[R.dia][g];guardarRev();pintar();return}
- if(a==='verAntro'){R.sel=g;R.av={};R.vista='fantro';if(R.an[g]===undefined||R.anErr[g])cargarAntro(g);pintar();return}
+ if(a==='verAntro'){R.anDeG=false;R.sel=g;R.av={};R.vista='fantro';if(R.an[g]===undefined||R.anErr[g])cargarAntro(g);pintar();return}
  if(a==='anv'){AN.nav(g,R.av);pintar();return}
- if(a==='anVolver'){if(R.av.det||R.av.lista)AN.nav('volver',R.av);else{R.vista='ficha';R.ft='hoy'}pintar();return}
+ if(a==='anVolver'){if(R.av.det||R.av.lista)AN.nav('volver',R.av);else if(R.anDeG){R.anDeG=false;R.vista='gantro'}else{R.vista='ficha';R.ft='hoy'}pintar();return}
+ if(a==='ganIr'){R.volverGA=g||'atletas';R.vista='gantro';pintar();return}
+ if(a==='ganVolver'){R.vista=R.yo?'atletas':R.volverGA||'grupo';pintar();return}
+ if(a==='gan'){if(g.slice(0,2)==='g:')R.gav.g=g.slice(2);else AN.nav(g,R.gav);pintar();return}
+ if(a==='ganAt'){R.sel=g;R.av={};R.anDeG=true;R.vista='fantro';if(R.an[g]===undefined||R.anErr[g])cargarAntro(g);pintar();return}
+ if(a==='ganRe'){(R.L||[]).filter(antroOk).forEach(x=>{if(g==='todo'&&!R.anCar[x.id])delete R.an[x.id];delete R.anErr[x.id]});pintar();return}
  if(a==='anNuevo'){R.af=AN.nuevo(R.an[R.sel]||[],R.hoy,'mano');R.afAt=R.sel;R.vista='aform';pintar();return}
  if(a==='an'){if(R.af&&AN.clic(g,R.af))pintar();return}
  if(a==='anCerrar'){R.af=null;AND.txt='';AND.res='';if(AND.rec)try{AND.rec.stop()}catch(e){}R.vista='fantro';pintar();return}
