@@ -819,7 +819,20 @@ function informe(it, items, corto) {
     if (R.filas.length && !corto) o += '<div class="ts-tab ts-t4"><div><span>Carga</span><b>Vel. máx.</b><b>Pérdida</b><b>Tiempo</b></div>' + R.filas.map(f => '<div><span>' + n(f.kg, 1) + ' kg</span><b>' + n(f.v, 2) + ' m/s</b><b>' + (f.dec != null ? n(f.dec, 1) + ' %' : '—') + '</b><b>' + (f.t != null ? n(f.t, 2) + ' s' + (f.dist ? ' · ' + n(f.dist) + ' m' : '') : f.dist ? n(f.dist) + ' m' : '—') + '</b></div>').join('') + '</div>';
     o += nota(esc(R.modo) + (num(d.peso) ? ' · tu peso ' + n(num(d.peso), 1) + ' kg' : ''));
   } else if (tipo === 'compe') o += compeInforme(it, corto, items);
+  if (!corto && (SERIES[tipo] || tipo === 'compe')) o += extraCarrera(d, R, tipo);
   if (d.cam && G.CM) { const c = G.CM.notaCam(d.cam); if (c) o += nota(esc(c)); }   // medido con la cámara
+  return o;
+}
+function extraCarrera(d, R, tipo) {   // pasos de las series, contacto y vuelo, reacción y el enlace al vídeo
+  let o = ''; const T = SERIES[tipo] ? (R.T || []).map(x => { const p = num((d.p || [])[Math.round(x.a / SERIES[tipo][1]) - 1]); return p > 0 && x.a - x.de === SERIES[tipo][1] ? { l: x.de + '–' + x.a, p, lon: (x.a - x.de) / p, fre: p / x.t } : null; }).filter(Boolean) : [];
+  if (T.length > 1) o += '<p class="ts-st">Longitud de paso</p>' + linea(T.map(x => ({ l: x.l, v: x.lon })), { titulo: 'Longitud de paso', fmt: v => n(v, 2), suelo: 0 }) + '<p class="ts-st">Frecuencia de paso</p>' + linea(T.map(x => ({ l: x.l, v: x.fre })), { titulo: 'Frecuencia de paso', fmt: v => n(v, 2), suelo: 0 }) + nota('Metros por paso y pasos por segundo en cada parcial.');
+  if (conAp(d)) {
+    const s = k => { const v = num((d.ap || {})[k]); return v > 0 ? (v > 1 ? v / 1000 : v) : null; }, f = v => v == null ? '—' : n(v, 3), m = (a, b) => { const L = [s(a), s(b)].filter(v => v != null); return L.length ? media(L) : null; };
+    const L = APOYOS.map(([k, t]) => [t, m('c' + k + 'd', 'c' + k + 'i'), m('v' + k + 'd', 'v' + k + 'i')]).filter(q => q[1] != null || q[2] != null);
+    if (L.length) o += '<p class="ts-st">Contacto y vuelo</p><div class="ts-tab ts-t4"><div><span></span><b>Contacto</b><b>Vuelo</b><b>Kuznetsov</b></div>' + L.map(q => '<div><span>' + q[0] + '</span><b>' + f(q[1]) + ' s</b><b>' + f(q[2]) + ' s</b><b>' + (q[1] && q[2] ? n(q[2] / q[1], 2) : '—') + '</b></div>').join('') + '</div>' + nota('Media de las dos piernas. Índice de Kuznetsov = vuelo ÷ contacto.');
+  }
+  if (num(d.tr) != null) o += nota('Tiempo de reacción: <b>' + n(num(d.tr), 3) + ' s</b>.');
+  const v = String(d.vid || '').trim(); if (/^https:\/\/[^\s"'<>]+$/.test(v)) o += '<p class="ts-nota"><a href="' + esc(v) + '" target="_blank" rel="noopener noreferrer">🎬 Ver el vídeo</a></p>';
   return o;
 }
 function isoBloque(R) {
@@ -1618,6 +1631,8 @@ function form(F, opts) {
     o += grupo('¿Cómo tienes los tiempos?', ops('fmt', [['par', 'Parciales'], ['acu', 'Acumulados']], d.fmt || 'acu', 'ts-ops2'));
     let h = ''; for (let x = paso, i = 0; x <= D; x += paso, i++) h += campo(F, 't.' + i, ac ? x + ' m' : (x - paso) + '–' + x, '', 'text');
     o += grupo(ac ? 'Tiempo acumulado (s)' : 'Tiempo de cada parcial (s)', h, 'ts-tres') + '<p class="ts-ayuda">Si solo tienes el tiempo final, ponlo en ' + D + ' m. Más de un minuto: 1:38,56.</p>';
+    let hp = ''; for (let x = paso, i = 0; x <= D; x += paso, i++) hp += campo(F, 'p.' + i, (x - paso) + '–' + x, '', 'decimal');
+    o += masCarrera(F, grupo('Pasos en cada parcial', hp, 'ts-tres'));
   } else if (tipo === 'l30') o += grupo('Tiempo de cada 10 m (s)', ['0–10', '10–20', '20–30'].map((t, i) => campo(F, 't.' + i, t, '', 'decimal')).join(''), 'ts-tres') + supSis(F) + campo(F, 'int', 'Intento', '1', 'numeric');
   else if (tipo === 'l20') o += grupo('Tiempo de los 20 m (s)', [1, 2, 3].map((t, i) => campo(F, 't.' + i, 'Intento ' + t, '', 'decimal')).join(''), 'ts-tres') + '<p class="ts-ayuda">Con 20 m calculamos el 10 m equivalente (20 m ÷ 2). Sale marcado con «≈».</p>' + supSis(F);
   else if (tipo === 'p30' || tipo === 'c30') {
@@ -1670,10 +1685,20 @@ function form(F, opts) {
     if (v400) o += grupo('Pierna de ataque (toca para cambiar)', VALLAS.slice(0, 10).map((h, i) => '<button type="button" class="ts-op" data-act="ts" data-arg="ataque|' + i + '">' + h + ' · ' + esc((d.at || [])[i] || '—') + '</button>').join(''), 'ts-ops5');
     if (AF[d.prueba]) o += (AF[d.prueba].H && AF[d.prueba].M ? grupo(v400 ? 'Comparar con la tesis de Nerea Casal y Athlete First' : 'Comparar con Athlete First', ops('ref', [['H', 'Hombres'], ['M', 'Mujeres']], d.ref || '', 'ts-ops2')) : '') + campo(F, 'mobj', 'Marca objetivo · opcional', AF_OBJ[d.prueba] || '', 'text')
       + '<p class="ts-ayuda">' + (v400 ? 'Con hombres o mujeres, el informe compara la carrera con 513 de Mundiales, JJOO y el Europeo (2019–2022) y con la media de su franja de marca en Athlete First. Con una marca objetivo, te da los pasos por valla para conseguirla.' : 'El informe compara la carrera con la media de las de su franja de marca en Athlete First (miles de carreras con parciales publicados). Con una marca objetivo, te da los tiempos de paso para conseguirla.') + '</p>';
+    o += masCarrera(F, '');
     o += '<label class="ts-campo">Sensaciones<textarea data-tk="sens" maxlength="2000" rows="3">' + esc(d.sens || '') + '</textarea></label>';
   }
   o += '<label class="ts-campo">Observaciones<textarea data-tf="obs" maxlength="2000" rows="3">' + esc(F.obs || '') + '</textarea></label>';
   return o;
+}
+// opcional en series y competiciones: lo que se saca del vídeo aparte de los tiempos (para el informe)
+const APOYOS = [['1', 'Sin fatiga'], ['2', 'Con fatiga']], conAp = d => !!d.ap && Object.values(d.ap).some(v => num(v) > 0);
+function masCarrera(F, pasos) {
+  const d = F.d, hay = conAp(d) || num(d.tr) != null || !!d.vid || (!!pasos && (d.p || []).some(v => num(v) > 0));
+  return '<details class="ts-det"' + (hay ? ' open' : '') + '><summary>' + (pasos ? 'Pasos, contacto y vuelo' : 'Contacto y vuelo') + ', reacción y vídeo · opcional</summary>' + pasos
+    + APOYOS.map(([k, t]) => grupo(t + ' (s)', campo(F, 'ap.c' + k + 'd', 'Contacto derecha', '0,118') + campo(F, 'ap.c' + k + 'i', 'Contacto izquierda', '0,120') + campo(F, 'ap.v' + k + 'd', 'Vuelo derecha', '0,145') + campo(F, 'ap.v' + k + 'i', 'Vuelo izquierda', '0,141'), 'ts-dos')).join('')
+    + '<p class="ts-ayuda">Sin fatiga: a mitad de la contrarrecta. Con fatiga: en la recta final. Si solo tienes una pierna, pon esa.</p>'
+    + campo(F, 'tr', 'Tiempo de reacción (s)', '0,150') + campo(F, 'vid', 'Enlace del vídeo', 'https://…', 'url') + '<p class="ts-ayuda">El vídeo no se guarda en la app: aquí va el enlace de donde lo tengas (Google Drive, Google Fotos, iCloud, YouTube oculto).</p></details>';
 }
 function supSis(F) { return grupo('Superficie', ops('sup', SUP, F.d.sup || 'Pista', 'ts-ops2')) + grupo('Medido con', ops('sis', SIS, F.d.sis || 'Freelap', 'ts-ops4')); }
 function clic(arg, F) {   // devuelve true si hay que volver a pintar
@@ -1702,6 +1727,7 @@ function valida(F) {   // null si se puede guardar; si no, qué falta
   if (!R.ms.length && F.tipo !== 'compe' && !(F.tipo === 'umb' && R.Z.some(z => z.fc))) return F.tipo === 'iso' ? 'Pon al menos la fuerza pico de una pierna.' : F.tipo === 'pesas' ? 'Pon al menos una carga.' : F.tipo === 'x1080' ? 'Pon el perfil del 1080 o al menos una carga con su velocidad.' : F.tipo === 'lact' ? 'Pon al menos un lactato después del esfuerzo.' : F.tipo === 'umb' ? 'Pon el ritmo de al menos un umbral o una zona.' : F.tipo === 'smo2' ? 'Pon el SmO2 basal y el mínimo.' : F.tipo === 'vam' ? 'Pon la duración y la distancia.' : 'Faltan los tiempos o las marcas.';
   if (F.tipo === 'compe' && !R.final && !R.T.length) return 'Pon la marca o los parciales.';
   if (F.tipo === 'compe' && String(F.d.mobj || '').trim() && !tiempo(F.d.mobj)) return 'La marca objetivo no se entiende: escríbela como 54,50.';
+  if (String(F.d.vid || '').trim() && !/^https:\/\/[^\s"'<>]+$/.test(String(F.d.vid).trim())) return 'El enlace del vídeo tiene que empezar por https:// y no llevar espacios.';
   if (F.tipo === 'iso' && !num(F.d.peso)) return 'Pon tu peso: sin él no sale tu fuerza relativa.';
   return null;
 }
@@ -1735,7 +1761,7 @@ const CSS = '.ts-fle{vertical-align:-2px;margin-left:2px}.ts-met .ts-fuente a{co
   + '.ts-sem{display:flex;flex-wrap:wrap;gap:10px;margin:0;font-size:13px;font-weight:700}.ts-sem span{display:flex;align-items:center;gap:5px}.ts-sem i{width:10px;height:10px;border-radius:3px;display:inline-block}'
   + '.ts-grupo{display:flex;flex-direction:column;gap:6px}.ts-gt{font-size:13px;font-weight:700;color:var(--mut)}.ts-ops{display:grid;gap:6px}.ts-ops2{grid-template-columns:1fr 1fr}.ts-ops3{grid-template-columns:repeat(3,1fr)}.ts-ops4{grid-template-columns:repeat(4,1fr)}.ts-ops5{grid-template-columns:repeat(5,1fr)}'
   + '.ts-op{min-height:44px;border-radius:12px;font-size:13.5px;font-weight:700;cursor:pointer;padding:0 4px;border:1px solid var(--line);background:var(--card);color:var(--ink)}.ts-op[aria-pressed=true]{border:2px solid var(--pri);background:#eef3ff;color:var(--pri)}'
-  + '.ts-campo{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--mut)}.ts-campo input,.ts-campo select,.ts-campo textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px;background:var(--card);color:var(--ink);width:100%;font-family:inherit}.ts-campo textarea{padding:8px 10px;min-height:70px}.ts-ayuda{margin:0;font-size:12.5px;color:var(--mut)}.ts-det summary{font-weight:800;font-size:14px;cursor:pointer;min-height:36px}.ts-det{display:flex;flex-direction:column;gap:8px}.ts-filaf{border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:4px}.ts-top{display:flex}'
+  + '.ts-campo{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--mut)}.ts-campo input,.ts-campo select,.ts-campo textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px;background:var(--card);color:var(--ink);width:100%;font-family:inherit}.ts-campo textarea{padding:8px 10px;min-height:70px}.ts-ayuda{margin:0;font-size:12.5px;color:var(--mut)}.ts-det summary{font-weight:800;font-size:14px;cursor:pointer;min-height:36px}.ts-det{display:flex;flex-direction:column;gap:8px}.ts-det>*+*{margin-top:10px}.ts-filaf{border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:4px}.ts-top{display:flex}'
   + '.ts-seg2{grid-template-columns:1fr 1fr}.ts-pt{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}.ts-pills button{display:inline-flex;align-items:center;gap:6px}'
   + '.ts-calh{display:flex;align-items:center;gap:8px}.ts-calh span{flex:1;display:flex;flex-direction:column;align-items:center}.ts-calh b{font-size:16px;font-weight:800}.ts-calh small{font-size:12px;color:var(--mut)}'
   + '.ts-flecha{width:44px;height:44px;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:22px;font-weight:800;cursor:pointer}.ts-flecha:disabled{opacity:.35;cursor:default}.ts-meses button b{color:var(--pri)}.ts-meses button[aria-pressed=true] b{color:inherit}'
@@ -1773,5 +1799,5 @@ function marcasUC(L, desde) {
   }
   return o;
 }
-G.TS = { puntos, TRAMOS, SERIES, VALLAS, propIso, ISO_EJ, desdeIA, rumbo, flecha, densidad, enRecta, windy, meteoCorto, meteoHTML, conMeteo, OMET, mssDe, perfilSalto, sfvOpt, hSalto, potDe, nivel, EXPL, TT, SEC, ORDEN, calc: C, clave, grupo: histGrupo, navG, marcasUC, vista, detalle, informe, nav, form, clic, input, valida, limpia, desde, resumen, nuevoD, CSS, tiempo, fT, fDia, fDiaL, perfilFV, barras, linea, chipEst, serie, curva, compara, nuevaRef, refDesde, NC, ncRefs, ncK, ncNivel, ncTipo, ncRitmo, refSx, PRUEBAS, PRUEBAS_REF, VALLAS_P, esVallas, AF, afBanda, afFranja, afFr, afRefs, afEquiv, afSxDe, hNom };
+G.TS = { Z: { ZRSIM, ZRSI, ZTC, ZASIM, HORIZ, V1RM }, mejorDe, puntos, TRAMOS, SERIES, VALLAS, propIso, ISO_EJ, desdeIA, rumbo, flecha, densidad, enRecta, windy, meteoCorto, meteoHTML, conMeteo, OMET, mssDe, perfilSalto, sfvOpt, hSalto, potDe, nivel, EXPL, TT, SEC, ORDEN, calc: C, clave, grupo: histGrupo, navG, marcasUC, vista, detalle, informe, nav, form, clic, input, valida, limpia, desde, resumen, nuevoD, CSS, tiempo, fT, fDia, fDiaL, perfilFV, barras, linea, chipEst, serie, curva, compara, nuevaRef, refDesde, NC, ncRefs, ncK, ncNivel, ncTipo, ncRitmo, refSx, PRUEBAS, PRUEBAS_REF, VALLAS_P, esVallas, AF, afBanda, afFranja, afFr, afRefs, afEquiv, afSxDe, hNom };
 })(typeof window !== 'undefined' ? window : globalThis);
