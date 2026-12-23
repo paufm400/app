@@ -110,19 +110,19 @@
     if (!vs.length) return '<p class="lz-mut">Aún no hay días apuntados en estos ' + n + ' días.</p>';
     const W = 340, H = o.alto || 150, pt = 20, pb = 24, pl = 28, hi = Math.min(10, Math.ceil(Math.max(...vs, lim) + 1)), bw = (W - pl) / n;
     const Y = v => pt + (H - pt - pb) * (1 - v / hi);
-    let s = '<svg class="lz-gr" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.titulo || 'Dolor de los últimos días') + '">';
+    let tx = '', s = '<svg class="lz-gr" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.titulo || 'Dolor de los últimos días') + '">';
     [0, hi].forEach(v => { s += '<line x1="' + pl + '" x2="' + W + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" stroke="#9aa1ae" stroke-opacity="' + (v ? '.35' : '.7') + '"/><text x="' + (pl - 5) + '" y="' + (Y(v) + 3.5).toFixed(1) + '" font-size="10" text-anchor="end" opacity=".65">' + v + '</text>'; });
     P.forEach((p, i) => {
       const cx = pl + i * bw + bw / 2, w = Math.min(28, bw * 0.62), dl = new Date(p.dia + 'T12:00:00Z').getUTCDay(), hoy = o.hoy && p.dia === o.hoy;
       if (p.v != null) {
         const y = Math.min(Y(p.v), Y(0) - 2), c = p.v > lim ? '#dc2626' : p.v >= 3 ? '#f59e0b' : '#d5d9e0';
         s += '<rect x="' + (cx - w / 2).toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + (Y(0) - y).toFixed(1) + '" rx="4" fill="' + c + '"/>';
-        s += '<text x="' + cx.toFixed(1) + '" y="' + (y - 5).toFixed(1) + '" font-size="11.5" font-weight="800" text-anchor="middle">' + f1(p.v) + '</text>';
+        tx += '<text x="' + cx.toFixed(1) + '" y="' + (y - 5).toFixed(1) + '" font-size="11.5" font-weight="800" text-anchor="middle">' + f1(p.v) + '</text>';
       } else s += '<text x="' + cx.toFixed(1) + '" y="' + (Y(0) - 5).toFixed(1) + '" font-size="10" text-anchor="middle" opacity=".45">—</text>';
       s += '<text x="' + cx.toFixed(1) + '" y="' + (H - 7) + '" font-size="10.5" text-anchor="middle"' + (hoy ? ' font-weight="800"' : ' opacity=".75"') + '>' + (hoy ? 'hoy' : DSEM[dl]) + '</text>';
     });
     s += '<line x1="' + pl + '" x2="' + W + '" y1="' + Y(lim).toFixed(1) + '" y2="' + Y(lim).toFixed(1) + '" stroke="#dc2626" stroke-dasharray="5 4" stroke-width="1.8"/><text x="' + (pl - 5) + '" y="' + (Y(lim) + 3.5).toFixed(1) + '" font-size="10" font-weight="800" class="lz-rj" text-anchor="end">' + fL(lim) + '</text>';
-    return s + '</svg>';
+    return s + tx + '</svg>';
   }
   const celda = v => v == null || v === '' ? '<td class="lz-vac">·</td>' : '<td' + (num(v) > 5 ? ' class="lz-alto"' : '') + '>' + num(v) + '</td>';
   function tabla(S, o) {

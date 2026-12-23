@@ -402,18 +402,18 @@ function barras(pts, o) {
   let s = '<svg class="ts-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.titulo || 'Gráfica') + '">';
   s += '<line x1="' + pl + '" x2="' + W + '" y1="' + y(lo) + '" y2="' + y(lo) + '" stroke="#9aa1ae"/>';
   s += '<text x="' + (pl - 4) + '" y="' + (y(lo) + 4) + '" font-size="10" text-anchor="end" fill="currentColor" opacity=".7">' + esc(lo === 0 ? '0' : o.fmtEje ? o.fmtEje(lo) : fmt(lo)) + '</text>';
-  const corta = bw < 52 && pts.some(p => /–/.test(p.l || ''));
+  const corta = bw < 52 && pts.some(p => /–/.test(p.l || '')); let tx = '';   // los números, al final: la raya no los tacha
   pts.forEach((p, i) => {
     const cx = pl + i * bw + bw / 2;
     if (p.v != null && isFinite(p.v)) {
       const yy = Math.min(y(p.v), y(lo) - 2), w = Math.max(6, Math.min(46, bw * 0.62));
       s += '<rect x="' + (cx - w / 2) + '" y="' + yy + '" width="' + w + '" height="' + (y(lo) - yy) + '" rx="4" fill="' + (p.c || AZ) + '"/>';
-      s += '<text x="' + cx + '" y="' + (yy - 5) + '" font-size="' + fz + '" font-weight="800" text-anchor="middle" fill="currentColor">' + esc(fmt(p.v)) + '</text>';
+      tx += '<text x="' + cx + '" y="' + (yy - 5) + '" font-size="' + fz + '" font-weight="800" text-anchor="middle" fill="currentColor">' + esc(fmt(p.v)) + '</text>';
     }
     s += '<text x="' + cx + '" y="' + (H - 7) + '" font-size="' + (bw < 30 ? 9 : 10.5) + '" text-anchor="middle" fill="currentColor" opacity=".75">' + esc(corta ? String(p.l).split('–').pop() : p.l) + '</text>';
   });
   if (o.linea != null) { const yl = y(o.linea); s += '<line x1="' + pl + '" x2="' + W + '" y1="' + yl + '" y2="' + yl + '" stroke="currentColor" stroke-dasharray="4 4" stroke-width="1.3" opacity=".8"/>'; }
-  return s + '</svg>' + (corta ? '<p class="ts-ley">Cada barra va hasta los metros de debajo.</p>' : '') + (o.linea != null && o.lineaTxt ? '<p class="ts-ley"><svg width="22" height="6" aria-hidden="true"><line x1="0" x2="22" y1="3" y2="3" stroke="currentColor" stroke-dasharray="4 4" stroke-width="1.5"/></svg>' + esc(o.lineaTxt) + '</p>' : '');
+  return s + tx + '</svg>' + (corta ? '<p class="ts-ley">Cada barra va hasta los metros de debajo.</p>' : '') + (o.linea != null && o.lineaTxt ? '<p class="ts-ley"><svg width="22" height="6" aria-hidden="true"><line x1="0" x2="22" y1="3" y2="3" stroke="currentColor" stroke-dasharray="4 4" stroke-width="1.5"/></svg>' + esc(o.lineaTxt) + '</p>' : '');
 }
 function linea(pts, o) {
   o = o || {};
@@ -459,10 +459,10 @@ function regla(v, Z, o) {   // barra con los tramos de colores, sus cortes y una
   const cortes = Z.slice(0, -1).map(z => z[0]), paso = cortes.length > 1 ? (cortes[cortes.length - 1] - cortes[0]) / (cortes.length - 1) : Math.abs(cortes[0] || 1) * 0.3;
   const lo = o.lo != null ? o.lo : cortes[0] - paso, hi = o.hi != null ? o.hi : cortes[cortes.length - 1] + paso, fmt = o.fmt || (x => n(x, 2));
   const W = 340, pl = 8, pr = 8, x = u => pl + (W - pl - pr) * (Math.max(lo, Math.min(hi, u)) - lo) / (hi - lo);
-  let s = '<svg class="ts-svg ts-regla" viewBox="0 -5 ' + W + ' 57" role="img" aria-label="' + esc(o.titulo || 'Semáforo') + '">', a = lo;
+  let s = '<svg class="ts-svg ts-regla" viewBox="0 -7 ' + W + ' 59" role="img" aria-label="' + esc(o.titulo || 'Semáforo') + '">', a = lo;
   Z.forEach((z, i) => { const b = Math.min(hi, z[0]); if (b > a) s += '<rect x="' + x(a).toFixed(1) + '" y="22" width="' + Math.max(1, x(b) - x(a)).toFixed(1) + '" height="10" fill="' + z[2] + '"' + (i === 0 ? ' rx="3"' : '') + ' opacity=".9"/>'; a = Math.max(a, b); });
   cortes.forEach(c => { if (c > lo && c < hi) s += '<text x="' + x(c).toFixed(1) + '" y="46" font-size="9.5" text-anchor="middle" fill="currentColor" opacity=".7">' + esc(fmt(c)) + '</text>'; });
-  if (v != null && isFinite(v)) { const xv = x(v); s += '<path d="M' + (xv - 6).toFixed(1) + ' 9 L' + (xv + 6).toFixed(1) + ' 9 L' + xv.toFixed(1) + ' 19 Z" fill="currentColor"/><text x="' + Math.max(18, Math.min(W - 18, xv)).toFixed(1) + '" y="7" font-size="11" font-weight="800" text-anchor="middle" fill="currentColor">' + esc(fmt(v)) + '</text>'; }
+  if (v != null && isFinite(v)) { const xv = x(v); s += '<path d="M' + (xv - 6).toFixed(1) + ' 9 L' + (xv + 6).toFixed(1) + ' 9 L' + xv.toFixed(1) + ' 19 Z" fill="currentColor"/><text x="' + Math.max(18, Math.min(W - 18, xv)).toFixed(1) + '" y="5" font-size="11" font-weight="800" text-anchor="middle" fill="currentColor">' + esc(fmt(v)) + '</text>'; }
   return s + '</svg>';
 }
 // un dato con su semáforo: título, etiqueta de color, la regla, de dónde salen los cortes y qué hacer si sale bajo
