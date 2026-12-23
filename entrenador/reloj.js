@@ -13,7 +13,7 @@ const ICO = t => /Run/.test(t || '') ? '🏃' : /Ride/.test(t || '') ? '🚴' : 
 const coma = (v, d) => { const p = Math.pow(10, d == null ? 1 : d); return String(Math.round(v * p) / p).replace('.', ','); };
 const tipo = t => TIPO[t] || t || 'Actividad';
 const hm = h => { if (h == null) return ''; const m = Math.round(h * 60); return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + "'"; };
-const seg = t => t == null ? '' : t < 60 ? coma(t, 1) + ' s' : Math.floor(t / 60) + "'" + String(Math.round(t % 60)).padStart(2, '0') + '"';
+const seg = t => { if (t == null) return ''; if (Math.round(t * 10) < 600) return coma(t, 1) + ' s'; const s = Math.round(t); return Math.floor(s / 60) + "'" + String(s % 60).padStart(2, '0') + '"'; };
 const addD = (s, n) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const act = (D, iso) => (D && D.act && D.act[iso]) || [];
 const well = (D, iso) => (D && D.well && D.well[iso]) || null;

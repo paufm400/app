@@ -128,7 +128,7 @@ label.cmp input{width:76px;padding:8px;border:1px solid var(--bd);border-radius:
 #aviso.on{opacity:1}
 .pill .bd{display:inline-block;margin-left:2px;background:#dc2626;color:#fff;border-radius:999px;font-size:10.5px;font-weight:800;min-width:17px;height:17px;line-height:17px;padding:0 4px;text-align:center}
 .add2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.plf{padding:9px 0;border-top:1px solid var(--line)}.card h2+.plf,.sup+.plf{border-top:0}.pled{background:var(--soft);border-radius:10px;padding:8px 10px;margin-top:8px}.plt{border-collapse:collapse;width:100%;margin-top:4px}.plt td,.plt th{padding:2px 1px;text-align:center;font-size:13px}.plt td:first-child{text-align:left;white-space:nowrap;padding-right:6px}.plt .inp{width:100%;min-width:88px;padding:6px;font-size:15px}.plsem{min-width:31px;min-height:34px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:inherit;font-weight:800;font-size:12.5px;cursor:pointer;padding:0 4px}.plsem.def{color:var(--mut);border-style:dashed}
+.plf{padding:9px 0;border-top:1px solid var(--line)}.card h2+.plf,.sup+.plf{border-top:0}.pled{background:var(--soft);border-radius:10px;padding:8px 10px;margin-top:8px}.plt{border-collapse:collapse;width:100%;margin-top:4px}.plt input[type=time]{min-width:0;width:100%;max-width:112px;padding-left:4px;padding-right:2px}.plt td,.plt th{padding:2px 1px;text-align:center;font-size:13px}.plt td:first-child{text-align:left;white-space:nowrap;padding-right:6px}.plt .inp{width:100%;min-width:88px;padding:6px;font-size:15px}.plsem{min-width:31px;min-height:34px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:inherit;font-weight:800;font-size:12.5px;cursor:pointer;padding:0 4px}.plsem.def{color:var(--mut);border-style:dashed}
 table.cmpg{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 table.cmpg th,table.cmpg td{padding:6px 4px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
 table.cmpg th{font-size:11.5px;color:var(--mut);font-weight:800;border-top:0}
@@ -172,12 +172,12 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 </head><body>
 <div id="app"><div class="wrap" style="padding-top:40vh;text-align:center"><div class="giro"></div></div></div>
 <div id="aviso" role="status" aria-live="polite"></div>
-<script src="tests.js"></script><script src="entrenos.js"></script><script src="diarios.js"></script><script src="carga.js"></script>
-<script src="antropo.js"></script><script src="lesion.js"></script><script src="salud.js"></script><script src="reloj.js"></script><script src="tiempo.js"></script>
+<script src="tests.js?v=148"></script><script src="entrenos.js?v=148"></script><script src="diarios.js?v=148"></script><script src="carga.js?v=148"></script>
+<script src="antropo.js?v=148"></script><script src="lesion.js?v=148"></script><script src="salud.js?v=148"></script><script src="reloj.js?v=148"></script><script src="tiempo.js?v=148"></script>
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.47';
+const VERSION='Entrenador v1.48';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -191,7 +191,7 @@ const escr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}cat
 const num=v=>{const n=+String(v==null?'':v).replace(',','.');return isFinite(n)?n:0};
 const f1=v=>String(Math.round(v*10)/10).replace('.',',');
 const pad=n=>String(n).padStart(2,'0');
-const fH=h=>{h=num(h);const e=Math.floor(h),m=Math.round((h-e)*60);return m?e+' h '+pad(m):e+' h'};
+const fH=h=>{const t=Math.round(num(h)*60),e=Math.floor(t/60),m=t%60;return m?e+' h '+pad(m):e+' h'};
 const hora=t=>{const d=new Date(t);return d.getHours()+':'+pad(d.getMinutes())};
 const iso=d=>d.toISOString().slice(0,10);
 const addDays=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return iso(d)};
@@ -250,10 +250,10 @@ function api(a,x,ms){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(
 const obj_=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 function normRev(d){d=d||{};return{off:obj_(d.off),foff:obj_(d.foff),abre:d.abre==='rojo'?'rojo':'todo',um:Object.assign({},UM0,d.um||{}),visto:d.visto&&typeof d.visto==='object'?d.visto:{},leido:d.leido&&typeof d.leido==='object'?d.leido:{},que:d.que&&typeof d.que==='object'?d.que:{}}}
 function guardaCache(){const lim=addDays(R.hoy||hoyLocal(),-43),rg={};for(const id in R.regs){const m={};for(const d in R.regs[id])if(d>=lim)m[d]=R.regs[id][d];rg[id]=m}
- const c={yo:R.yo||null,perN:R.perN||null,hoy:R.hoy,L:R.L,regs:rg,rev:R.rev,eq:R.eq,miFirma:R.miFirma,t:R.t,tests:R.tests,les:R.les,sal:R.sal,cal:R.cal,ag:R.ag,agvis:R.agvis,doc:R.doc,notas:R.notas,iv:ivCache()};if(!escr(cacheK(),c)){try{localStorage.removeItem(cacheK())}catch(e){}}}
+ const c={yo:R.yo||null,perN:R.perN||null,hoy:R.hoy,L:R.L,regs:rg,rev:R.rev,eq:R.eq,miFirma:R.miFirma,t:R.t,tests:R.tests,les:R.les,sal:R.sal,cal:R.cal,ag:R.ag,agvis:R.agvis,doc:R.doc,notas:R.notas,iv:ivCache()};if(revSucio)c.revS=1;if(eqSucio)c.eqS=1;if(!escr(cacheK(),c)){try{localStorage.removeItem(cacheK())}catch(e){}}}
 
 async function cargar(){
- if(R.cargando)return;R.cargando=true;pintar();
+ if(R.cargando)return;R.cargando=true;pintar();const revN0=revN,eqN0=eqN;
  try{
   const [l,rev,ts,eq,ls,sl,cc,ag,av,ap,dc,ho,nt]=await Promise.all([api('g.lista'),api('db.get',{id:'grupo/revision'}).catch(()=>null),api('g.col',{col:'tests'},90000).catch(e=>({err:e&&e.code})),api('db.get',{id:'grupo/equipo'}).catch(()=>null),api('g.col',{col:'lesion'},90000).catch(e=>({err:e&&e.code})),api('g.col',{col:'salud'},90000).catch(e=>({err:e&&e.code})),api('g.col',{col:'cal'},90000).catch(e=>({err:e&&e.code})),
    api('db.get',{id:'grupo/agenda'}).catch(e=>({err:(e&&e.code)||'red'})),api('db.get',{id:'grupo/agvis'}).catch(()=>null),api('db.get',{id:'grupo/agpub'}).catch(()=>null),
@@ -271,10 +271,11 @@ async function cargar(){
   if(ts&&ts.at){R.tests=ts.at;R.testsErr=''}else R.testsErr=ts&&ts.err==='accion'?'accion':'red';
   const g=await api('g.registros',{desde:addDays(l.hoy||hoyLocal(),-49),hasta:addDays(l.hoy||hoyLocal(),1)},90000);
   const hoyAnt=R.hoy;R.hoy=l.hoy||hoyLocal();if(hoyAnt&&hoyAnt!==R.hoy&&R.dia===hoyAnt)R.dia=R.hoy;R.L=l.atletas||[];R.miFirma=!!l.miFirma;R.yo=l.yo||null;R.perN=l.per||null;
-  if(rev&&rev.exists&&rev.data)R.rev=normRev(rev.data);
+  if(rev&&rev.exists&&rev.data&&!revSucio&&revN===revN0)R.rev=normRev(rev.data);
   if(!R.filtroPuesto){R.filtroPuesto=true;R.filtro=R.rev.abre}
   if(!R.yo&&R.verAlm>=48)setTimeout(()=>{if(VZ.est&&!VZ.est.err)vzCola();else vzEstado()},0);
-  if(eq&&eq.exists&&eq.data&&!eqSucio)R.eq=normEq(eq.data);
+  if(eq&&eq.exists&&eq.data&&!eqSucio&&eqN===eqN0)R.eq=normEq(eq.data);
+  if(revSucio)guardarRev();if(eqSucio)guardarEq();
   R.regs=g.regs||{};R.regsDesde=addDays(R.hoy,-42);R.regsErr=null;R.t=Date.now();R.err='';
   if(!R.dia||R.dia>R.hoy)R.dia=R.hoy;
   guardaCache();
@@ -300,11 +301,11 @@ function asegurarRegs(desde){if(!R.regsDesde||desde>=R.regsDesde||pidRegs||R.reg
  api('g.registros',{desde,hasta},90000).then(g=>{const rg=g.regs||{};for(const id in rg){const m=R.regs[id]||(R.regs[id]={});for(const d in rg[id])if(!m[d])m[d]=rg[id][d]}if(R.regsDesde&&desde<R.regsDesde)R.regsDesde=desde},()=>{R.regsErr=desde})
   .finally(()=>{pidRegs=null;if(!tecleando())pintar()})}
 
-let tRev=null;
-function guardarRev(){clearTimeout(tRev);tRev=setTimeout(async()=>{
+let tRev=null,revSucio=false,revN=0;
+function guardarRev(){revSucio=true;const n=++revN;clearTimeout(tRev);tRev=setTimeout(async()=>{
  const lim=addDays(R.hoy||hoyLocal(),-21);Object.keys(R.rev.visto).forEach(d=>{if(d<lim)delete R.rev.visto[d]});Object.keys(R.rev.que).forEach(d=>{if(d<lim)delete R.rev.que[d]});
  guardaCache();
- try{await api('db.set',{id:'grupo/revision',data:R.rev})}catch(e){aviso('No se ha podido guardar en tu Google. Se reintenta al cambiar algo.')}},700)}
+ try{await api('db.set',{id:'grupo/revision',data:R.rev});if(n===revN){revSucio=false;guardaCache()}}catch(e){if(n===revN){aviso('Sin conexión con tu Google: queda en el móvil y se guarda solo');clearTimeout(tRev);tRev=setTimeout(guardarRev,60000)}}},700)}
 
 // ---------- grupo y horario de cada atleta: documento «grupo/equipo» en tu Google (solo lo ves tú) ----------
 function normEq(d){d=d||{};const gs=Array.isArray(d.grupos)?d.grupos.map(t=>String(t).trim().slice(0,30)).filter(Boolean).slice(0,12):GR0.slice(),at={};
@@ -313,9 +314,9 @@ function normEq(d){d=d||{};const gs=Array.isArray(d.grupos)?d.grupos.map(t=>Stri
 const grupoDe=x=>(R.eq.at[x&&x.id||x]||{}).g||'',horDe=x=>(R.eq.at[x&&x.id||x]||{}).h||'';
 const colG=g=>{const i=R.eq.grupos.indexOf(g);return i<0?'#94a3b8':GPAL[i%GPAL.length]};
 const txtEq=x=>{const g=grupoDe(x),h=horDe(x);return[g?'Grupo '+g:'',h?HORE[h]:''].filter(Boolean).join(' · ')};
-let tEq=null,eqSucio=false;
-function guardarEq(){eqSucio=true;guardaCache();clearTimeout(tEq);tEq=setTimeout(async()=>{
- try{await api('db.set',{id:'grupo/equipo',data:R.eq});eqSucio=false}catch(e){aviso('No se ha podido guardar en tu Google. Se reintenta al cambiar algo.')}},600)}
+let tEq=null,eqSucio=false,eqN=0;
+function guardarEq(){eqSucio=true;const n=++eqN;guardaCache();clearTimeout(tEq);tEq=setTimeout(async()=>{
+ try{await api('db.set',{id:'grupo/equipo',data:R.eq});if(n===eqN){eqSucio=false;guardaCache()}}catch(e){if(n===eqN){aviso('Sin conexión con tu Google: queda en el móvil y se guarda solo');clearTimeout(tEq);tEq=setTimeout(guardarEq,60000)}}},600)}
 
 // ---------- análisis de cada atleta ----------
 const regDe=(id,d)=>(R.regs[id]||{})[d]||null;
@@ -356,7 +357,7 @@ const FIL_N=[['rojo','Rojo'],['amar','Amarillo'],['mol','Molestias'],['les','Les
 const ntK=(id,k,dd)=>notasAt(id).filter(it=>it.k===k&&it.dia===dd).sort((a,b)=>(a.t||0)-(b.t||0)),urlOkE=u=>/^https?:\/\/[^\s"'<>]+$/i.test(String(u||''));
 const lnkE=L=>(L||[]).filter(x=>urlOkE(x.url)).map(x=>'<a class="adjb" href="'+esc(x.url)+'" target="_blank" rel="noopener"><span aria-hidden="true">▶</span><span class="tx"><b>'+esc(x.txt||'Enlace')+'</b><small>Vídeo o enlace'+(x.dia?' del '+fMed(x.dia):'')+' · se abre aparte</small></span></a>').join('');
 const notasAt=id=>(R.notas&&R.notas[id])||[],ntDia=(id,dd)=>notasAt(id).filter(it=>it.dia===dd&&it.arch&&it.arch[0]).sort((a,b)=>(a.t||0)-(b.t||0));
-const fDur=s=>s==null?'':Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0'),MEDE={};
+const fDur=s=>{if(s==null)return'';s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},MEDE={};
 async function verMediaE(fid){if(R.med&&R.med.fid===fid){R.med=null;pintar();return}
  if(MEDE[fid]){R.med={fid,url:MEDE[fid].url,tipo:MEDE[fid].tipo,auto:true};pintar();return}
  R.med={fid,carga:true};pintar();
@@ -1218,7 +1219,7 @@ function ivAju(){const L=(R.L||[]).filter(x=>x.activo!==false&&ivDe(x.id));
 const GH_PASOS=['Entra en <b>console.cloud.google.com</b> con tu cuenta de Google y crea un proyecto (por ejemplo «App del grupo»).',
  '<b>APIs y servicios</b> › <b>Biblioteca</b> › busca <b>Google Health API</b> › <b>Habilitar</b>.',
  '<b>Google Auth Platform</b> › <b>Comenzar</b>: nombre de la app «App del grupo», tu correo y público <b>Externo</b>.',
- '<b>Acceso a los datos</b> › <b>Añadir o quitar permisos</b>: marca <b>googlehealth.activity_and_fitness.readonly</b>, <b>googlehealth.sleep.readonly</b> y <b>googlehealth.health_metrics_and_measurements.readonly</b> › Guardar.',
+ '<b>Acceso a los datos</b> › <b>Añadir o quitar permisos</b>: marca <b style="overflow-wrap:anywhere">googlehealth.activity_and_fitness.readonly</b>, <b style="overflow-wrap:anywhere">googlehealth.sleep.readonly</b> y <b style="overflow-wrap:anywhere">googlehealth.health_metrics_and_measurements.readonly</b> › Guardar.',
  '<b>Público</b> › <b>Usuarios de prueba</b> › añade el correo de Google de cada atleta con Fitbit o Pixel Watch (el de su app Fitbit; hasta 100).',
  '<b>Clientes</b> › <b>Crear cliente</b> › Aplicación web › en <b>URI de redireccionamiento autorizados</b> pega la dirección de abajo › Crear.',
  'Copia el <b>ID de cliente</b> y el <b>secreto del cliente</b>. En el Apps Script del almacén › <b>Configuración del proyecto</b> (⚙️) › <b>Propiedades del script</b> › añade <b>GH_CLIENT_ID</b> y <b>GH_CLIENT_SECRET</b> › Guardar.',
@@ -2316,6 +2317,7 @@ async function accH(a,g,t){const V=R.cv,A=R.ag;
  if(a==='cvMes'){const h=R.hoy||hoyLocal();if(g==='0'){V.mes=h.slice(0,7);V.sel=null}else{const[y,m]=(V.mes||h.slice(0,7)).split('-').map(Number),d=new Date(Date.UTC(y,m-1+(+g),1));V.mes=d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)}pintar();return true}
  if(a==='cvSel'){V.sel=V.sel===g?null:g;pintar();return true}
  if(!A&&/^ag/.test(a)){aviso('Tu calendario aún no se ha cargado');return true}
+ if((/^agf/.test(a)&&!V.f)||(/^agsf/.test(a)&&!V.sf)||(/^ags(Dia|Guardar|Quitar)$/.test(a)&&!V.stf))return true;   // un toque de más mientras el formulario se cierra
  if(a==='agNuevo'){V.f=agNuevoF('vac',(V.sel&&V.sel>=(R.hoy||'')?V.sel:R.hoy));pintar();return true}
  if(a==='agEd'){const e=A.aus.find(x=>x.id===g);if(!e)return true;V.f=Object.assign(agNuevoF(e.t,e.a,e.b),JSON.parse(JSON.stringify(e)),{aud:(e.van||[]).length?'van':'fuera'});V.f.msg=V.f.msg||{};V.f.chq=V.f.chq||{};pintar();return true}
  if(a==='agCerrar'){V.f=null;V.sf=null;V.stf=null;pintar();return true}
@@ -3031,7 +3033,7 @@ function iafTexto(m){let t=(m.que?m.que+(m.fecha?' ('+fMed(m.fecha)+')':'')+'. '
 // hoja de series → su «Hoy» (fila 70); test o competición → sus tests (72); documento médico → su Salud: analítica (81) o prueba de esfuerzo,
 // y VU1 y VU2 a sus umbrales con las pulsaciones por zona (42 y 82). Lo revisas aquí antes de guardarlo; le sale con «🟣 Leído por el asistente».
 const gIdE=(iso,b)=>'e'+iso.replace(/-/g,'')+'_'+String(b.id).replace(/[^A-Za-z0-9]/g,'').slice(0,40);
-const fSeg=t=>t==null?'—':t>=60?Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0').replace('.',','):t.toFixed(2).replace('.',',');
+const fSeg=t0=>{const t=t0==null?null:Math.round(t0*100)/100;return t==null?'—':t>=60?Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0').replace('.',','):t.toFixed(2).replace('.',',')};
 // las series leídas, en orden, a las repeticiones de carrera de su plan de ese día (la distancia tiene que cuadrar si la hoja la pone)
 function iaHoyAsigna(at,dia,S){const pl=planDia(at,dia);if(pl===undefined)return{car:true};if(!pl)return{sinPlan:true};
  const B=pl.filter(b=>b.canal==='carrera'&&Array.isArray(b.rp)&&b.rp.some(g=>g.d));if(!B.length)return{sinCar:true};
@@ -3647,7 +3649,7 @@ window.addEventListener('online',()=>{if(flJobVivo())flJobBusca()});
  if(k||p){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
  const cp=leer(LS_PER),c=leer(LS_CFG);R.cfg=cp&&cp.clave?{url:ALMACEN,clave:cp.clave,per:true}:c&&c.clave?{url:ALMACEN,clave:c.clave}:null;
  const ca=leer(cacheK());
- if(R.cfg&&ca&&ca.L){R.yo=ca.yo||null;R.perN=ca.perN||null;R.hoy=ca.hoy;R.L=ca.L;R.regs=ca.regs||{};R.rev=normRev(ca.rev);R.miFirma=ca.miFirma;R.t=ca.t||0;R.dia=ca.hoy;R.tests=ca.tests||null;R.les=ca.les||null;R.sal=ca.sal||null;R.cal=ca.cal||null;if(ca.eq)R.eq=normEq(ca.eq);if(ca.ag)R.ag=agNorm(ca.ag);R.agvis=ca.agvis||{};R.doc=ca.doc||null;R.notas=ca.notas||null;R.iv=ca.iv||{};R.filtroPuesto=true;R.filtro=R.rev.abre}
+ if(R.cfg&&ca&&ca.L){R.yo=ca.yo||null;R.perN=ca.perN||null;R.hoy=ca.hoy;R.L=ca.L;R.regs=ca.regs||{};R.rev=normRev(ca.rev);R.miFirma=ca.miFirma;R.t=ca.t||0;R.dia=ca.hoy;R.tests=ca.tests||null;R.les=ca.les||null;R.sal=ca.sal||null;R.cal=ca.cal||null;if(ca.eq)R.eq=normEq(ca.eq);if(ca.ag)R.ag=agNorm(ca.ag);R.agvis=ca.agvis||{};R.doc=ca.doc||null;R.notas=ca.notas||null;R.iv=ca.iv||{};revSucio=!!ca.revS;eqSucio=!!ca.eqS;R.filtroPuesto=true;R.filtro=R.rev.abre}
  if(R.cfg&&!R.cfg.per)flJobCarga();
  pintar();if(R.cfg)cargar();
 })();
