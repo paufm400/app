@@ -255,10 +255,10 @@ function notaCam(c) {
 // las cuentas: de marcas en el vídeo a tiempos. T.m[0] es la salida; T.m[1…], los puntos. k: tiempo real por segundo de vídeo
 function calcula(T, o) {
   if (T.fijo) return T.fijo;
-  const N = T.pts.length, k = o.k || 1, m = i => T.m[i] ? T.m[i].t : null; let ini = m(0), sal = o.sal;
-  if (o.sal === 'ofi') { const fin = m(N); ini = fin != null && o.oficial > 0 ? fin - o.oficial / k : null; }
+  const N = T.pts.length, k = o.k || 1, m = i => T.m[i] ? T.m[i].t : null, W = T.man || {}; let ini = m(0), sal = o.sal;
+  if (o.ini0 !== undefined) ini = o.ini0; else if (o.sal === 'ofi') { const fin = m(N); ini = fin != null && o.oficial > 0 ? fin - o.oficial / k : null; }
   const mas = o.sal === 'mov' && o.reac > 0 ? o.reac : 0;
-  return { t: T.pts.map((_, i) => { const x = m(i + 1); return x == null || ini == null ? null : (x - ini) * k + mas; }), ini, sal, fps: o.fps, err: 1 / o.fps, n: T.pts.filter((_, i) => m(i + 1) != null).length };
+  return { t: T.pts.map((_, i) => { const x = m(i + 1); return i in W ? W[i] : x == null || ini == null ? null : (x - ini) * k + mas; }), ini, sal, fps: o.fps, err: 1 / o.fps, n: T.pts.filter((_, i) => m(i + 1) != null || W[i] != null).length, cam: ini != null && T.pts.some((_, i) => !(i in W) && m(i + 1) != null) };
 }
 const desorden = t => { let a = 0; for (let i = 0; i < t.length; i++) if (t[i] != null) { if (t[i] <= a) return i; a = t[i]; } return -1; };
 
@@ -294,32 +294,35 @@ let avT = 0;
 function dice(t, ms) { const e = $('.cmx-av'); if (!e) return; e.textContent = t; e.hidden = false; clearTimeout(avT); avT = setTimeout(() => { e.hidden = true; }, ms || 3200); }
 
 // o: {tit, sub, dist, tandas, dec, sal, gun, lanz, vallas, pasos, pierna, oficial, alListo(R), boton} · o sin tandas: pregunta qué se mide
-function abrir(o) {
-  cierra(true);
+function montaRaiz() {
   if (!document.getElementById('cmx-css')) { const c = document.createElement('style'); c.id = 'cmx-css'; c.textContent = CSS_CAM; document.head.appendChild(c); }
   raiz = document.createElement('div'); raiz.className = 'cmx'; raiz.setAttribute('role', 'dialog'); raiz.setAttribute('aria-modal', 'true'); raiz.setAttribute('aria-label', 'Cámara y tiempos con vídeo');
   raiz.innerHTML = '<div class="cmx-c"></div><div class="cmx-av" role="status" hidden></div>'; document.body.appendChild(raiz); document.documentElement.classList.add('cmx-on');
   raiz.addEventListener('click', alClic); raiz.addEventListener('input', alInput); raiz.addEventListener('change', alInput); document.addEventListener('keydown', tecla, true);
   try { history.pushState({ cam: 1 }, ''); S0.hist = true; } catch (_) { S0.hist = false; }
   addEventListener('popstate', atras);
+}
+function abrir(o) {
+  cierra(true); montaRaiz();
   if (o.tandas) prepara(o); else { S = { o, que: { sec: 'compe', tipo: 'compe', prueba: '400 m vallas' } }; va('que'); }
 }
 const S0 = { hist: false };
 function prepara(o) {
   const m = memFps(o.dist || 100);
-  S = { o, T: o.tandas.map(t => ({ id: t.id, et: t.et, sub: t.sub || '', pts: t.pts, m: {}, pre: {}, fijo: null, ya: t.ya == null ? null : t.ya })), ti: 0, act: 0, sal: o.sal || 'mov', oficial: o.oficial || null, reac: null, disp: null, fps: m.v, k: 1, i: 0, zoom: 1, px: 0, py: 0, roi: null, vel: 1, salto: true, p: [], at: [], pre: null };
+  S = { o, T: o.tandas.map(t => ({ id: t.id, et: t.et, sub: t.sub || '', pts: t.pts, m: {}, pre: {}, man: {}, of: null, fijo: null, ya: t.ya == null ? null : t.ya })), g: o.g || null, sel: -1, ti: 0, act: 0, sal: o.sal || 'mov', oficial: o.oficial || null, reac: null, disp: null, fps: m.v, k: 1, i: 0, zoom: 1, px: 0, py: 0, roi: null, vel: 1, salto: true, p: [], at: [], pre: null };
   const j = S.T.findIndex(t => t.ya == null); S.ti = j < 0 ? 0 : j; if (o.lib) S.sal = 'mov';
-  va('fuente');
+  if (!o.quieto) va('fuente');
 }
-function atras() { if (!raiz) return; S0.hist = false; if (hayMarcas() && !confirm('¿Salir sin guardar los tiempos?')) { try { history.pushState({ cam: 1 }, ''); S0.hist = true; } catch (_) { } return; } cierra(); }
-const hayMarcas = () => !!(S && S.T && S.T.some(t => Object.keys(t.m).length || t.fijo));
+function atras() { if (!raiz) return; S0.hist = false; if (hayMarcas() && !confirm(txSalir())) { try { history.pushState({ cam: 1 }, ''); S0.hist = true; } catch (_) { } return; } cierra(); }
+const hayMarcas = () => !!(S && S.T && S.pant !== 'hecho' && (S.g && S.g.ver ? S.sucio : S.T.some(t => Object.keys(t.m).length || Object.values(t.man).some(x => x != null) || t.fijo)));
+const txSalir = () => S.g && !S.g.ver ? '¿Salir? Lo que llevas se queda a medias en este dispositivo y puedes seguir luego.' : '¿Salir sin guardar los tiempos?';
 function cierra(callado) {
   paraCam(); if (!raiz) return; removeEventListener('popstate', atras); document.removeEventListener('keydown', tecla, true);
   if (V) { try { V.pause(); V.removeAttribute('src'); V.load(); } catch (_) { } V = null; }
   raiz.remove(); raiz = null; S = null; document.documentElement.classList.remove('cmx-on');
   if (S0.hist) { S0.hist = false; try { history.back(); } catch (_) { } }
 }
-function va(p) { S.pant = p; if (p !== 'graba') paraCam(); if (p !== 'marca' && V) { V.pause(); } const c = $('.cmx-c'); $('.cmx-av').hidden = true; c.className = 'cmx-c cmx-' + p; c.innerHTML = PANT[p](); c.scrollTop = 0; if (p === 'marca') montaVideo(); if (p === 'graba') abreCam(); }
+function va(p) { S.pant = p; if (p !== 'graba') paraCam(); if (p !== 'marca' && V) { V.pause(); } const c = $('.cmx-c'); $('.cmx-av').hidden = true; c.className = 'cmx-c cmx-' + p + (S.g ? ' cmx-grp' : ''); c.innerHTML = PANT[p](); c.scrollTop = 0; if (p === 'marca') montaVideo(); if (p === 'graba') abreCam(); if (p === 'fin' && S.g) pideDestino(); }
 const cab = (t, s, x) => '<header class="cmx-h"><button type="button" class="cmx-ic" data-cm="' + (x || 'sal') + '" aria-label="' + (x ? 'Volver' : 'Cerrar') + '">' + (x ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>' : ic('x')) + '</button><div class="cmx-t"><b>' + esc(t) + '</b>' + (s ? '<small>' + esc(s) + '</small>' : '') + '</div>';
 const PANT = {
   que() {
@@ -334,8 +337,9 @@ const PANT = {
   },
   fuente() {
     const o0 = S.o, E = S.fps, D = o0.dist || 100, lento = E > 60;
-    let o = cab(o0.tit, [o0.sub, S.T.length > 1 ? S.T[S.ti].et : ''].filter(Boolean).join(' · ')) + '</header><div class="cmx-s">';
-    if (ULT) o += '<div class="cmx-k"><b>El vídeo de antes sigue aquí</b><p class="cmx-m">' + esc(ULT.n) + ' · ' + n(ULT.R ? ULT.R.fps : 0, (ULT.R ? ULT.R.fps : 0) % 1 ? 1 : 0) + ' fps. Úsalo para otra persona de la misma carrera u otra repetición.</p>' + bt('ult', 'Seguir con ese vídeo', 'cmx-sec') + '</div>';
+    let o = cab(o0.tit, [o0.sub, S.T.length > 1 && !S.g ? S.T[S.ti].et : ''].filter(Boolean).join(' · '), S.g ? 'grupo' : '') + '</header><div class="cmx-s">';
+    if (S.g && S.fb && !S.f) o += '<div class="cmx-k"><b>Abre el mismo vídeo de antes</b><p class="cmx-m">' + esc(S.fb.n) + ' · tus marcas siguen puestas. Si solo te falta guardar, ' + bt('fin', 've a los tiempos', 'cmx-lnk') + '</p></div>';
+    if (ULT) o += '<div class="cmx-k"><b>El vídeo de antes sigue aquí</b><p class="cmx-m">' + esc(ULT.n) + ' · ' + n(ULT.R ? ULT.R.fps : 0, (ULT.R ? ULT.R.fps : 0) % 1 ? 1 : 0) + ' fps. ' + (S.g ? 'Vale si la carrera sale en él.' : 'Úsalo para otra persona de la misma carrera u otra repetición.') + '</p>' + bt('ult', 'Seguir con ese vídeo', 'cmx-sec') + '</div>';
     o += '<h3>Fotogramas por segundo</h3>' + seg(FPS.map(f => [f, f + ' fps', errTxt(f)]), E, 'fps');
     o += '<p class="cmx-m">' + (E === 240 ? 'Lo mejor para cortos, vallas y salidas: cada tiempo baila solo 4 milésimas.' : E === 120 ? 'Bien para 200 y 400 m: 8 milésimas y vídeos la mitad de grandes que a 240.' : 'Vale para series y pruebas largas. Es lo que da la cámara dentro de la app.') + (E !== recFps(D) ? ' Para esto te recomiendo ' + recFps(D) + '.' : '') + '</p>';
     if (lento) {
@@ -345,9 +349,9 @@ const PANT = {
         + '<p class="cmx-m">La cámara dentro de la app casi nunca pasa de 60: ' + bt('graba', 'grabar aquí igualmente', 'cmx-lnk') + '</p>';
     } else o += '<div class="cmx-dos">' + bt('graba', ic('vid') + ' Grabar aquí', 'cmx-pri') + bt('abre', ic('car') + ' Abrir un vídeo', 'cmx-sec') + '</div>';
     if (o0.parc) o += '<h3>Parciales de cada repetición</h3>' + seg(o0.parc.map(x => [x, x ? 'Cada ' + x + ' m' : 'Solo el total']), S.parc || 0, 'parc');
-    if (o0.tipo === 'compe') o += '<h3>Marca oficial (si la sabes)</h3><input class="cmx-in" data-ci="oficial" inputmode="decimal" placeholder="52,28" value="' + (S.oficial ? fS(S.oficial, 2) : '') + '" aria-label="Marca oficial"><p class="cmx-m">Con ella puedes sacar los parciales aunque la salida no se vea: se cuenta hacia atrás desde la meta.</p>';
+    if (o0.tipo === 'compe' && !S.g) o += '<h3>Marca oficial (si la sabes)</h3><input class="cmx-in" data-ci="oficial" inputmode="decimal" placeholder="52,28" value="' + (S.oficial ? fS(S.oficial, 2) : '') + '" aria-label="Marca oficial"><p class="cmx-m">Con ella puedes sacar los parciales aunque la salida no se vea: se cuenta hacia atrás desde la meta.</p>';
     o += '<details class="cmx-d"><summary>Cómo colocar el móvil</summary><ul class="cmx-l"><li>Quieto (trípode o apoyado), en horizontal y con buena luz.</li>'
-      + (o0.vallas ? '<li>Sigue a quien corre girando el móvil: lo que marcas es cuándo toca el suelo después de cada valla.</li>' : D <= 30 ? '<li>De lado, a 10 m o más de la calle, a la altura de la mitad del recorrido.</li><li>El cono de cada marca no va en su sitio exacto: mira abajo dónde ponerlo.</li>' : '<li>Sigue a quien corre girando el móvil y marca cuando el pecho llega a cada línea.</li>')
+      + (o0.vallas ? '<li>Sigue a quien corre girando el móvil: lo que marcas es cuándo toca el suelo después de cada valla.</li>' : D <= 30 ? '<li>De lado, a 10 m o más de la calle, a la altura de la mitad del recorrido.</li><li>El cono de cada marca no va en su sitio exacto: mira abajo dónde ponerlo.</li>' : S.g ? '<li>Sigue al grupo girando el móvil y procura que quepan todos. Si alguien se queda fuera en un punto, lo dejas en blanco.</li>' : '<li>Sigue a quien corre girando el móvil y marca cuando el pecho llega a cada línea.</li>')
       + (o0.gun ? '<li>Para usar el disparo, que se vea la pistola. Si no se ve, vale el sonido o el tiempo oficial.</li>' : '') + '<li>No hagas zoom mientras grabas.</li></ul></details>';
     if (D <= 30 && !o0.lib) o += conosHTML();
     return o + '<p class="cmx-m cmx-pie">El vídeo no se sube: se mira en este móvil y a la ficha solo pasan los tiempos.</p></div><input type="file" accept="video/*,.mov,.mp4,.webm" class="cmx-file" hidden>';
@@ -362,7 +366,9 @@ const PANT = {
       + '<div class="cmx-ct">' + bt('va|-10', '−10', '', ' aria-label="10 fotogramas atrás"') + bt('va|-1', '−1', '', ' aria-label="Un fotograma atrás"') + '<button type="button" class="cmx-b cmx-play" data-cm="play" aria-label="Reproducir">' + ic('play', 26) + '</button>' + bt('va|1', '+1', '', ' aria-label="Un fotograma adelante"') + bt('va|10', '+10', '', ' aria-label="10 fotogramas adelante"') + bt('vel', '1×', 'cmx-vel', ' aria-label="Velocidad"') + '</div>'
       + '<div class="cmx-pts" data-r="pts"></div><div data-r="her"></div><div class="cmx-f2">' + bt('marcar', '', 'cmx-pri cmx-gran') + '</div></div></div>';
   },
-  fin() { return finHTML(); }
+  fin() { return S.g ? finG() : finHTML(); },
+  grupo() { return grupoHTML(); },
+  hecho() { return hechoHTML(); }
 };
 function conosHTML() {
   const c = S.con || (S.con = { D: 10, s: 1 }), P = S.T[0].pts.map(p => p.m), xs = S.o.lanz ? [0].concat(P) : P, D0 = S.o.dist, L = conos(xs, c.D, c.s, D0 / 2);
@@ -377,11 +383,12 @@ const espera = (el, ev, ms) => new Promise((ok, ko) => { const q = () => { clear
 const conRV = () => 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
 async function carga(file, extra) {
   const vivas = S.T.filter(t => Object.keys(t.m).length);
-  if (vivas.length && S.f && S.f.file !== file) {
+  if (S.g && vivas.length && S.fb && (S.fb.n !== (file.name || 'vídeo') || S.fb.s !== file.size)) { if (!confirm('No es el mismo vídeo de antes. Si sigues, se borran las marcas que tenías. ¿Seguir?')) return; vivas.forEach(t => { t.m = {}; }); }
+  else if (vivas.length && S.f && S.f.file !== file && !S.g) {
     if (S.T.length > 1) vivas.forEach(t => { const r = calcula(t, ctx()); if (r.n) t.fijo = r; t.m = {}; });
     else { if (!confirm('Se borran las marcas del vídeo de antes. ¿Seguir?')) return; vivas.forEach(t => { t.m = {}; }); }
   }
-  const yo = S; S.f = Object.assign({ file, n: file.name || 'vídeo', url: URL.createObjectURL(file), R: null, off: 0, golpes: undefined }, extra || {}); S.i = 0; S.zoom = 1; S.px = S.py = 0; S.roi = null; S.act = 0;
+  const yo = S; if (S.g) S.fb = { n: file.name || 'vídeo', s: file.size }; S.f = Object.assign({ file, n: file.name || 'vídeo', url: URL.createObjectURL(file), R: null, off: 0, golpes: undefined }, extra || {}); S.i = 0; S.zoom = 1; S.px = S.py = 0; S.roi = null; S.act = 0;
   if (ULT && ULT.url !== S.f.url) { try { URL.revokeObjectURL(ULT.url); } catch (_) { } ULT = null; }
   if (V) { V = null; }
   va('marca'); const f = S.f;
@@ -428,12 +435,13 @@ async function aOjo(f) {   // archivo que no se sabe leer: se mide el ritmo de f
   const v = V, M = []; if (conRV()) { let sigue = true; const g = (_, m) => { M.push(m.mediaTime); if (sigue) v.requestVideoFrameCallback(g); }; v.requestVideoFrameCallback(g); v.playbackRate = 0.25; try { await v.play(); } catch (_) { } await new Promise(r => setTimeout(r, 1500)); v.pause(); sigue = false; v.playbackRate = 1; }
   const dt = M.length > 4 ? dtDe(M) : 1 / 30, P = []; for (let t = 0; t < v.duration; t += dt) P.push(t); return { cont: '?', pts: P, dt, fps: fpsNom(1 / dt), cap: null, au: null, saltos: 0, dur: v.duration };
 }
-const ctx = () => ({ k: S.f && S.f.k || 1, fps: S.f && S.f.fps || S.fps, sal: S.sal, oficial: S.oficial, reac: S.reac });
+const ctx = () => Object.assign({ k: S.f ? S.f.k || 1 : S.k0 || 1, fps: S.f ? S.f.fps || S.fps : S.f0 || S.fps, sal: S.sal, oficial: S.oficial, reac: S.reac }, S.g && S.sal === 'ofi' ? { ini0: iniG() } : {});
 function listo() {
   const c = $('[data-r="car"]'); if (c) c.hidden = true; const rg = $('.cmx-rg'); if (rg) rg.max = S.f.R.pts.length - 1;
-  if (S.f.pre) { S.f.pre.forEach((t, j) => { if (j <= T0().pts.length) T0().pre[j] = t; }); S.f.pre = null; }
-  else if (S.o.gun && S.f.ini && !T0().m[0]) { T0().m[0] = Object.assign({}, S.f.ini.m); S.sal = S.f.ini.sal; S.act = 1; dice('He puesto la misma salida que antes: es el mismo vídeo.'); }
+  if (S.f.pre) { S.f.pre.forEach((t, j) => { if (j <= T0().pts.length) (S.g ? S.T : [T0()]).forEach(x => { x.pre[j] = t; }); }); S.f.pre = null; }
+  else if (S.o.gun && S.f.ini && !T0().m[0]) { (S.g ? S.T : [T0()]).forEach(x => { x.m[0] = Object.assign({}, S.f.ini.m); }); S.sal = S.f.ini.sal; S.act = 1; dice('He puesto la misma salida que antes: es el mismo vídeo.'); }
   if (S.f.duda) return preguntaLenta();
+  if (S.g) { const j = faltaG(); S.act = j < 0 ? T0().pts.length : j; }
   pinta(); ve(T0().pre[0] != null ? cerca(T0().pre[0] - 0.4) : T0().m[0] ? cerca(T0().m[0].t) : 0);
   if (S.f.auto) dice('Venía a cámara lenta (grabado a ' + n(S.f.fps) + ', guardado a ' + n(S.f.R.fps) + '): los tiempos salen ya en tiempo real.', 5200);
   else if (S.f.grabado && S.f.fps < S.fps * 0.8) dice('La cámara ha grabado a ' + n(S.f.fps, S.f.fps % 1 ? 1 : 0) + ' fps: cada tiempo baila ' + errTxt(S.f.fps) + '.', 5200);
@@ -469,6 +477,7 @@ function play() {
 const criterio = j => { const o = S.o, p = T0().pts[j - 1]; return o.lib ? 'Marca el momento que quieras.' : o.vallas ? (p.et === 'Meta' ? 'Meta: el primer fotograma en que el pecho llega a la línea.' : 'Primer fotograma en que el pie toca el suelo después de la valla.') : 'Primer fotograma en que el pecho llega a ' + p.et + '.'; };
 function marca() {
   const T = T0(), f = S.f; if (!f || !f.R) return; if (V && !V.paused) V.pause();
+  if (S.g && granG()) return;
   if (T.fijo || T.ya != null) { dice('Esta ya está medida. Pulsa «Volver a medirla» si quieres repetirla.'); return; }
   if (S.act === 0 && S.sal === 'ofi') { S.act = 1; pinta(); saltaA(1); return; }
   if (S.act > 0 && S.o.lib && S.act > T.pts.length) T.pts.push({ et: 'Marca ' + S.act, m: S.act });
@@ -478,6 +487,7 @@ function marca() {
   trasMarca();
 }
 function trasMarca() {
+  if (S.g) { salidaG(); return; }
   const T = T0(), N = T.pts.length, des = desorden(calcula(T, ctx()).t);
   if (des >= 0) dice(T.pts[des].et + ' queda antes que lo anterior: revísalo.', 4200);
   if (S.o.lib) { S.act = Math.max(...Object.keys(T.m).map(Number)) + 1; if (S.act > N) T.pts.push({ et: 'Marca ' + S.act, m: S.act }); pinta(); return; }
@@ -487,15 +497,16 @@ function trasMarca() {
   S.act = j; pinta(); saltaA(j);
 }
 // para no buscar a mano: se adelanta hasta un poco antes de donde tocaría el siguiente punto
-function previsto(j) {
-  const T = T0(), k = ctx().k, M = [[0, 0]].concat(T.pts.map((p, i) => [i + 1, p.m])).map(([i, m]) => ({ i, m, t: T.m[i] ? T.m[i].t : null }));
+function previsto(j) { if (!S.g) return previstoDe(T0(), j); const L = S.T.filter(t => !t.m[j]).map(t => previstoDe(t, j)).filter(x => x != null); return L.length ? Math.min(...L) : null; }   // con varios, donde llegaría quien va primero
+function previstoDe(T, j) {
+  const k = ctx().k, M = [[0, 0]].concat(T.pts.map((p, i) => [i + 1, p.m])).map(([i, m]) => ({ i, m, t: T.m[i] ? T.m[i].t : null }));
   if (T.pre[j] != null) return T.pre[j] - 0.25 / k; if (S.o.lib || j < 1) return null;
   const A = M.filter(x => x.t != null && x.i < j), b = A[A.length - 1], a = A[A.length - 2], q = M[j].m; if (!b) return null;
   if (a && b.i > 1 || a && a.i > 0) { const v = (b.m - a.m) / (b.t - a.t); return v > 0 ? b.t + (q - b.m) / v * 0.9 : null; }
   if (S.oficial > 0 && S.o.dist) return b.t + (q - b.m) / (S.o.dist / (S.oficial / k)) * 0.9;
-  return S.o.lanz ? b.t + (q - b.m) / 11 / k : b.i === 0 ? b.t + (q / 7 + 0.6) * 0.8 / k : b.t + (q - b.m) / 10 * 0.9 / k;
+  return S.o.lanz ? b.t + (q - b.m) / 11 / k : b.i === 0 ? b.t + (q / 10.2 + 0.5) / k : b.t + (q - b.m) / 10 * 0.9 / k;
 }
-function saltaA(j) { if (!S.salto) return; const t = previsto(j); if (t != null) { const i = cerca(t); if (i > S.i || T0().pre[j] != null) ve(i); } }
+function saltaA(j) { if (!S.salto) return; const t = previsto(j); if (t != null) { const i = cerca(t); if (S.g || i > S.i || T0().pre[j] != null) ve(i); } }
 
 // ---------- buscar la salida ----------
 function gris(roi) {   // la zona elegida, en 32×32 grises
@@ -541,10 +552,10 @@ function pintaT() {
 function pinta() {
   if (!S || S.pant !== 'marca') return; const T = T0(), f = S.f, c = ctx();
   const fp = $('[data-r="fps"]'); if (fp) fp.textContent = f && f.R ? n(c.fps, c.fps % 1 ? 1 : 0) + ' fps' + (f.aprox ? ' ≈' : '') : '';
-  const td = $('[data-r="tand"]'); if (td) { td.hidden = S.T.length < 2; td.innerHTML = S.T.length < 2 ? '' : S.T.map((t, i) => { const r = calcula(t, c), u = r.t[r.t.length - 1]; return '<button type="button" data-cm="tan|' + i + '" aria-pressed="' + (i === S.ti) + '"><b>' + esc(t.et) + '</b><small>' + (u != null ? fS(u, S.o.dec) : t.ya != null ? fS(t.ya, S.o.dec) : '—') + '</small></button>'; }).join(''); }
+  const td = $('[data-r="tand"]'); if (td) { td.hidden = S.T.length < 2 || !!S.g; td.innerHTML = S.T.length < 2 || S.g ? '' : S.T.map((t, i) => { const r = calcula(t, c), u = r.t[r.t.length - 1]; return '<button type="button" data-cm="tan|' + i + '" aria-pressed="' + (i === S.ti) + '"><b>' + esc(t.et) + '</b><small>' + (u != null ? fS(u, S.o.dec) : t.ya != null ? fS(t.ya, S.o.dec) : '—') + '</small></button>'; }).join(''); }
   const R = calcula(T, c), pt = $('[data-r="pts"]');
   if (pt) {
-    pt.innerHTML = [{ et: S.o.lanz ? '0 m' : 'Salida' }].concat(T.pts).map((p, i) => { const hay = T.fijo ? i > 0 && R.t[i - 1] != null : i === 0 ? !!T.m[0] || S.sal === 'ofi' : !!T.m[i], tx = i === 0 ? (S.sal === 'ofi' && !T.fijo ? 'oficial' : hay || T.fijo ? '0' : '·') : hay ? (R.t[i - 1] != null ? fS(R.t[i - 1], S.o.dec) : '✓') : T.pre[i] != null ? '≈' : '·'; return '<button type="button" data-cm="pt|' + i + '" class="' + (hay ? 'cmx-hay' : '') + '" aria-pressed="' + (i === S.act) + '"><b>' + esc(p.et) + '</b><small>' + tx + '</small></button>'; }).join('');
+    pt.innerHTML = S.g ? ptsG() : [{ et: S.o.lanz ? '0 m' : 'Salida' }].concat(T.pts).map((p, i) => { const hay = T.fijo ? i > 0 && R.t[i - 1] != null : i === 0 ? !!T.m[0] || S.sal === 'ofi' : !!T.m[i], tx = i === 0 ? (S.sal === 'ofi' && !T.fijo ? 'oficial' : hay || T.fijo ? '0' : '·') : hay ? (R.t[i - 1] != null ? fS(R.t[i - 1], S.o.dec) : '✓') : T.pre[i] != null ? '≈' : '·'; return '<button type="button" data-cm="pt|' + i + '" class="' + (hay ? 'cmx-hay' : '') + '" aria-pressed="' + (i === S.act) + '"><b>' + esc(p.et) + '</b><small>' + tx + '</small></button>'; }).join('');
     const a = pt.querySelector('[aria-pressed=true]'); if (a) pt.scrollLeft = Math.max(0, a.offsetLeft - pt.clientWidth / 2 + a.offsetWidth / 2);
   }
   pintaHer(); pintaT(); pintaZ();
@@ -560,12 +571,14 @@ function pintaHer() {
       x = seg(M, S.sal, 'salm');
       const bb = bt('busca', S.busca ? 'Buscando…' : 'Buscar automático', 'cmx-sec');
       if (S.sal === 'luz') x += '<p class="cmx-m">El primer fotograma con luz o humo. Ponte justo antes, toca la pistola en la imagen y pulsa buscar.</p><div class="cmx-dos">' + bt('oye', 'Ir al disparo', 'cmx-sec') + bb + '</div>';
-      else if (S.sal === 'mov') x += '<p class="cmx-m">El primer movimiento. Ponte cuando está quieto, toca al atleta en la imagen y pulsa buscar.</p><div class="cmx-dos">' + bb + (o.gun ? '<input class="cmx-in" data-ci="reac" inputmode="decimal" placeholder="Reacción: 0,158" aria-label="Tiempo de reacción oficial" value="' + (S.reac ? fS(S.reac, 3) : '') + '">' : '') + '</div>';
+      else if (S.sal === 'mov') x += '<p class="cmx-m">El primer movimiento. Ponte cuando está quieto, toca al atleta en la imagen y pulsa buscar.</p><div class="cmx-dos">' + bb + (o.gun && !(S.g && !S.g.comun) ? '<input class="cmx-in" data-ci="reac" inputmode="decimal" placeholder="Reacción: 0,158" aria-label="Tiempo de reacción oficial" value="' + (S.reac ? fS(S.reac, 3) : '') + '">' : '') + '</div>';
       else if (S.sal === 'son') x += '<p class="cmx-m">El sonido tarda: pon a cuántos metros del móvil estaba y lo descuento.</p><div class="cmx-dos"><input class="cmx-in" data-ci="disp" inputmode="decimal" placeholder="Metros: 20" aria-label="Metros hasta el disparo" value="' + (S.disp ? n(S.disp, S.disp % 1 ? 1 : 0) : '') + '">' + bt(S.f.golpes && S.f.golpes.length > 1 ? 'oyeOtro' : 'oye', S.f.golpes && S.f.golpes.length > 1 ? 'Otro sonido' : 'Buscar automático', 'cmx-sec') + '</div>';
-      else if (S.sal === 'ofi') x += '<p class="cmx-m">No hace falta ver la salida: marca la meta y cuento hacia atrás con la marca oficial.</p><input class="cmx-in" data-ci="oficial" inputmode="decimal" placeholder="Marca oficial: 52,28" aria-label="Marca oficial" value="' + (S.oficial ? fS(S.oficial, 2) : '') + '">';
+      else if (S.sal === 'ofi') x += S.g ? '<p class="cmx-m">No hace falta ver la salida: marca la meta y cuento hacia atrás con la marca oficial. Con la de una sola persona basta.</p>' + oficialesG() : '<p class="cmx-m">No hace falta ver la salida: marca la meta y cuento hacia atrás con la marca oficial.</p><input class="cmx-in" data-ci="oficial" inputmode="decimal" placeholder="Marca oficial: 52,28" aria-label="Marca oficial" value="' + (S.oficial ? fS(S.oficial, 2) : '') + '">';
       else x += '<p class="cmx-m">El primer fotograma en que el pecho llega a la línea de salida.</p>';
     }
-  } else {
+    if (S.g) { const [y, tx, si] = herG(x); h.innerHTML = y; b.textContent = tx; b.disabled = !si; return; }
+  } else if (S.g) { const [y, tx, si] = herG(''); h.innerHTML = y; b.textContent = tx; b.disabled = !si; return; }
+  else {
     x = '<p class="cmx-m">' + criterio(a) + '</p>';
     const i = a - 1; if (o.pasos || (o.pierna && i < 10)) x += '<div class="cmx-ps">' + (o.pasos ? '<span>Pasos ' + (i ? 'desde ' + esc(T.pts[i - 1].et) : 'desde la salida') + '</span>' + bt('pas|-1', '−', 'cmx-ch', ' aria-label="Un paso menos"') + '<b>' + (S.p[i] || '–') + '</b>' + bt('pas|1', '+', 'cmx-ch', ' aria-label="Un paso más"') : '') + (o.pierna && i < 10 ? '<span class="cmx-pi">Ataque' + ['I', 'D'].map(k => bt('at|' + k, k, 'cmx-ch', ' aria-pressed="' + (S.at[i] === k) + '" aria-label="Ataca con la ' + (k === 'I' ? 'izquierda' : 'derecha') + '"')).join('') + '</span>' : '') + '</div>';
   }
@@ -602,9 +615,9 @@ function toca(x, y) {   // tocar la imagen: dónde mirar para buscar la salida
 
 // ---------- los tiempos ----------
 function resultado() {
-  const c = ctx(), TT = S.T.map(t => ({ t, r: calcula(t, c) })).filter(x => x.r.n > 0 && x.r.t.some(y => y != null)); if (!TT.length) return null;
+  const c = ctx(), TT = S.T.map(t => ({ t, r: calcula(t, c) })).filter(x => (x.r.n > 0 && x.r.t.some(y => y != null)) || (S.g && x.t.of > 0)); if (!TT.length) return null;
   const R0 = TT.find(x => x.t === T0()) || TT[0];
-  return { tandas: TT.map(x => ({ id: x.t.id, et: x.t.et, pts: x.t.pts, t: x.r.t })), fps: Math.min(...TT.map(x => x.r.fps)), err: Math.max(...TT.map(x => x.r.err)), sal: R0.r.sal, oficial: S.oficial, reac: S.sal === 'mov' && S.reac ? S.reac : null, p: S.p, at: S.at };
+  return { tandas: TT.map(x => ({ id: x.t.id, et: x.t.et, pts: x.t.pts, t: x.r.t, of: x.t.of || null, cam: !!x.r.cam })), cam: TT.some(x => x.r.cam), fps: Math.min(...TT.map(x => x.r.fps)), err: Math.max(...TT.map(x => x.r.err)), sal: R0.r.sal, oficial: S.oficial, reac: S.sal === 'mov' && S.reac ? S.reac : null, p: S.p, at: S.at };
 }
 function finHTML() {
   const o = S.o, R = resultado(), T = TS(); let h = cab('Tiempos', o.tit, 'marca') + '</header><div class="cmx-s">';
@@ -620,7 +633,209 @@ function finHTML() {
   h += '<div class="cmx-dos">' + bt('copia', 'Copiar', 'cmx-sec') + (S.f && S.f.grabado ? bt('guarda', 'Guardar el vídeo', 'cmx-sec') : bt('marca', 'Volver al vídeo', 'cmx-sec')) + '</div>';
   return h + '</div><footer class="cmx-f">' + (o.alListo ? bt('pasa', o.boton || 'Usar estos tiempos', 'cmx-pri') : bt('sal', 'Cerrar', 'cmx-pri')) + '</footer>';
 }
-function textoR() { const R = resultado(); if (!R) return ''; return S.o.tit + '\n' + R.tandas.map(x => (R.tandas.length > 1 ? x.et + ': ' : '') + x.pts.map((p, i) => x.t[i] == null ? '' : p.et + ' ' + fS(x.t[i], S.o.dec)).filter(Boolean).join(' · ')).join('\n') + '\n' + notaCam({ fps: R.fps, err: R.err, sal: S.o.lib ? '' : R.sal, reac: R.reac }); }
+function textoR() { const R = resultado(); if (!R) return ''; return S.o.tit + '\n' + R.tandas.map(x => (R.tandas.length > 1 ? x.et + ': ' : '') + x.pts.map((p, i) => x.t[i] == null ? '' : p.et + ' ' + fS(x.t[i], S.o.dec)).filter(Boolean).join(' · ')).join('\n') + '\n' + (S.g && !R.cam ? '' : notaCam({ fps: R.fps, err: R.err, sal: S.o.lib ? '' : R.sal, reac: R.reac })); }
+
+// ---------- varios atletas en el mismo vídeo (Entrenador) ----------
+// g: { atletas:[{id, n, no}], sel:[id…], hoy, dest:'compe'|'test'|'serie', prueba, tipo, D, tramo, comun, dia, c:{compe, lugar, ronda, viento, hora}, gid,
+//      guardar(R, aviso(id, estado, texto)), destino(ids, dia, D) → {id: texto} , ver }
+const COLG = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];   // comprobados sobre el fondo oscuro (también para daltonismo)
+const LSG = 'cam-grupo', MAXG = 12;
+const DSER = [60, 80, 100, 120, 150, 200, 250, 300, 350, 400, 500, 600];
+const TESTG = ['s150', 's300', 's350', 's600', 'p30', 'l30'];
+const hoyISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const nuevoGid = () => (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)).slice(-12);
+const colG = i => COLG[i % COLG.length];
+const tramosG = D => [10, 20, 30, 50, 100, 200].filter(x => x < D && D / x <= 20 && (D % x === 0 || D / x > 2));
+function abrirGrupo(o) {
+  cierra(true); montaRaiz();
+  const g = { atletas: o.atletas || [], sel: (o.sel || []).slice(), hoy: o.hoy || hoyISO(), dest: 'compe', prueba: '100 m', tipo: 's150', D: 150, tramo: 10, comun: true, dia: o.dia || o.hoy || hoyISO(), c: {}, gid: nuevoGid(), series: o.series !== false, guardar: o.guardar, destino: o.destino || null, ver: null, info: {}, est: {} };
+  S = { o: { tit: 'Varios atletas' }, g, sel: -1 };
+  if (o.ver) { verG(o.ver); return; }
+  g.bor = leeBor(); va('grupo');
+}
+// lo que se mide, en puntos: el mismo formulario de siempre (deTest), así cae igual en su ficha
+function queG(g) {
+  const T = TS();
+  if (g.dest === 'serie') { const D = +g.D; return D > 0 ? { de: 'serie', tit: n(D) + ' m', dist: D, dec: 2, sal: 'mov', tandas: [{ id: 0, et: '', pts: ptsDe(D, g.tramo > 0 && g.tramo < D ? g.tramo : 0) }] } : null; }
+  const F = { tipo: g.dest === 'test' ? g.tipo : 'compe', dia: g.dia, obs: '', arch: [] }; F.d = T.nuevoD(F.tipo);
+  if (g.dest === 'compe') { F.d.prueba = g.prueba; F.d.tramo = T.esVallas(g.prueba) ? 0 : +g.tramo || (T.TRAMOS[g.prueba] || [0])[0]; F.d.pasos = false; }
+  const o = deTest(F); if (o) { o.pasos = o.pierna = false; o.oficial = null; } return o;
+}
+function ajustaG(g) {   // que los parciales elegidos existan para esa distancia
+  const T = TS(); if (g.dest === 'compe') { const L = T.TRAMOS[g.prueba] || []; if (!L.includes(+g.tramo)) g.tramo = L[0] || 0; } else if (g.dest === 'serie') { const L = [0].concat(tramosG(+g.D)); if (!L.includes(+g.tramo)) g.tramo = L.includes(50) ? 50 : L[L.length > 1 ? 1 : 0]; }
+}
+const titG = g => g.dest === 'compe' ? g.prueba : g.dest === 'test' ? (TS().TT[g.tipo] || {}).n : n(+g.D) + ' m';
+const cuantos = k => k + (k === 1 ? ' atleta' : ' atletas');
+function empiezaG(aMano) {
+  const g = S.g, q = queG(g), A = g.sel.map(id => g.atletas.find(a => a.id === id)).filter(Boolean); if (!q || !A.length) return false;
+  if (q.lanz) g.comun = false; const pts = q.tandas[0].pts, bor = g.bor;
+  prepara(Object.assign(q, { g, sub: cuantos(A.length) + (pts.length > 1 ? ' · ' + (q.vallas ? 'vallas y meta' : 'cada ' + n(pts[0].m) + ' m') : ''), tandas: A.map(a => ({ id: a.id, et: a.n, pts: pts.map(p => ({ et: p.et, m: p.m })) })), quieto: true }));
+  S.g.bor = bor; if (aMano) { S.mano = true; va('fin'); } else va('fuente'); return true;
+}
+// ---- lo que se queda a medias (en este dispositivo): solo marcas y tiempos, nunca el vídeo
+function leeBor() { try { const b = JSON.parse(localStorage.getItem(LSG) || 'null'); return b && b.v === 1 && Date.now() - b.t < 7 * 864e5 && Array.isArray(b.T) && b.T.length ? b : null; } catch (_) { return null; } }
+function borraBor() { try { localStorage.removeItem(LSG); } catch (_) { } }
+function guardaBor() {
+  const g = S && S.g; if (!g || !S.T || g.ver) return; if (!S.T.some(t => Object.keys(t.m).length || Object.keys(t.man).length)) return;
+  const b = { v: 1, t: Date.now(), g: { dest: g.dest, prueba: g.prueba, tipo: g.tipo, D: g.D, tramo: g.tramo, comun: g.comun, dia: g.dia, c: g.c, gid: g.gid, sel: g.sel }, T: S.T.map(t => ({ id: t.id, m: t.m, man: t.man, of: t.of || null })), sal: S.sal, disp: S.disp, fps: S.fps, k0: S.f ? S.f.k || 1 : S.k0 || 1, f0: S.f ? S.f.fps || S.fps : S.f0 || S.fps, fb: S.fb || null };
+  try { localStorage.setItem(LSG, JSON.stringify(b)); } catch (_) { }
+}
+function sigueBor() {
+  const g = S.g, b = g.bor; Object.assign(g, b.g, { sel: b.g.sel.filter(id => g.atletas.some(a => a.id === id && !a.no)) }); if (!g.sel.length || !empiezaG(false)) { dice('Esos atletas ya no están en tu lista'); return; }
+  S.T.forEach(t => { const x = b.T.find(y => y.id === t.id); if (x) { t.m = x.m || {}; t.man = x.man || {}; t.of = x.of || null; } }); Object.assign(S, { sal: b.sal || S.sal, disp: b.disp, fps: b.fps || S.fps, k0: b.k0, f0: b.f0, fb: b.fb }); S.g.bor = null;
+  if (S.T.some(t => Object.keys(t.m).length)) va('fuente'); else { S.mano = true; va('fin'); }
+}
+// ---- ver y corregir una carrera ya guardada: v = {gid, dest, prueba, tipo, tramo, dia, c, filas:[{id, iid, t, of}], cam}
+function verG(v) {
+  const g = S.g; Object.assign(g, { dest: v.dest, prueba: v.prueba || g.prueba, tipo: v.tipo || g.tipo, tramo: v.tramo || 0, dia: v.dia, c: v.c || {}, gid: v.gid, sel: v.filas.map(f => f.id), ver: v }); if (!empiezaG(true)) { cierra(); return; }
+  S.T.forEach(t => { const f = v.filas.find(y => y.id === t.id); t.man = {}; (f.t || []).forEach((x, i) => { if (x > 0) t.man[i] = x; }); t.of = f.of || null; }); va('fin');
+}
+
+// ---- la salida es de todos (o de cada uno) y los puntos se marcan por orden: 50 m, los cuatro; 100 m, los cuatro…
+const nomG = t => esc(t.et), hayG = (t, j) => !!t.m[j];
+function iniG() {   // con marcas oficiales: la salida, contando hacia atrás desde la meta de quien la tenga
+  const k = S.f && S.f.k || S.k0 || 1, N = S.T[0].pts.length, L = S.T.filter(t => t.of > 0 && t.m[N]).map(t => t.m[N].t - t.of / k); return L.length ? L.reduce((a, b) => a + b, 0) / L.length : null;
+}
+const completoG = j => S.T.every(t => hayG(t, j)), faltaG = () => { const N = S.T[0].pts.length; for (let j = S.sal === 'ofi' ? 1 : 0; j <= N; j++) if (!completoG(j)) return j; return -1; };
+function tocaG(i) {
+  const f = S.f, t = S.T[i], j = S.act; if (!f || !f.R || !t || S.busca) return; if (V && !V.paused) V.pause(); if (j === 0 && S.g.comun) return;
+  if (hayG(t, j)) { if (S.sel === i) S.sel = -1; else { S.sel = i; S.ti = i; ve(cerca(t.m[j].t)); } pinta(); return; }   // ya está: va a su fotograma, por si hay que moverla
+  ponG(i);
+}
+function ponG(i) {
+  const t = S.T[i], j = S.act; t.m[j] = { t: S.f.R.pts[S.i] }; if (j) delete t.man[j - 1]; S.sel = -1; S.ti = i; if (navigator.vibrate) try { navigator.vibrate(15); } catch (_) { }
+  const d = desorden(calcula(t, ctx()).t); guardaBor(); if (d >= 0) { dice(t.et + ': ' + t.pts[d].et + ' queda antes que lo anterior. Revísalo.', 4200); pinta(); return; }
+  if (completoG(j)) sigueG(); else pinta();
+}
+function sigueG() {
+  const N = S.T[0].pts.length; let j = -1; for (let k = S.act + 1; k <= N; k++) if (!completoG(k)) { j = k; break; } if (j < 0) j = faltaG(); S.sel = -1;
+  if (j < 0) { pinta(); dice('Todo marcado: pulsa «Tiempos».'); return; } S.act = j; pinta(); saltaA(j);
+}
+function salidaG() { S.T.forEach(t => { t.m[0] = Object.assign({}, S.T[S.ti].m[0]); }); guardaBor(); sigueG(); }
+function granG() {   // el botón grande de abajo
+  if (S.act === 0 && S.g.comun) return false; if (!S.f || !S.f.R) return true;
+  if (S.sel >= 0) ponG(S.sel); else if (faltaG() < 0) va('fin'); else if (completoG(S.act)) sigueG(); else dice('Toca el nombre de quien llega.'); return true;
+}
+function chipsG() {
+  const j = S.act, c = ctx(), L = S.T.map((t, i) => ({ i, t, v: j ? calcula(t, c).t[j - 1] : null, hay: hayG(t, j) })), O = L.filter(x => x.hay && x.v != null).sort((a, b) => a.v - b.v), k = S.T.length;
+  return '<div class="cmx-gat" style="grid-template-columns:repeat(' + (k <= 4 ? 2 : k <= 9 ? 3 : 4) + ',minmax(0,1fr))">' + L.map(x => { const p = O.indexOf(x), s = !x.hay ? '—' : j === 0 ? 'marcada' : x.v == null ? '✓' : fS(x.v, S.o.dec) + (p > 0 ? ' <i>+' + fS(x.v - O[0].v, S.o.dec) + '</i>' : ''); return '<button type="button" data-cm="gm|' + x.i + '" class="' + (x.hay ? 'cmx-hay' : '') + '" aria-pressed="' + (S.sel === x.i) + '" style="--c:' + colG(x.i) + '"><b>' + nomG(x.t) + '</b><small>' + s + '</small></button>'; }).join('') + '</div>';
+}
+function oficialesG() { return '<div class="cmx-ofs">' + S.T.map((t, i) => '<label class="cmx-la">' + nomG(t) + '<input class="cmx-in" data-ci="of|' + i + '" inputmode="decimal" placeholder="Oficial" value="' + (t.of ? fS(t.of, 2) : '') + '"></label>').join('') + '</div>'; }
+// devuelve [html, botón grande, activo]
+function herG(x0) {
+  const j = S.act, T = S.T, p = j ? T[0].pts[j - 1] : null, o = S.o;
+  if (j === 0 && S.g.comun) return [x0, S.sal === 'ofi' ? 'Seguir' : T[0].m[0] ? 'Cambiar la salida a este fotograma' : 'Marcar la salida', true];
+  let x = (j === 0 ? x0 : '<p class="cmx-m">' + criterio(j) + ' Avanza y toca el nombre de cada uno al llegar.</p>') + chipsG();
+  if (S.sel >= 0) x += '<div class="cmx-qt">' + bt('quita', 'Quitar la marca de ' + nomG(T[S.sel]), 'cmx-lnk') + '</div>';
+  else if (j) x += '<label class="cmx-sa"><input type="checkbox" data-ci="salto"' + (S.salto ? ' checked' : '') + '> Con todos marcados, saltar hasta cerca del siguiente punto</label>';
+  const et = j ? p.et : o.lanz ? '0 m' : 'la salida';
+  return [x, S.sel >= 0 ? 'Mover a ' + T[S.sel].et + ' a este fotograma' : faltaG() < 0 ? 'Ver los tiempos' : completoG(j) ? 'Siguiente: ' + (j < T[0].pts.length ? T[0].pts[j].et : (T[0].pts[faltaG() - 1] || { et: 'la salida' }).et) : 'Toca a quien llega a ' + et, S.sel >= 0 || completoG(j)];
+}
+function ptsG() {
+  const N = S.T.length, c = ctx();
+  return [{ et: S.o.lanz ? '0 m' : 'Salida' }].concat(S.T[0].pts).map((p, j) => { const k = S.T.filter(t => hayG(t, j)).length, ok = k === N || (j === 0 && S.sal === 'ofi'), v = j ? S.T.map(t => calcula(t, c).t[j - 1]).filter(x => x != null) : [], tx = j === 0 && S.sal === 'ofi' ? 'oficial' : ok ? (j ? (v.length ? fS(Math.min(...v), S.o.dec) : '✓') : '0') : k ? k + ' de ' + N : S.T[0].pre[j] != null ? '≈' : '·'; return '<button type="button" data-cm="pt|' + j + '" class="' + (ok ? 'cmx-hay' : '') + '" aria-pressed="' + (j === S.act) + '"><b>' + esc(p.et) + '</b><small>' + tx + '</small></button>'; }).join('');
+}
+
+// ---- la tabla: una fila por atleta, una columna por punto. Se puede escribir en ella (también sin vídeo)
+const filasG = () => { const c = ctx(); return S.T.map((t, i) => ({ t, i, v: calcula(t, c).t })); };
+function vistaG(f, w) { const P = f.t.pts; return f.v.map((x, j) => { if (x == null) return null; if (w === 'acu') return x; const a = j ? f.v[j - 1] : 0, m = P[j].m - (j ? P[j - 1].m : 0); if (a == null || x <= a) return null; return w === 'par' ? x - a : m / (x - a); }); }
+function puestosG(F) { const N = S.T[0].pts.length, O = F.map(f => ({ i: f.i, x: f.t.of || f.v[N - 1] })).filter(x => x.x != null).sort((a, b) => a.x - b.x), r = {}; O.forEach((x, k) => { r[x.i] = k && O[k - 1].x === x.x ? r[O[k - 1].i] : k + 1; }); return r; }
+function tablaG() {
+  const w = S.gw || 'acu', F = filasG(), P = S.T[0].pts, of = S.g.dest === 'compe' && w === 'acu', pu = puestosG(F), M = P.map((_, j) => { const L = F.map(f => vistaG(f, w)[j]).filter(x => x != null); return L.length > 1 ? (w === 'vel' ? Math.max(...L) : Math.min(...L)) : null; });
+  let h = '<div class="cmx-gtw"><table class="cmx-gt"><thead><tr><th scope="col">Atleta</th>' + P.map((p, j) => '<th scope="col">' + (w === 'acu' ? esc(p.et) : (S.o.vallas ? esc(p.et) : n(j ? P[j - 1].m : 0) + '–' + n(p.m))) + '</th>').join('') + (of ? '<th scope="col">Oficial</th>' : '') + '</tr></thead><tbody>';
+  F.forEach(f => {
+    const V1 = vistaG(f, w), mal = desorden(f.v), e = S.g.est[f.t.id];
+    h += '<tr data-f="' + f.i + '"' + (mal >= 0 ? ' class="cmx-mf"' : '') + '><th scope="row" style="--c:' + colG(f.i) + '"><b>' + nomG(f.t) + '</b><small>' + (pu[f.i] ? pu[f.i] + '.º' : '') + (e ? ' ' + (e.st === 'ok' ? '✓ guardado' : e.st === 'mal' ? '✗ sin guardar' : '…') : '') + '</small></th>'
+      + V1.map((x, j) => { const mj = x != null && M[j] != null && Math.abs(x - M[j]) < 5e-4 ? ' cmx-mj' : ''; return w === 'acu' ? '<td><input class="cmx-ce' + mj + '" data-ci="cel|' + f.i + '|' + j + '" inputmode="decimal" autocomplete="off" aria-label="' + nomG(f.t) + ', ' + esc(P[j].et) + '" value="' + (x == null ? '' : fS(x, S.o.dec)) + '"></td>' : '<td class="' + mj.trim() + '">' + (x == null ? '—' : w === 'vel' ? n(x, 2) : fS(x, S.o.dec)) + '</td>'; }).join('')
+      + (of ? '<td><input class="cmx-ce" data-ci="of|' + f.i + '" inputmode="decimal" autocomplete="off" aria-label="' + nomG(f.t) + ', marca oficial" value="' + (f.t.of ? fS(f.t.of, 2) : '') + '"></td>' : '') + '</tr>';
+  });
+  return h + '</tbody></table></div>';
+}
+// a cuánto va cada uno del primero en cada punto: una línea por atleta, con sus números
+function difG() {
+  const F = filasG().filter(f => f.v.some(x => x != null)), P = S.T[0].pts, N = P.length; if (F.length < 2 || N < 2) return '';
+  const lid = P.map((_, j) => { const L = F.map(f => f.v[j]).filter(x => x != null); return L.length > 1 ? Math.min(...L) : null; }), D = F.map(f => ({ f, d: f.v.map((x, j) => x == null || lid[j] == null ? null : x - lid[j]) })), mx = Math.max(...D.flatMap(x => x.d.filter(y => y != null))); if (lid.filter(x => x != null).length < 2) return '';
+  const fz = N > 9 ? 9 : 10.5, sep = fz + 1.5, H = Math.max(190, 60 + F.length * sep * 1.6), W = 360, x = j => 20 + j * (W - 62) / (N - 1), y = d => 18 + (H - 48) * (mx > 0 ? d / mx : 0), num = F.length * N <= 60; let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Segundos detrás del primero en cada punto"><line x1="14" x2="' + (W - 34) + '" y1="18" y2="18" stroke="#55607a"/>', tx = '';
+  D.forEach(({ f, d }) => { const L = d.map((v, j) => v == null ? null : [x(j), y(v)]).filter(Boolean), c = colG(f.i); s += '<path d="' + L.map((q, k) => (k ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('') + '" fill="none" stroke="' + c + '" stroke-width="2" stroke-linejoin="round"/>' + L.map(q => '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="4" fill="' + c + '" stroke="#161c2b" stroke-width="2"/>').join(''); });
+  P.forEach((p, j) => {   // los números, a la derecha de su punto y sin pisarse
+    s += '<text x="' + x(j).toFixed(1) + '" y="' + (H - 6) + '" font-size="' + fz + '" text-anchor="middle" fill="#a7b0c4">' + esc(p.et.replace(' m', '')) + '</text>'; if (!num && j < N - 1) return;
+    const G1 = []; D.forEach(({ f, d }) => { if (d[j] == null) return; const e = G1.find(z => Math.abs(z.d - d[j]) < 0.005); if (e) e.k++; else G1.push({ d: d[j], k: 1, c: colG(f.i) }); }); G1.sort((a, b) => a.d - b.d); let u = -99; G1.forEach(z => { z.y = Math.max(y(z.d) + 3.5, u + sep); u = z.y; }); const so = u - (H - 20); if (so > 0) { let lim = H - 20; for (let k = G1.length - 1; k >= 0; k--) { G1[k].y = Math.min(G1[k].y, lim); lim = G1[k].y - sep; } }
+    G1.forEach(z => { tx += '<text x="' + (x(j) + 6.5).toFixed(1) + '" y="' + z.y.toFixed(1) + '" font-size="' + fz + '" font-weight="700" fill="#eef1f8" stroke="#161c2b" stroke-width="3" paint-order="stroke">' + (z.d < 0.005 ? '0' : '+' + n(z.d, 2)) + '</text>'; });
+  });
+  return '<div class="cmx-gf"><p class="cmx-m"><b>Segundos detrás del primero</b> en cada punto (0 = va primero)</p>' + s + tx + '</svg><p class="cmx-ley">' + D.map(({ f }) => '<span><i style="background:' + colG(f.i) + '"></i>' + nomG(f.t) + '</span>').join('') + '</p></div>';
+}
+const camposG = [['compe', 'Competición', 'Control pista cubierta'], ['lugar', 'Lugar', ''], ['ronda', 'Ronda o serie', 'Serie 1'], ['viento', 'Viento (m/s)', '+0,4']];
+function finG() {
+  const g = S.g, o = S.o, w = S.gw || 'acu', R = resultado(), con = R ? R.tandas.length : 0, mal = filasG().some(f => desorden(f.v) >= 0), ocu = g.ocup;
+  let h = cab(g.ver ? titG(g) : 'Tiempos', o.tit === titG(g) && g.ver ? cuantos(S.T.length) : o.tit + ' · ' + o.sub, g.ver ? '' : S.f && S.f.R ? 'marca' : 'grupo') + '</header><div class="cmx-s">';
+  h += seg([['acu', 'Tiempo'], ['par', 'Parcial'], ['vel', 'm/s']], w, 'gw') + '<div data-r="gtab">' + tablaG() + '</div>';
+  h += '<p class="cmx-m">' + (w === 'acu' ? (S.mano && !con ? 'Escribe el tiempo de cada uno en cada punto, contando siempre desde la salida: 6,02 · 11,01 · 16,10.' : 'Tiempos desde la salida. Toca cualquiera para corregirlo.') : 'En verde, lo mejor de cada tramo.') + (S.T[0].pts.length > 4 ? ' Desliza la tabla para ver el resto ›' : '') + '</p><p class="cmx-mal" data-r="gmal"' + (mal ? '' : ' hidden') + '>Hay tiempos que no van a más: revisa las filas en rojo.</p>';
+  h += '<div data-r="gdif">' + difG() + '</div>' + (R && R.cam ? '<p class="cmx-m">' + esc(notaCam({ fps: R.fps, err: R.err, sal: R.sal })) + '</p>' : '') + (S.f && S.f.aprox ? '<p class="cmx-mal">No he podido leer los fotogramas de este archivo: los tiempos son aproximados.</p>' : '');
+  h += '<h3>' + (g.dest === 'compe' ? 'La competición' : 'El día') + '</h3><div class="cmx-ofs"><label class="cmx-la">Fecha<input class="cmx-in" type="date" data-ci="gdia" max="' + esc(g.hoy) + '" value="' + esc(g.dia) + '"></label>' + (g.dest === 'compe' ? camposG.map(([k, t, p]) => '<label class="cmx-la">' + t + '<input class="cmx-in" data-ci="gc|' + k + '" maxlength="80" placeholder="' + p + '" value="' + esc(g.c[k] || '') + '"></label>').join('') + '<label class="cmx-la">Hora<input class="cmx-in" type="time" data-ci="gc|hora" value="' + esc(g.c.hora || '') + '"></label>' : '') + '</div>';
+  if (g.dest === 'serie') h += '<div class="cmx-k"><b>Dónde se guarda</b>' + S.T.map(t => '<p class="cmx-m"><b>' + nomG(t) + '</b>: ' + esc(g.info[t.id] || 'mirando su plan…') + '</p>').join('') + '</div>';
+  const er = S.T.filter(t => g.est[t.id] && g.est[t.id].st === 'mal'); if (er.length) h += '<div class="cmx-mal">' + er.map(t => nomG(t) + ': ' + esc(g.est[t.id].tx || 'no se ha podido guardar')).join('<br>') + '</div>';
+  h += '<div class="cmx-dos">' + bt('copia', 'Copiar', 'cmx-sec') + (S.f && S.f.grabado ? bt('guarda', 'Guardar el vídeo', 'cmx-sec') : S.f && S.f.R ? bt('marca', 'Volver al vídeo', 'cmx-sec') : g.ver ? '' : bt('fuente', 'Sacarlos de un vídeo', 'cmx-sec')) + '</div>';
+  const N = S.T.length, tx = ocu ? 'Guardando…' : er.length ? 'Reintentar' : g.ver ? 'Guardar los cambios' : con === N || !con ? (N === 1 ? 'Guardar en su ficha' : 'Guardar en la ficha de los ' + N) : 'Guardar ' + con + ' de ' + N;
+  return h + '</div><footer class="cmx-f">' + bt('gpasa', tx, 'cmx-pri', ocu || !con ? ' disabled' : '') + '</footer>';
+}
+function refrescaG() {   // al escribir en una celda: todo menos la tabla, para no perder el sitio
+  const F = filasG(), pu = puestosG(F), R = resultado(), N = S.T.length, con = R ? R.tandas.length : 0; let mal = false;
+  F.forEach(f => { const tr = $('.cmx-gt tr[data-f="' + f.i + '"]'); if (!tr) return; const d = desorden(f.v) >= 0; mal = mal || d; tr.className = d ? 'cmx-mf' : ''; const s = tr.querySelector('th small'); if (s) s.textContent = pu[f.i] ? pu[f.i] + '.º' : ''; });
+  const m = $('[data-r="gmal"]'), d = $('[data-r="gdif"]'), b = $('[data-cm="gpasa"]'); if (m) m.hidden = !mal; if (d) d.innerHTML = difG(); if (b && !S.g.ocup) { b.disabled = !con; if (!S.g.ver) b.textContent = con === N || !con ? (N === 1 ? 'Guardar en su ficha' : 'Guardar en la ficha de los ' + N) : 'Guardar ' + con + ' de ' + N; }
+  guardaBor();
+}
+function celdaG(i, j, el) {
+  const t = S.T[i], s = el.value.trim().replace(/^(\d+)-(\d{1,3})$/, '$1,$2'), a = calcula(t, ctx()).t[j]; if (!s) { if (a != null) t.man[j] = null; } else { const x = TS().tiempo(s); if (!(x > 0) || x > 3600) { dice('No entiendo «' + s + '»: escríbelo como 6,02 o 1:32,50.'); el.value = a == null ? '' : fS(a, S.o.dec); return; } if (a == null || fS(a, S.o.dec) !== fS(x, S.o.dec)) t.man[j] = x; el.value = fS(x, S.o.dec); }
+  S.sucio = true; delete S.g.est[t.id]; refrescaG();
+}
+function pideDestino() { const g = S.g, yo = S, cl = g.dia + '|' + g.D + '|' + g.gid; if (g.dest !== 'serie' || !g.destino || g.ped === cl) return; g.ped = cl; g.info = {}; Promise.resolve(g.destino(S.T.map(t => t.id), g.dia, +g.D)).then(r => { if (S === yo && r) { g.info = r; if (S.pant === 'fin') repinta(); } }, () => { if (S === yo) { S.T.forEach(t => { g.info[t.id] = 'no he podido mirar su plan (sin conexión)'; }); if (S.pant === 'fin') repinta(); } }); }
+async function pasaG() {
+  const g = S.g, yo = S, R = resultado(); if (!R || g.ocup) return; if (!/^\d{4}-\d\d-\d\d$/.test(g.dia)) { dice('Pon la fecha'); return; }
+  const mal = filasG().find(f => desorden(f.v) >= 0); if (mal) { dice(mal.t.et + ': los tiempos no van a más. Revísalo antes de guardar.', 4200); S.gw = 'acu'; repinta(); return; }
+  const Q = R.tandas.filter(x => !(g.est[x.id] && g.est[x.id].st === 'ok')); g.ocup = true; repinta();
+  const datos = { gid: g.gid, dest: g.dest, prueba: g.prueba, tipo: g.dest === 'test' ? g.tipo : 'compe', D: +g.D || S.o.dist, tramo: g.tramo, dia: g.dia, c: Object.assign({}, g.c), ver: g.ver, fps: R.fps, err: R.err, sal: R.sal, filas: Q.map(x => ({ id: x.id, k: S.T.findIndex(t => t.id === x.id), t: x.t, pts: x.pts, of: x.of, cam: x.cam })) };
+  try { await g.guardar(datos, (id, st, tx) => { g.est[id] = { st, tx }; if (S === yo && S.pant === 'fin') repinta(); }); } catch (e) { Q.forEach(x => { if (!g.est[x.id] || g.est[x.id].st !== 'ok') g.est[x.id] = { st: 'mal', tx: 'no se ha podido guardar' }; }); }
+  g.ocup = false; if (S !== yo) return; const bien = R.tandas.every(x => g.est[x.id] && g.est[x.id].st === 'ok'); if (bien) { borraBor(); va('hecho'); } else { repinta(); dice('Falta guardar a alguien: los tiempos siguen aquí.', 4200); }
+}
+function otraG() { const g = S.g, F = S.fps; g.gid = nuevoGid(); g.est = {}; g.info = {}; g.bor = null; empiezaG(false); S.fps = F; repinta(); }
+
+function grupoHTML() {
+  const g = S.g, T = TS(), k = g.sel.length, D = +g.D || 0, L = g.dest === 'compe' ? (T.TRAMOS[g.prueba] || []) : g.dest === 'serie' ? [0].concat(tramosG(D)) : []; let o = cab('Varios atletas, un vídeo', 'Quién corre y qué parciales') + '</header><div class="cmx-s">';
+  if (g.bor) { const b = g.bor, m = b.T.reduce((a, t) => a + Object.keys(t.m).filter(x => +x > 0).length + Object.keys(t.man).filter(x => t.man[x] != null).length, 0); o += '<div class="cmx-k"><b>Tienes una carrera a medias</b><p class="cmx-m">' + esc(titG(b.g)) + ' · ' + cuantos(b.T.length) + ' · ' + m + (m === 1 ? ' tiempo' : ' tiempos') + ' sin guardar</p><div class="cmx-dos">' + bt('gsigue', 'Seguir con ella', 'cmx-pri') + bt('gborra', 'Borrarla', 'cmx-sec') + '</div></div>'; }
+  o += '<h3>Qué es</h3>' + seg([['compe', 'Competición'], ['test', 'Test']].concat(g.series ? [['serie', 'Serie', 'de entreno']] : []), g.dest, 'gd');
+  const op = (X, v, a) => '<div class="cmx-ops">' + X.map(([y, t]) => '<button type="button" data-cm="' + a + '|' + y + '" aria-pressed="' + (String(y) === String(v)) + '">' + esc(t) + '</button>').join('') + '</div>';
+  o += '<h3>Distancia</h3>' + (g.dest === 'compe' ? op(T.PRUEBAS.map(p => [p, p]), g.prueba, 'gp') : g.dest === 'test' ? op(TESTG.map(t => [t, T.TT[t].n]), g.tipo, 'gt') : op(DSER.map(x => [x, x + ' m']), g.D, 'gD') + '<label class="cmx-la">Otra distancia (m)<input class="cmx-in" data-ci="gD" inputmode="numeric" placeholder="180" value="' + (DSER.includes(D) || !D ? '' : D) + '"></label>');
+  if (L.length > 1) o += '<h3>Parciales cada</h3>' + op(L.map(x => [x, x ? x + ' m' : 'Solo el total']), g.tramo, 'gtr'); else if (g.dest === 'compe') o += '<p class="cmx-m">' + (T.esVallas(g.prueba) ? 'Un tiempo por valla y la meta. Los pasos se añaden después, en la competición de cada uno.' : 'Parciales cada ' + g.tramo + ' m.') + '</p>'; else if (g.dest === 'test') { const q = queG(g), P = q ? q.tandas[0].pts : []; o += '<p class="cmx-m">Este test guarda ' + P.map(p => p.et).join(', ') + '.</p>'; }
+  o += '<h3>Quién ha corrido' + (k ? ' · ' + k : '') + '</h3>' + (g.atletas.length ? '<div class="cmx-ops cmx-qat">' + g.atletas.map(a => { const i = g.sel.indexOf(a.id); return '<button type="button" data-cm="ga|' + esc(a.id) + '" aria-pressed="' + (i >= 0) + '"' + (i >= 0 ? ' style="--c:' + colG(i) + '"' : '') + (a.no && !(a.soloSerie && g.dest !== 'serie') ? ' disabled' : '') + '>' + (i >= 0 ? '<i>' + (i + 1) + '</i>' : '') + '<span>' + esc(a.n) + (a.no && !(a.soloSerie && g.dest !== 'serie') ? '<small>' + esc(a.no) + '</small>' : '') + '</span></button>'; }).join('') + '</div><p class="cmx-m">Tócalos en el orden de las calles, así los reconoces mejor en el vídeo.</p>' : '<p class="cmx-m">No tienes atletas con permiso para sus tests.</p>');
+  if (!(g.dest === 'test' && g.tipo === 'l30')) o += '<h3>La salida</h3>' + seg([[1, 'La misma para todos'], [0, 'Cada uno la suya']], g.comun ? 1 : 0, 'gco');
+  return o + '</div><footer class="cmx-f cmx-f3">' + bt('gmano', 'Escribirlos a mano', 'cmx-sec', k ? '' : ' disabled') + bt('gok', k ? 'Seguir con el vídeo' : 'Elige quién corre', 'cmx-pri', k && queG(g) ? '' : ' disabled') + '</footer>';
+}
+function hechoHTML() {
+  const g = S.g, N = S.T[0].pts.length, F = filasG().filter(f => f.v.some(x => x != null)), pu = puestosG(F);
+  return cab('Guardado', S.o.tit + ' · ' + S.o.sub) + '</header><div class="cmx-s"><p class="cmx-p">' + (g.dest === 'serie' ? 'Ya está en los entrenos de cada uno.' : 'Ya está en ' + (g.dest === 'compe' ? 'las competiciones' : 'los tests') + ' de cada uno, validado y con sus gráficas.') + '</p><div class="cmx-tb cmx-tbn">' + F.sort((a, b) => (pu[a.i] || 99) - (pu[b.i] || 99)).map(f => '<div><span>' + (pu[f.i] ? pu[f.i] + '.º ' : '') + nomG(f.t) + (g.est[f.t.id] && g.est[f.t.id].tx ? ' · ' + esc(g.est[f.t.id].tx) : '') + '</span><b>' + (f.t.of || f.v[N - 1] != null ? fS(f.t.of || f.v[N - 1], S.o.dec) : '—') + '</b></div>').join('') + '</div>' + (g.dest === 'serie' ? '' : '<p class="cmx-m">La tienes entera, con todos juntos, en Tests › «Varios a la vez».' + (Object.values(g.est).some(e => e.tx) ? ' Las marcas nuevas ya les salen en su app: pásalas en el Cuantificador (Grupo).' : '') + '</p>') + (S.f && S.f.grabado ? bt('guarda', 'Guardar el vídeo en el móvil', 'cmx-sec') : '') + '</div><footer class="cmx-f cmx-f3">' + (g.ver ? '' : bt('gotra', g.dest === 'serie' ? 'Otra repetición' : 'Otra con los mismos', 'cmx-sec')) + bt('sal', 'Cerrar', 'cmx-pri') + '</footer>';
+}
+// los toques propios de este modo; true si era suyo
+function clicG(a, g1) {
+  const g = S.g; if (!g) return false;
+  if (a === 'gd') { g.dest = g1; if (g1 === 'test') g.comun = g.tipo !== 'p30' && g.tipo !== 'l30'; else g.comun = true; if (g1 === 'serie') g.sel = g.sel.filter(id => !(g.atletas.find(z => z.id === id) || {}).no); ajustaG(g); repinta(); }
+  else if (a === 'gp') { g.prueba = g1; g.tramo = (TS().TRAMOS[g1] || [0])[0]; repinta(); } else if (a === 'gt') { g.tipo = g1; g.comun = g1 !== 'p30' && g1 !== 'l30'; repinta(); } else if (a === 'gD') { g.D = +g1; ajustaG(g); repinta(); } else if (a === 'gtr') { g.tramo = +g1; repinta(); }
+  else if (a === 'gco') { g.comun = g1 === '1'; repinta(); }
+  else if (a === 'ga') { const i = g.sel.indexOf(g1); if (i >= 0) g.sel.splice(i, 1); else if (g.sel.length >= MAXG) { dice('Como mucho, ' + MAXG + ' a la vez'); return true; } else g.sel.push(g1); repinta(); }
+  else if (a === 'gok' || a === 'gmano') { if (g.bor) { if (!confirm('Se borra la carrera que tenías a medias. ¿Seguir?')) return true; g.bor = null; borraBor(); } empiezaG(a === 'gmano'); }
+  else if (a === 'gsigue') sigueBor(); else if (a === 'gborra') { if (confirm('¿Borrar los tiempos de la carrera a medias?')) { g.bor = null; borraBor(); repinta(); } }
+  else if (a === 'grupo') { if (hayMarcas() && !confirm('Si cambias quién corre o la distancia se borran estos tiempos. ¿Volver?')) return true; S = { o: { tit: 'Varios atletas' }, g: Object.assign(g, { est: {}, info: {}, bor: null, gid: nuevoGid() }), sel: -1 }; borraBor(); va('grupo'); }
+  else if (a === 'gm') tocaG(+g1); else if (a === 'gw') { S.gw = g1; repinta(); } else if (a === 'gpasa') pasaG(); else if (a === 'gotra') otraG();
+  else return false; return true;
+}
+function campoG(k, el, tipo) {
+  const g = S.g; if (!g) return false; const [a, i, j] = k.split('|');
+  if (a === 'cel') { if (tipo === 'change') celdaG(+i, +j, el); }
+  else if (a === 'of') { const t = S.T[+i], x = TS().tiempo(el.value.trim().replace(/^(\d+)-(\d{1,3})$/, '$1,$2')); if (tipo === 'change' || S.pant === 'marca') { t.of = x > 0 ? x : null; if (S.pant === 'fin') { S.sucio = true; delete g.est[t.id]; if (el.value.trim() && !(x > 0)) dice('No entiendo esa marca: escríbela como 52,28.'); refrescaG(); } else pintaT(); } }
+  else if (a === 'gdia') { if (tipo === 'change') { g.dia = el.value; g.est = {}; S.sucio = true; pideDestino(); guardaBor(); } }
+  else if (a === 'gc') { g.c[i] = el.value; S.sucio = true; if (tipo === 'change') { g.est = {}; guardaBor(); } }
+  else if (a === 'gD') { if (tipo === 'change') { const x = Math.round(num(el.value) || 0); if (x >= 20 && x <= 3000) { g.D = x; ajustaG(g); repinta(); } else if (el.value.trim()) dice('Una distancia entre 20 y 3000 m'); } }
+  else return false; return true;
+}
 
 // ---------- grabar aquí ----------
 let CAM = null;
@@ -658,7 +873,8 @@ async function guarda() {
 // ---------- toques ----------
 function alClic(e) {
   const b = e.target.closest('[data-cm]'); if (!b || b.disabled || !S) return; const [a, ...r] = b.dataset.cm.split('|'), g = r.join('|'), T = S.T && T0();
-  if (a === 'sal') { if (hayMarcas() && !confirm('¿Salir sin guardar los tiempos?')) return; cierra(); }
+  if (S.g && clicG(a, g)) return;
+  if (a === 'sal') { if (hayMarcas() && !confirm(txSalir())) return; cierra(); }
   else if (a === 'qp') { S.que.tipo = 'compe'; S.que.sec = 'compe'; S.que.prueba = g; S.que.F = null; repinta(); }
   else if (a === 'qt') { S.que.tipo = g; S.que.sec = 'carrera'; S.que.F = null; if (g === 'libre') S.que.F = { tipo: 'libre', d: {} }; repinta(); }
   else if (a === 'qtr') { S.que.F.d.tramo = +g; repinta(); }
@@ -675,11 +891,11 @@ function alClic(e) {
   else if (a === 'va') ve(S.i + +g); else if (a === 'play') play();
   else if (a === 'vel') { const L = [1, 0.5, 0.25, 0.1]; S.vel = L[(L.indexOf(S.vel) + 1) % L.length]; b.textContent = { 1: '1×', 0.5: '½×', 0.25: '¼×', 0.1: '⅒×' }[S.vel]; if (V && S.f && S.f.k) try { V.playbackRate = Math.min(16, Math.max(0.0625, S.vel / S.f.k)); } catch (_) { } }
   else if (a === 'zoom') zoom(+g); else if (a === 'marcar') marca();
-  else if (a === 'pt') { S.act = +g; pinta(); if (T.m[S.act]) ve(cerca(T.m[S.act].t)); else if (S.act > 0) saltaA(S.act); }
+  else if (a === 'pt') { S.act = +g; S.sel = -1; pinta(); if (S.g) { const L = S.T.filter(t => t.m[S.act]).map(t => t.m[S.act].t); if (L.length) ve(cerca(Math.min(...L))); else if (S.act > 0) saltaA(S.act); } else if (T.m[S.act]) ve(cerca(T.m[S.act].t)); else if (S.act > 0) saltaA(S.act); }
   else if (a === 'tan') { S.ti = +g; S.act = 0; const t = T0(); if (!t.fijo && t.ya == null && S.o.lanz !== true && t.m[0]) S.act = 1; pinta(); }
   else if (a === 'otra') { T.fijo = null; T.ya = null; T.m = {}; S.act = 0; pinta(); }
   else if (a === 'salm') { S.sal = g; S.act = 0; pinta(); } else if (a === 'busca') busca(); else if (a === 'oye') oye(false); else if (a === 'oyeOtro') oye(true);
-  else if (a === 'quita') { delete T.m[S.act]; if (S.act === 0 && S.f) S.f.ini = null; pinta(); }
+  else if (a === 'quita') { if (S.g && S.sel >= 0) { delete S.T[S.sel].m[S.act]; S.sel = -1; guardaBor(); pinta(); return; } delete T.m[S.act]; if (S.act === 0 && S.f) S.f.ini = null; pinta(); }
   else if (a === 'pas') { const i = S.act - 1, v = +S.p[i] || 0; S.p[i] = v ? Math.max(0, v + +g) || null : +g > 0 ? (i > 1 && S.p[i - 1] && i < T.pts.length - 1 ? S.p[i - 1] : 1) : null; pintaHer(); }
   else if (a === 'at') { const i = S.act - 1; S.at[i] = S.at[i] === g ? '' : g; pintaHer(); }
   else if (a === 'fin') { if (V) V.pause(); va('fin'); }
@@ -692,6 +908,7 @@ function repinta() { const s = $('.cmx-s'), y = s ? s.scrollTop : 0, p = S.pant;
 function alInput(e) {
   const el = e.target; if (!S) return; if (el.classList.contains('cmx-file')) { if (e.type === 'change' && el.files && el.files[0]) { const f = el.files[0]; if (f.type && !/^video\//.test(f.type)) { dice('Eso no es un vídeo'); return; } carga(f); } return; }
   const k = el.dataset.ci; if (!k) return;
+  if (S.g && campoG(k, el, e.type)) return;
   if (k === 'barra') { if (e.type === 'input') ve(+el.value); }
   else if (k === 'salto') { S.salto = el.checked; if (S.salto && S.act) saltaA(S.act); }
   else if (k === 'oficial') { S.oficial = TS().tiempo(el.value); if (S.pant === 'marca') pintaT(); }
@@ -704,6 +921,7 @@ function tecla(e) {
   if (S.pant !== 'marca' || !S.f || !S.f.R || S.f.duda) return; const en = document.activeElement, esc1 = en && (en.tagName === 'INPUT' && en.type !== 'range' && en.type !== 'checkbox'); if (esc1) return;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); ve(S.i + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 10 : 1)); }
   else if (e.key === ' ' && !(en && en.tagName === 'BUTTON')) { e.preventDefault(); play(); } else if (e.key === 'Enter' && !(en && en.tagName === 'BUTTON')) { e.preventDefault(); marca(); }
+  else if (S.g && /^[1-9]$/.test(e.key) && S.T[+e.key - 1] && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); tocaG(+e.key - 1); }
 }
 addEventListener('resize', () => { if (S && S.pant === 'marca' && S.T) pintaZ(); });
 
@@ -718,7 +936,7 @@ const CSS_CAM = '.cmx-on,.cmx-on body{overflow:hidden!important}.cmx{position:fi
   + '.cmx-seg{display:grid;gap:4px;background:#ffffff10;border-radius:14px;padding:4px}.cmx-seg button{min-height:44px;border:0;border-radius:10px;background:none;color:var(--mut);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 2px}.cmx-seg b{font-size:13.5px;font-weight:800}.cmx-seg small{font-size:11.5px}.cmx-seg button[aria-pressed=true]{background:#2f66e8;color:#fff}'
   + '.cmx-ops{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.cmx-ops button{min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font:inherit;font-size:13.5px;font-weight:700;padding:4px 6px;cursor:pointer;line-height:1.25}.cmx-ops button[aria-pressed=true]{border-color:#7ea6ff;background:#22386f}'
   + '.cmx-in{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:#0f1524;color:inherit;font:inherit;font-size:16px;padding:0 12px}.cmx-in::placeholder{color:#8b95ab}.cmx-la{display:flex;flex-direction:column;justify-content:space-between;gap:4px;font-size:12.5px;color:var(--mut)}.cmx-d{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px}.cmx-d summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer}.cmx-d[open]{padding-bottom:14px}.cmx-d>*+*{margin-top:8px}'
-  + '.cmx-tb{display:flex;flex-direction:column;font-size:14px;font-variant-numeric:tabular-nums;background:var(--card);border-radius:14px;padding:4px 14px}.cmx-d .cmx-tb{padding:0;background:none}.cmx-tb div{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;padding:9px 0;border-top:1px solid var(--line)}.cmx-tb div:first-child{border-top:0;font-size:12.5px;color:var(--mut)}.cmx-tb b{text-align:right}.cmx-t4 div{grid-template-columns:1.2fr repeat(auto-fit,minmax(40px,1fr))}.cmx-t4 div{grid-template-columns:1.2fr 1fr 1fr 1fr}.cmx-t4 div:has(>:nth-child(3):last-child){grid-template-columns:1.2fr 1fr 1fr}.cmx-gf{background:var(--card);border-radius:14px;padding:12px 10px}.cmx-gf svg{width:100%;height:auto;display:block}.cmx-gf .ts-ley{font-size:12px;color:var(--mut)}'
+  + '.cmx-tb{display:flex;flex-direction:column;font-size:14px;font-variant-numeric:tabular-nums;background:var(--card);border-radius:14px;padding:4px 14px}.cmx-d .cmx-tb{padding:0;background:none}.cmx-tb div{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;padding:9px 0;border-top:1px solid var(--line)}.cmx-tb div:first-child{border-top:0;font-size:12.5px;color:var(--mut)}.cmx-tb.cmx-tbn div{grid-template-columns:1fr auto;font-size:15px;color:inherit}.cmx-tb b{text-align:right}.cmx-t4 div{grid-template-columns:1.2fr repeat(auto-fit,minmax(40px,1fr))}.cmx-t4 div{grid-template-columns:1.2fr 1fr 1fr 1fr}.cmx-t4 div:has(>:nth-child(3):last-child){grid-template-columns:1.2fr 1fr 1fr}.cmx-gf{background:var(--card);border-radius:14px;padding:12px 10px}.cmx-gf svg{width:100%;height:auto;display:block}.cmx-gf .ts-ley{font-size:12px;color:var(--mut)}'
   + '.cmx-av{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 64px);z-index:9;background:#f8fafc;color:#111827;font-weight:700;font-size:13.5px;line-height:1.35;border-radius:12px;padding:10px 14px;width:max-content;max-width:min(92vw,460px);text-align:center;box-shadow:0 8px 24px #0008;pointer-events:none}'
   // marcar
   + '.cmx-marca~.cmx-av{left:10px;transform:none;top:calc(env(safe-area-inset-top) + 6px);max-width:min(calc(100vw - 118px),460px);text-align:left}.cmx-g{flex:1;min-height:0;display:flex;flex-direction:column}.cmx-v{flex:1;min-height:120px;position:relative;overflow:hidden;background:#000;touch-action:none}.cmx-vz{position:absolute;inset:0;transform-origin:50% 50%}.cmx-vz video{width:100%;height:100%;object-fit:contain;display:block}.cmx-roi{position:absolute;border:2px solid #facc15;border-radius:8px;box-shadow:0 0 0 1px #0009;pointer-events:none}'
@@ -726,10 +944,15 @@ const CSS_CAM = '.cmx-on,.cmx-on body{overflow:hidden!important}.cmx{position:fi
   + '.cmx-p2{flex:0 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none;padding:6px 12px 10px;display:flex;flex-direction:column;gap:8px;width:100%;max-width:760px;margin:0 auto}.cmx-p2>*{flex:none}.cmx-rg{width:100%;height:26px;margin:0;accent-color:#5b8cff;touch-action:none}.cmx-jog{height:34px;border-radius:10px;background:#ffffff0d;position:relative;overflow:hidden;touch-action:none;cursor:ew-resize;display:grid;place-items:center;font-size:12px;font-weight:700;color:#cdd5e4;user-select:none;-webkit-user-select:none}.cmx-jog i{position:absolute;inset:0;background:repeating-linear-gradient(90deg,#ffffff2e 0 1px,transparent 1px 7px);background-position-x:var(--x,0);-webkit-mask:linear-gradient(90deg,#000,#0000 28% 72%,#000);mask:linear-gradient(90deg,#000,#0000 28% 72%,#000)}.cmx-jog span{position:relative;pointer-events:none}'
   + '.cmx-ct{display:grid;grid-template-columns:1fr 1fr 1.3fr 1fr 1fr 1fr;gap:6px}.cmx-ct .cmx-b{padding:0;font-variant-numeric:tabular-nums}.cmx-play{background:#ffffff26}.cmx-pts,.cmx-tand{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;position:relative}.cmx-pts::-webkit-scrollbar,.cmx-tand::-webkit-scrollbar{display:none}.cmx-pts button,.cmx-tand button{flex:none;min-width:62px;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 8px;white-space:nowrap}.cmx-pts b,.cmx-tand b{font-size:13px}.cmx-pts small,.cmx-tand small{font-size:12px;font-variant-numeric:tabular-nums;color:var(--mut)}.cmx-pts .cmx-hay{background:#12321f;border-color:#2c7a48}.cmx-pts .cmx-hay small{color:#a7f3c4}.cmx-pts button[aria-pressed=true],.cmx-tand button[aria-pressed=true]{border:2px solid #7ea6ff}'
   + '[data-r=her]{display:flex;flex-direction:column;gap:8px}.cmx-f2{display:flex;position:sticky;bottom:0;background:#0b0f1a;z-index:1}.cmx-gran{flex:1;min-height:54px;font-size:17px}.cmx-ps{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);flex-wrap:wrap}.cmx-ps>b{min-width:26px;text-align:center;font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}.cmx-ch{min-height:44px;min-width:44px;padding:0;font-size:17px}.cmx-ch[aria-pressed=true]{background:#2f66e8}.cmx-pi{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--mut)}.cmx-sa{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);min-height:30px}.cmx-sa input{width:20px;height:20px;accent-color:#5b8cff}.cmx-qt{display:flex}.cmx-qt .cmx-lnk{min-height:32px}'
+  // varios atletas
+  + '.cmx-gat{display:grid;gap:6px}.cmx-gat button{min-height:52px;border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;background:var(--card);color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:4px 10px;text-align:left;min-width:0}.cmx-gat b{font-size:15px;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmx-gat small{font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}.cmx-gat i{font-style:normal;opacity:.85}.cmx-gat .cmx-hay{background:#12321f}.cmx-gat .cmx-hay small{color:#a7f3c4;font-weight:700}.cmx-gat button[aria-pressed=true]{outline:2px solid #7ea6ff;outline-offset:-1px}'
+  + '.cmx-qat{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.cmx-qat button{display:flex;align-items:center;gap:8px;text-align:left;padding:4px 10px}.cmx-qat i{flex:none;width:24px;height:24px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-style:normal;font-size:12.5px;font-weight:800;color:#0b0f1a}.cmx-qat span{min-width:0;overflow-wrap:anywhere}.cmx-qat small{display:block;font-size:11.5px;color:var(--mut);font-weight:600}.cmx-qat button:disabled{opacity:.55;cursor:default}'
+  + '.cmx-gtw{overflow-x:auto;background:var(--card);border-radius:14px;-webkit-overflow-scrolling:touch}.cmx-gt{border-collapse:separate;border-spacing:0;font-size:14px;font-variant-numeric:tabular-nums;width:100%}.cmx-gt th,.cmx-gt td{padding:4px 3px;text-align:center;border-top:1px solid var(--line);white-space:nowrap}.cmx-gt thead th{border-top:0;font-size:12px;color:var(--mut);font-weight:700;padding:9px 6px 6px}.cmx-gt th:first-child{position:sticky;left:0;background:var(--card);text-align:left;padding-left:12px;padding-right:8px;z-index:1}.cmx-gt tbody th{border-left:5px solid var(--c)}.cmx-gt tbody th b{display:block;max-width:108px;overflow:hidden;text-overflow:ellipsis;font-size:14px}.cmx-gt tbody th small{font-size:11.5px;color:var(--mut);font-weight:600}.cmx-gt tbody td{font-weight:700;min-width:58px;height:46px}'
+  + '.cmx-ce{width:62px;min-height:40px;border:1px solid var(--line);border-radius:9px;background:#0f1524;color:inherit;font:inherit;font-size:16px;font-weight:700;text-align:center;padding:0 2px;font-variant-numeric:tabular-nums}.cmx-gt .cmx-mj{color:#8af0b0}.cmx-gt .cmx-mf th,.cmx-gt .cmx-mf td{background:#5b1a1f}.cmx-ofs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.cmx-ley{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mut);padding:6px 4px 0}.cmx-ley span{display:inline-flex;align-items:center;gap:6px}.cmx-ley i{width:12px;height:12px;border-radius:4px;flex:none}.cmx-f3{gap:8px}'
   // grabar
   + '.cmx-cam{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}.cmx-gr{margin-top:auto;position:relative;z-index:2;padding:16px;background:linear-gradient(#0000,#000c 40%);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}.cmx-gr .cmx-m{color:#e5e9f2;max-width:460px}.cmx-crono{font-size:34px;line-height:1;font-variant-numeric:tabular-nums}.cmx-gb{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;width:100%;max-width:460px}.cmx-viva{flex-direction:column;gap:0;min-height:60px;background:#ffffff2b}.cmx-rec{width:76px;height:76px;border-radius:50%;border:4px solid #fff;background:none;padding:0;display:grid;place-items:center;cursor:pointer}.cmx-rec i{width:56px;height:56px;border-radius:50%;background:#ef4444;transition:.15s}.cmx-rec.cmx-on1 i{width:30px;height:30px;border-radius:7px}.cmx-rec:disabled{opacity:.4}'
-  + '@media (orientation:landscape) and (max-height:560px),(min-width:900px){.cmx-g{flex-direction:row}.cmx-p2{width:min(46%,430px);max-width:none;margin:0;overflow:auto}.cmx-v{min-height:0}.cmx-f2{padding-top:4px;margin-top:auto}}'
+  + '@media (orientation:landscape) and (max-height:560px),(min-width:900px){.cmx-g{flex-direction:row}.cmx-p2{width:min(46%,430px);max-width:none;margin:0;overflow:auto}.cmx-v{min-height:0}.cmx-f2{padding-top:4px;margin-top:auto}}@media (max-height:700px){.cmx-grp .cmx-f2:has(:disabled){display:none}.cmx-gat{gap:5px}.cmx-gat button{min-height:46px;padding:2px 8px}}'
   + '@media (max-height:640px) and (orientation:portrait){.cmx-jog{height:28px}.cmx-p2{gap:6px;padding-bottom:6px}.cmx-gran{min-height:48px}}@media (prefers-reduced-motion:reduce){.cmx-rec i{transition:none}}';
 
-G.CM = { abrir, cierra, deTest, aTest, deSerie, aSerie, pvLimpia, parcTxt, parcHTML, sirve, notaCam, fS, abierta: () => !!raiz, ultimo: () => ULT, _: { lee, escalaDe, golpes, cambio, conos, calcula, disparos, estado: () => S, video: () => V, ve, carga } };
+G.CM = { abrir, abrirGrupo, cierra, deTest, aTest, deSerie, aSerie, pvLimpia, parcTxt, parcHTML, sirve, notaCam, fS, abierta: () => !!raiz, ultimo: () => ULT, _: { lee, escalaDe, golpes, cambio, conos, calcula, disparos, estado: () => S, video: () => V, ve, carga } };
 })(typeof window !== 'undefined' ? window : globalThis);

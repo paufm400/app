@@ -30,6 +30,7 @@ button,input,select{font:inherit;color:inherit}
 .ibtn:disabled{opacity:.5}
 .wrap{max-width:640px;margin:0 auto;padding:4px 14px calc(92px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
 .card{background:var(--card);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:9px;box-shadow:0 1px 2px rgba(29,35,48,.06)}
+.cmv{overflow-x:auto}.cmv table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}.cmv th,.cmv td{padding:7px 8px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}.cmv thead th{border-top:0;font-size:12px;color:var(--mut)}.cmv th:first-child{text-align:left;position:sticky;left:0;background:var(--card);padding-left:0}.cmv td{font-weight:700}.cmv .mj{color:#15803d}.cmv .lnk{font-size:14px}.ts-seg3 button{line-height:1.2;padding:4px 2px;font-size:13px}
 .card h2{margin:0;font-size:16px;font-weight:800;line-height:1.3}
 .card p{margin:0}
 .sup{font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
@@ -174,12 +175,12 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 </head><body>
 <div id="app"><div class="wrap" style="padding-top:40vh;text-align:center"><div class="giro"></div></div></div>
 <div id="aviso" role="status" aria-live="polite"></div>
-<script src="tests.js?v=152"></script><script src="entrenos.js?v=152"></script><script src="diarios.js?v=152"></script><script src="carga.js?v=152"></script>
-<script src="antropo.js?v=152"></script><script src="lesion.js?v=152"></script><script src="salud.js?v=152"></script><script src="reloj.js?v=152"></script><script src="tiempo.js?v=152"></script><script src="camara.js?v=152"></script>
+<script src="tests.js?v=153"></script><script src="entrenos.js?v=153"></script><script src="diarios.js?v=153"></script><script src="carga.js?v=153"></script>
+<script src="antropo.js?v=153"></script><script src="lesion.js?v=153"></script><script src="salud.js?v=153"></script><script src="reloj.js?v=153"></script><script src="tiempo.js?v=153"></script><script src="camara.js?v=153"></script>
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.52';
+const VERSION='Entrenador v1.53';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -786,7 +787,7 @@ function egDiario(id,it){const S=pasS(id),y=String(it.dia).slice(0,4);
  if(!S.idx[y])return'';const Y=S.Y[y];if(!Y){if(!S.Ypid[y])setTimeout(()=>cargaAnoPasE(id,y),0);return'<p class="mut">Abriendo su diario de '+y+'…</p>'}
  const T=((Y.d||{})[it.dia]||[]).map(z=>z.x).join('\n');return T?'<p style="white-space:pre-wrap;margin:4px 0">📓 '+esc(T.length>600?T.slice(0,600)+'…':T)+'</p>':''}
 // ---------- v1.52: tiempos con la cámara (camara.js). A sus tests, como «+», y a las series de su plan (le salen en «Hoy» como puestas por ti) ----------
-function cmEnt(x){if(!pv(x,'testsE')||!pv(x,'plan')||!altaOk(x))return'';const D=R.cmDia||R.hoy,pl=planDia(x.id,D),B=(pl||[]).filter(b=>b.canal==='carrera'&&Array.isArray(b.rp)&&b.rp.some(g=>g.d));
+function cmEnt(x){if(R.yo||!pv(x,'testsE')||!pv(x,'plan')||!altaOk(x))return'';const D=R.cmDia||R.hoy,pl=planDia(x.id,D),B=(pl||[]).filter(b=>b.canal==='carrera'&&Array.isArray(b.rp)&&b.rp.some(g=>g.d));
  if(pl===undefined&&x.pub&&Date.now()-(R.cmPlT||0)>30000){R.cmPlT=Date.now();setTimeout(cargarPlanes,0)}
  return '<div class="card"><h2>🎥 Medir sus series con vídeo</h2><input class="inp" type="date" id="cmDia2" value="'+esc(D)+'" max="'+esc(R.hoy)+'" aria-label="Día del entreno">'
   +(R.cmPend&&R.cmPend.at===x.id?'<p class="porq amar">Hay tiempos medidos sin guardar.</p><button class="btn" data-act="cmReint">Reintentar</button>':'')+(pl===undefined&&x.pub?'<p class="mut">Cargando su plan…</p>':B.length?B.map(b=>'<button class="btn sec" style="margin-top:8px" data-act="cmSerie" data-arg="'+esc(D+'|'+b.id)+'">'+esc((CM.deSerie(b)||{}).tit||'')+(b.tit?' · '+esc(b.tit):'')+'</button>').join(''):'<p class="mut">Ese día no tiene series de carrera en su plan.</p>')+'</div>'}
@@ -801,7 +802,65 @@ async function cmSerieG(g){const x=atDe(R.sel),[dia,...z]=g.split('|'),bid=z.joi
   catch(e){R.cmPend={at:x.id,nuevo};aviso(e&&e.code==='accion'?'Pega el almacén 5.9 o más nuevo y haz «Nueva versión»':'No se ha podido guardar. Los tiempos siguen aquí: pulsa «Reintentar».')}
   pintar()};CM.abrir(o)}
 async function cmReint(){const P=R.cmPend;if(!P)return;aviso('Guardando…');try{await api('g.entG',{id:P.at,it:P.nuevo},60000);delete R.cmPend;if(R.ent)delete R.ent[P.at];aviso('Guardado: le sale en su Hoy')}catch(e){aviso('Sigue sin poder guardarse: prueba en un rato')}pintar()}
+// ---------- v1.53: varios atletas en el mismo vídeo (o con los tiempos escritos a mano): cada tiempo, a la ficha de cada uno ----------
+// En sus competiciones y tests, d.gr lleva el mismo código en todos: así se vuelve a ver la carrera entera en Tests › «Varios a la vez». El atleta solo ve lo suyo.
+function cmAts(){const L=(R.L||[]).filter(x=>x.activo!==false&&pv(x,'testsE')),c={};L.forEach(x=>{const k=corto(x.nombre);c[k]=(c[k]||0)+1});
+ return L.map(x=>{const k=corto(x.nombre),s=String(x.nombre||'').trim().split(/\s+/);return{id:x.id,n:c[k]>1&&s[1]?k+' '+s[1][0]+'.':k,no:altaOk(x)?'':'series no: falta su alta',soloSerie:true}}).sort((a,b)=>a.n.localeCompare(b.n,'es'))}
+function cmVarios(ver){CM.abrirGrupo({hoy:R.hoy,atletas:cmAts(),series:!R.yo,guardar:cmGuarda,destino:cmDestino,ver:ver||null})}
+const cmH=s=>[...String(s)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7).toString(36);   // el mismo registro si se reintenta: nunca sale repetido
+const cmErr=e=>e&&e.code==='permiso'?'no tienes permiso':e&&e.code==='accion'?'pega el almacén nuevo en tu Google':'no se ha podido guardar: prueba otra vez';
+async function cmGuarda(D,av){if(D.dest==='serie')return cmGuardaS(D,av);let met;
+ for(const f of D.filas){av(f.id,'va');
+  try{const w=D.ver&&D.ver.filas.find(y=>y.id===f.id),viejo=w?itemDe(f.id,w.iid):null,F=viejo?TS.desde(viejo):{tipo:D.tipo,dia:D.dia,d:TS.nuevoD(D.tipo),obs:'',arch:[]},d=F.d,cam0=d.cam,sis0=d.sis;F.dia=D.dia;
+   if(D.tipo==='compe'){if(!viejo)Object.assign(d,{prueba:D.prueba,tramo:TS.esVallas(D.prueba)?0:+D.tramo,pasos:false,p:[],at:[]});
+    ['compe','lugar','ronda','viento','hora'].forEach(k=>{const t=String((D.c||{})[k]||'').trim();if(t||viejo)d[k]=t});d.marca=f.of?TS.fT(f.of):''}
+   CM.aTest(F,{tandas:[{id:0,t:f.t,pts:f.pts}],fps:D.fps,err:D.err||0,sal:D.sal});if(!f.cam){if(cam0)d.cam=cam0;else delete d.cam;if(d.sis)d.sis=viejo?sis0:'Cronómetro'}
+   d.gr=D.gid;const mal=TS.valida(F);if(mal){av(f.id,'mal',mal);continue}
+   const it=TS.limpia(F);it.id=viejo?viejo.id:'t'+D.gid+cmH(f.id);it.est='ok';it.val={nota:'',corr:false};if(viejo&&viejo.ia)it.ia=viejo.ia;
+   if(!it.meteo){if(met===undefined){await mtAuto(it);met=it.meteo||null}else if(met)it.meteo=JSON.parse(JSON.stringify(met))}   // el mismo tiempo para todos: se pide una vez
+   const mk=txtMarca(f.id,it,''),r=await api('g.item',{col:'tests',id:f.id,it},60000);(R.tests||(R.tests={}))[f.id]=r.items||[];av(f.id,'ok',mk?'marca nueva':'')}
+  catch(e){av(f.id,'mal',cmErr(e))}}
+ guardaCache();pintar()}
+// series: a la primera repetición sin tiempo de esa distancia en su plan de ese día; si no hay, como serie suelta de ese día
+function cmHueco(x,dia,D,L,gid){let vac=null,hay=0;for(const b of planDia(x.id,dia)||[]){if(b.canal!=='carrera'||!Array.isArray(b.rp))continue;const it=L.find(e=>e.id===gIdE(dia,b))||null;
+  for(let gi=0;gi<b.rp.length;gi++){if(+b.rp[gi].d!==+D)continue;const n=Math.max(1,Math.min(15,Math.round(b.rp[gi].n||1)));for(let ri=0;ri<n;ri++){hay++;if(it&&((it.gr||[])[gi]||[])[ri]===gid)return{b,it,iid:gIdE(dia,b),gi,ri,n};if(!vac&&!(it&&((it.tt||[])[gi]||[])[ri]>0))vac={b,it,iid:gIdE(dia,b),gi,ri,n}}}}
+ if(vac)return vac;const iid='e'+dia.replace(/-/g,'')+'_vid'+D,it=L.find(e=>e.id===iid)||null,ya=it?((it.gr||[])[0]||[]).indexOf(gid):-1,ri=ya>=0?ya:it?((it.tt||[])[0]||[]).length:0;
+ return{b:{id:'',tit:'Series con tiempos de tu entrenador',rp:[{n:Math.max(ri+1,it?((it.tt||[])[0]||[]).length:0),d:+D}]},it,iid,gi:0,ri,suelta:1,hay}}
+async function cmPlanDe(id){if(R.planes[id]!==undefined)return;const x=atDe(id);if(!x.pub){R.planes[id]=null;return}const r=await api('db.get',{id:'grupo/plan/'+id},60000);R.planes[id]=r&&r.exists?r.data:null}
+async function cmDestino(ids,dia,D){const o={};await Promise.all(ids.map(async id=>{try{await cmPlanDe(id);const r=await api('g.ent',{id},60000);R.ent=R.ent||{};R.ent[id]=r.L||[];const h=cmHueco(atDe(id),dia,D,R.ent[id],'');
+  o[id]=h.suelta?(h.hay?'ya tiene todas las de '+D+' m de su plan: irá como serie suelta de ese día':'no tiene '+D+' m en su plan de ese día: irá como serie suelta'):(h.ri+1)+'.ª de '+h.n+' × '+D+' m'+(h.b.tit?' ('+h.b.tit+')':'')}catch(e){o[id]='no he podido mirar su plan: se intentará al guardar'}}));return o}
+async function cmGuardaS(D,av){for(const f of D.filas){av(f.id,'va');
+  try{if(!(f.t[f.t.length-1]>0)){av(f.id,'mal','falta el tiempo de los '+D.D+' m');continue}
+   const x=atDe(f.id);await cmPlanDe(f.id);const r=await api('g.ent',{id:f.id},60000),L=r.L||[],h=cmHueco(x,D.dia,D.D,L,D.gid),b=h.b,it=h.it;
+   const n=CM.aSerie(b,it,{tandas:[{id:h.gi+'|'+h.ri,t:f.t,pts:f.pts}],fps:D.fps,err:D.err||0,sal:D.sal});if(!f.cam)delete n.cam;
+   const gr=b.rp.map((_,i)=>(((it&&it.gr)||[])[i]||[]).slice());while(gr[h.gi].length<h.ri)gr[h.gi].push('');gr[h.gi][h.ri]=D.gid;
+   const nv=Object.assign({},it||{},{id:h.iid,dia:D.dia,k:'car',b:b.id,ti:b.tit,rp:b.rp.map(q=>({n:q.n,d:q.d,t:q.t,z:q.z,zn:q.zn,via:q.via,col:q.col,s:q.s})),gr},n);if(!n.pv)delete nv.pv;['por','tm','ia'].forEach(k=>delete nv[k]);
+   await api('g.entG',{id:f.id,it:nv},60000);const LL=L.filter(e=>e.id!==h.iid).concat([Object.assign({por:'ent'},nv)]).sort((p,q)=>p.dia<q.dia?-1:p.dia>q.dia?1:0);R.ent=R.ent||{};R.ent[f.id]=LL;if(R.entT)R.entT[f.id]=LL;av(f.id,'ok')}
+  catch(e){av(f.id,'mal',cmErr(e))}}
+ pintar()}
+// las carreras medidas a varios, rehechas con lo que hay en la ficha de cada uno
+const cmPts=it=>{const o=CM.deTest(TS.desde(it));return o?o.tandas[0].pts:[]};
+function cmT(it){const d=it.d||{},P=cmPts(it),t=P.map((_,i)=>TS.tiempo((d.t||[])[i]));if(it.tipo!=='l30')return t;let a=0;return t.map(x=>a==null||x==null?a=null:a=a+x)}
+function cmCarreras(){const G={},o=[];for(const id in R.tests||{})for(const it of R.tests[id]||[]){const g=it.d&&it.d.gr;if(g&&it.est!=='rech'&&atDe(id).id)(G[g]||(G[g]=[])).push({id,it})}
+ for(const g in G){const F=G[g],i0=F[0].it,q=x=>x.tipo+'|'+(x.d.prueba||'')+'|'+(x.d.tramo||''),V=F.filter(z=>q(z.it)===q(i0));
+  o.push({gid:g,dest:i0.tipo==='compe'?'compe':'test',tipo:i0.tipo,prueba:i0.d.prueba,tramo:+i0.d.tramo||0,dia:i0.dia,tm:Math.max(...F.map(z=>z.it.t||0)),c:{compe:i0.d.compe||'',lugar:i0.d.lugar||'',ronda:i0.d.ronda||'',viento:i0.d.viento||'',hora:i0.d.hora||''},P:cmPts(i0),filas:V.map(z=>({id:z.id,iid:z.it.id,t:cmT(z.it),of:TS.tiempo(z.it.d.marca)||null}))})}
+ return o.sort((a,b)=>a.dia<b.dia?1:a.dia>b.dia?-1:b.tm-a.tm)}
+const cmFinT=f=>f.of||f.t[f.t.length-1]||null;
+function cmVista(){const L=cmCarreras(),ats=cmAts(),ed=new Set(ats.map(a=>a.id)),nom={};(R.L||[]).forEach(x=>{nom[x.id]=corto(x.nombre)});ats.forEach(a=>{nom[a.id]=a.n});
+ let o=ats.length?'<button class="btn" data-act="cmVarios">🎥 Medir a varios a la vez</button>':'';
+ if(!L.length)return o+'<div class="card"><h2>Un vídeo, varios atletas</h2><p class="mut">Eliges quién ha corrido, la distancia y cada cuánto van los parciales. En el vídeo tocas el nombre de quien llega a cada punto, y los tiempos van a la ficha de cada uno. También puedes escribirlos a mano. Aquí queda cada carrera, con todos juntos.</p></div>';
+ L.slice(0,R.cmMas||10).forEach(v=>{const dc=v.P.length&&/^(p30|c30|l30)$/.test(v.tipo)?3:2,F=v.filas.slice().sort((a,b)=>(cmFinT(a)||1e9)-(cmFinT(b)||1e9)),M=v.P.map((_,j)=>{const T=F.map(f=>f.t[j]).filter(x=>x!=null);return T.length>1?Math.min(...T):null}),of=F.some(f=>f.of);
+  o+='<div class="card"><h2>'+esc(v.dest==='compe'?v.prueba:(TS.TT[v.tipo]||{}).n||'')+'</h2><p class="mut">'+esc([TS.fDiaL(v.dia),v.c.compe,v.c.ronda,v.c.lugar,v.c.viento?'viento '+v.c.viento:''].filter(Boolean).join(' · '))+'</p>'
+   +'<div class="cmv"><table><thead><tr><th scope="col">Atleta</th>'+v.P.map(p=>'<th scope="col">'+esc(p.et)+'</th>').join('')+(of?'<th scope="col">Oficial</th>':'')+'</tr></thead><tbody>'
+   +F.map(f=>'<tr><th scope="row"><button class="lnk" data-act="verTest" data-arg="'+esc(f.id+'|'+f.iid)+'">'+esc(nom[f.id]||'')+'</button></th>'+f.t.map((x,j)=>'<td'+(x!=null&&M[j]!=null&&Math.abs(x-M[j])<5e-4?' class="mj"':'')+'>'+(x==null?'—':CM.fS(x,dc))+'</td>').join('')+(of?'<td>'+(f.of?CM.fS(f.of,2):'—')+'</td>':'')+'</tr>').join('')+'</tbody></table></div>'
+   +'<p class="mut" style="font-size:12.5px;margin:8px 0 10px">Tiempos desde la salida. En verde, el mejor en cada punto.'+(v.P.length>4?' Desliza la tabla para ver el resto ›':'')+'</p>'
+   +(F.every(f=>ed.has(f.id))?'<button class="btn sec" data-act="cmVer" data-arg="'+esc(v.gid)+'">Ver parciales y diferencias, o corregir</button>':'')+'</div>'});
+ if(L.length>(R.cmMas||10))o+='<button class="ts-lnk" data-act="cmMas">Ver más ›</button>';
+ return o}
 function cmAcc(a,g){
+ if(a==='cmVarios'){cmVarios();return true}
+ if(a==='cmVer'){const v=cmCarreras().find(z=>z.gid===g);if(v)cmVarios(v);return true}
+ if(a==='cmMas'){R.cmMas=(R.cmMas||10)+20;pintar();return true}
  if(a==='cmTests'){const at=R.sel;CM.abrir({hoy:R.hoy,boton:'Pasar al test',alTest:F=>{R.sel=at;R.tf=F;R.tfAt=at;R.tfPor='ent';R.volverTf='ftests';R.vista='tform';pintar();aviso('Tiempos puestos: revísalos y guarda')}});return true}
  if(a==='cmForm'){const F=R.tf,o=F&&CM.deTest(F);if(o){o.boton='Pasar al test';o.alListo=r=>{CM.aTest(F,r);pintar();aviso('Tiempos puestos: revísalos y guarda')};CM.abrir(o)}return true}
  if(a==='cmSerie'){cmSerieG(g);return true}
@@ -2513,11 +2572,13 @@ async function mtAcc(a,g){if(a.indexOf('pis')!==0&&a!=='tsMeteo')return false;
 const atDe=id=>(R.L||[]).find(x=>x.id===id)||{nombre:'Atleta'};
 function pendientes(){const o=[];if(!R.tests)return o;for(const id in R.tests)for(const it of R.tests[id]||[])if(it.est==='pend')o.push({id,it});
  return o.sort((a,b)=>(a.it.tm||0)-(b.it.tm||0))}
-function vTests(){const P=pendientes(),rech=[],G=R.tsg.ver==='hist';if(R.tests)for(const id in R.tests)for(const it of R.tests[id]||[])if(it.est==='rech')rech.push({id,it});
- let o=cab('Entrenador · tests y competiciones',G?'Historial del grupo':'Pendientes de revisar',btnAct())+'<main class="wrap">';
+function vTests(){const P=pendientes(),rech=[],G=R.tsg.ver==='hist',W=R.tsg.ver==='var';if(R.tests)for(const id in R.tests)for(const it of R.tests[id]||[])if(it.est==='rech')rech.push({id,it});
+ let o=cab('Entrenador · tests y competiciones',G?'Historial del grupo':W?'Varios a la vez':'Pendientes de revisar',btnAct())+'<main class="wrap">';
  if(R.testsErr==='accion')return o+'<div class="alarma">Tu almacén de Google aún es el de antes: pega el código nuevo (almacén 3) en Apps Script y haz «Nueva versión».</div></main>';
  if(R.tests==null)return o+'<div class="card"><p class="mut">'+(R.cargando?'Cargando…':'Sin conexión con tu Google.')+'</p></div></main>';
- o+='<div class="ts-seg ts-seg2" role="group" aria-label="Qué ver"><button data-act="tsgVer" data-arg="rev" aria-pressed="'+!G+'">Por revisar'+(P.length?' ('+P.length+')':'')+'</button><button data-act="tsgVer" data-arg="hist" aria-pressed="'+G+'">Historial del grupo</button></div>';
+ o+='<div class="ts-seg ts-seg3" role="group" aria-label="Qué ver"><button data-act="tsgVer" data-arg="rev" aria-pressed="'+(!G&&!W)+'">Por revisar'+(P.length?' ('+P.length+')':'')+'</button><button data-act="tsgVer" data-arg="hist" aria-pressed="'+G+'">Historial del grupo</button><button data-act="tsgVer" data-arg="var" aria-pressed="'+W+'">Varios a la vez</button></div>';
+ if(W)return o+cmVista()+'</main>';
+ if(!G&&cmAts().length)o+='<button class="btn sec" data-act="cmVarios">🎥 Medir a varios atletas con un vídeo</button>';
  if(!G&&iaListo()&&R.verAlm>=47)o+='<button class="ts-lnk" data-act="flAbre">⏱ Leer el PDF o una captura de MyFreelap (varios atletas) ›</button>';
  if(!G&&iaListo()&&IA.flJob&&IA.flJob.est!=='lee')o+='<button class="ts-lnk" data-act="flJobIr">⏱ Tienes una lectura de MyFreelap a medias ›</button>';
  if(G){const por={};(R.L||[]).filter(x=>x.activo!==false&&enFiltro(x)).forEach(x=>{if(R.tests[x.id])por[x.id]=R.tests[x.id]});
@@ -3372,11 +3433,11 @@ function flD(f,tipo){const P=flPts(f),tot=flTot(f,P),pa=m=>{const p=flEn(P,m);re
  if(tipo==='l20'){const t=ac(20)||(tot!=null?flF(tot):'');return{t:t?[t]:[],sup:'Pista',sis:'Freelap'}}
  if(tipo==='p30'||tipo==='c30'){const d={t:[5,10,15,20,25,30].map(ac),sup:'Pista',sis:'Freelap'};if(!d.t[5]&&tot!=null&&(!f.dist||f.dist===30))d.t[5]=flF(tot);if(tipo==='p30')d.int=it;return d}
  if(FL_SER[tipo]){const[D,s]=FL_SER[tipo],t=[];for(let x=s;x<=D;x+=s)t.push(ac(x));if(!t[t.length-1]&&tot!=null&&(!f.dist||f.dist===D))t[t.length-1]=flF(tot);return{fmt:'acu',t}}
- if(tipo==='compe'){const D=f.dist,pr={60:'60 m',100:'100 m',200:'200 m',400:'400 m',800:'800 m'}[D];if(!pr)return null;const tr=P.length>1&&P[0].m<D?P[0].m:D,Ps=[];
+ if(tipo==='compe'){const D=f.dist,pr={60:'60 m',100:'100 m',150:'150 m',200:'200 m',300:'300 m',400:'400 m',600:'600 m',800:'800 m'}[D];if(!pr)return null;const tr=P.length>1&&P[0].m<D?P[0].m:D,Ps=[];
   for(let x=tr;x<=D+1e-9;x+=tr)Ps.push(x);if(Ps[Ps.length-1]!==D)Ps.push(D);return{prueba:pr,tramo:tr,t:Ps.map(ac),marca:tot!=null?flF(tot):'',pasos:false,p:[],at:[]}}
  return null}
 function flMal(f,dia){if(f.tipo==='no')return'';if(!f.id)return'Elige de quién es';const d=flD(f,f.tipo);
- if(!d)return f.tipo==='compe'?'En competición, solo 60, 100, 200, 400 u 800 m':'No se puede guardar como este test';return TS.valida({tipo:f.tipo,dia:dia||R.hoy,d})||''}
+ if(!d)return f.tipo==='compe'?'En competición, solo 60, 100, 150, 200, 300, 400, 600 u 800 m':'No se puede guardar como este test';return TS.valida({tipo:f.tipo,dia:dia||R.hoy,d})||''}
 function flResHTML(m,i){const Rr=m.res;let o='';
  if(m.que||m.fecha)o+='<small>'+esc([m.que,m.fecha?fMed(m.fecha):''].filter(Boolean).join(' · '))+'</small>';
  if(m.vio)o+='<p class="porq amar">Se veía algún nombre o dato personal sin tapar. No lo ha copiado, pero la próxima vez tápalo.</p>';
@@ -3637,7 +3698,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='tvValidar'){const[x,y]=g.split('|');validar(x,y);return}
  if(a==='tvRechazar'){const[x,y]=g.split('|');rechazar(x,y);return}
  if(a==='tvCorregir'){const[x,y]=g.split('|');corregir(x,y,'tests');return}
- if(a==='tsgVer'){R.tsg.ver=g==='hist'?'hist':'rev';pintar();return}
+ if(a==='tsgVer'){R.tsg.ver=g==='hist'||g==='var'?g:'rev';pintar();return}
  if(a==='tsg'){TS.navG(g,R.tsg);pintar();return}
  if(a==='avT'){if(g==='ia')return;R.rev.off[g]=!R.rev.off[g];if(!R.rev.off[g])delete R.rev.off[g];guardarRev();pintar();return}
  if(a==='fiT'){if(g===R.rev.abre)return;R.rev.foff[g]=!R.rev.foff[g];if(!R.rev.foff[g])delete R.rev.foff[g];if(R.rev.foff[g]&&R.filtro===g)R.filtro=R.rev.abre;guardarRev();pintar();return}

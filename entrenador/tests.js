@@ -62,8 +62,9 @@ const ISO_N = Object.fromEntries(ISO.map(x => [x[0], x[1]])), ISO_O = Object.fro
 const SEM = [[100, 'Excelente', '#2563eb'], [85, 'Bueno', '#16a34a'], [65, 'Normal', '#eab308'], [0, 'Por debajo', '#dc2626']];
 const semDe = p => SEM.find(x => p >= x[0]) || SEM[3];
 const EJ = ['Sentadilla', 'Media sentadilla', 'Cargada', 'Arrancada', 'Press banca', 'Dominadas', 'Hip thrust', 'Peso muerto'];
-const PRUEBAS = ['60 m', '100 m', '200 m', '400 m', '800 m', '100 m vallas', '110 m vallas', '400 m vallas'];
-const TRAMOS = { '60 m': [10, 20], '100 m': [10, 20, 50], '200 m': [50, 100], '400 m': [50, 100], '800 m': [100, 200, 400] };
+const PRUEBAS = ['60 m', '100 m', '150 m', '200 m', '300 m', '400 m', '600 m', '800 m', '100 m vallas', '110 m vallas', '400 m vallas'];
+const PRUEBAS_REF = PRUEBAS.filter(p => !/^(150|300|600) m$/.test(p));   // las que admite el almacén en «Carreras de referencia»
+const TRAMOS = { '60 m': [10, 20], '100 m': [10, 20, 50], '150 m': [50, 10], '200 m': [50, 100], '300 m': [50, 100], '400 m': [50, 100], '600 m': [100, 200], '800 m': [100, 200, 400] };
 const VALLAS = ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8', 'H9', 'H10', 'Meta'];
 const VALLA_M = [45, 80, 115, 150, 185, 220, 255, 290, 325, 360, 400];
 const VALLAS_P = { '400 m vallas': VALLA_M, '110 m vallas': [13.72, 22.86, 32, 41.14, 50.28, 59.42, 68.56, 77.7, 86.84, 95.98, 110], '100 m vallas': [13, 21.5, 30, 38.5, 47, 55.5, 64, 72.5, 81, 89.5, 100] };   // metros de cada valla y la meta
@@ -1219,7 +1220,7 @@ function cmpCard(it, items, opts, V) {
     if (refsN.length) o += '<p class="ts-st">Medias de la tesis de Nerea Casal (Mundiales, JJOO y Europeo 2019–2022)</p>' + refsN.map(refBtn).join('');
     if (refsA.length) o += '<p class="ts-st">Medias de Athlete First (por franjas de marca)</p>' + refsA.map(refBtn).join('');
     if (!otras.length && !refs.length) o += '<p class="ts-vacio">Aún no hay otra carrera de ' + esc(pr) + ' para comparar.</p>';
-    if (opts.refPuede) o += '<button class="ts-add" data-act="tsRefNueva" data-arg="' + esc(pr + '|' + (d.tramo || '')) + '">+ Añadir una carrera de referencia</button>';
+    if (opts.refPuede && PRUEBAS_REF.indexOf(pr) >= 0) o += '<button class="ts-add" data-act="tsRefNueva" data-arg="' + esc(pr + '|' + (d.tramo || '')) + '">+ Añadir una carrera de referencia</button>';
     else if (opts.refAviso) o += '<p class="ts-ayuda">' + esc(opts.refAviso) + '</p>';
     return o + '</div>';
   }
@@ -1254,7 +1255,7 @@ function formRef(F, opts) {
   let o = '';
   if (opts.para && opts.para.length > 1) o += grupo('¿Para quién?', ops('aid', opts.para, d.aid || '', 'ts-ops2'));
   o += '<label class="ts-campo">Nombre<input data-tk="n" inputmode="text" maxlength="80" value="' + esc(d.n || '') + '" placeholder="Final del Mundial · 1.º"></label>';
-  o += grupo('Prueba', ops('prueba', PRUEBAS, d.prueba, 'ts-ops3'));
+  o += grupo('Prueba', ops('prueba', PRUEBAS_REF, d.prueba, 'ts-ops3'));
   o += grupo('La carrera', campo(F, 'marca', 'Marca', vallas ? AF_OBJ[d.prueba] : '44,20', 'text') + '<label class="ts-campo">Fecha · opcional<input type="date" data-tf="dia" value="' + esc(F.dia || '') + '" max="' + esc(opts.hoy || '') + '"></label>', 'ts-dos');
   if (!vallas) o += grupo('Parciales cada', ops('tramo', (TRAMOS[d.prueba] || []).map(x => [x, x + ' m']), d.tramo, 'ts-ops3'));
   o += grupo(vallas ? 'Tiempo acumulado en cada valla (s)' : 'Tiempo acumulado (s)', P.map((x, i) => campo(F, 't.' + i, vallas ? VALLAS[i] : x + ' m', '', 'text')).join(''), 'ts-tres');
@@ -1282,7 +1283,7 @@ function limpiaRef(F) {
     tramo: esVallas(d.prueba) ? 0 : +d.tramo || (TRAMOS[d.prueba] || [0])[0], marca: String(d.marca || '').trim().slice(0, 12), t, dia: /^\d{4}-\d{2}-\d{2}$/.test(F.dia || '') ? F.dia : '', src: String(d.src || '').trim().slice(0, 120) };
 }
 function nuevaRef(prueba, tramo, aid) {
-  const pr = PRUEBAS.indexOf(prueba) >= 0 ? prueba : '400 m', L = TRAMOS[pr] || [0], tr = L.indexOf(+tramo) >= 0 ? +tramo : L[0];
+  const pr = PRUEBAS_REF.indexOf(prueba) >= 0 ? prueba : '400 m', L = TRAMOS[pr] || [0], tr = L.indexOf(+tramo) >= 0 ? +tramo : L[0];
   return { tipo: 'ref', dia: '', d: { n: '', prueba: pr, tramo: esVallas(pr) ? 0 : tr, marca: '', t: [], src: '', aid: aid || '' } };
 }
 const refDesde = r => ({ tipo: 'ref', id: r.id, dia: r.dia || '', d: { n: r.n || '', prueba: r.prueba, tramo: r.tramo, marca: r.marca || '', t: (r.t || []).slice(), src: r.src || '', aid: r.aid || '' } });
@@ -1753,8 +1754,8 @@ const CSS = '.ts-fle{vertical-align:-2px;margin-left:2px}.ts-met .ts-fuente a{co
   + '@media (prefers-color-scheme:dark){.ts-pills button[aria-pressed=true]{background:#e8ecf4;color:#111827;border-color:#e8ecf4}.ts-op[aria-pressed=true]{background:#1c2540}.ts-aviso{background:#3a2a0a;color:#fde68a}.ts-aviso.ts-ro{background:#3b1518;color:#fca5a5}.ts-p{background:#3a2a0a;color:#fde68a}.ts-cd[aria-pressed=true]{background:#1c2540}.ts-rkn small{color:#fde68a}}';
 // Marcas del Cuantificador que salen de los tests validados (menos es mejor): {clave: {s, dia, id, tipo}} con la mejor de cada clave.
 // 150/300/600 m → su tiempo; 30 m lanzado → su mejor 10 m; 20 m lanzado → la mitad (10 m equivalente); VAM → su ritmo por km;
-// competiciones de 60, 100, 200, 400 y 800 m → la marca final. El 350 m y las vallas no tienen marca en el Cuantificador.
-const UC_SER = { s150: 'm150', s300: 'm300', s600: 'm600' }, UC_COMP = { '60 m': 'm60', '100 m': 'm100', '200 m': 'm200', '400 m': 'm400', '800 m': 'm800' };
+// competiciones lisas de 60 a 800 m → la marca final. El 350 m y las vallas no tienen marca en el Cuantificador.
+const UC_SER = { s150: 'm150', s300: 'm300', s600: 'm600' }, UC_COMP = { '60 m': 'm60', '100 m': 'm100', '150 m': 'm150', '200 m': 'm200', '300 m': 'm300', '400 m': 'm400', '600 m': 'm600', '800 m': 'm800' };
 function marcasUC(L, desde) {
   const o = {};
   for (const it of L || []) {
@@ -1772,5 +1773,5 @@ function marcasUC(L, desde) {
   }
   return o;
 }
-G.TS = { puntos, TRAMOS, SERIES, VALLAS, propIso, ISO_EJ, desdeIA, rumbo, flecha, densidad, enRecta, windy, meteoCorto, meteoHTML, conMeteo, OMET, mssDe, perfilSalto, sfvOpt, hSalto, potDe, nivel, EXPL, TT, SEC, ORDEN, calc: C, clave, grupo: histGrupo, navG, marcasUC, vista, detalle, informe, nav, form, clic, input, valida, limpia, desde, resumen, nuevoD, CSS, tiempo, fT, fDia, fDiaL, perfilFV, barras, linea, chipEst, serie, curva, compara, nuevaRef, refDesde, NC, ncRefs, ncK, ncNivel, ncTipo, ncRitmo, refSx, PRUEBAS, VALLAS_P, esVallas, AF, afBanda, afFranja, afFr, afRefs, afEquiv, afSxDe, hNom };
+G.TS = { puntos, TRAMOS, SERIES, VALLAS, propIso, ISO_EJ, desdeIA, rumbo, flecha, densidad, enRecta, windy, meteoCorto, meteoHTML, conMeteo, OMET, mssDe, perfilSalto, sfvOpt, hSalto, potDe, nivel, EXPL, TT, SEC, ORDEN, calc: C, clave, grupo: histGrupo, navG, marcasUC, vista, detalle, informe, nav, form, clic, input, valida, limpia, desde, resumen, nuevoD, CSS, tiempo, fT, fDia, fDiaL, perfilFV, barras, linea, chipEst, serie, curva, compara, nuevaRef, refDesde, NC, ncRefs, ncK, ncNivel, ncTipo, ncRitmo, refSx, PRUEBAS, PRUEBAS_REF, VALLAS_P, esVallas, AF, afBanda, afFranja, afFr, afRefs, afEquiv, afSxDe, hNom };
 })(typeof window !== 'undefined' ? window : globalThis);
