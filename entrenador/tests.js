@@ -391,12 +391,14 @@ function escala(vs, o) {
   if (hi <= lo) hi = lo + 1; hi += (hi - lo) * 0.08;
   return [lo, hi];
 }
+// tamaño del número para que quepa en el ancho de su barra (sin pisar al de al lado)
+const fsNum = (ts, bw, max) => { const an = t => [...String(t)].reduce((a, c) => a + (/[0-9]/.test(c) ? 0.65 : /[.,:' ]/.test(c) ? 0.32 : 0.7), 0), m = Math.max(...ts.map(an), 0.1); return Math.max(7.5, Math.min(max, Math.floor((bw - 2) / m * 10) / 10)); };
 function barras(pts, o) {
   o = o || {};
   const vs = pts.map(p => p.v).filter(v => v != null && isFinite(v)); if (!vs.length) return '';
   const W = 340, H = o.alto || 150, pt = 20, pb = 24, pl = 30, fmt = o.fmt || (v => n(v, 2));
   const [lo, hi] = escala(o.linea != null ? vs.concat([o.linea]) : vs, o);
-  const bw = (W - pl) / pts.length, y = v => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
+  const bw = (W - pl) / pts.length, y = v => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo)), fz = fsNum(pts.filter(p => p.v != null && isFinite(p.v)).map(p => fmt(p.v)), bw, bw < 30 ? 9.5 : 11.5);
   let s = '<svg class="ts-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.titulo || 'Gráfica') + '">';
   s += '<line x1="' + pl + '" x2="' + W + '" y1="' + y(lo) + '" y2="' + y(lo) + '" stroke="#9aa1ae"/>';
   s += '<text x="' + (pl - 4) + '" y="' + (y(lo) + 4) + '" font-size="10" text-anchor="end" fill="currentColor" opacity=".7">' + esc(lo === 0 ? '0' : o.fmtEje ? o.fmtEje(lo) : fmt(lo)) + '</text>';
@@ -406,7 +408,7 @@ function barras(pts, o) {
     if (p.v != null && isFinite(p.v)) {
       const yy = Math.min(y(p.v), y(lo) - 2), w = Math.max(6, Math.min(46, bw * 0.62));
       s += '<rect x="' + (cx - w / 2) + '" y="' + yy + '" width="' + w + '" height="' + (y(lo) - yy) + '" rx="4" fill="' + (p.c || AZ) + '"/>';
-      s += '<text x="' + cx + '" y="' + (yy - 5) + '" font-size="' + (bw < 30 ? 9.5 : 11.5) + '" font-weight="800" text-anchor="middle" fill="currentColor">' + esc(fmt(p.v)) + '</text>';
+      s += '<text x="' + cx + '" y="' + (yy - 5) + '" font-size="' + fz + '" font-weight="800" text-anchor="middle" fill="currentColor">' + esc(fmt(p.v)) + '</text>';
     }
     s += '<text x="' + cx + '" y="' + (H - 7) + '" font-size="' + (bw < 30 ? 9 : 10.5) + '" text-anchor="middle" fill="currentColor" opacity=".75">' + esc(corta ? String(p.l).split('–').pop() : p.l) + '</text>';
   });
@@ -457,7 +459,7 @@ function regla(v, Z, o) {   // barra con los tramos de colores, sus cortes y una
   const cortes = Z.slice(0, -1).map(z => z[0]), paso = cortes.length > 1 ? (cortes[cortes.length - 1] - cortes[0]) / (cortes.length - 1) : Math.abs(cortes[0] || 1) * 0.3;
   const lo = o.lo != null ? o.lo : cortes[0] - paso, hi = o.hi != null ? o.hi : cortes[cortes.length - 1] + paso, fmt = o.fmt || (x => n(x, 2));
   const W = 340, pl = 8, pr = 8, x = u => pl + (W - pl - pr) * (Math.max(lo, Math.min(hi, u)) - lo) / (hi - lo);
-  let s = '<svg class="ts-svg ts-regla" viewBox="0 0 ' + W + ' 52" role="img" aria-label="' + esc(o.titulo || 'Semáforo') + '">', a = lo;
+  let s = '<svg class="ts-svg ts-regla" viewBox="0 -5 ' + W + ' 57" role="img" aria-label="' + esc(o.titulo || 'Semáforo') + '">', a = lo;
   Z.forEach((z, i) => { const b = Math.min(hi, z[0]); if (b > a) s += '<rect x="' + x(a).toFixed(1) + '" y="22" width="' + Math.max(1, x(b) - x(a)).toFixed(1) + '" height="10" fill="' + z[2] + '"' + (i === 0 ? ' rx="3"' : '') + ' opacity=".9"/>'; a = Math.max(a, b); });
   cortes.forEach(c => { if (c > lo && c < hi) s += '<text x="' + x(c).toFixed(1) + '" y="46" font-size="9.5" text-anchor="middle" fill="currentColor" opacity=".7">' + esc(fmt(c)) + '</text>'; });
   if (v != null && isFinite(v)) { const xv = x(v); s += '<path d="M' + (xv - 6).toFixed(1) + ' 9 L' + (xv + 6).toFixed(1) + ' 9 L' + xv.toFixed(1) + ' 19 Z" fill="currentColor"/><text x="' + Math.max(18, Math.min(W - 18, xv)).toFixed(1) + '" y="7" font-size="11" font-weight="800" text-anchor="middle" fill="currentColor">' + esc(fmt(v)) + '</text>'; }

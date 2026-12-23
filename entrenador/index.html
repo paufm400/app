@@ -18,6 +18,7 @@
 :root{--bg:#f4f5f8;--card:#fff;--ink:#1d2330;--mut:#5b6475;--line:#e3e6eb;--pri:#2f5fd0;--chip:#eceef2;--soft:#f4f5f8;--bd:#d5d9e0}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1320;--card:#181d2b;--ink:#e8ebf2;--mut:#9aa3b5;--line:#2e3548;--chip:#262d3f;--soft:#1f2536;--bd:#3a4258}}
 *{box-sizing:border-box;min-width:0}
+a{color:var(--pri)}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
@@ -120,7 +121,7 @@ svg.gr text{fill:currentColor;font-family:inherit}
 label.cmp{display:flex;align-items:center;gap:10px;font-size:14px}
 label.cmp span{flex:1}
 label.cmp input{width:76px;padding:8px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);text-align:center;font-size:16px}
-.inp{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg)}
+.inp{width:100%;font-family:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg)}
 .err{color:#b91c1c;font-size:14px;font-weight:600}
 .giro{width:30px;height:30px;border:3px solid var(--line);border-top-color:var(--pri);border-radius:50%;margin:14px auto;animation:g .9s linear infinite}
 @keyframes g{to{transform:rotate(360deg)}}
@@ -128,7 +129,7 @@ label.cmp input{width:76px;padding:8px;border:1px solid var(--bd);border-radius:
 #aviso.on{opacity:1}
 .pill .bd{display:inline-block;margin-left:2px;background:#dc2626;color:#fff;border-radius:999px;font-size:10.5px;font-weight:800;min-width:17px;height:17px;line-height:17px;padding:0 4px;text-align:center}
 .add2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.plf{padding:9px 0;border-top:1px solid var(--line)}.card h2+.plf,.sup+.plf{border-top:0}.pled{background:var(--soft);border-radius:10px;padding:8px 10px;margin-top:8px}.plt{border-collapse:collapse;width:100%;margin-top:4px}.plt input[type=time]{min-width:0;width:100%;max-width:112px;padding-left:4px;padding-right:2px}.plt td,.plt th{padding:2px 1px;text-align:center;font-size:13px}.plt td:first-child{text-align:left;white-space:nowrap;padding-right:6px}.plt .inp{width:100%;min-width:88px;padding:6px;font-size:15px}.plsem{min-width:31px;min-height:34px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:inherit;font-weight:800;font-size:12.5px;cursor:pointer;padding:0 4px}.plsem.def{color:var(--mut);border-style:dashed}
+.plf{padding:9px 0;border-top:1px solid var(--line)}.card h2+.plf,.sup+.plf{border-top:0}.pled{background:var(--soft);border-radius:10px;padding:8px 10px;margin-top:8px}.plt{border-collapse:collapse;width:100%;margin-top:4px}.plt2{table-layout:fixed}.plt2 th:first-child{width:25%}.plt2 th:last-child{width:19%}.plt input[type=time]{min-width:0;width:100%;max-width:112px;padding-left:4px;padding-right:2px}.plt td,.plt th{padding:2px 1px;text-align:center;font-size:13px}.plt td:first-child{text-align:left;white-space:nowrap;padding-right:6px}.plt .inp{width:100%;min-width:88px;padding:6px;font-size:15px}.plsem{min-width:31px;min-height:34px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:inherit;font-weight:800;font-size:12.5px;cursor:pointer;padding:0 4px}.plsem.def{color:var(--mut);border-style:dashed}
 table.cmpg{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 table.cmpg th,table.cmpg td{padding:6px 4px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
 table.cmpg th{font-size:11.5px;color:var(--mut);font-weight:800;border-top:0}
@@ -172,12 +173,12 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 </head><body>
 <div id="app"><div class="wrap" style="padding-top:40vh;text-align:center"><div class="giro"></div></div></div>
 <div id="aviso" role="status" aria-live="polite"></div>
-<script src="tests.js?v=148"></script><script src="entrenos.js?v=148"></script><script src="diarios.js?v=148"></script><script src="carga.js?v=148"></script>
-<script src="antropo.js?v=148"></script><script src="lesion.js?v=148"></script><script src="salud.js?v=148"></script><script src="reloj.js?v=148"></script><script src="tiempo.js?v=148"></script>
+<script src="tests.js?v=149"></script><script src="entrenos.js?v=149"></script><script src="diarios.js?v=149"></script><script src="carga.js?v=149"></script>
+<script src="antropo.js?v=149"></script><script src="lesion.js?v=149"></script><script src="salud.js?v=149"></script><script src="reloj.js?v=149"></script><script src="tiempo.js?v=149"></script>
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.48';
+const VERSION='Entrenador v1.49';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -453,20 +454,22 @@ function analiza(x,d){
  return o}
 
 // ---------- gráficas: con el número en cada barra y el eje ajustado a los datos ----------
+// tamaño del número para que quepa en el ancho de su barra
+const fsNum=(ts,bw,max)=>{const an=t=>[...String(t)].reduce((a,c)=>a+(/[0-9]/.test(c)?.65:/[.,:' ]/.test(c)?.32:.7),0),m=Math.max(...ts.map(an),.1);return Math.max(7.5,Math.min(max,Math.floor((bw-2)/m*10)/10))};
 function barras(pts,o){o=o||{};
  const vs=pts.map(p=>p.v).filter(v=>v!=null);if(!vs.length)return '<p class="mut">Sin datos en estos días.</p>';
  const W=340,H=o.alto||150,pt=20,pb=24,pl=24;
  let lo=Math.min(...vs),hi=Math.max(...vs);if(o.linea!=null){lo=Math.min(lo,o.linea);hi=Math.max(hi,o.linea)}
  if(o.desde0)lo=0;else{const pd=Math.max(o.paso||1,(hi-lo)*0.3);lo=Math.max(o.suelo!=null?o.suelo:-1e9,Math.floor((lo-pd)/(o.paso||1))*(o.paso||1))}
  if(hi<=lo)hi=lo+(o.paso||1);hi+=(hi-lo)*0.06;
- const bw=(W-pl)/pts.length,y=v=>pt+(H-pt-pb)*(1-(v-lo)/(hi-lo)),fmt=o.fmt||(v=>f1(v));
+ const bw=(W-pl)/pts.length,y=v=>pt+(H-pt-pb)*(1-(v-lo)/(hi-lo)),fmt=o.fmt||(v=>f1(v)),fz=fsNum(pts.filter(p=>p.v!=null).map(p=>fmt(p.v)),bw,bw<26?9.5:11);
  let s='<svg class="gr" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(o.titulo||'Gráfica')+'">';
  s+='<line x1="'+pl+'" x2="'+W+'" y1="'+y(lo)+'" y2="'+y(lo)+'" stroke="#9aa1ae" stroke-width="1"/>';
  s+='<text x="'+(pl-4)+'" y="'+(y(lo)+4)+'" font-size="10" text-anchor="end" opacity=".7">'+esc(fmt(lo))+'</text>';
  pts.forEach((p,i)=>{const cx=pl+i*bw+bw/2;
   if(p.v!=null){const yy=Math.min(y(p.v),y(lo)-2),w=Math.max(6,bw*0.62);
    s+='<rect x="'+(cx-w/2)+'" y="'+yy+'" width="'+w+'" height="'+(y(lo)-yy)+'" rx="3" fill="'+(p.c||'#2f5fd0')+'"/>';
-   s+='<text x="'+cx+'" y="'+(yy-4)+'" font-size="'+(bw<26?9.5:11)+'" font-weight="700" text-anchor="middle">'+esc(fmt(p.v))+'</text>'}
+   s+='<text x="'+cx+'" y="'+(yy-4)+'" font-size="'+fz+'" font-weight="700" text-anchor="middle">'+esc(fmt(p.v))+'</text>'}
   else s+='<text x="'+cx+'" y="'+(y(lo)-5)+'" font-size="10" text-anchor="middle" opacity=".45">—</text>';
   s+='<text x="'+cx+'" y="'+(H-7)+'" font-size="'+(bw<26?9:10.5)+'" text-anchor="middle" opacity=".75">'+esc(p.l)+'</text>'});
  let ley='';
@@ -658,7 +661,7 @@ function estaManana(a){const b=a.b,P=partes(b),N=a.N,q=b.q||{},um=R.rev.um,cae=k
  o+='<p class="mut">Las 4 partes de la readiness (de 50): '+PARTES.map(([k,n])=>n.toLowerCase()+' <b>'+Math.round(P[k])+'</b>'+(N?' ('+Math.round(N[k])+')':'')).join(' · ')+(N?'. Entre paréntesis, lo normal.':'.')+'</p>';
  const est=a.estado;
  if(est==='rojo'||est==='amar'){const L=a.por.filter(p=>p[0]==='rojo').concat(a.por.filter(p=>p[0]!=='rojo')).map(p=>p[1]);
-  if(L.length)o+='<div class="porq '+est+'"><b>Por qué está en '+(est==='rojo'?'rojo':'amarillo')+':</b> '+esc(L.length===1?L[0]:L.slice(0,-1).join('. ')+'. Y '+L[L.length-1])+'.</div>'}
+  if(L.length)o+='<div class="porq '+est+'"><b>Por qué está en '+(est==='rojo'?'rojo':'amarillo')+':</b> '+esc(L.length===1?L[0]:L.slice(0,-1).map((t,i)=>i?t.charAt(0).toUpperCase()+t.slice(1):t).join('. ')+'. Y '+L[L.length-1])+'.</div>'}
  const otros=a.mot.filter(m=>!m[2]);
  if(otros.length)o+='<div class="raz">'+otros.map(([t,c])=>'<span class="r r-'+c+'">'+esc(t)+'</span>').join('')+'</div>';
  return o}
@@ -786,7 +789,7 @@ function fEnt(x){const S=egS();R.ent=R.ent||{};R.entErr=R.entErr||{};
  const err=R.entErr[x.id]||(S.todos&&R.entTErr);
  return '<div class="card"><p class="mut" style="margin-top:0">Los tiempos y las cargas que apunta en «Hoy» y los entrenos de sus temporadas pasadas (📓) que la app ha reconocido. Busca, mira los parecidos (el mismo entreno de otro año también) y compara dos: suyos o con los de otra persona del grupo.</p>'+EG.cab(S,{grupo:(R.L||[]).filter(y=>pv(y,'plan')).length>1})+'</div>'
   +(err?'<div class="card"><p class="mut">'+(err==='accion'?'Tu almacén aún no tiene esta parte: pega el código nuevo en Apps Script y haz «Nueva versión».':'No se han podido traer sus entrenos.')+' <button class="lnk" data-act="egRe">Reintentar</button></p></div>':'')
-  +'<div id="eg-lista">'+egLista()+'</div>'+fPas(x)+(R.yo?'':fDzE(x))}
+  +'<div id="eg-lista" style="display:flex;flex-direction:column;gap:12px">'+egLista()+'</div>'+fPas(x)+(R.yo?'':fDzE(x))}
 // ---- temporadas pasadas (almacén 4.3): lo que el atleta volcó de Telegram o de un bloc de notas. Solo lectura.
 const PAS_ORG={tg:'Telegram',bloc:'Bloc de notas',otro:'Otro'};
 const pasSin=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
@@ -1087,7 +1090,6 @@ function vGrupoT(){const G=R.gv,act=(R.L||[]).filter(x=>x.activo!==false&&altaOk
   :'La media de quienes lo traen ese día.')+' Solo cuentan quienes traen su reloj y comparten su salud.</p>';
  {const ids=G.modo==='uno'?sel0(gs.indexOf(G.g)>=0?G.g:'',hs.some(y=>y[0]===G.h)?G.h:''):act.map(x=>x.id);o+=molRepite(ids)+enfSemana(ids)}
  o+=relojesHoy(act);
- o+='<div class="card"><h2>Enfermos · últimos 7 días</h2><p class="mut">Llega con «Salud»: cuando los atletas apunten que están enfermos, aquí verás cuántos por día y un aviso si se juntan varios.</p></div>';
  return o+'</main>'}
 // ---------- salud (paso C): enfermedad, entrenamiento invisible, ciclo, ahora mismo, personales e informes ----------
 const salAt=id=>(R.sal&&R.sal[id])||[];
@@ -1721,7 +1723,7 @@ function fedVista(){const q=String(R.cv.fedQ||''),V=R.cv;
  o+='<div class="card"><div class="fila">'+D.F.filter(f=>f.on).map(f=>'<button class="pill" data-act="fedVe" data-arg="'+esc(f.f)+'" aria-pressed="'+!fedP().no.includes(f.f)+'">'+esc(f.nom)+'</button>').join('')+'</div>'
   +(fedFlOk()?'<div class="fila" style="margin-top:8px"><button class="pill" data-act="fedTodas" aria-pressed="'+!!V.fedTodas+'">Ver también las que no salen</button></div><p class="mut" style="margin:8px 0 0">★ La quiero: sale siempre. ✕ No me interesa: no sale nunca. Lo demás, según «Elegir».</p>':'')+'</div>';
  o+='<input class="inp" id="fedq" type="search" enterkeyhint="search" placeholder="Busca: Sabadell, España, indoor…" aria-label="Buscar en los calendarios de federaciones" value="'+esc(q)+'">';
- return o+'<div id="fed-lista">'+fedListaHTML()+'</div></main>'}
+ return o+'<div id="fed-lista" style="display:flex;flex-direction:column;gap:12px">'+fedListaHTML()+'</div></main>'}
 function fedListaHTML(){const q=fedNorm(R.cv.fedQ),N=R.cv.fedN||40,h=R.hoy||hoyLocal(),L=fedVis(!!R.cv.fedTodas&&fedFlOk()).filter(x=>x.b>=h&&(!q||fedNorm(x.n+' '+(x.l||'')+' '+fedCorto(x.f)).includes(q)));
  setTimeout(()=>mtFedPide(L.slice(0,N)),0);if(!L.length)return'<div class="card"><p class="mut">No sale ninguna. Prueba con otra palabra'+(fedFlOk()?' o con «Ver también las que no salen»':'')+'.</p></div>';let o='',m0='';
  L.slice(0,N).forEach(x=>{const m=x.a.slice(0,7);if(m!==m0){if(m0)o+='</div>';m0=m;o+='<div class="card"><h2>'+cap(MES[+m.slice(5)-1])+' '+m.slice(0,4)+'</h2>'}o+=fedItem(x)});
@@ -2260,7 +2262,7 @@ function vLHor(){plIni();if(!PL.cfgOk)plCfgCarga();const c=plC();
  o+='<div class="card"><h2>Hora de empezar</h2><p class="mut">«Ha llegado» cuenta los minutos tarde desde esta hora.</p>'
   +'<div class="fila" style="gap:14px;flex-wrap:wrap"><label class="mut">Mañana <input type="time" class="inp" data-plini="m" value="'+c.ini.m+'" style="width:auto"></label><label class="mut">Tarde <input type="time" class="inp" data-plini="t" value="'+c.ini.t+'" style="width:auto"></label></div>'
   +'<button class="lnk" data-act="plDiasVer" aria-expanded="'+!!PL.diasVer+'" style="display:block;margin-top:8px">'+(PL.diasVer?'Ocultar':'Si algún día empieza a otra hora')+(Object.keys(c.dias).length?' ('+Object.keys(c.dias).length+')':'')+'</button>'
-  +(PL.diasVer?'<table class="plt"><tr><th></th><th>Mañana</th><th>Tarde</th><th>Sin entreno</th></tr>'+[0,1,2,3,4,5,6].map(i=>'<tr><td>'+DIAS[i]+'</td>'+['m','t'].map(k=>'<td><input type="time" class="inp" data-pldia="'+i+'|'+k+'" value="'+((c.dias[i]||{})[k]||'')+'" aria-label="'+DIAS[i]+', '+PL_TN[k].toLowerCase()+'"'+(plSinEnt(i)?' disabled':'')+'></td>').join('')+'<td style="text-align:center"><input type="checkbox" data-plno="'+i+'"'+(plSinEnt(i)?' checked':'')+' aria-label="'+DIAS[i]+': sin entreno" style="width:22px;height:22px"></td></tr>').join('')
+  +(PL.diasVer?'<table class="plt plt2"><tr><th></th><th>Mañana</th><th>Tarde</th><th>Sin entreno</th></tr>'+[0,1,2,3,4,5,6].map(i=>'<tr><td>'+DIAS[i]+'</td>'+['m','t'].map(k=>'<td><input type="time" class="inp" data-pldia="'+i+'|'+k+'" value="'+((c.dias[i]||{})[k]||'')+'" aria-label="'+DIAS[i]+', '+PL_TN[k].toLowerCase()+'"'+(plSinEnt(i)?' disabled':'')+'></td>').join('')+'<td style="text-align:center"><input type="checkbox" data-plno="'+i+'"'+(plSinEnt(i)?' checked':'')+' aria-label="'+DIAS[i]+': sin entreno" style="width:22px;height:22px"></td></tr>').join('')
   +'</table><p class="mut">Vacío: la hora de arriba. «Sin entreno»: ese día no se espera a nadie (si viene alguien, márcalo en «Ver los demás»).</p>':'')
   +([0,1,2,3,4,5].filter(plSinEnt).length?'<p class="mut" style="margin:6px 0 0">Sin entreno: '+[0,1,2,3,4,5].filter(plSinEnt).map(i=>DIAS[i]).join(', ')+'.</p>':'')
   +'<label class="mut" style="display:block;margin-top:8px">Día con retraso: más de <input type="number" min="0" max="30" inputmode="numeric" class="inp" data-plumb="1" value="'+c.umb+'" style="width:70px"> minutos tarde (en tu hoja, 3)</label></div>';
