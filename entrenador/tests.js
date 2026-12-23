@@ -818,6 +818,7 @@ function informe(it, items, corto) {
     if (R.filas.length && !corto) o += '<div class="ts-tab ts-t4"><div><span>Carga</span><b>Vel. máx.</b><b>Pérdida</b><b>Tiempo</b></div>' + R.filas.map(f => '<div><span>' + n(f.kg, 1) + ' kg</span><b>' + n(f.v, 2) + ' m/s</b><b>' + (f.dec != null ? n(f.dec, 1) + ' %' : '—') + '</b><b>' + (f.t != null ? n(f.t, 2) + ' s' + (f.dist ? ' · ' + n(f.dist) + ' m' : '') : f.dist ? n(f.dist) + ' m' : '—') + '</b></div>').join('') + '</div>';
     o += nota(esc(R.modo) + (num(d.peso) ? ' · tu peso ' + n(num(d.peso), 1) + ' kg' : ''));
   } else if (tipo === 'compe') o += compeInforme(it, corto, items);
+  if (d.cam && G.CM) { const c = G.CM.notaCam(d.cam); if (c) o += nota(esc(c)); }   // medido con la cámara
   return o;
 }
 function isoBloque(R) {
@@ -1771,5 +1772,5 @@ function marcasUC(L, desde) {
   }
   return o;
 }
-G.TS = { propIso, ISO_EJ, desdeIA, rumbo, flecha, densidad, enRecta, windy, meteoCorto, meteoHTML, conMeteo, OMET, mssDe, perfilSalto, sfvOpt, hSalto, potDe, nivel, EXPL, TT, SEC, ORDEN, calc: C, clave, grupo: histGrupo, navG, marcasUC, vista, detalle, informe, nav, form, clic, input, valida, limpia, desde, resumen, nuevoD, CSS, tiempo, fT, fDia, fDiaL, perfilFV, barras, linea, chipEst, serie, curva, compara, nuevaRef, refDesde, NC, ncRefs, ncK, ncNivel, ncTipo, ncRitmo, refSx, PRUEBAS, VALLAS_P, esVallas, AF, afBanda, afFranja, afFr, afRefs, afEquiv, afSxDe, hNom };
+G.TS = { puntos, TRAMOS, SERIES, VALLAS, propIso, ISO_EJ, desdeIA, rumbo, flecha, densidad, enRecta, windy, meteoCorto, meteoHTML, conMeteo, OMET, mssDe, perfilSalto, sfvOpt, hSalto, potDe, nivel, EXPL, TT, SEC, ORDEN, calc: C, clave, grupo: histGrupo, navG, marcasUC, vista, detalle, informe, nav, form, clic, input, valida, limpia, desde, resumen, nuevoD, CSS, tiempo, fT, fDia, fDiaL, perfilFV, barras, linea, chipEst, serie, curva, compara, nuevaRef, refDesde, NC, ncRefs, ncK, ncNivel, ncTipo, ncRitmo, refSx, PRUEBAS, VALLAS_P, esVallas, AF, afBanda, afFranja, afFr, afRefs, afEquiv, afSxDe, hNom };
 })(typeof window !== 'undefined' ? window : globalThis);

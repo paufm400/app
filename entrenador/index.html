@@ -174,12 +174,12 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 </head><body>
 <div id="app"><div class="wrap" style="padding-top:40vh;text-align:center"><div class="giro"></div></div></div>
 <div id="aviso" role="status" aria-live="polite"></div>
-<script src="tests.js?v=150"></script><script src="entrenos.js?v=150"></script><script src="diarios.js?v=150"></script><script src="carga.js?v=150"></script>
-<script src="antropo.js?v=150"></script><script src="lesion.js?v=150"></script><script src="salud.js?v=150"></script><script src="reloj.js?v=150"></script><script src="tiempo.js?v=150"></script>
+<script src="tests.js?v=152"></script><script src="entrenos.js?v=152"></script><script src="diarios.js?v=152"></script><script src="carga.js?v=152"></script>
+<script src="antropo.js?v=152"></script><script src="lesion.js?v=152"></script><script src="salud.js?v=152"></script><script src="reloj.js?v=152"></script><script src="tiempo.js?v=152"></script><script src="camara.js?v=152"></script>
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.51';
+const VERSION='Entrenador v1.52';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -785,12 +785,34 @@ function egDiario(id,it){const S=pasS(id),y=String(it.dia).slice(0,4);
  if(S.idx==null){if(!S.err&&!S.pid)cargarPasE(id);return''}
  if(!S.idx[y])return'';const Y=S.Y[y];if(!Y){if(!S.Ypid[y])setTimeout(()=>cargaAnoPasE(id,y),0);return'<p class="mut">Abriendo su diario de '+y+'…</p>'}
  const T=((Y.d||{})[it.dia]||[]).map(z=>z.x).join('\n');return T?'<p style="white-space:pre-wrap;margin:4px 0">📓 '+esc(T.length>600?T.slice(0,600)+'…':T)+'</p>':''}
+// ---------- v1.52: tiempos con la cámara (camara.js). A sus tests, como «+», y a las series de su plan (le salen en «Hoy» como puestas por ti) ----------
+function cmEnt(x){if(!pv(x,'testsE')||!pv(x,'plan')||!altaOk(x))return'';const D=R.cmDia||R.hoy,pl=planDia(x.id,D),B=(pl||[]).filter(b=>b.canal==='carrera'&&Array.isArray(b.rp)&&b.rp.some(g=>g.d));
+ if(pl===undefined&&x.pub&&Date.now()-(R.cmPlT||0)>30000){R.cmPlT=Date.now();setTimeout(cargarPlanes,0)}
+ return '<div class="card"><h2>🎥 Medir sus series con vídeo</h2><input class="inp" type="date" id="cmDia2" value="'+esc(D)+'" max="'+esc(R.hoy)+'" aria-label="Día del entreno">'
+  +(R.cmPend&&R.cmPend.at===x.id?'<p class="porq amar">Hay tiempos medidos sin guardar.</p><button class="btn" data-act="cmReint">Reintentar</button>':'')+(pl===undefined&&x.pub?'<p class="mut">Cargando su plan…</p>':B.length?B.map(b=>'<button class="btn sec" style="margin-top:8px" data-act="cmSerie" data-arg="'+esc(D+'|'+b.id)+'">'+esc((CM.deSerie(b)||{}).tit||'')+(b.tit?' · '+esc(b.tit):'')+'</button>').join(''):'<p class="mut">Ese día no tiene series de carrera en su plan.</p>')+'</div>'}
+document.addEventListener('change',e=>{if(e.target.id==='cmDia2'&&/^\d{4}-\d\d-\d\d$/.test(e.target.value)){R.cmDia=e.target.value;e.target.blur();pintar()}});
+async function cmSerieG(g){const x=atDe(R.sel),[dia,...z]=g.split('|'),bid=z.join('|'),b=(planDia(x.id,dia)||[]).find(q=>String(q.id)===bid);if(!b)return;
+ if(!R.ent||!R.ent[x.id]){aviso('Espera un momento: se están cargando sus tiempos');return}
+ const iid=gIdE(dia,b),it=R.ent[x.id].find(e=>e.id===iid)||null,o=CM.deSerie(b,it,(x.nombre||'')+' · '+fMed(dia));if(!o)return;
+ o.alListo=async r=>{const n=CM.aSerie(b,it,r),sen={};['sen','rpe','senA'].forEach(k=>{if(it&&it[k]!=null)sen[k]=it[k]});
+  const nuevo=Object.assign({id:iid,dia,k:'car',b:b.id,ti:b.tit,rp:b.rp.map(q=>({n:q.n,d:q.d,t:q.t,z:q.z,zn:q.zn,via:q.via,col:q.col,s:q.s}))},n,sen);
+  aviso('Guardando…');
+  try{await api('g.entG',{id:x.id,it:nuevo},60000);if(R.ent&&R.ent[x.id])R.ent[x.id]=R.ent[x.id].filter(e=>e.id!==iid).concat([Object.assign({por:'ent'},nuevo)]).sort((p,q)=>p.dia<q.dia?-1:p.dia>q.dia?1:0);delete R.cmPend;aviso('Guardado: le sale en su Hoy')}
+  catch(e){R.cmPend={at:x.id,nuevo};aviso(e&&e.code==='accion'?'Pega el almacén 5.9 o más nuevo y haz «Nueva versión»':'No se ha podido guardar. Los tiempos siguen aquí: pulsa «Reintentar».')}
+  pintar()};CM.abrir(o)}
+async function cmReint(){const P=R.cmPend;if(!P)return;aviso('Guardando…');try{await api('g.entG',{id:P.at,it:P.nuevo},60000);delete R.cmPend;if(R.ent)delete R.ent[P.at];aviso('Guardado: le sale en su Hoy')}catch(e){aviso('Sigue sin poder guardarse: prueba en un rato')}pintar()}
+function cmAcc(a,g){
+ if(a==='cmTests'){const at=R.sel;CM.abrir({hoy:R.hoy,boton:'Pasar al test',alTest:F=>{R.sel=at;R.tf=F;R.tfAt=at;R.tfPor='ent';R.volverTf='ftests';R.vista='tform';pintar();aviso('Tiempos puestos: revísalos y guarda')}});return true}
+ if(a==='cmForm'){const F=R.tf,o=F&&CM.deTest(F);if(o){o.boton='Pasar al test';o.alListo=r=>{CM.aTest(F,r);pintar();aviso('Tiempos puestos: revísalos y guarda')};CM.abrir(o)}return true}
+ if(a==='cmSerie'){cmSerieG(g);return true}
+ if(a==='cmReint'){cmReint();return true}
+ return false}
 function fEnt(x){const S=egS();R.ent=R.ent||{};R.entErr=R.entErr||{};
  if(R.ent[x.id]===undefined&&!R.entErr[x.id])cargarEnt(x.id);if(S.todos&&!R.entT&&!R.entTErr)cargarEntT();
  const err=R.entErr[x.id]||(S.todos&&R.entTErr);
  return '<div class="card"><p class="mut" style="margin-top:0">Los tiempos y las cargas que apunta en «Hoy» y los entrenos de sus temporadas pasadas (📓) que la app ha reconocido. Busca, mira los parecidos (el mismo entreno de otro año también) y compara dos: suyos o con los de otra persona del grupo.</p>'+EG.cab(S,{grupo:(R.L||[]).filter(y=>pv(y,'plan')).length>1})+'</div>'
   +(err?'<div class="card"><p class="mut">'+(err==='accion'?'Tu almacén aún no tiene esta parte: pega el código nuevo en Apps Script y haz «Nueva versión».':'No se han podido traer sus entrenos.')+' <button class="lnk" data-act="egRe">Reintentar</button></p></div>':'')
-  +'<div id="eg-lista" style="display:flex;flex-direction:column;gap:12px">'+egLista()+'</div>'+fPas(x)+(R.yo?'':fDzE(x))}
+  +cmEnt(x)+'<div id="eg-lista" style="display:flex;flex-direction:column;gap:12px">'+egLista()+'</div>'+fPas(x)+(R.yo?'':fDzE(x))}
 // ---- temporadas pasadas (almacén 4.3): lo que el atleta volcó de Telegram o de un bloc de notas. Solo lectura.
 const PAS_ORG={tg:'Telegram',bloc:'Bloc de notas',otro:'Otro'};
 const pasSin=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
@@ -2508,9 +2530,9 @@ function vTests(){const P=pendientes(),rech=[],G=R.tsg.ver==='hist';if(R.tests)f
  if(rech.length)o+='<div class="card"><h2>Rechazados · esperando al atleta</h2>'+rech.map(({id,it})=>'<button class="nm2" data-act="verTest" data-arg="'+id+'|'+esc(it.id)+'"><b>'+esc(atDe(id).nombre)+' · '+esc(TS.calc(it).titulo)+'</b><span class="mut">'+esc((it.val&&it.val.nota)||'')+'</span></button>').join('')+'</div>';
  return o+'</main>'}
 function vFTests(){if(R.refs==null&&!R.cargRefs&&!R.refsErr)cargarRefs();const x=atDe(R.sel),items=(R.tests&&R.tests[R.sel])||[];
- return '<header class="top"><button class="ibtn" data-act="volverFicha" aria-label="Volver">‹</button><div class="tx"><small>Tests y competiciones</small><h1>'+esc(x.nombre)+'</h1></div>'+(pv(x,'testsE')?'<button class="ibtn" data-act="tsNuevo" data-arg="'+R.tv.sec+':" aria-label="Añadir un test" style="background:var(--pri);color:#fff;border:0">+</button>':'')+'</header><main class="wrap">'+(R.volverFt==='ficha'&&x.id?fichaNav(x,'tests'):'')+(!R.tv.hist&&!R.tv.det&&!R.tv.evo&&items.length?'<button class="ts-lnk" data-act="tsv" data-arg="hist:todo">Historial por fechas: lista o calendario ›</button>':'')+TS.vista(items,R.tv,{quien:'ent',hoy:R.hoy,puede:pv(x,'testsE'),lee:!pv(x,'testsE'),refs:refsDe(R.sel),refPuede:refPuedo(x),refAviso:refAviso(),refEdita:refEdita,nomAt:x.nombre,meteo:mtBtn})+'</main>'}
+ return '<header class="top"><button class="ibtn" data-act="volverFicha" aria-label="Volver">‹</button><div class="tx"><small>Tests y competiciones</small><h1>'+esc(x.nombre)+'</h1></div>'+(pv(x,'testsE')?'<button class="ibtn" data-act="tsNuevo" data-arg="'+R.tv.sec+':" aria-label="Añadir un test" style="background:var(--pri);color:#fff;border:0">+</button>':'')+'</header><main class="wrap">'+(R.volverFt==='ficha'&&x.id?fichaNav(x,'tests'):'')+(!R.tv.hist&&!R.tv.det&&!R.tv.evo&&pv(x,'testsE')?'<button class="btn sec" data-act="cmTests">🎥 Sacar tiempos de un vídeo</button>':'')+(!R.tv.hist&&!R.tv.det&&!R.tv.evo&&items.length?'<button class="ts-lnk" data-act="tsv" data-arg="hist:todo">Historial por fechas: lista o calendario ›</button>':'')+TS.vista(items,R.tv,{quien:'ent',hoy:R.hoy,puede:pv(x,'testsE'),lee:!pv(x,'testsE'),refs:refsDe(R.sel),refPuede:refPuedo(x),refAviso:refAviso(),refEdita:refEdita,nomAt:x.nombre,meteo:mtBtn})+'</main>'}
 function vTForm(){if(R.tf.tipo==='ref')return vRefForm();const F=R.tf,x=atDe(R.tfAt),ed=!!F.id;
- return '<header class="top"><button class="ibtn" data-act="tfCerrar" aria-label="Cerrar">‹</button><div class="tx"><small>'+esc(x.nombre)+'</small><h1>'+(ed?'Corregir':'Añadir')+' · '+esc((TS.TT[F.tipo]||{}).n||'')+'</h1></div></header><main class="wrap"><div class="card">'+TS.form(F,{hoy:R.hoy})+'</div>'
+ return '<header class="top"><button class="ibtn" data-act="tfCerrar" aria-label="Cerrar">‹</button><div class="tx"><small>'+esc(x.nombre)+'</small><h1>'+(ed?'Corregir':'Añadir')+' · '+esc((TS.TT[F.tipo]||{}).n||'')+'</h1></div></header><main class="wrap">'+(CM.sirve(F.tipo)?'<button class="btn sec" data-act="cmForm">🎥 '+(F.d&&F.d.cam?'Volver a medir con vídeo':'Sacar los tiempos de un vídeo')+'</button>':'')+'<div class="card">'+TS.form(F,{hoy:R.hoy})+'</div>'
   +((F.arch||[]).length?'<div class="card"><h2>Archivos del atleta</h2>'+F.arch.map(a=>'<button class="nm2" data-act="tsArch" data-arg="'+esc(a.fid)+'"><b>📎 '+esc(a.n)+'</b><span class="mut">Abrir</span></button>').join('')+'</div>':'')
   +'<div class="card"><button class="btn" data-act="tfGuardar"'+(R.ocupado?' aria-disabled="true"':'')+'>'+(R.ocupado?'Guardando…':ed?'Guardar y validar':'Guardar (validado)')+'</button><p class="mut">'+(R.yo?'Queda validado y le sale con tu nombre.':ed?'Le saldrá como «corregido por tu entrenador».':'Lo que metes tú queda validado.')+'</p></div></main>'}
 async function guardaItem(aid,it,txt){try{const r=await api('g.item',{col:'tests',id:aid,it},60000);(R.tests||(R.tests={}))[aid]=r.items||[];guardaCache();aviso(txt);return true}catch(e){aviso(e.code==='accion'?'Pega el almacén 3 en tu Google':'No se ha podido guardar. Prueba otra vez.');return false}finally{pintar()}}
@@ -3631,6 +3653,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
  if(a==='tsBorrar'){if(!confirm('¿Borrar este registro? No se puede deshacer.'))return;try{const r=await api('g.itemDel',{col:'tests',id:R.sel,iid:g});R.tests[R.sel]=r.items||[];R.tv.det=null;guardaCache();aviso('Borrado')}catch(e){aviso('No se ha podido borrar')}pintar();return}
  if(a==='tsArch'){abrirArch(g);return}
  if(a==='tsNuevo'){nuevoTest(g);return}
+ if(cmAcc(a,g))return;
  if(a==='ts'){if(R.tf&&TS.clic(g,R.tf))pintar();return}
  if(a==='tfCerrar'){R.tf=null;R.vista=R.volverTf||'tests';pintar();return}
  if(a==='tfGuardar'){if(R.ocupado)return;const mal=TS.valida(R.tf);if(mal){aviso(mal);return}const it=TS.limpia(R.tf),ed=!!R.tf.id;

@@ -50,7 +50,7 @@ function carCard(x, sel, o) {
   const m = media(x), hoy = o && o.hoy;
   return '<div class="card eg-ent"><div class="eg-fila"><div><small class="mut">' + esc(fDia(x.dia, hoy)) + quien(x, o) + '</small><h3>' + esc(x.ti || 'Carrera') + '</h3></div><button class="eg-cmpb" data-act="egCmp" data-arg="' + esc(x.uid || x.id) + '" aria-pressed="' + !!sel + '">' + (sel ? '✓ Comparando' : 'Comparar') + '</button></div>'
     + (x.rp || []).map((g, gi) => { const T = ((x.tt || [])[gi] || []).filter(t => t > 0); if (!T.length) return ''; return '<div class="eg-gl"><span class="eg-z" style="background:' + esc(g.col || '#9ca3af') + '"></span>' + esc(dist(g.d) + ' m' + (g.zn ? ' · ' + g.zn : '')) + ': <b>' + T.map(tr).join(' · ') + '</b>' + (g.s ? ' <span class="mut">(marcado ' + tr(g.s) + ')</span>' : '') + '</div>'; }).join('')
-    + (m == null ? '<div class="eg-gl mut">Sin tiempos apuntados</div>' : '') + (x.rec ? '<div class="eg-gl mut">Descansos: ' + esc(x.rec) + '</div>' : '') + senTxt(x)
+    + (typeof CM !== 'undefined' && x.pv ? '<div class="eg-gl" style="line-height:1.6">' + CM.parcHTML(x) + '</div>' : '') + (m == null ? '<div class="eg-gl mut">Sin tiempos apuntados</div>' : '') + (x.rec ? '<div class="eg-gl mut">Descansos: ' + esc(x.rec) + '</div>' : '') + senTxt(x)
     + '<div class="eg-pie">' + (m ? '<span class="mut">Media ' + tr(m) + '</span>' : '<span></span>') + '<button class="lnk" data-act="egPar" data-arg="' + esc(x.uid || x.id) + '">Parecidos ›</button></div></div>';
 }
 function fueCard(x, sel, o) {
