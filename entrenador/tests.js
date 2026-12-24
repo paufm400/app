@@ -272,10 +272,13 @@ function calc(it) {
     const vm = R.T.length ? Math.max(...R.T.map(x => x.v)) : null;
     R.T.forEach(x => { x.pct = vm ? x.v / vm * 100 : null; });
     R.final = tiempo(d.marca) || acu[acu.length - 1] || null;
-    const rest = R.T.length > 2 ? R.T.slice(1) : R.T;
+    const corta = vallas && d.prueba !== '400 m vallas';   // 60, 100 y 110 m vallas: solo de valla a valla, como en el PDF. El tramo final no lleva vallas y va aparte
+    const rest = corta ? R.T.filter(x => x.de > 0 && x.a < distDe(d.prueba)) : R.T.length > 2 ? R.T.slice(1) : R.T;
     if (rest.length >= 2) {
-      R.mejor = rest.reduce((a, b) => b.v > a.v ? b : a); R.peor = rest.reduce((a, b) => b.v < a.v ? b : a);
-      R.perd = (R.mejor.v - R.peor.v) / R.mejor.v * 100;
+      R.mejor = rest.reduce((a, b) => b.v > a.v + 1e-9 ? b : a);
+      const tras = corta ? rest.filter(x => x.de >= R.mejor.a) : rest;
+      R.peor = tras.length ? tras.reduce((a, b) => b.v < a.v - 1e-9 ? b : a) : null;
+      if (R.peor) R.perd = Math.max(0, (R.mejor.v - R.peor.v) / R.mejor.v * 100);
       const ref = R.T[1] || R.T[0], ul = R.T[R.T.length - 1];
       if (ref && ul && ref !== ul && ref.frec && ul.frec) { R.cFrec = (ul.frec / ref.frec - 1) * 100; R.cLon = (ul.lon / ref.lon - 1) * 100; R.cVel = (ul.v / ref.v - 1) * 100; }
     }
@@ -867,7 +870,7 @@ function lvSvg(R, txt) {
 }
 function compeInforme(it, corto, items) {
   const R = C(it), d = it.d || {}, vallas = esVallas(d.prueba), v400 = d.prueba === '400 m vallas', afx = () => AF[d.prueba] ? afInforme(it, R, items, corto) : '';
-  let o = kpi([['Marca', R.marca, d.viento ? 'viento ' + d.viento : ''], d.puesto ? ['Puesto', esc(d.puesto) + '.º', d.calle ? 'calle ' + d.calle : ''] : null, R.perd != null ? ['Pérdida', n(R.perd, 1) + ' %', 'del mejor al peor tramo'] : null]);
+  let o = kpi([['Marca', R.marca, d.viento ? 'viento ' + d.viento : ''], d.puesto ? ['Puesto', esc(d.puesto) + '.º', d.calle ? 'calle ' + d.calle : ''] : null, R.perd != null ? ['Pérdida', n(R.perd, 1) + ' %', vallas && !v400 ? 'entre vallas, sin el tramo final' : 'del mejor al peor tramo'] : null]);
   if (!R.T.length) return o + nota('Sin parciales: con ellos sale la velocidad de cada tramo.') + afx();
   if (vallas) {
     const T = R.T.filter(x => x.de > 0 && x.a < distDe(d.prueba));   // de valla a valla, sin la salida ni el final
