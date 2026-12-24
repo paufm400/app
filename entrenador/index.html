@@ -178,12 +178,12 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 </head><body>
 <div id="app"><div class="wrap" style="padding-top:40vh;text-align:center"><div class="giro"></div></div></div>
 <div id="aviso" role="status" aria-live="polite"></div>
-<script src="tests.js?v=157"></script><script src="entrenos.js?v=157"></script><script src="diarios.js?v=157"></script><script src="carga.js?v=157"></script>
-<script src="antropo.js?v=157"></script><script src="lesion.js?v=157"></script><script src="salud.js?v=157"></script><script src="reloj.js?v=157"></script><script src="tiempo.js?v=157"></script><script src="camara.js?v=157"></script><script src="informe.js?v=157"></script>
+<script src="tests.js?v=158"></script><script src="entrenos.js?v=158"></script><script src="diarios.js?v=158"></script><script src="carga.js?v=158"></script>
+<script src="antropo.js?v=158"></script><script src="lesion.js?v=158"></script><script src="salud.js?v=158"></script><script src="reloj.js?v=158"></script><script src="tiempo.js?v=158"></script><script src="camara.js?v=158"></script><script src="informe.js?v=158"></script>
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.57';
+const VERSION='Entrenador v1.58';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -946,24 +946,28 @@ const infFich=r=>new File([r.b],r.n,{type:'application/pdf'});
 function vInfRes(){const F=R.inf,r=F.res;let sh=false;try{sh=!!(navigator.canShare&&navigator.canShare({files:[infFich(r)]}))}catch(e){}
  return infCab(r.hojas+(r.hojas===1?' hoja':' hojas')+' · '+r.kb+' KB','Tu informe')+'<div class="acc" style="grid-template-columns:'+(sh?'1fr 1fr':'1fr')+'">'+(sh?'<button class="btn" data-act="infEnvia">Compartir o guardar</button>':'')+'<button class="btn'+(sh?' sec':'')+'" data-act="infBaja">Descargar</button></div><button class="ts-lnk" data-act="infCambia">Cambiar algo ›</button><div id="inf-prev" class="infprev">'+infHojas(r)+'</div></main>'}
 
-// ---- informe de una carrera entera (v1.56: título propio, medallas, medias de la base y una hoja por atleta)
+// ---- informe de una carrera entera (v1.58: con el formato de los informes de Pau en Excel, cada atleta de su color y todos dentro)
 const carV=gid=>cmCarreras().find(v=>v.gid===gid),carFe=v=>v.X&&v.X.an&&v.fuera?String(v.dia).slice(0,4):TS.fDiaL(v.dia);
 // lo que se elige una vez se queda para las siguientes
-const CARK={modo:'comp',secs:{},noms:'com',col:'med',cla:3,hojas:'podio',anios:0,quien:'t',tits:{}},carCfg=()=>Object.assign({},CARK,infCfg().car||{}),carCfgPon=o=>infPon({car:Object.assign(carCfg(),o)});
+const CARK={modo:'comp',secs:{},noms:'com',col:'med',hojas:'todos',anios:0,quien:'t',tits:{},logos:{},f:2},
+ carCfg=()=>{const g=Object.assign({},infCfg().car);if(g.f!==2){delete g.col;delete g.cla;if(g.hojas==='podio')delete g.hojas}return Object.assign({},CARK,g,{f:2})},carCfgPon=o=>infPon({car:Object.assign(carCfg(),o)});
 const infEntr=C=>INF.rondaT(C.ronda)==='entr'||/entren/i.test(C.compe||'');
+const infLogoK=C=>INF.compeK(C.compe)||'sin';   // un logo por competición: el año que viene ya está puesto
 const infSecs=(c,C)=>{const H=INF.hayEn(C),o={};INF.SECC.forEach(([k])=>{o[k]=H[k]===1&&(c.modo==='comp'||(c.modo==='corto'?INF.CORTO.includes(k):c.secs[k]!==false))});return o};
 const infRefsC=C=>{const c=carCfg();return INF.refsCarrera(C,carTodas(),{anios:c.anios,quien:c.quien})};
 function infCarAbre(gid){const v=carV(gid);if(!v||!INFOK())return;const t=carCfg().tits[gid]||[];R.inf={k:'car',gid,vol:{vista:R.vista==='base'?'base':'tests'},des:'',refs:[],tit:t[0]||'',sub2:t[1]||'',hoj:[],com:{},ab:{},val:null,res:null,fir:!infCfg().firma};
  const C=carC(v),k='g|'+INF.compeK(C.compe)+'|'+INF.rondaT(C.ronda);R.inf.refs=infRefsC(C).filter(z=>z.k===k&&(INF.compeK(C.compe)||infEntr(C))).map(z=>z.k);   // las mismas rondas de otros años, ya puestas
- R.vista='informe';pintar();window.scrollTo(0,0);setTimeout(()=>INF.carga().catch(()=>{}),300)}
+ R.vista='informe';pintar();window.scrollTo(0,0);setTimeout(()=>INF.carga(1).catch(()=>{}),300)}
 function infCarC(){const F=R.inf,v=carV(F.gid);if(!v)return null;const C=carC(v),nm=carCfg().noms;if(nm!=='com'){const O=INF.prepara(C),L='ABCDEFGHIJKLMNOPQRSTUVWXYZ';C.filas.forEach(f=>{const i=O.findIndex(q=>q.n===f.n&&q.id===f.id);f.n=nm==='cor'?INF.corta(f.n):'Atleta '+(L[i]||i+1)})}return C}
-const infHojaIds=(F,c,C)=>{const V=INF.prepara(C).filter(f=>f.A.fin);return c.hojas==='no'?[]:c.hojas==='todos'?V.map(f=>f.id):c.hojas==='elige'?V.filter(f=>F.hoj.includes(f.id)).map(f=>f.id):V.slice(0,3).map(f=>f.id)};
+const infHojaQ=C=>INF.prepara(C).filter(f=>f.A.fin||f.A.ap||f.A.acu.some(x=>x!=null)),infPu=f=>(f.pos?f.pos+'.º ':'')+INF.corta(f.n);   // con hoja propia: quien tiene marca o algún dato
+const infHojaIds=(F,c,C)=>{const V=infHojaQ(C);return c.hojas==='no'?[]:c.hojas==='todos'?V.map(f=>f.id):c.hojas==='elige'?V.filter(f=>F.hoj.includes(f.id)).map(f=>f.id):V.slice(0,3).map(f=>f.id)};
 const infTog=(L,act,sel)=>'<div class="fila" role="group">'+L.map(([k,t,s])=>'<button class="pill infp" data-act="'+act+'" data-arg="'+esc(k)+'" aria-pressed="'+sel.includes(k)+'">'+esc(t)+(s?'<small>'+esc(s)+'</small>':'')+'</button>').join('')+'</div>';
 const infDet=(F,k,tit,sub,cu)=>'<details class="infd" data-infd="'+k+'"'+(F.ab[k]?' open':'')+'><summary><b>'+tit+'</b>'+(sub?' <span class="mut">'+sub+'</span>':'')+'</summary>'+cu+'</details>';
 function vInfCar(){const F=R.inf,C=infCarC();if(!C){R.inf=null;R.vista='tests';return vTests()}
- const g=infCfg(),c=carCfg(),v=carV(F.gid),H=INF.hayEn(C),S=infSecs(c,C),RF=infRefsC(C),V=INF.prepara(C).filter(f=>f.A.fin),au=[C.prueba,C.ronda].filter(Boolean).join(' · '),fal=[...new Set(INF.SECC.map(([k])=>H[k]).filter(x=>typeof x==='string'))].map(x=>x.replace(/^faltan? (los |las |la )?/,''));
+ const g=infCfg(),c=carCfg(),v=carV(F.gid),H=INF.hayEn(C),S=infSecs(c,C),RF=infRefsC(C),V=INF.prepara(C).filter(f=>f.A.fin),VH=infHojaQ(C),lk=infLogoK(C),lc=c.logos[lk],au=[C.prueba,C.ronda].filter(Boolean).join(' · '),fal=[...new Set(INF.SECC.map(([k])=>H[k]).filter(x=>typeof x==='string'))].map(x=>x.replace(/^faltan? (los |las |la )?/,''));
  let o=infCab(au,'Informe de '+(infEntr(C)?'entrenamiento':'carrera'))+'<div class="card"><p class="mut">'+esc([C.compe,(C.compe||'').includes(carFe(v))?'':carFe(v),C.filas.length+(C.filas.length===1?' atleta':' atletas'),V.length<C.filas.length?V.length+' con tiempo final':''].filter(Boolean).join(' · '))+'</p>'
   +'<label class="mut" for="inf-tit">Título</label><input class="inp" id="inf-tit" data-inff="tit" value="'+esc(F.tit)+'" placeholder="'+esc(au||'Carrera')+'" maxlength="70"><label class="mut" for="inf-sub2">Debajo del título (si quieres)</label><input class="inp" id="inf-sub2" data-inff="sub2" value="'+esc(F.sub2)+'" placeholder="'+(infEntr(C)?'La sesión de hoy':'Análisis de la final')+'" maxlength="90">'
+  +'<div class="fila" style="margin-top:10px">'+(lc?'<img class="inflogo" src="'+esc(lc.d)+'" alt="Logo de la competición"><button class="btn sec peq" data-act="infLogoCX" data-arg="'+esc(lk)+'">Quitar</button>':'')+'<label class="btn sec peq inffile">'+(lc?'Cambiar el logo':'Logo de la competición (si quieres)')+'<input type="file" accept="image/*" id="inf-logoc" data-lk="'+esc(lk)+'"></label></div>'
   +(F.err?'<div class="alarma">'+esc(F.err)+'</div>':'')+'<button class="btn" data-act="infCrea"'+(F.ocup?' disabled':'')+'>'+(F.ocup?'Creando el PDF…':'Crear el PDF')+'</button><p class="mut">Con esto basta. Lo de abajo ya está puesto: cámbialo si quieres, y se queda para el siguiente.</p></div>';
  o+='<div class="card"><h2>Qué lleva</h2>'+infPills([['comp','Completo'],['corto','Corto'],['mio','A mi gusto']],'infModo',c.modo)
   +(c.modo==='mio'?INF.SECC.filter(([k])=>H[k]===1&&(k!=='ref'||RF.length)).map(([k,t])=>infChk('s|'+k,t,c.secs[k]!==false)).join(''):'<p class="mut">'+(c.modo==='corto'?'Resultado, posiciones, tiempos de paso y velocidad, con las medias.':'Todo lo que se puede sacar de estos datos: tiempos, velocidad, mejor y peor parcial'+(H.pas===1?', pasos':'')+(H.apo===1?', contacto y vuelo':'')+(H.per===1?', pérdida de velocidad':'')+' y una hoja por atleta.')+'</p>')
@@ -974,18 +978,18 @@ function vInfCar(){const F=R.inf,C=infCarC();if(!C){R.inf=null;R.vista='tests';r
    +(Un.length?infDet(F,'uno','Una carrera suelta','('+Un.length+')',infTog(Un.slice(0,40).map(z=>[z.k,z.n]),'infRefT',sel)):'')
    +(RF.some(z=>!z.af)||c.anios?'<p class="ts-st">Qué años cuentan</p>'+infPills([['0','Todos'],['1','El último'],['3','Los 3 últimos'],['5','Los 5 últimos']],'infAnio',String(c.anios))+'<p class="ts-st">La media de quién</p>'+infPills(Object.keys(INF.QUI).map(k=>[k,INF.QUI[k][0]]),'infQuien',c.quien):''):'')
   +(Gr.some(z=>z.g)?'':'<p class="mut">Cuando guardes las finales y semifinales de otros años de '+esc(C.prueba)+', aquí saldrán sus medias.</p>')+(R.vista==='informe'&&!R.yo?'<button class="lnk" data-act="infBase">Abrir la base de carreras ›</button>':'')+'</div>';
- o+='<div class="card"><h2>Colores</h2>'+infPills([['med','Oro, plata y bronce'],['cla','Quienes pasan de ronda'],['uno','Todo en negro']],'infCol',c.col)+(c.col==='cla'?'<p class="ts-st">Cuántas personas pasan</p>'+infPills([1,2,3,4,5,6,8].map(n=>[String(n),String(n)]),'infCla',String(c.cla)):'')
+ o+='<div class="card"><h2>Colores</h2>'+infPills([['med','Oro, plata y bronce'],['libre','Sin medallas']],'infCol',c.col)+'<p class="mut">'+(c.col==='med'?'Los tres primeros, del color de su medalla; los demás, cada uno el suyo.':'Cada atleta, su color, sin distinguir a los tres primeros.')+' La media, en rojo.</p>'
   +infDet(F,'des','Destacar a alguien',F.des?esc(INF.corta((C.filas.find(f=>f.id===F.des)||{}).n||'')):'a nadie',infPills([['','A nadie']].concat(C.filas.map(f=>[f.id,INF.corta(f.n)])),'infDes',F.des)+'<p class="mut">Sale en azul y con su propia hoja.</p>')+'</div>';
- if(S.atl&&V.length>1){const ids=infHojaIds(F,c,C),Q=V.filter(f=>ids.includes(f.id)||f.id===F.des);
-  o+='<div class="card"><h2>Una hoja por atleta</h2>'+infPills([['podio','Los 3 primeros'],['todos','Todos'],['elige','Elegir'],['no','Ninguna']],'infHojas',c.hojas)+(c.hojas==='elige'?infTog(V.map(f=>[f.id,f.pos+'.º '+INF.corta(f.n)]),'infHojE',F.hoj):'')
-   +(Q.length?infDet(F,'com','Ver o cambiar los comentarios','('+Q.length+')',Q.map(f=>'<label class="mut" for="ic-'+esc(f.id)+'">'+esc(f.pos+'.º '+INF.corta(f.n))+'</label><textarea class="inp" id="ic-'+esc(f.id)+'" rows="4" data-infcom="'+esc(f.id)+'">'+esc(F.com[f.id]==null?infLlana(INF.valoraF(C,f.n)):F.com[f.id])+'</textarea>').join('')+'<p class="mut">Salen solos de los números. Si borras uno, no sale.</p>'):'')+'</div>'}
+ if(S.atl&&VH.length>1){const ids=infHojaIds(F,c,C),Q=VH.filter(f=>ids.includes(f.id)||f.id===F.des);
+  o+='<div class="card"><h2>Una hoja por atleta</h2>'+infPills([['todos','Todos'],['podio','Los 3 primeros'],['elige','Elegir'],['no','Ninguna']],'infHojas',c.hojas)+(c.hojas==='elige'?infTog(VH.map(f=>[f.id,infPu(f)]),'infHojE',F.hoj):'')
+   +(Q.length?infDet(F,'com','Ver o cambiar los comentarios','('+Q.length+')',Q.map(f=>'<label class="mut" for="ic-'+esc(f.id)+'">'+esc(infPu(f))+'</label><textarea class="inp" id="ic-'+esc(f.id)+'" rows="4" data-infcom="'+esc(f.id)+'">'+esc(F.com[f.id]==null?infLlana(INF.valoraF(C,f.n)):F.com[f.id])+'</textarea>').join('')+'<p class="mut">Salen solos de los números. Si borras uno, no sale.</p>'):'')+'</div>'}
  o+='<div class="card"><h2>Los nombres</h2>'+infPills([['com','Completos'],['cor','Inicial y apellido'],['sin','Atleta A, B, C…']],'infNoms',c.noms)+infChk('c|met','Al final, cómo se ha hecho',g.met)+'</div>';
  const av=INF.valoraCarrera(C);o+='<div class="card"><h2>La carrera en breve</h2><textarea class="inp" id="inf-val" rows="6" aria-label="La carrera en breve">'+esc(F.val==null?infLlana(av):F.val)+'</textarea>'+(F.val!=null&&F.val!==infLlana(av)?'<button class="lnk" data-act="infValX">Volver al texto automático</button>':'<p class="mut">Sale solo de los números. Cámbialo o añade lo tuyo; si lo borras, no sale.</p>')+'</div>';
  return o+infFirma(g)+infPie(F)}
 // lo que se le pasa al PDF
 function infCarX(F,base){const C=infCarC();if(!C)return null;const c=carCfg(),nm=id=>(C.filas.find(f=>f.id===id)||{}).n,ids=infHojaIds(F,c,C),com={};Object.keys(F.com).forEach(id=>{const n=nm(id);if(n)com[n]=F.com[id]});
  const t=[F.tit.trim(),F.sub2.trim()],T=Object.assign({},c.tits);delete T[F.gid];if(t[0]||t[1])T[F.gid]=t;const K=Object.keys(T);K.slice(0,Math.max(0,K.length-60)).forEach(k=>delete T[k]);carCfgPon({tits:T});
- return Object.assign(base,{C,refs:infRefsC(C).filter(z=>F.refs.includes(z.k)).map(z=>z.M()).filter(Boolean),tit:t[0],sub2:t[1],rot:infEntr(C)?'Informe de entrenamiento':'',col:c.col,cla:+c.cla||3,des:F.des?nm(F.des):null,secs:infSecs(c,C),hojas:ids.map(nm),com,val:(F.val==null?INF.valoraCarrera(C):F.val).trim()})}
+ return Object.assign(base,{C,refs:infRefsC(C).filter(z=>F.refs.includes(z.k)).map(z=>z.M()).filter(Boolean),tit:t[0],sub2:t[1],rot:infEntr(C)?'Informe de entrenamiento':'',col:c.col,logo2:c.logos[infLogoK(C)]||null,des:F.des?nm(F.des):null,secs:infSecs(c,C),hojas:ids.map(nm),com,val:(F.val==null?INF.valoraCarrera(C):F.val).trim()})}
 
 // ---- la base de carreras: medias por campeonato, ronda y años (v1.56)
 const infQ=()=>R.bq||(R.bq={prueba:'',sx:'',ck:'',rt:'',desde:0,hasta:0,quien:'t'});
@@ -1076,7 +1080,7 @@ function carCSV(tx){const F=R.carF,r=INF.leeCSV(tx);if(r.mal){F.msg=r.mal;pintar
  F.toc=1;F.otra=0;F.prueba=pr;F.P=P;F.filas=nu;F.csv='';F.verPeg=0;F.ab='';F.msg='Leído: '+nu.length+(nu.length===1?' atleta':' atletas')+(r.P.length?', '+r.P.length+(r.P.length===1?' tiempo':' tiempos')+' por persona':'')+(r.parc?'. Eran parciales: los he sumado':'')+(r.av.length?'. No uso estas columnas: '+r.av.slice(0,5).join(', '):'')+(c1&&c1.compe?'. Revísalo.':'. Revísalo y pon la competición.');pintar()}
 function carPunt(){const F=R.carF,el=document.querySelector('[data-car=tramo]'),t=el?+el.value:0;if(t<0)return;F.P=carHom(F)?INF.puntosDe(F.prueba):t===0?[parseFloat(F.prueba)]:INF.puntosDe(F.prueba,t)}
 const infBaja=(blob,n)=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)};
-async function infLogo(f){try{const u=URL.createObjectURL(f),im=new Image();await new Promise((s,n)=>{im.onload=s;im.onerror=n;im.src=u});const k=Math.min(1,520/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);infPon({logo:{d:c.toDataURL('image/png'),w:c.width,h:c.height}});pintar()}catch(e){aviso('No he podido abrir esa imagen')}}
+async function infLogo(f,lk){try{const u=URL.createObjectURL(f),im=new Image();await new Promise((s,n)=>{im.onload=s;im.onerror=n;im.src=u});const k=Math.min(1,520/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);const L={d:c.toDataURL('image/png'),w:c.width,h:c.height};if(lk){const g=Object.assign({},carCfg().logos);delete g[lk];g[lk]=L;const K=Object.keys(g);K.slice(0,Math.max(0,K.length-6)).forEach(k=>delete g[k]);carCfgPon({logos:g})}else infPon({logo:L});pintar()}catch(e){aviso('No he podido abrir esa imagen')}}
 async function infAcc(a,g){if(!/^(inf|car)[A-Z]/.test(a))return false;if(await infBAcc(a,g))return true;const F=R.inf,K=R.carF;
  if(a==='infAbre'){infAbre(R.sel,g);return true}if(a==='infCar'){infCarAbre(g);return true}if(a==='infFil'){R.cmFil=g;pintar();return true}if(a==='carNueva'){carEdita('');return true}if(a==='carEd'){carEdita(g);return true}
  if(F&&R.vista==='informe'){
@@ -1086,8 +1090,8 @@ async function infAcc(a,g){if(!/^(inf|car)[A-Z]/.test(a))return false;if(await i
   if(a==='infG'){F.g=F.g.includes(g)?F.g.filter(z=>z!==g):F.g.concat([g]);pintar();return true}if(a==='infNom'){infPon({nom:g});pintar();return true}if(a==='infNoms'){carCfgPon({noms:g});F.val=null;F.com={};pintar();return true}if(a==='infDes'){F.des=g;pintar();return true}
   if(a==='infRefT'){const ya=F.refs.includes(g);if(!ya&&infRefsC(infCarC()).filter(z=>F.refs.includes(z.k)).length>=3){aviso('Como mucho, 3 comparaciones');return true}F.refs=ya?F.refs.filter(z=>z!==g):F.refs.concat([g]);pintar();return true}
   const Q={infModo:'modo',infCol:'col',infHojas:'hojas',infQuien:'quien'}[a];if(Q){if(Q==='modo'&&g==='mio'&&carCfg().modo==='corto'&&!Object.keys(carCfg().secs).length)carCfgPon({secs:Object.fromEntries(INF.SECC.map(([k])=>[k,INF.CORTO.includes(k)]))});carCfgPon({[Q]:g});pintar();return true}
-  if(a==='infAnio'){carCfgPon({anios:+g});pintar();return true}if(a==='infCla'){carCfgPon({cla:+g});pintar();return true}if(a==='infHojE'){F.hoj=F.hoj.includes(g)?F.hoj.filter(z=>z!==g):F.hoj.concat([g]);pintar();return true}
-  if(a==='infLogoX'){infPon({logo:null});pintar();return true}
+  if(a==='infAnio'){carCfgPon({anios:+g});pintar();return true}if(a==='infHojE'){F.hoj=F.hoj.includes(g)?F.hoj.filter(z=>z!==g):F.hoj.concat([g]);pintar();return true}
+  if(a==='infLogoX'){infPon({logo:null});pintar();return true}if(a==='infLogoCX'){const g=Object.assign({},carCfg().logos);delete g[infLogoK(infCarC())];carCfgPon({logos:g});pintar();return true}
   if(a==='infDatos'){const at=F.at,iid=F.iid;R.inf=null;R.sel=at;corregir(at,iid,'ftests');return true}
   if(a==='infBaja'){infBaja(new Blob([F.res.b],{type:'application/pdf'}),F.res.n);return true}
   if(a==='infEnvia'){try{await navigator.share({files:[infFich(F.res)],title:F.res.n.replace(/\.pdf$/,'')})}catch(e){if(!e||e.name!=='AbortError')infBaja(new Blob([F.res.b],{type:'application/pdf'}),F.res.n)}return true}
@@ -1108,7 +1112,7 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset||{};if(R.vist
  if(R.vista==='carimp'&&R.imp){if(t.id==='car-imp')R.imp.tx=t.value;else if(d.infi==='anio')R.imp.anio=t.value.trim()}});
 document.addEventListener('toggle',e=>{const t=e.target;if(R.inf&&t.classList&&t.classList.contains('infd')){if(t.dataset.infd)R.inf.ab[t.dataset.infd]=t.open;else R.inf.fir=t.open}},true);
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{};
- if(t.id==='inf-logo'&&t.files&&t.files[0]){infLogo(t.files[0]);return}
+ if((t.id==='inf-logo'||t.id==='inf-logoc')&&t.files&&t.files[0]){infLogo(t.files[0],t.dataset.lk);return}
  if((t.id==='car-file'&&R.carF||t.id==='car-file2'&&R.imp)&&t.files&&t.files[0]){const f=t.files[0],va=t.id==='car-file2';if(f.size>2e6){aviso('Ese archivo es demasiado grande para un CSV');return}f.arrayBuffer().then(b=>{let s=new TextDecoder('utf-8').decode(b);if(s.includes('\ufffd'))s=new TextDecoder('windows-1252').decode(b);if(va){if(R.imp){R.imp.tx=s;carImpLee()}}else if(R.carF)carCSV(s)},()=>aviso('No he podido abrir ese archivo'));return}
  if(R.vista==='informe'&&R.inf&&d.infk){const F=R.inf,[k,v]=d.infk.split('|');if(k==='c')infPon({[v]:t.checked?1:0});else if(k==='f')F[v]=t.checked?1:0;else if(k==='s'){const c=carCfg();carCfgPon({secs:Object.assign({},c.secs,{[v]:t.checked})});if(v==='atl')pintar()}else if(k==='o')F.otros=t.checked?F.otros.concat([v]):F.otros.filter(z=>z!==v);return}
  if(R.vista==='informe'&&R.inf&&(t.id==='inf-med'||t.id==='inf-val')){clearTimeout(R.infT);R.infT=setTimeout(()=>{if(R.vista==='informe'&&R.inf&&!R.inf.ocup&&!R.inf.res&&!tecleando())pintar()},400);return}   // con un respiro: si no, se pierde el toque en el botón
