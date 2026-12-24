@@ -226,7 +226,7 @@ function deTest(F) {
   if (tp === 'compe') {
     const v = T.esVallas(d.prueba), P = T.puntos(d);
     Object.assign(o, { tit: d.prueba, sub: v ? 'vallas y meta' : 'cada ' + d.tramo + ' m', dist: P[P.length - 1], sal: 'luz', gun: true, vallas: v, pasos: !!d.pasos, pierna: d.prueba === '400 m vallas', oficial: T.tiempo(d.marca) });
-    o.tandas = [{ id: 0, et: d.prueba, pts: P.map((x, i) => ({ et: v ? T.VALLAS[i] : n(x) + ' m', m: x })) }];
+    o.tandas = [{ id: 0, et: d.prueba, pts: P.map((x, i) => ({ et: v ? T.etV(P, i) : n(x) + ' m', m: x })) }];
   } else if (T.SERIES[tp]) { const [D, s] = T.SERIES[tp], P = []; for (let x = s; x <= D; x += s) P.push(x); Object.assign(o, { dist: D, sub: 'cada ' + s + ' m', tandas: [{ id: 0, et: D + ' m', pts: metros(P) }] }); }
   else if (tp === 'l30') Object.assign(o, { dist: 30, dec: 3, sal: 'paso', lanz: true, sub: 'cada 10 m', tandas: [{ id: 0, et: '30 m', pts: metros([10, 20, 30]) }] });
   else if (tp === 'l20') Object.assign(o, { dist: 20, dec: 3, sal: 'paso', lanz: true, sub: 'hasta 3 intentos', tandas: [0, 1, 2].map(i => ({ id: i, et: 'Intento ' + (i + 1), pts: metros([20]) })) });
@@ -306,7 +306,7 @@ function montaRaiz() {
   raiz = document.createElement('div'); raiz.className = 'cmx'; raiz.setAttribute('role', 'dialog'); raiz.setAttribute('aria-modal', 'true'); raiz.setAttribute('aria-label', 'Cámara y tiempos con vídeo');
   raiz.innerHTML = '<div class="cmx-c"></div><div class="cmx-av" role="status" hidden></div>'; document.body.appendChild(raiz); document.documentElement.classList.add('cmx-on');
   raiz.addEventListener('click', alClic); raiz.addEventListener('input', alInput); raiz.addEventListener('change', alInput); document.addEventListener('keydown', tecla, true);
-  try { history.pushState({ cam: 1 }, ''); S0.hist = true; } catch (_) { S0.hist = false; }
+  if (S0.sigue) { S0.sigue = false; S0.hist = true; } else try { history.pushState({ cam: 1 }, ''); S0.hist = true; } catch (_) { S0.hist = false; }
   addEventListener('popstate', atras);
 }
 function abrir(o) {
@@ -320,13 +320,13 @@ function prepara(o) {
   const j = S.T.findIndex(t => t.ya == null); S.ti = j < 0 ? 0 : j; if (o.lib) S.sal = 'mov';
   if (!o.quieto) va('fuente');
 }
-function atras() { if (!raiz) return; S0.hist = false; if (hayMarcas() && !confirm(txSalir())) { try { history.pushState({ cam: 1 }, ''); S0.hist = true; } catch (_) { } return; } cierra(); }
+function atras() { if (!raiz) return; S0.hist = false; const rg = grabando(); if (rg) rec(); if (rg || (hayMarcas() && !confirm(txSalir()))) { try { history.pushState({ cam: 1 }, ''); S0.hist = true; } catch (_) { } return; } cierra(); }
 const hayMarcas = () => !!(S && S.T && S.pant !== 'hecho' && (S.g && S.g.ver ? S.sucio : S.T.some(t => Object.keys(t.m).length || Object.values(t.man).some(x => x != null) || t.fijo)));
 const txSalir = () => S.g && !S.g.ver ? '¿Salir? Lo que llevas se queda a medias en este dispositivo y puedes seguir luego.' : '¿Salir sin guardar los tiempos?';
 function cierra(callado) {
   paraCam(); if (!raiz) return; removeEventListener('popstate', atras); document.removeEventListener('keydown', tecla, true);
   if (V) { try { V.pause(); V.removeAttribute('src'); V.load(); } catch (_) { } V = null; }
-  raiz.remove(); raiz = null; S = null; document.documentElement.classList.remove('cmx-on');
+  raiz.remove(); raiz = null; S = null; COLA = COLA.filter(x => !x.app); document.documentElement.classList.remove('cmx-on');
   if (S0.hist) { S0.hist = false; try { history.back(); } catch (_) { } }
 }
 function va(p) { S.pant = p; if (p !== 'graba') paraCam(); if (p !== 'marca' && V) { V.pause(); } const c = $('.cmx-c'); $('.cmx-av').hidden = true; c.className = 'cmx-c cmx-' + p + (S.g ? ' cmx-grp' : ''); c.innerHTML = PANT[p](); c.scrollTop = 0; if (p === 'marca') montaVideo(); if (p === 'graba') abreCam(); if (p === 'fin' && S.g) pideDestino(); }
@@ -353,7 +353,7 @@ const PANT = {
       o += '<div class="cmx-k"><b>Para grabar: la cámara del móvil, en cámara lenta</b><ol class="cmx-l">'
         + (iOS() ? '<li>Cámara › <b>Cámara lenta</b>. Toca el número de arriba para poner <b>' + E + '</b> (o en Ajustes › Cámara › Grabar a cámara lenta).</li>' : andr() ? '<li>Cámara › Vídeo o «Más» › <b>Cámara lenta</b>, a <b>' + E + ' fps</b> (en algunos móviles sale como «1/8×»).</li><li>Si solo tiene «súper lenta» automática, no sirve para medir: usa la normal.</li>' : '<li>En el móvil, <b>Cámara lenta</b> a <b>' + E + ' fps</b>, y pasa el vídeo a este ordenador sin convertirlo.</li>')
         + '<li>Empieza a grabar antes de la salida y no pares hasta la meta. Un vídeo por serie, o todas seguidas en uno.</li><li>Cuando acabes, vuelve aquí y toca «Elegir vídeos del móvil».</li></ol></div>'
-        + '<p class="cmx-m">La cámara dentro de la app casi nunca pasa de 60: ' + bt('graba', 'grabar aquí igualmente', 'cmx-lnk') + '</p>';
+        + bt('graba', ic('vid') + ' Grabar aquí, a 60', 'cmx-sec') + '<p class="cmx-m">Más rápido, pero la cámara dentro de la app casi nunca pasa de 60: cada tiempo baila ' + errTxt(60) + '.</p>';
     } else o += bt('graba', ic('vid') + ' Grabar aquí', 'cmx-sec');
     if (o0.parc) o += '<h3>Parciales de cada repetición</h3>' + seg(o0.parc.map(x => [x, x ? 'Cada ' + x + ' m' : 'Solo el total']), S.parc || 0, 'parc');
     if (o0.tipo === 'compe' && !S.g) o += '<h3>Marca oficial (si la sabes)</h3><input class="cmx-in" data-ci="oficial" inputmode="decimal" placeholder="52,28" value="' + (S.oficial ? fS(S.oficial, 2) : '') + '" aria-label="Marca oficial"><p class="cmx-m">Con ella puedes sacar los parciales aunque la salida no se vea: se cuenta hacia atrás desde la meta.</p>';
@@ -361,10 +361,10 @@ const PANT = {
       + (o0.vallas ? '<li>Sigue a quien corre girando el móvil: lo que marcas es cuándo toca el suelo después de cada valla.</li>' : D <= 30 ? '<li>De lado, a 10 m o más de la calle, a la altura de la mitad del recorrido.</li><li>El cono de cada marca no va en su sitio exacto: mira abajo dónde ponerlo.</li>' : S.g ? '<li>Sigue al grupo girando el móvil y procura que quepan todos. Si alguien se queda fuera en un punto, lo dejas en blanco.</li>' : '<li>Sigue a quien corre girando el móvil y marca cuando el pecho llega a cada línea.</li>')
       + (o0.gun ? '<li>Para usar el disparo, que se vea la pistola. Si no se ve, vale el sonido o el tiempo oficial.</li>' : '') + '<li>No hagas zoom mientras grabas.</li></ul></details>';
     if (D <= 30 && !o0.lib) o += conosHTML();
-    return o + '<p class="cmx-m cmx-pie">El vídeo no se sube a ningún sitio: se mira en este móvil y a la ficha solo pasan los tiempos.</p></div><input type="file" accept="video/*,.mov,.mp4,.webm" class="cmx-file" multiple hidden>';
+    return o + '<p class="cmx-m cmx-pie">El vídeo no se sube a ningún sitio: se mira en este móvil y ' + (S.g && S.g.tx ? 'solo se guardan los tiempos' : 'a la ficha solo pasan los tiempos') + '.</p></div><input type="file" accept="video/*,.mov,.mp4,.webm" class="cmx-file" multiple hidden>';
   },
   graba() {
-    return '<video class="cmx-cam" playsinline muted autoplay></video>' + cab('Grabar', S.o.tit, 'fuente') + '<span class="cmx-fps" data-r="fps">Abriendo la cámara…</span></header><div class="cmx-gr"><b class="cmx-crono" data-r="crono" hidden>0,0</b><p class="cmx-m" data-r="gtx">Pon el móvil quieto y en horizontal.</p><div class="cmx-gb">' + bt('marcaViva', 'Marca<small>al vuelo</small>', 'cmx-viva', ' disabled') + '<button type="button" class="cmx-rec" data-cm="rec" aria-label="Empezar a grabar" disabled><i></i></button><span></span></div></div>';
+    return '<video class="cmx-cam" playsinline muted autoplay></video>' + (S.suelto ? cab('Grabar') : cab('Grabar', S.o.tit, 'fuente')) + '<span class="cmx-fps" data-r="fps">Abriendo la cámara…</span></header><div class="cmx-gr"><b class="cmx-crono" data-r="crono" hidden>0,0</b><p class="cmx-m" data-r="gtx">Pon el móvil quieto y en horizontal.</p><div class="cmx-zm" data-r="zm" role="group" aria-label="Zoom" hidden></div><div class="cmx-gb">' + bt('marcaViva', 'Marca<small>al vuelo</small>', 'cmx-viva', ' disabled') + '<button type="button" class="cmx-rec" data-cm="rec" aria-label="Empezar a grabar" disabled><i></i></button><span></span></div></div><input type="file" accept="video/*" capture="environment" class="cmx-mov" hidden>';
   },
   marca() {
     return cab(S.o.tit, subV(), 'fuente') + '<span class="cmx-fps" data-r="fps"></span>' + bt('fin', 'Tiempos', 'cmx-pri cmx-mini') + '</header>'
@@ -415,19 +415,20 @@ function falla(e) {
   c.innerHTML = '<b>' + (e && e.message === 'tarda' ? 'El vídeo tarda demasiado en abrirse' : 'Este navegador no puede abrir este vídeo') + '</b><small>' + (iOS() ? 'Prueba a guardarlo en Archivos y abrirlo desde ahí.' : 'Suele pasar con los vídeos de iPhone (HEVC) fuera del iPhone. Ábrelo en el móvil que lo grabó.') + '</small>' + bt('fuente', 'Elegir otro', 'cmx-sec');
 }
 async function nuevoVideo(f) {
-  V = document.createElement('video'); V.muted = true; V.playsInline = true; V.setAttribute('playsinline', ''); V.preload = 'auto'; V.disablePictureInPicture = true; const v = V, z = $('.cmx-vz'); if (z) { z.innerHTML = ''; z.appendChild(v); }
+  visto = null; V = document.createElement('video'); V.muted = true; V.playsInline = true; V.setAttribute('playsinline', ''); V.preload = 'auto'; V.disablePictureInPicture = true; const v = V, z = $('.cmx-vz'); if (z) { z.innerHTML = ''; z.appendChild(v); }
   const m = espera(v, 'loadeddata', 25000); v.src = f.url; v.load();
   if (iOS()) { try { await v.play(); v.pause(); } catch (_) { } }   // en iPhone no se pinta el primer fotograma hasta que se le da a reproducir
   await m; if (!isFinite(v.duration)) { v.currentTime = 1e7; try { await espera(v, 'seeked', 6000); } catch (_) { } v.currentTime = 0; try { await espera(v, 'seeked', 4000); } catch (_) { } }
 }
 // el fotograma que de verdad está en pantalla: lo dice el navegador
+let visto = null;   // la hora del último fotograma que ha salido de verdad
 function pon(t, seguro) {
-  const v = V; return new Promise(ok => {
+  const v = V, F = S && S.f; return new Promise(ok => {
     if (!v) return ok(null); let mt = null, vis = !seguro || !conRV(), ido = false, hecho = false;
     const fin = () => { if (!hecho && ido && vis) { hecho = true; clearTimeout(to); ok(mt); } }, sk = () => { v.removeEventListener('seeked', sk); ido = true; if (!vis) setTimeout(() => { vis = true; fin(); }, 90); fin(); };
     const to = setTimeout(() => { ido = vis = true; v.removeEventListener('seeked', sk); fin(); }, 2500);
-    if (conRV()) v.requestVideoFrameCallback((_, m) => { mt = m.mediaTime; vis = true; fin(); });
-    if (Math.abs(v.currentTime - t) < 1e-7) { ido = vis = true; fin(); return; }
+    if (conRV()) v.requestVideoFrameCallback((_, m) => { visto = mt = m.mediaTime; vis = true; fin(); });
+    if (Math.abs(v.currentTime - t) < 1e-7) { if (visto == null || !F || !F.R || cerca(visto - (F.off || 0)) === cerca(t - (F.off || 0) - F.R.dt / 2)) { ido = vis = true; fin(); return; } t += 2e-4; }   // ya está ahí; si se ve otro fotograma, se le hace buscar
     v.addEventListener('seeked', sk); v.currentTime = t;
   });
 }
@@ -478,7 +479,7 @@ function play() {
   const v = V, f = S.f; if (S.i >= f.R.pts.length - 2) { S.i = 0; v.currentTime = 0; }
   const r = S.vel / f.k; try { v.playbackRate = Math.min(16, Math.max(0.0625, r)); } catch (_) { v.playbackRate = 1; }
   const pb = $('[data-cm="play"]'), pinB = on => { if (pb) { pb.innerHTML = ic(on ? 'pau' : 'play', 26); pb.setAttribute('aria-label', on ? 'Parar' : 'Reproducir'); } };
-  const paso = m => { if (S && S.f === f) { S.i = cerca(m - f.off); pintaT(); } }, g = (_, m) => { if (V !== v || v.paused) return; paso(m.mediaTime); v.requestVideoFrameCallback(g); };
+  const paso = m => { if (S && S.f === f) { S.i = cerca(m - f.off); pintaT(); } }, g = (_, m) => { if (V !== v) return; visto = m.mediaTime; if (v.paused) return; paso(m.mediaTime); v.requestVideoFrameCallback(g); };
   if (conRV()) v.requestVideoFrameCallback(g); else v.ontimeupdate = () => paso(v.currentTime);
   v.onpause = () => { v.ontimeupdate = null; pinB(false); if (S && S.f === f && quiere == null) ve(cerca(v.currentTime - f.off)); }; v.play().then(() => pinB(true), () => dice('El navegador no me deja reproducirlo'));
 }
@@ -553,7 +554,7 @@ async function oye(sig) {
 
 // ---------- vídeos ya grabados: se eligen varios a la vez y se miden uno detrás de otro ----------
 let COLA = [], LEN = null;   // COLA: [{file, n, s, t, seg, dia, hora, dur, ok}] por hora de grabación · LEN: qué se contestó a «¿a qué velocidad se ve?», para no preguntarlo en cada uno
-const LSV = 'cam-medidos', nomV = f => f.name || 'vídeo', esV = f => /^video\//.test(f.type) || (!f.type && /\.(mov|mp4|m4v|webm|3gp)$/i.test(nomV(f)));
+const LSV = (G.CM_CLAVE || '') + 'cam-medidos', nomV = f => f.name || 'vídeo', esV = f => /^video\//.test(f.type) || (!f.type && /\.(mov|mp4|m4v|webm|3gp)$/i.test(nomV(f)));
 const dos = x => String(x).padStart(2, '0'), isoD = d => d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate());
 const diaTx = iso => { const d = new Date(iso + 'T12:00:00'); return ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getDay()] + ' ' + d.getDate() + '-' + (d.getMonth() + 1); };
 const hoyV = () => (S && (S.g && S.g.hoy || S.o && S.o.hoy)) || hoyISO();
@@ -563,7 +564,7 @@ const cuandoV = x => [x.dia && x.dia !== hoyV() ? diaTx(x.dia) : '', x.hora || '
 const subV = () => { const x = S.f && S.f.v; return !x ? '' : COLA.length > 1 && COLA.includes(x) ? 'Vídeo ' + numV(x) + (x.hora ? ' · ' + x.hora : '') : cuandoV(x); };
 function sigueV() { const a = vAct(), i = COLA.indexOf(a); return COLA.slice(i + 1).find(x => !x.ok) || COLA.find(x => !x.ok && x !== a) || null; }
 function leeMed() { try { const L = JSON.parse(localStorage.getItem(LSV) || '[]'); return Array.isArray(L) ? L : []; } catch (_) { return []; } }
-function hechoV(x) { if (!x) return; x.ok = true; try { const k = x.n + '|' + x.s; localStorage.setItem(LSV, JSON.stringify(leeMed().filter(y => y !== k).concat([k]).slice(-80))); } catch (_) { } }
+function hechoV(x) { if (!x) return; x.ok = true; if (x.alHecho) { x.alHecho(); return; } try { const k = x.n + '|' + x.s; localStorage.setItem(LSV, JSON.stringify(leeMed().filter(y => y !== k).concat([k]).slice(-80))); } catch (_) { } }
 // cuándo se grabó: lo que apunta la cámara dentro del vídeo; si no lo apunta, la fecha del archivo
 async function fichaV(f) {
   const r = { t: null, seg: false, dia: null, hora: null, dur: null }, pon1 = (d, seg) => { r.t = d.getTime(); r.seg = seg; r.dia = isoD(d); r.hora = dos(d.getHours()) + ':' + dos(d.getMinutes()); }, vale = ms => ms > 1104537600000 && ms < Date.now() + 864e5;
@@ -596,7 +597,12 @@ async function mete(L) {   // los vídeos que se acaban de elegir: a la lista, p
   COLA = T.sort((a, b) => sg ? a.t - b.t || nom(a, b) : nom(a, b)); if (S !== yo || !raiz) return;
   const x = (S.g && S.fb && S.T.some(t => Object.keys(t.m).length) && N.find(y => y.n === S.fb.n && y.s === S.fb.s)) || COLA.find(y => N.includes(y) && !y.ok) || COLA.find(y => N.includes(y)); await abreV(x);
 }
-async function abreV(x) { if (!x) return; if (S.f && S.f.R && S.f.v === x && S.f.file === x.file) { va('marca'); return; } if (ULT && ULT.v === x && ULT.file === x.file) { usaUlt(); return; } await carga(x.file, { v: x }); }
+async function abreV(x) { if (!x) return; if (S.f && S.f.R && S.f.v === x && S.f.file === x.file) { va('marca'); return; } if (ULT && ULT.v === x && ULT.file === x.file) { usaUlt(); return; } if (x.gr) S.fps = 60; await carga(x.file, Object.assign({ v: x }, x.gr ? { grabado: true, pre: x.pre || null } : {})); }
+// un vídeo que guarda la app (los grabados con «Grabar»): ya se sabe cuándo se grabó. x: {file, t, dur, pre, movil, alHecho}
+function entraV(x) {
+  const d = new Date(x.t), y = { file: x.file, n: nomV(x.file), s: x.file.size, app: true, ok: false, t: x.t, seg: true, dia: isoD(d), hora: dos(d.getHours()) + ':' + dos(d.getMinutes()), dur: x.dur || null, gr: !x.movil, pre: x.pre || null, alHecho: x.alHecho || null };
+  COLA = quedan().filter(z => !(z.n === y.n && z.s === y.s)).concat([y]); return y;
+}
 // el vídeo que ya estaba abierto, para otra persona u otra repetición; desde: segundo en que empezar a mirar (y entonces la salida es otra)
 function usaUlt(desde) {
   const u = ULT; if (!u || !cambiaV(u.n, u.file.size)) return; if (S.g) { S.fb = { n: u.n, s: u.file.size }; ponDia(u); }
@@ -725,7 +731,7 @@ function textoR() { const R = resultado(); if (!R) return ''; return S.o.tit + '
 // g: { atletas:[{id, n, no}], sel:[id…], hoy, dest:'compe'|'test'|'serie', prueba, tipo, D, tramo, comun, dia, c:{compe, lugar, ronda, viento, hora}, gid,
 //      guardar(R, aviso(id, estado, texto)), destino(ids, dia, D) → {id: texto} , ver }
 const COLG = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];   // comprobados sobre el fondo oscuro (también para daltonismo)
-const LSG = 'cam-grupo', MAXG = 12;
+const LSG = (G.CM_CLAVE || '') + 'cam-grupo', MAXG = 12;
 const DSER = [60, 80, 100, 120, 150, 200, 250, 300, 350, 400, 500, 600];
 const TESTG = ['s150', 's300', 's350', 's600', 'p30', 'l30'];
 const hoyISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -734,7 +740,7 @@ const colG = i => COLG[i % COLG.length];
 const tramosG = D => [10, 20, 30, 50, 100, 200].filter(x => x < D && D / x <= 20 && (D % x === 0 || D / x > 2));
 function abrirGrupo(o) {
   cierra(true); montaRaiz();
-  const g = { atletas: o.atletas || [], sel: (o.sel || []).slice(), hoy: o.hoy || hoyISO(), dest: 'compe', prueba: '100 m', tipo: 's150', D: 150, tramo: 10, comun: true, dia: o.dia || o.hoy || hoyISO(), c: {}, gid: nuevoGid(), series: o.series !== false, guardar: o.guardar, destino: o.destino || null, ver: null, info: {}, est: {} };
+  const g = { atletas: o.atletas || [], sel: (o.sel || []).slice(), hoy: o.hoy || hoyISO(), dest: 'compe', prueba: '100 m', tipo: 's150', D: 150, tramo: 10, comun: true, dia: o.dia || o.hoy || hoyISO(), c: {}, gid: nuevoGid(), series: o.series !== false, guardar: o.guardar, videos: o.videos || null, busca: o.busca || null, destino: o.destino || null, ver: null, info: {}, est: {}, tx: o.tx || null };   // tx: los textos de otra app
   S = { o: { tit: 'Varios atletas' }, g, sel: -1 };
   if (o.ver) { verG(o.ver); return; }
   g.fuera = !!o.fuera; g.bor = leeBor(); va('grupo');
@@ -756,7 +762,7 @@ function empiezaG(aMano) {
   const g = S.g, q = queG(g), A = g.sel.map(id => g.atletas.find(a => a.id === id)).filter(Boolean); if (!q || !A.length) return false;
   if (q.lanz) g.comun = false; const pts = q.tandas[0].pts, bor = g.bor;
   prepara(Object.assign(q, { g, sub: cuantos(A.length) + (pts.length > 1 ? ' · ' + (q.vallas ? 'vallas y meta' : 'cada ' + n(pts[0].m) + ' m') : ''), tandas: A.map(a => ({ id: a.id, et: a.n, pts: pts.map(p => ({ et: p.et, m: p.m })) })), quieto: true }));
-  S.g.bor = bor; if (aMano) { S.mano = true; va('fin'); } else va('fuente'); return true;
+  S.g.bor = bor; const W = g.videos; if (aMano) { S.mano = true; va('fin'); } else if (W && W.length) { g.videos = null; abreV(entraV(W[0])); } else va('fuente'); return true;
 }
 // alguien que no es de tu grupo: solo tiene nombre, y sus tiempos quedan en la carrera (no hay ficha)
 const extG = g => g.atletas.filter(a => a.ext && g.sel.includes(a.id)).length;
@@ -773,9 +779,9 @@ function guardaBor() {
   try { localStorage.setItem(LSG, JSON.stringify(b)); } catch (_) { }
 }
 function sigueBor() {
-  const g = S.g, b = g.bor; (b.g.ext || []).forEach(x => { if (!g.atletas.some(a => a.id === x.id)) g.atletas.push(x); }); Object.assign(g, b.g, { sel: b.g.sel.filter(id => g.atletas.some(a => a.id === id && !a.no)) }); if (!g.sel.length || !empiezaG(false)) { dice('Esos atletas ya no están en tu lista'); return; }
+  const g = S.g, b = g.bor; g.videos = null; (b.g.ext || []).forEach(x => { if (!g.atletas.some(a => a.id === x.id)) g.atletas.push(x); }); Object.assign(g, b.g, { sel: b.g.sel.filter(id => g.atletas.some(a => a.id === id && (!a.no || (a.soloSerie && b.g.dest !== 'serie')))) }); if (!g.sel.length || !empiezaG(false)) { dice('Esos atletas ya no están en tu lista'); return; }
   S.T.forEach(t => { const x = b.T.find(y => y.id === t.id); if (x) { t.m = x.m || {}; t.man = x.man || {}; t.of = x.of || null; } }); Object.assign(S, { sal: b.sal || S.sal, disp: b.disp, fps: b.fps || S.fps, k0: b.k0, f0: b.f0, fb: b.fb, fc: COLA.length ? null : b.fc }); S.g.bor = null;
-  if (S.T.some(t => Object.keys(t.m).length)) va('fuente'); else { S.mano = true; va('fin'); }
+  if (S.T.some(t => Object.keys(t.m).length)) { va('fuente'); const yo = S; if (g.busca && S.fb) Promise.resolve(g.busca(S.fb.n, S.fb.s)).then(x => { if (x && S === yo && !S.f && S.pant === 'fuente') abreV(entraV(Object.assign({}, x, { pre: null }))); }, () => { }); } else { S.mano = true; va('fin'); }
 }
 // ---- ver y corregir una carrera ya guardada: v = {gid, dest, prueba, tipo, tramo, dia, c, filas:[{id, iid, t, of}], cam}
 function verG(v) {
@@ -865,7 +871,7 @@ function finG() {
   h += seg([['acu', 'Tiempo'], ['par', 'Parcial'], ['vel', 'm/s']], w, 'gw') + '<div data-r="gtab">' + tablaG() + '</div>';
   h += '<p class="cmx-m">' + (w === 'acu' ? (S.mano && !con ? 'Escribe el tiempo de cada uno en cada punto, contando siempre desde la salida: 6,02 · 11,01 · 16,10.' : 'Tiempos desde la salida. Toca cualquiera para corregirlo.') : 'En verde, lo mejor de cada tramo.') + (S.T[0].pts.length > 4 ? ' Desliza la tabla para ver el resto ›' : '') + '</p><p class="cmx-mal" data-r="gmal"' + (mal ? '' : ' hidden') + '>Hay tiempos que no van a más: revisa las filas en rojo.</p>';
   h += '<div data-r="gdif">' + difG() + '</div>' + (R && R.cam ? '<p class="cmx-m">' + esc(notaCam({ fps: R.fps, err: R.err, sal: R.sal })) + '</p>' : '') + (S.f && S.f.aprox ? '<p class="cmx-mal">No he podido leer los fotogramas de este archivo: los tiempos son aproximados.</p>' : '');
-  h += '<h3>' + (g.dest === 'compe' ? 'La competición' : 'El día') + '</h3><div class="cmx-ofs"><label class="cmx-la">Fecha<input class="cmx-in" type="date" data-ci="gdia" max="' + esc(g.hoy) + '" value="' + esc(g.dia) + '"></label>' + vdia + (g.dest === 'compe' ? camposG.map(([k, t, p]) => '<label class="cmx-la">' + t + '<input class="cmx-in" data-ci="gc|' + k + '" maxlength="80" placeholder="' + p + '" value="' + esc(g.c[k] || '') + '"></label>').join('') + '<label class="cmx-la">Hora<input class="cmx-in" type="time" data-ci="gc|hora" value="' + esc(g.c.hora || '') + '"></label>' : '') + '</div>';
+  h += '<h3>' + (g.dest === 'compe' ? (g.tx ? 'La carrera' : 'La competición') : 'El día') + '</h3><div class="cmx-ofs"><label class="cmx-la">Fecha<input class="cmx-in" type="date" data-ci="gdia" max="' + esc(g.hoy) + '" value="' + esc(g.dia) + '"></label>' + vdia + (g.dest === 'compe' ? camposG.map(([k, t, p]) => '<label class="cmx-la">' + t + '<input class="cmx-in" data-ci="gc|' + k + '" maxlength="80" placeholder="' + p + '" value="' + esc(g.c[k] || '') + '"></label>').join('') + '<label class="cmx-la">Hora<input class="cmx-in" type="time" data-ci="gc|hora" value="' + esc(g.c.hora || '') + '"></label>' : '') + '</div>';
   if (g.dest === 'serie') h += '<div class="cmx-k"><b>Dónde se guarda</b>' + S.T.map(t => '<p class="cmx-m"><b>' + nomG(t) + '</b>: ' + esc(g.info[t.id] || 'mirando su plan…') + '</p>').join('') + '</div>';
   const er = S.T.filter(t => g.est[t.id] && g.est[t.id].st === 'mal'); if (er.length) h += '<div class="cmx-mal">' + er.map(t => nomG(t) + ': ' + esc(g.est[t.id].tx || 'no se ha podido guardar')).join('<br>') + '</div>';
   h += '<div class="cmx-dos">' + bt('copia', 'Copiar', 'cmx-sec') + (S.f && S.f.grabado ? bt('guarda', 'Guardar el vídeo', 'cmx-sec') : S.f && S.f.R ? bt('marca', 'Volver al vídeo', 'cmx-sec') : g.ver ? '' : bt('fuente', 'Sacarlos de un vídeo', 'cmx-sec')) + '</div>';
@@ -895,21 +901,22 @@ const limpiaC = g => ['viento', 'ronda', 'hora'].forEach(k => { delete g.c[k]; }
 function otraG() { const g = S.g, F = S.fps; g.gid = nuevoGid(); limpiaC(g); g.est = {}; g.info = {}; g.bor = null; empiezaG(false); S.fps = F; repinta(); }
 
 function grupoHTML() {
-  const g = S.g, T = TS(), k = g.sel.length, D = +g.D || 0, L = g.dest === 'compe' ? (T.TRAMOS[g.prueba] || []) : g.dest === 'serie' ? [0].concat(tramosG(D)) : []; let o = cab('Varios atletas, un vídeo', 'Quién corre y qué parciales') + '</header><div class="cmx-s">';
+  const g = S.g, X = g.tx || {}, T = TS(), k = g.sel.length, D = +g.D || 0, L = g.dest === 'compe' ? (T.TRAMOS[g.prueba] || []) : g.dest === 'serie' ? [0].concat(tramosG(D)) : []; let o = cab(X.tit || 'Varios atletas, un vídeo', X.sub || 'Quién corre y qué parciales') + '</header><div class="cmx-s">';
   if (g.bor) { const b = g.bor, m = b.T.reduce((a, t) => a + Object.keys(t.m).filter(x => +x > 0).length + Object.keys(t.man).filter(x => t.man[x] != null).length, 0); o += '<div class="cmx-k"><b>Tienes una carrera a medias</b><p class="cmx-m">' + esc(titG(b.g)) + ' · ' + cuantos(b.T.length) + ' · ' + m + (m === 1 ? ' tiempo' : ' tiempos') + ' sin guardar</p><div class="cmx-dos">' + bt('gsigue', 'Seguir con ella', 'cmx-pri') + bt('gborra', 'Borrarla', 'cmx-sec') + '</div></div>'; }
-  o += '<h3>Qué es</h3>' + seg([['compe', 'Competición'], ['test', 'Test']].concat(g.series ? [['serie', 'Serie', 'de entreno']] : []), g.dest, 'gd');
+  if (g.videos && g.videos.length) { const v = g.videos[0], d = new Date(v.t); o += '<div class="cmx-k"><b>Tu vídeo de las ' + dos(d.getHours()) + ':' + dos(d.getMinutes()) + (v.dur ? ' · ' + n(v.dur, 0) + ' s' : '') + '</b><p class="cmx-m">Pon qué se corre y quién. Después marcas los tiempos en él.</p></div>'; }
+  o += '<h3>Qué es</h3>' + seg([['compe', X.compe || 'Competición'], ['test', 'Test']].concat(g.series ? [['serie', 'Serie', 'de entreno']] : []), g.dest, 'gd');
   const op = (X, v, a) => '<div class="cmx-ops">' + X.map(([y, t]) => '<button type="button" data-cm="' + a + '|' + y + '" aria-pressed="' + (String(y) === String(v)) + '">' + esc(t) + '</button>').join('') + '</div>';
   o += '<h3>Distancia</h3>' + (g.dest === 'compe' ? op(T.PRUEBAS.map(p => [p, p]), g.prueba, 'gp') : g.dest === 'test' ? op(TESTG.map(t => [t, T.TT[t].n]), g.tipo, 'gt') : op(DSER.map(x => [x, x + ' m']), g.D, 'gD') + '<label class="cmx-la">Otra distancia (m)<input class="cmx-in" data-ci="gD" inputmode="numeric" placeholder="180" value="' + (DSER.includes(D) || !D ? '' : D) + '"></label>');
-  if (L.length > 1) o += '<h3>Parciales cada</h3>' + op(L.map(x => [x, x ? x + ' m' : 'Solo el total']), g.tramo, 'gtr'); else if (g.dest === 'compe') o += '<p class="cmx-m">' + (T.esVallas(g.prueba) ? 'Un tiempo por valla y la meta. Los pasos se añaden después, en la competición de cada uno.' : 'Parciales cada ' + g.tramo + ' m.') + '</p>'; else if (g.dest === 'test') { const q = queG(g), P = q ? q.tandas[0].pts : []; o += '<p class="cmx-m">Este test guarda ' + P.map(p => p.et).join(', ') + '.</p>'; }
+  if (L.length > 1) o += '<h3>Parciales cada</h3>' + op(L.map(x => [x, x ? x + ' m' : 'Solo el total']), g.tramo, 'gtr'); else if (g.dest === 'compe') o += '<p class="cmx-m">' + (T.esVallas(g.prueba) ? (X.pasos || 'Un tiempo por valla y la meta. Los pasos se añaden después, en la competición de cada uno.') : 'Parciales cada ' + g.tramo + ' m.') + '</p>'; else if (g.dest === 'test') { const q = queG(g), P = q ? q.tandas[0].pts : []; o += '<p class="cmx-m">Este test guarda ' + P.map(p => p.et).join(', ') + '.</p>'; }
   o += '<h3>Quién ha corrido' + (k ? ' · ' + k : '') + '</h3>' + (g.atletas.length ? '<div class="cmx-ops cmx-qat">' + g.atletas.map(a => { const i = g.sel.indexOf(a.id); return '<button type="button" data-cm="ga|' + esc(a.id) + '" aria-pressed="' + (i >= 0) + '"' + (i >= 0 ? ' style="--c:' + colG(i) + '"' : '') + (a.no && !(a.soloSerie && g.dest !== 'serie') ? ' disabled' : '') + '>' + (i >= 0 ? '<i>' + (i + 1) + '</i>' : '') + '<span>' + esc(a.n) + (a.no && !(a.soloSerie && g.dest !== 'serie') ? '<small>' + esc(a.no) + '</small>' : '') + '</span></button>'; }).join('') + '</div><p class="cmx-m">Tócalos en el orden de las calles, así los reconoces mejor en el vídeo.</p>' : g.fuera ? '' : '<p class="cmx-m">No tienes atletas con permiso para sus tests.</p>');
-  if (g.fuera && g.dest !== 'serie') o += '<label class="cmx-la">Alguien que no es de tu grupo<span class="cmx-mas"><input class="cmx-in" data-ci="gext" maxlength="300" autocomplete="off" enterkeyhint="done" placeholder="Nombre y apellido" value="' + esc(g.extx || '') + '">' + bt('gext', 'Añadir', 'cmx-sec') + '</span></label><p class="cmx-m">Varios de golpe, separados por comas. Sus tiempos quedan solo en la carrera, para verla entera y hacer el informe.</p>';
+  if (g.fuera && g.dest !== 'serie') o += '<label class="cmx-la">' + (X.nombre || 'Alguien que no es de tu grupo') + '<span class="cmx-mas"><input class="cmx-in" data-ci="gext" maxlength="300" autocomplete="off" enterkeyhint="done" placeholder="Nombre y apellido" value="' + esc(g.extx || '') + '">' + bt('gext', 'Añadir', 'cmx-sec') + '</span></label><p class="cmx-m">' + (X.pie || 'Varios de golpe, separados por comas. Sus tiempos quedan solo en la carrera, para verla entera y hacer el informe.') + '</p>';
   if (!(g.dest === 'test' && g.tipo === 'l30')) o += '<h3>La salida</h3>' + seg([[1, 'La misma para todos'], [0, 'Cada uno la suya']], g.comun ? 1 : 0, 'gco');
   return o + '</div><footer class="cmx-f cmx-f3">' + bt('gmano', 'Escribirlos a mano', 'cmx-sec', k ? '' : ' disabled') + bt('gok', k ? 'Seguir con el vídeo' : 'Elige quién corre', 'cmx-pri', k && queG(g) ? '' : ' disabled') + '</footer>';
 }
 function hechoHTML() {
   const g = S.g, N = S.T[0].pts.length, F = filasG().filter(f => f.v.some(x => x != null)), pu = puestosG(F);
   const x = g.ver ? null : sigueV(), en = S.f && S.f.R && !g.ver;
-  return cab('Guardado', S.o.tit + ' · ' + S.o.sub) + '</header><div class="cmx-s"><p class="cmx-p">' + (g.dest === 'serie' ? 'Ya está en los entrenos de cada uno.' : extG(g) === g.sel.length ? 'La carrera está guardada, con sus parciales.' : (extG(g) ? 'Quien no es de tu grupo queda solo en la carrera. Los demás, en ' : 'Ya está en ') + (g.dest === 'compe' ? 'las competiciones' : 'los tests') + ' de cada uno, validado y con sus gráficas.') + '</p><div class="cmx-tb cmx-tbn">' + F.sort((a, b) => (pu[a.i] || 99) - (pu[b.i] || 99)).map(f => '<div><span>' + (pu[f.i] ? pu[f.i] + '.º ' : '') + nomG(f.t) + (g.est[f.t.id] && g.est[f.t.id].tx ? ' · ' + esc(g.est[f.t.id].tx) : '') + '</span><b>' + (f.t.of || f.v[N - 1] != null ? fS(f.t.of || f.v[N - 1], S.o.dec) : '—') + '</b></div>').join('') + '</div>' + (g.dest === 'serie' ? '' : '<p class="cmx-m">La tienes entera, con todos juntos, en Tests › «Varios a la vez»' + (g.fuera ? ', y ahí puedes sacar el informe en PDF' : '') + '.' + (Object.values(g.est).some(e => e.tx) ? ' Las marcas nuevas ya les salen en su app: pásalas en el Cuantificador (Grupo).' : '') + '</p>') + (S.f && S.f.grabado ? bt('guarda', 'Guardar el vídeo en el móvil', 'cmx-sec') : '') + (en ? '<div class="cmx-k"><b>¿Sale otra ' + (g.dest === 'serie' ? 'repetición' : 'carrera') + ' en este mismo vídeo?</b><p class="cmx-m">Sigo desde donde acaba esta, con los mismos atletas.</p>' + bt('gmis', 'Medir otra en este vídeo', 'cmx-sec') + '</div>' : '') + (x ? bt('grupo', 'El siguiente vídeo es de otros atletas u otra distancia', 'cmx-lnk') : '') + '</div><footer class="cmx-f cmx-f3' + (x ? ' cmx-f4' : '') + '">' + (x ? bt('sal', 'Cerrar', 'cmx-sec') + bt('gsig', 'Siguiente vídeo (' + numV(x) + ')', 'cmx-pri') : (g.ver ? '' : bt('gotra', g.dest === 'serie' ? 'Otra repetición' : 'Otra con los mismos', 'cmx-sec')) + bt('sal', 'Cerrar', 'cmx-pri')) + '</footer>';
+  return cab('Guardado', S.o.tit + ' · ' + S.o.sub) + '</header><div class="cmx-s"><p class="cmx-p">' + (g.dest === 'serie' ? 'Ya está en los entrenos de cada uno.' : extG(g) === g.sel.length ? 'La carrera está guardada, con sus parciales.' : (extG(g) ? 'Quien no es de tu grupo queda solo en la carrera. Los demás, en ' : 'Ya está en ') + (g.dest === 'compe' ? 'las competiciones' : 'los tests') + ' de cada uno, validado y con sus gráficas.') + '</p><div class="cmx-tb cmx-tbn">' + F.sort((a, b) => (pu[a.i] || 99) - (pu[b.i] || 99)).map(f => '<div><span>' + (pu[f.i] ? pu[f.i] + '.º ' : '') + nomG(f.t) + (g.est[f.t.id] && g.est[f.t.id].tx ? ' · ' + esc(g.est[f.t.id].tx) : '') + '</span><b>' + (f.t.of || f.v[N - 1] != null ? fS(f.t.of || f.v[N - 1], S.o.dec) : '—') + '</b></div>').join('') + '</div>' + (g.dest === 'serie' ? '' : g.tx ? '<p class="cmx-m">' + esc(g.tx.hecho || '') + '</p>' : '<p class="cmx-m">La tienes entera, con todos juntos, en Tests › «Varios a la vez»' + (g.fuera ? ', y ahí puedes sacar el informe en PDF' : '') + '.' + (Object.values(g.est).some(e => e.tx) ? ' Las marcas nuevas ya les salen en su app: pásalas en el Cuantificador (Grupo).' : '') + '</p>') + (S.f && S.f.grabado ? bt('guarda', 'Guardar el vídeo en el móvil', 'cmx-sec') : '') + (en ? '<div class="cmx-k"><b>¿Sale otra ' + (g.dest === 'serie' ? 'repetición' : 'carrera') + ' en este mismo vídeo?</b><p class="cmx-m">Sigo desde donde acaba esta, con los mismos atletas.</p>' + bt('gmis', 'Medir otra en este vídeo', 'cmx-sec') + '</div>' : '') + (x ? bt('grupo', 'El siguiente vídeo es de otros atletas u otra distancia', 'cmx-lnk') : '') + '</div><footer class="cmx-f cmx-f3' + (x ? ' cmx-f4' : '') + '">' + (x ? bt('sal', 'Cerrar', 'cmx-sec') + bt('gsig', 'Siguiente vídeo (' + numV(x) + ')', 'cmx-pri') : (g.ver ? '' : bt('gotra', g.dest === 'serie' ? 'Otra repetición' : 'Otra con los mismos', 'cmx-sec')) + bt('sal', 'Cerrar', 'cmx-pri')) + '</footer>';
 }
 // los toques propios de este modo; true si era suyo
 function clicG(a, g1) {
@@ -936,20 +943,56 @@ function campoG(k, el, tipo) {
   else return false; return true;
 }
 
+// ---------- grabar ya: primero el vídeo; qué se corre y quién, después ----------
+// o: {guardar({file, t, dur, pre, fps, movil}) → {id, hecho: promesa de si ha cabido}, medir(id)}
+function grabar(o) { cierra(true); montaRaiz(); S = { o: { tit: 'Grabar' }, suelto: o, fps: 60, g: null, T: null, sel: -1, gr: null }; va('graba'); }
+async function finSuelta(file, x) {
+  const yo = S, L = S.suelto, q = S.gr = Object.assign({ file, est: '' }, x), ve = () => { if (S === yo && S.gr === q && S.pant === 'grabado') va('grabado'); };
+  va('grabado'); try { const R = await lee(file); if (R) { q.fps = R.fps; q.dur = q.dur || R.dur || null; } } catch (_) { }
+  let ok = false; try { const r = await L.guardar({ file, t: q.t, dur: q.dur || null, pre: q.pre || null, fps: q.fps || null, movil: !!q.movil }); q.id = r.id; ve(); ok = await r.hecho; } catch (_) { }
+  q.est = ok ? 'ok' : 'mal'; ve();
+}
+PANT.grabado = () => {
+  const q = S.gr, d = new Date(q.t), f = q.fps ? Math.round(q.fps) : 0;
+  return cab('Vídeo grabado', 'A las ' + dos(d.getHours()) + ':' + dos(d.getMinutes())) + '</header><div class="cmx-s"><div class="cmx-k"><b>' + ([q.dur ? n(q.dur, 1) + ' s' : '', f ? f + ' fps' : ''].filter(Boolean).join(' · ') || 'Listo') + '</b>' + (f ? '<p class="cmx-m">Cada tiempo baila ' + errTxt(f) + '.' + (f < 48 ? ' Con poca luz, el móvil graba menos fotogramas.' : '') + '</p>' : '')
+    + (q.est === 'mal' ? '<p class="cmx-mal">No cabe en este aparato. Guárdalo ahora en el móvil: si cierras la app, se pierde.</p>' : '<p class="cmx-m" role="status">' + (q.est === 'ok' ? 'Se queda en este aparato hasta que lo borres. Si es importante, guárdalo también en el móvil.' : 'Guardando en este aparato…') + '</p>') + '</div>'
+    + bt('sMedir', S.suelto.boton || 'Medir esta carrera', 'cmx-pri', q.id ? '' : ' disabled') + bt('sOtra', ic('vid') + ' Grabar otra', 'cmx-sec') + bt('guarda', 'Guardar el vídeo en el móvil', q.est === 'mal' ? 'cmx-pri' : 'cmx-lnk') + '<p class="cmx-m cmx-pie">Puedes grabar toda la tarde y medir en casa: los encuentras en la app.</p></div>';
+};
+function clicS(a) {
+  if (a === 'guarda') guarda();
+  else if (a === 'sOtra') { S.gr = null; va('graba'); }
+  else if (a === 'sMedir') { const L = S.suelto, id = S.gr && S.gr.id; if (!id) return true; const h = S0.hist; S0.hist = false; cierra(); S0.sigue = L.boton ? false : h; L.medir(id, h); }
+  else return false; return true;
+}
+
 // ---------- grabar aquí ----------
 let CAM = null;
+const grabando = () => !!(CAM && CAM.mr && CAM.mr.state === 'recording');
+document.addEventListener('visibilitychange', () => { if (document.hidden && grabando()) { const yo = S; CAM.mr.stop(); setTimeout(() => { if (S === yo && raiz) dice('He parado de grabar al salir de la app. Lo grabado se queda.', 5200); }, 900); } });   // al salir, el móvil corta la cámara: se guarda lo que haya
+// aquí no hay cámara: se dice por qué y, en el móvil, se ofrece la suya
+function noCam(t) {
+  const e = $('[data-r="gtx"]'), f = $('[data-r="fps"]'), b = $('.cmx-gb'), m = iOS() || andr(); if (f) f.textContent = ''; if (e) e.innerHTML = t;
+  if (b) b.outerHTML = '<div class="cmx-gn">' + (m ? bt('movil', ic('vid') + ' Abrir la cámara del móvil', 'cmx-pri') : '') + (S.suelto ? '' : bt('fuente', 'Elegir un vídeo', 'cmx-sec')) + '</div>';
+}
 function paraCam() { const c = CAM; CAM = null; if (!c) return; c.fuera = true; clearInterval(c.tm); try { if (c.mr && c.mr.state !== 'inactive') c.mr.stop(); } catch (_) { } if (c.st) c.st.getTracks().forEach(t => t.stop()); if (c.wl) try { c.wl.release(); } catch (_) { } }
 async function abreCam() {
   const yo = S, c = CAM = { fuera: false, marcas: [] }, di = t => { const e = $('[data-r="gtx"]'); if (e) e.innerHTML = t; }, md = navigator.mediaDevices;
-  if (!md || !md.getUserMedia || !G.MediaRecorder) { di('Este navegador no deja grabar aquí. Graba con la cámara del móvil y abre el vídeo.'); const f = $('[data-r="fps"]'); if (f) f.textContent = ''; return; }
+  if (!md || !md.getUserMedia || !G.MediaRecorder) { noCam(G.CM_SINCAM || 'Este navegador no deja grabar aquí. Graba con la cámara del móvil y abre el vídeo.'); return; }
   const vd = { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: S.fps } }, au = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
   try { try { c.st = await md.getUserMedia({ video: vd, audio: au }); } catch (e) { if (e && e.name === 'NotAllowedError' && !(await sinMicro())) throw e; c.st = await md.getUserMedia({ video: vd }); } }
-  catch (e) { if (S !== yo || c.fuera) return; const f = $('[data-r="fps"]'); if (f) f.textContent = ''; di((e && e.name === 'NotAllowedError' ? 'No hay permiso para la cámara: actívalo en los ajustes del navegador.' : e && e.name === 'NotReadableError' ? 'Otra app está usando la cámara: ciérrala y vuelve a entrar.' : 'No encuentro ninguna cámara.') + ' También puedes grabar con la cámara del móvil y abrir el vídeo.'); return; }
+  catch (e) { if (S !== yo || c.fuera) return; noCam((e && e.name === 'NotReadableError' ? 'Otra app está usando la cámara: ciérrala y vuelve a entrar.' : G.CM_SINCAM || (e && e.name === 'NotAllowedError' ? 'No hay permiso para la cámara: actívalo en los ajustes del navegador.' : 'No encuentro ninguna cámara.')) + ' También puedes grabar con la cámara del móvil y abrir el vídeo.'); return; }
   if (S !== yo || c.fuera || CAM !== c) { c.st.getTracks().forEach(t => t.stop()); return; }
-  const tr = c.st.getVideoTracks()[0]; let g = {}; try { const q = tr.getCapabilities ? tr.getCapabilities() : {}, mx = q.frameRate && q.frameRate.max; g = tr.getSettings(); if (mx && g.frameRate < S.fps * 0.9 && mx >= S.fps * 0.9) { await tr.applyConstraints(Object.assign({}, vd, { frameRate: { min: S.fps * 0.9, ideal: S.fps } })).catch(() => { }); g = tr.getSettings(); } } catch (_) { }
+  const tr = c.st.getVideoTracks()[0]; let g = {}; c.vd = vd; tr.onended = () => { if (grabando()) CAM.mr.stop(); }; try { const q = tr.getCapabilities ? tr.getCapabilities() : {}, z = q.zoom, mx = q.frameRate && q.frameRate.max; g = tr.getSettings(); if (z && z.min < 10 && z.max > z.min) { c.zm = [0.5, 1, 2, 3, 5].filter(x => x >= z.min - 1e-6 && x <= z.max + 1e-6); c.z = g.zoom || 1; } if (mx && g.frameRate < S.fps * 0.9 && mx >= S.fps * 0.9) { await tr.applyConstraints(Object.assign({}, vd, { frameRate: { min: S.fps * 0.9, ideal: S.fps } })).catch(() => { }); g = tr.getSettings(); } } catch (_) { }
   const v = $('.cmx-cam'); if (!v) return; v.srcObject = c.st; v.play().catch(() => { }); const fr = Math.round(g.frameRate || 0), f = $('[data-r="fps"]'); if (f) f.textContent = fr ? fr + ' fps' : '';
-  if (fr && fr < S.fps * 0.8) di('La cámara da aquí <b>' + fr + ' fps</b>, no ' + S.fps + '. Para ' + S.fps + ', graba con la cámara del móvil en cámara lenta.'); else di('Pon el móvil quieto y en horizontal. Empieza a grabar antes de la salida.');
+  if (fr && fr < S.fps * 0.8) di('La cámara da aquí <b>' + fr + ' fps</b>, no ' + S.fps + '. Para ' + S.fps + ', graba con la cámara del móvil en cámara lenta.'); else di('Pon el móvil quieto y en horizontal. Empieza a grabar antes de la salida.' + (S.suelto ? ' Hasta 110 m mide mejor la cámara lenta del móvil.' : '')); pintaZm();
   const r = $('.cmx-rec'); if (r) r.disabled = false;
+}
+// el zoom se elige antes de grabar. Chrome no lo admite junto con lo demás; Safari, si va solo, olvida los fotogramas
+function pintaZm() { const c = CAM, e = $('[data-r="zm"]'); if (!e) return; e.hidden = !c || !c.zm || c.zm.length < 2 || grabando(); if (!e.hidden) e.innerHTML = c.zm.map(x => '<button type="button" data-cm="zm|' + x + '" aria-pressed="' + (Math.abs(c.z - x) < 0.05) + '">' + n(x, x % 1 ? 1 : 0) + '×</button>').join(''); }
+async function ponZm(x) {
+  const c = CAM; if (!c || !c.st || grabando()) return; const tr = c.st.getVideoTracks()[0], a = { advanced: [{ zoom: x }] };
+  try { await tr.applyConstraints(Object.assign({}, c.vd, a)); } catch (_) { try { await tr.applyConstraints(a); } catch (e) { dice('Esta cámara no deja cambiar el zoom'); return; } }
+  if (CAM !== c) return; c.z = x; pintaZm(); const fr = Math.round((tr.getSettings() || {}).frameRate || 0), f = $('[data-r="fps"]'); if (f && fr) f.textContent = fr + ' fps';
 }
 async function sinMicro() { try { const q = await navigator.permissions.query({ name: 'camera' }); return q.state === 'granted'; } catch (_) { return false; } }
 function rec() {
@@ -957,21 +1000,23 @@ function rec() {
   const M = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(x => MediaRecorder.isTypeSupported(x)), yo = S, B = [];
   try { c.mr = new MediaRecorder(c.st, Object.assign({ videoBitsPerSecond: 14e6, videoKeyFrameIntervalDuration: 500 }, M ? { mimeType: M } : {})); } catch (_) { try { c.mr = new MediaRecorder(c.st); } catch (e) { dice('Este navegador no deja grabar'); return; } }
   const mr = c.mr; mr.ondataavailable = e => { if (e.data && e.data.size) B.push(e.data); };
-  mr.onstop = () => { clearInterval(c.tm); if (S !== yo || c.fuera && !c.quiere) return; const ty = (mr.mimeType || M || 'video/mp4').split(';')[0], h = new Date(), f = new File([new Blob(B, { type: ty })], 'video-' + h.toISOString().slice(0, 10) + '-' + String(h.getHours()).padStart(2, '0') + String(h.getMinutes()).padStart(2, '0') + (/webm/.test(ty) ? '.webm' : '.mp4'), { type: ty }), pre = c.marcas.length ? c.marcas.slice() : null; paraCam(); if (!f.size) { dice('No se ha grabado nada: prueba otra vez'); va('graba'); return; } carga(f, { grabado: true, pre }); };
-  mr.onerror = () => dice('Se ha cortado la grabación'); mr.start(); c.t0 = performance.now(); mr.onstart = () => { c.t0 = performance.now(); };
+  mr.onstop = () => { clearInterval(c.tm); if (S !== yo || c.fuera && !c.quiere) return; const du = (performance.now() - c.t0) / 1000, ty = (mr.mimeType || M || 'video/mp4').split(';')[0], h = new Date(c.d0 || Date.now()), f = new File([new Blob(B, { type: ty })], 'video-' + h.toISOString().slice(0, 10) + '-' + String(h.getHours()).padStart(2, '0') + String(h.getMinutes()).padStart(2, '0') + String(h.getSeconds()).padStart(2, '0') + (/webm/.test(ty) ? '.webm' : '.mp4'), { type: ty, lastModified: h.getTime() }), pre = c.marcas.length ? c.marcas.slice() : null; paraCam(); if (!f.size) { dice('No se ha grabado nada: prueba otra vez'); va('graba'); return; } if (S.suelto) { finSuelta(f, { t: h.getTime(), dur: du, pre }); return; } carga(f, { grabado: true, pre }); };
+  mr.onerror = () => dice('Se ha cortado la grabación'); mr.start(); c.t0 = performance.now(); c.d0 = Date.now(); mr.onstart = () => { c.t0 = performance.now(); c.d0 = Date.now(); };
   try { navigator.wakeLock && navigator.wakeLock.request('screen').then(w => { c.wl = w; }, () => { }); } catch (_) { }
-  const k = $('[data-r="crono"]'), b = $('.cmx-rec'), m = $('[data-cm="marcaViva"]'); if (k) k.hidden = false; if (b) { b.classList.add('cmx-on1'); b.setAttribute('aria-label', 'Parar de grabar'); } if (m) m.disabled = false; const g = $('[data-r="gtx"]'); if (g) g.textContent = '«Marca» es opcional: toca en la salida y en cada punto, y luego lo afinas en el vídeo.';
+  const k = $('[data-r="crono"]'), b = $('.cmx-rec'), m = $('[data-cm="marcaViva"]'); if (k) k.hidden = false; if (b) { b.classList.add('cmx-on1'); b.setAttribute('aria-label', 'Parar de grabar'); } if (m) m.disabled = false; pintaZm(); const g = $('[data-r="gtx"]'); if (g) g.textContent = '«Marca» es opcional: toca en la salida y en cada punto, y luego lo afinas en el vídeo.';
   c.tm = setInterval(() => { const s = (performance.now() - c.t0) / 1000; if (k) k.textContent = fS(s, 1); if (s > 900 && mr.state !== 'inactive') mr.stop(); }, 100);
 }
-function marcaViva() { const c = CAM; if (!c || !c.mr || c.mr.state !== 'recording') return; c.marcas.push((performance.now() - c.t0) / 1000); if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) { } const T = T0(), j = c.marcas.length - 1; dice(j === 0 ? 'Salida' : j <= T.pts.length ? T.pts[j - 1].et : 'Más marcas que puntos', 900); }
+function marcaViva() { const c = CAM; if (!c || !c.mr || c.mr.state !== 'recording') return; c.marcas.push((performance.now() - c.t0) / 1000); if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) { } const T = S.T && T0(), j = c.marcas.length - 1; dice(!T ? (j ? 'Punto ' + j : 'Salida') : j === 0 ? 'Salida' : j <= T.pts.length ? T.pts[j - 1].et : 'Más marcas que puntos', 900); }
 async function guarda() {
-  const f = S.f && S.f.file; if (!f) return; try { if (navigator.canShare && navigator.canShare({ files: [f] }) && (iOS() || andr())) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  const a = document.createElement('a'); a.href = S.f.url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+  const f = S.f && S.f.file || S.gr && S.gr.file; if (!f) return; try { if (navigator.canShare && navigator.canShare({ files: [f] }) && (iOS() || andr())) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = S.f ? S.f.url : S.gr.url || (S.gr.url = URL.createObjectURL(f)); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
 }
 
 // ---------- toques ----------
 function alClic(e) {
   const b = e.target.closest('[data-cm]'); if (!b || b.disabled || !S) return; const [a, ...r] = b.dataset.cm.split('|'), g = r.join('|'), T = S.T && T0();
+  if (grabando() && (a === 'sal' || a === 'fuente')) { rec(); return; }   // volver con la cámara en marcha: se para y se queda el vídeo
+  if (a === 'zm') { ponZm(+g); return; } if (a === 'movil') { const f = $('.cmx-mov'); if (f) { f.value = ''; f.click(); } return; } if (S.suelto && clicS(a)) return;
   if (clicV(a, g) || (S.g && clicG(a, g))) return;
   if (a === 'sal') { if (hayMarcas() && !confirm(txSalir())) return; cierra(); }
   else if (a === 'qp') { S.que.tipo = 'compe'; S.que.sec = 'compe'; S.que.prueba = g; S.que.F = null; repinta(); }
@@ -983,7 +1028,7 @@ function alClic(e) {
   else if (a === 'abre') { const f = $('.cmx-file'); if (f) { f.value = ''; f.click(); } }
   else if (a === 'ult') usaUlt();
   else if (a === 'graba') va('graba'); else if (a === 'rec') rec(); else if (a === 'marcaViva') marcaViva();
-  else if (a === 'fuente') { if (CAM && CAM.mr && CAM.mr.state === 'recording' && !confirm('¿Dejar de grabar y perder el vídeo?')) return; if (S.f && !S.f.R) { S.f = null; V = null; } va('fuente'); }
+  else if (a === 'fuente') { if (S.f && !S.f.R) { S.f = null; V = null; } va('fuente'); }
   else if (a === 'marca') { if (S.f && S.f.R) va('marca'); else va('fuente'); }
   else if (a === 'lenta') { const f = S.f; if (g === '3') return lentaNo(); LEN = f.v && COLA.length > 1 ? { e: S.fps, r: f.R.fps, g } : null; aVel(f, g); const c = $('[data-r="car"]'); c.hidden = true; c.classList.remove('cmx-larga'); listo(); }
   else if (!S.T) return;
@@ -1005,7 +1050,7 @@ function alClic(e) {
 }
 function repinta() { const s = $('.cmx-s'), y = s ? s.scrollTop : 0, p = S.pant; va(p); const z = $('.cmx-s'); if (z) z.scrollTop = y; }
 function alInput(e) {
-  const el = e.target; if (!S) return; if (el.classList.contains('cmx-file')) { if (e.type === 'change' && el.files && el.files[0]) { const L = [...el.files], v = el.dataset.uno && vAct(); if (!v) mete(L); else if (!esV(L[0])) dice('Eso no es un vídeo'); else { Object.assign(v, { file: L[0], n: nomV(L[0]), s: L[0].size }); carga(L[0], { v }); } } return; }
+  const el = e.target; if (!S) return; if (el.classList.contains('cmx-mov')) { const f = e.type === 'change' && el.files && el.files[0]; if (f) { if (!esV(f)) dice('Eso no es un vídeo'); else if (S.suelto) finSuelta(f, { t: Date.now(), movil: true }); else mete([f]); } return; } if (el.classList.contains('cmx-file')) { if (e.type === 'change' && el.files && el.files[0]) { const L = [...el.files], v = el.dataset.uno && vAct(); if (!v) mete(L); else if (!esV(L[0])) dice('Eso no es un vídeo'); else { Object.assign(v, { file: L[0], n: nomV(L[0]), s: L[0].size }); carga(L[0], { v }); } } return; }
   const k = el.dataset.ci; if (!k) return;
   if (S.g && campoG(k, el, e.type)) return;
   if (k === 'barra') { if (e.type === 'input') ve(+el.value); }
@@ -1050,10 +1095,12 @@ const CSS_CAM = '.cmx-on,.cmx-on body{overflow:hidden!important}.cmx{position:fi
   + '.cmx-gtw{overflow-x:auto;background:var(--card);border-radius:14px;-webkit-overflow-scrolling:touch}.cmx-gt{border-collapse:separate;border-spacing:0;font-size:14px;font-variant-numeric:tabular-nums;width:100%}.cmx-gt th,.cmx-gt td{padding:4px 3px;text-align:center;border-top:1px solid var(--line);white-space:nowrap}.cmx-gt thead th{border-top:0;font-size:12px;color:var(--mut);font-weight:700;padding:9px 6px 6px}.cmx-gt th:first-child{position:sticky;left:0;background:var(--card);text-align:left;padding-left:12px;padding-right:8px;z-index:1}.cmx-gt tbody th{border-left:5px solid var(--c)}.cmx-gt tbody th b{display:block;max-width:108px;overflow:hidden;text-overflow:ellipsis;font-size:14px}.cmx-gt tbody th small{font-size:11.5px;color:var(--mut);font-weight:600}.cmx-gt tbody td{font-weight:700;min-width:58px;height:46px}'
   + '.cmx-ce{width:62px;min-height:40px;border:1px solid var(--line);border-radius:9px;background:#0f1524;color:inherit;font:inherit;font-size:16px;font-weight:700;text-align:center;padding:0 2px;font-variant-numeric:tabular-nums}.cmx-gt .cmx-mj{color:#8af0b0}.cmx-gt .cmx-mf th,.cmx-gt .cmx-mf td{background:#5b1a1f}.cmx-ofs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.cmx-ley{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mut);padding:6px 4px 0}.cmx-ley span{display:inline-flex;align-items:center;gap:6px}.cmx-ley i{width:12px;height:12px;border-radius:4px;flex:none}.cmx-mas{display:flex;gap:8px;align-items:center}.cmx-mas .cmx-in{flex:1;min-width:0}.cmx-mas .cmx-b,.cmx-mas button{flex:none;width:auto;padding:0 16px}.cmx-f3{gap:8px}'
   // grabar
+  + '.cmx-gn{display:flex;flex-direction:column;gap:8px;width:100%;max-width:420px}.cmx-zm{display:flex;gap:6px}.cmx-zm button{min-width:46px;height:44px;border:0;border-radius:999px;background:#000a;color:#fff;font:inherit;font-size:14px;font-weight:800;padding:0 10px;cursor:pointer;font-variant-numeric:tabular-nums}.cmx-zm button[aria-pressed=true]{background:#fff;color:#0b0f1a}.cmx-graba .cmx-h{background:linear-gradient(#000a,#0000)}'
+  + '@media (orientation:landscape) and (max-height:560px){.cmx-graba .cmx-gr{position:absolute;z-index:1;right:env(safe-area-inset-right);top:0;bottom:0;width:190px;margin:0;padding:60px 14px 12px;justify-content:center;background:linear-gradient(90deg,#0000,#000b 45%)}.cmx-graba .cmx-gb{grid-template-columns:1fr;gap:12px;justify-items:center}.cmx-graba .cmx-rec{order:-1}.cmx-graba .cmx-gb>span{display:none}.cmx-graba .cmx-viva{min-height:48px;width:100%}.cmx-graba .cmx-gr .cmx-m{font-size:12px;line-height:1.35}}'
   + '.cmx-cam{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}.cmx-gr{margin-top:auto;position:relative;z-index:2;padding:16px;background:linear-gradient(#0000,#000c 40%);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}.cmx-gr .cmx-m{color:#e5e9f2;max-width:460px}.cmx-crono{font-size:34px;line-height:1;font-variant-numeric:tabular-nums}.cmx-gb{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;width:100%;max-width:460px}.cmx-viva{flex-direction:column;gap:0;min-height:60px;background:#ffffff2b}.cmx-rec{width:76px;height:76px;border-radius:50%;border:4px solid #fff;background:none;padding:0;display:grid;place-items:center;cursor:pointer}.cmx-rec i{width:56px;height:56px;border-radius:50%;background:#ef4444;transition:.15s}.cmx-rec.cmx-on1 i{width:30px;height:30px;border-radius:7px}.cmx-rec:disabled{opacity:.4}'
   + '@media (orientation:landscape) and (max-height:560px),(min-width:900px){.cmx-g{flex-direction:row}.cmx-p2{width:min(46%,430px);max-width:none;margin:0;overflow:auto}.cmx-v{min-height:0}.cmx-f2{padding-top:4px;margin-top:auto}}@media (max-height:700px){.cmx-grp .cmx-f2:has(:disabled){display:none}.cmx-gat{gap:5px}.cmx-gat button{min-height:46px;padding:2px 8px}}'
   + '.cmx-cola{display:flex;flex-direction:column;gap:6px}.cmx-cola button{display:flex;align-items:center;gap:10px;min-height:52px;border:1px solid var(--line);border-radius:12px;background:#ffffff0a;color:inherit;font:inherit;text-align:left;padding:6px 12px;cursor:pointer}.cmx-cola i{flex:none;font-style:normal;font-weight:800;width:20px;font-variant-numeric:tabular-nums}.cmx-cola span{flex:1;min-width:0;display:flex;flex-direction:column}.cmx-cola b{font-size:14.5px}.cmx-cola small{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmx-cola em{flex:none;font-style:normal;font-size:13px;font-weight:700;color:#9dbcff}.cmx-cola em.cmx-okv{color:#86efac}.cmx-cola [aria-current]{border-color:#7ea6ff;background:#22386f}.cmx-vd{align-self:end;padding-bottom:4px}.cmx-f4 .cmx-pri{flex:2.2}'
   + '@media (max-height:640px) and (orientation:portrait){.cmx-jog{height:28px}.cmx-p2{gap:6px;padding-bottom:6px}.cmx-gran{min-height:48px}}@media (prefers-reduced-motion:reduce){.cmx-rec i{transition:none}}';
 
-G.CM = { abrir, abrirGrupo, cierra, deTest, aTest, deSerie, aSerie, pvLimpia, parcTxt, parcHTML, sirve, notaCam, fS, abierta: () => !!raiz, ultimo: () => ULT, cola: () => COLA, _: { lee, escalaDe, golpes, cambio, conos, calcula, disparos, estado: () => S, video: () => V, ve, carga, fichaV } };
+G.CM = { abrir, abrirGrupo, grabar, cierra, deTest, aTest, deSerie, aSerie, pvLimpia, parcTxt, parcHTML, sirve, notaCam, fS, abierta: () => !!raiz, ultimo: () => ULT, cola: () => COLA, _: { lee, escalaDe, golpes, cambio, conos, calcula, disparos, estado: () => S, video: () => V, ve, carga, fichaV } };
 })(typeof window !== 'undefined' ? window : globalThis);

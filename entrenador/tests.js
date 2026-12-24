@@ -62,12 +62,13 @@ const ISO_N = Object.fromEntries(ISO.map(x => [x[0], x[1]])), ISO_O = Object.fro
 const SEM = [[100, 'Excelente', '#2563eb'], [85, 'Bueno', '#16a34a'], [65, 'Normal', '#eab308'], [0, 'Por debajo', '#dc2626']];
 const semDe = p => SEM.find(x => p >= x[0]) || SEM[3];
 const EJ = ['Sentadilla', 'Media sentadilla', 'Cargada', 'Arrancada', 'Press banca', 'Dominadas', 'Hip thrust', 'Peso muerto'];
-const PRUEBAS = ['60 m', '100 m', '150 m', '200 m', '300 m', '400 m', '600 m', '800 m', '100 m vallas', '110 m vallas', '400 m vallas'];
-const PRUEBAS_REF = PRUEBAS.filter(p => !/^(150|300|600) m$/.test(p));   // las que admite el almacén en «Carreras de referencia»
+const PRUEBAS = ['60 m', '100 m', '150 m', '200 m', '300 m', '400 m', '600 m', '800 m', '60 m vallas (hombres)', '60 m vallas (mujeres)', '100 m vallas', '110 m vallas', '400 m vallas'];
+const PRUEBAS_REF = PRUEBAS.filter(p => !/^((150|300|600) m$|60 m vallas)/.test(p));   // las que admite el almacén en «Carreras de referencia»
 const TRAMOS = { '60 m': [10, 20], '100 m': [10, 20, 50], '150 m': [50, 10], '200 m': [50, 100], '300 m': [50, 100], '400 m': [50, 100], '600 m': [100, 200], '800 m': [100, 200, 400] };
 const VALLAS = ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8', 'H9', 'H10', 'Meta'];
 const VALLA_M = [45, 80, 115, 150, 185, 220, 255, 290, 325, 360, 400];
-const VALLAS_P = { '400 m vallas': VALLA_M, '110 m vallas': [13.72, 22.86, 32, 41.14, 50.28, 59.42, 68.56, 77.7, 86.84, 95.98, 110], '100 m vallas': [13, 21.5, 30, 38.5, 47, 55.5, 64, 72.5, 81, 89.5, 100] };   // metros de cada valla y la meta
+const VALLAS_P = { '400 m vallas': VALLA_M, '110 m vallas': [13.72, 22.86, 32, 41.14, 50.28, 59.42, 68.56, 77.7, 86.84, 95.98, 110], '100 m vallas': [13, 21.5, 30, 38.5, 47, 55.5, 64, 72.5, 81, 89.5, 100], '60 m vallas (hombres)': [13.72, 22.86, 32, 41.14, 50.28, 60], '60 m vallas (mujeres)': [13, 21.5, 30, 38.5, 47, 60] };   // metros de cada valla y la meta
+const etV = (P, i) => i === P.length - 1 ? 'Meta' : 'H' + (i + 1);   // en 60 m hay 5 vallas; en las demás, 10
 const esVallas = p => Object.prototype.hasOwnProperty.call(VALLAS_P, p);
 const distDe = p => parseInt(p, 10) || 0;
 function puntos(d) {   // distancias de los acumulados de una competición
@@ -827,9 +828,9 @@ function extraCarrera(d, R, tipo) {   // pasos de las series, contacto y vuelo, 
   let o = ''; const T = SERIES[tipo] ? (R.T || []).map(x => { const p = num((d.p || [])[Math.round(x.a / SERIES[tipo][1]) - 1]); return p > 0 && x.a - x.de === SERIES[tipo][1] ? { l: x.de + '–' + x.a, p, lon: (x.a - x.de) / p, fre: p / x.t } : null; }).filter(Boolean) : [];
   if (T.length > 1) o += '<p class="ts-st">Longitud de paso</p>' + linea(T.map(x => ({ l: x.l, v: x.lon })), { titulo: 'Longitud de paso', fmt: v => n(v, 2), suelo: 0 }) + '<p class="ts-st">Frecuencia de paso</p>' + linea(T.map(x => ({ l: x.l, v: x.fre })), { titulo: 'Frecuencia de paso', fmt: v => n(v, 2), suelo: 0 }) + nota('Metros por paso y pasos por segundo en cada parcial.');
   if (vCorta(tipo, d) && conVl(d)) {
-    const a = d.ap, s = k => { const v = num(a[k]); return v > 0 ? n(v > 1 ? v / 1000 : v, 3) : '—'; }, m = k => { const v = num(a[k]); return v > 0 ? n(v > 10 ? v / 100 : v, 2) : '—'; }, tq = String(a.tq || '').trim(), TQ = ['', 'roza', 'golpea', 'tira'], tx = /^[0-3]{10}$/.test(tq) ? [...tq].map((c, i) => +c ? 'H' + (i + 1) + ' (' + TQ[+c] + ')' : '').filter(Boolean).join(', ') || 'ninguna' : tq;
+    const a = d.ap, s = k => { const v = num(a[k]); return v > 0 ? n(v > 1 ? v / 1000 : v, 3) : '—'; }, m = k => { const v = num(a[k]); return v > 0 ? n(v > 10 ? v / 100 : v, 2) : '—'; }, tq = String(a.tq || '').trim(), TQ = ['', 'roza', 'golpea', 'tira'], tx = /^([0-3]{5}|[0-3]{10})$/.test(tq) ? [...tq].map((c, i) => +c ? 'H' + (i + 1) + ' (' + TQ[+c] + ')' : '').filter(Boolean).join(', ') || 'ninguna' : tq;
     const L = ['1', '2'].filter(k => ['e', 'f', 'l', 'x', 'y'].some(q => num(a[q + k]) > 0)); if (L.length) o += '<p class="ts-st">El paso de la valla</p><div class="ts-tab ts-t4"><div><span></span><b>Ataque</b><b>Vuelo</b><b>Caída</b></div>' + L.map(k => '<div><span>' + (num(a['h' + k]) > 0 ? 'H' + n(num(a['h' + k]), 0) : 'Medida ' + k) + ', tiempo (s)</span><b>' + s('e' + k) + '</b><b>' + s('f' + k) + '</b><b>' + s('l' + k) + '</b></div>' + (num(a['x' + k]) > 0 || num(a['y' + k]) > 0 ? '<div><span>… distancia (m)</span><b>' + m('x' + k) + '</b><b></b><b>' + m('y' + k) + '</b></div>' : '')).join('') + '</div>';
-    const K = [num(a.s1) > 0 && 'Pasos hasta la H1: <b>' + n(num(a.s1), 0) + '</b>', num(a.sf) > 0 && 'De la H10 a la meta: <b>' + n(num(a.sf), 0) + '</b>', tx && 'Vallas tocadas: <b>' + esc(tx) + '</b>', a.pa && 'Pierna de ataque: <b>' + esc(/^d/i.test(a.pa) ? 'derecha' : /^i/i.test(a.pa) ? 'izquierda' : a.pa) + '</b>'].filter(Boolean); if (K.length) o += nota(K.join('. ') + '.');
+    const K = [num(a.s1) > 0 && 'Pasos hasta la H1: <b>' + n(num(a.s1), 0) + '</b>', num(a.sf) > 0 && 'De la ' + ultV(d.prueba) + ' a la meta: <b>' + n(num(a.sf), 0) + '</b>', tx && 'Vallas tocadas: <b>' + esc(tx) + '</b>', a.pa && 'Pierna de ataque: <b>' + esc(/^d/i.test(a.pa) ? 'derecha' : /^i/i.test(a.pa) ? 'izquierda' : a.pa) + '</b>'].filter(Boolean); if (K.length) o += nota(K.join('. ') + '.');
   } else if (conAp(d)) {
     const s = k => { const v = num((d.ap || {})[k]); return v > 0 ? (v > 1 ? v / 1000 : v) : null; }, f = v => v == null ? '—' : n(v, 3), m = (a, b) => { const L = [s(a), s(b)].filter(v => v != null); return L.length ? media(L) : null; };
     const L = apoyosDe(tipo, d).map(([k, t]) => [t, m('c' + k + 'd', 'c' + k + 'i'), m('v' + k + 'd', 'v' + k + 'i')]).filter(q => q[1] != null || q[2] != null);
@@ -1042,11 +1043,12 @@ function vallasInforme(it, corto, items) {   // 400 m vallas: el 200 estimado, b
   return o + ncInforme(it, R, tA, items, corto);
 }
 
-// ---------- 110 y 100 m vallas: de la salida a la H1, de valla a valla, por bloques y de la H10 a la meta ----------
+// ---------- 110, 100 y 60 m vallas: de la salida a la H1, de valla a valla, por bloques y de la última a la meta ----------
+const ultV = p => 'H' + ((VALLAS_P[p] || VALLA_M).length - 1);
 function cortasInforme(it, corto) {
   if (corto) return '';
-  const d = it.d || {}, c = curva(d), h = c.acu, r2 = x => Math.round(x * 100) / 100, I = [];
-  for (let k = 1; k <= 9; k++) if (h[k - 1] && h[k] && h[k] > h[k - 1]) I.push({ n: 'H' + k + '–H' + (k + 1), t: r2(h[k] - h[k - 1]) });
+  const d = it.d || {}, c = curva(d), k0 = (VALLAS_P[d.prueba] || VALLA_M).length - 1, h = c.acu, r2 = x => Math.round(x * 100) / 100, I = [];
+  for (let k = 1; k < k0; k++) if (h[k - 1] && h[k] && h[k] > h[k - 1]) I.push({ n: 'H' + k + '–H' + (k + 1), t: r2(h[k] - h[k - 1]) });
   let o = '';
   if (I.length >= 2) {
     const mj = I.reduce((a, b) => b.t < a.t ? b : a), pe = I.reduce((a, b) => b.t > a.t ? b : a), md = I.reduce((a, b) => a + b.t, 0) / I.length;
@@ -1054,10 +1056,10 @@ function cortasInforme(it, corto) {
     o += nota('Del apoyo tras una valla al apoyo tras la siguiente. Del más rápido al más lento, <b>' + n(r2(pe.t - mj.t), 2) + ' s</b>' + (I.length >= 6 ? '; de los tres primeros a los tres últimos, ' + sg(r2((I.slice(-3).reduce((a, b) => a + b.t, 0) - I.slice(0, 3).reduce((a, b) => a + b.t, 0)) / 3), 2) + ' s por intervalo' : '') + '.');
   }
   const Bq = [[1, 4], [4, 7], [7, 10]].map(([a, b]) => { const ta = h[a - 1], tb = h[b - 1]; return ta && tb && tb > ta ? { n: 'H' + a + '–H' + b, t: r2(tb - ta), m: r2((tb - ta) / 3) } : null; });
-  if (Bq.every(Boolean)) o += '<p class="ts-st">Por bloques</p><div class="ts-tab ts-t4"><div><span>Bloque</span><b>Tiempo</b><b>Intervalo medio</b><b>Frente al anterior</b></div>' + Bq.map((b, i) => '<div><span>' + b.n + '</span><b>' + n(b.t, 2) + ' s</b><b>' + n(b.m, 2) + ' s</b><b>' + (i ? '<span style="color:' + colDif(b.m - Bq[i - 1].m) + '">' + sg(r2(b.m - Bq[i - 1].m), 2) + ' s</span>' : '—') + '</b></div>').join('') + '</div>';
-  if (h[0] || (h[9] && c.fin > h[9])) o += kpi([h[0] ? ['Salida–H1', n(h[0], 2) + ' s', 'con la reacción'] : null, h[9] && c.fin > h[9] ? ['H10–meta', n(c.fin - h[9], 2) + ' s', 'el final'] : null]);
+  if (k0 === 10 && Bq.every(Boolean)) o += '<p class="ts-st">Por bloques</p><div class="ts-tab ts-t4"><div><span>Bloque</span><b>Tiempo</b><b>Intervalo medio</b><b>Frente al anterior</b></div>' + Bq.map((b, i) => '<div><span>' + b.n + '</span><b>' + n(b.t, 2) + ' s</b><b>' + n(b.m, 2) + ' s</b><b>' + (i ? '<span style="color:' + colDif(b.m - Bq[i - 1].m) + '">' + sg(r2(b.m - Bq[i - 1].m), 2) + ' s</span>' : '—') + '</b></div>').join('') + '</div>';
+  const hu = h[k0 - 1]; if (h[0] || (hu && c.fin > hu)) o += kpi([h[0] ? ['Salida–H1', n(h[0], 2) + ' s', 'con la reacción'] : null, hu && c.fin > hu ? ['H' + k0 + '–meta', n(c.fin - hu, 2) + ' s', 'el final'] : null]);
   const T = tramosDe(c.P, c.acu);
-  if (T.length >= 3) o += '<p class="ts-st">Curva de velocidad</p>' + linea(T.map(x => ({ l: hNom(x.a), v: x.v })), { titulo: 'Velocidad en cada tramo', fmt: v => n(v, 2) }) + nota('m/s de la salida a la H1, de valla a valla y de la H10 a la meta.');
+  if (T.length >= 3) o += '<p class="ts-st">Curva de velocidad</p>' + linea(T.map(x => ({ l: hNom(x.a), v: x.v })), { titulo: 'Velocidad en cada tramo', fmt: v => n(v, 2) }) + nota('m/s de la salida a la H1, de valla a valla y de la H' + k0 + ' a la meta.');
   return o;
 }
 
@@ -1196,7 +1198,7 @@ function compara(da, db) {
   });
   return { A, B, T };
 }
-const hNom = x => { if (x === 0) return 'Salida'; for (const L of Object.values(VALLAS_P)) { const i = L.indexOf(x); if (i >= 0) return VALLAS[i]; } return x + ' m'; };
+const hNom = x => { if (x === 0) return 'Salida'; for (const L of Object.values(VALLAS_P)) { const i = L.indexOf(x); if (i >= 0) return etV(L, i); } return x + ' m'; };
 const tramoNom = (s, vallas) => vallas ? hNom(s.de) + '–' + hNom(s.a) : s.de + '–' + s.a;
 const colDif = x => Math.abs(x) < 0.005 ? 'inherit' : x < 0 ? '#16a34a' : '#dc2626';
 function pares(F, o) {   // barras por parejas, en horizontal: azul esta carrera y naranja la otra, con los números y la escala ajustada
@@ -1275,7 +1277,7 @@ function formRef(F, opts) {
   o += grupo('Prueba', ops('prueba', PRUEBAS_REF, d.prueba, 'ts-ops3'));
   o += grupo('La carrera', campo(F, 'marca', 'Marca', vallas ? AF_OBJ[d.prueba] : '44,20', 'text') + '<label class="ts-campo">Fecha · opcional<input type="date" data-tf="dia" value="' + esc(F.dia || '') + '" max="' + esc(opts.hoy || '') + '"></label>', 'ts-dos');
   if (!vallas) o += grupo('Parciales cada', ops('tramo', (TRAMOS[d.prueba] || []).map(x => [x, x + ' m']), d.tramo, 'ts-ops3'));
-  o += grupo(vallas ? 'Tiempo acumulado en cada valla (s)' : 'Tiempo acumulado (s)', P.map((x, i) => campo(F, 't.' + i, vallas ? VALLAS[i] : x + ' m', '', 'text')).join(''), 'ts-tres');
+  o += grupo(vallas ? 'Tiempo acumulado en cada valla (s)' : 'Tiempo acumulado (s)', P.map((x, i) => campo(F, 't.' + i, vallas ? etV(P, i) : x + ' m', '', 'text')).join(''), 'ts-tres');
   o += '<p class="ts-ayuda">Los tiempos de paso desde la salida. Si el análisis da el tiempo de cada tramo, súmalos. No hace falta rellenarlos todos: se compara en los metros que tengan las dos carreras. Más de un minuto: 1:45,20.</p>';
   o += campo(F, 'src', 'De dónde sale · opcional', 'Análisis del Mundial', 'text');
   return o;
@@ -1682,9 +1684,9 @@ function form(F, opts) {
     o += grupo('La competición', campo(F, 'compe', 'Competición', 'Control pista cubierta', 'text') + campo(F, 'lugar', 'Lugar', '', 'text') + '<label class="ts-campo">Hora · opcional<input type="time" data-tk="hora" value="' + esc(d.hora || '') + '"></label>' + campo(F, 'ronda', 'Ronda', 'Final', 'text') + campo(F, 'viento', 'Viento (m/s)', '+0,4', 'text') + campo(F, 'marca', 'Marca oficial', '49,50', 'text') + campo(F, 'puesto', 'Puesto', '', 'numeric') + campo(F, 'calle', 'Calle', '', 'numeric'), 'ts-dos');
     const vallas = esVallas(d.prueba), v400 = d.prueba === '400 m vallas', P = puntos(d);
     if (!vallas) o += grupo('Parciales cada', ops('tramo', (TRAMOS[d.prueba] || []).map(x => [x, x + ' m']), d.tramo, 'ts-ops3'));
-    o += grupo(vallas ? 'Tiempo acumulado en cada valla (s)' : 'Tiempo acumulado (s)', P.map((x, i) => campo(F, 't.' + i, vallas ? VALLAS[i] : x + ' m', '', 'text')).join(''), 'ts-tres');
+    o += grupo(vallas ? 'Tiempo acumulado en cada valla (s)' : 'Tiempo acumulado (s)', P.map((x, i) => campo(F, 't.' + i, vallas ? etV(P, i) : x + ' m', '', 'text')).join(''), 'ts-tres');
     o += grupo('¿Has contado los pasos?', ops('pasos', [['1', 'Sí'], ['0', 'No los he contado']], d.pasos ? '1' : '0', 'ts-ops2'));
-    if (d.pasos) o += grupo(vallas ? 'Pasos hasta cada valla' : 'Pasos en cada tramo', P.map((x, i) => campo(F, 'p.' + i, vallas ? VALLAS[i] : x + ' m', '', 'numeric')).join(''), 'ts-tres');
+    if (d.pasos) o += grupo(vallas ? 'Pasos hasta cada valla' : 'Pasos en cada tramo', P.map((x, i) => campo(F, 'p.' + i, vallas ? etV(P, i) : x + ' m', '', 'numeric')).join(''), 'ts-tres');
     else o += '<p class="ts-ayuda">Sin pasos no salen la frecuencia ni la longitud; el resto del informe, sí. Si luego los cuentas en el vídeo, los añades.</p>';
     if (v400) o += grupo('Pierna de ataque (toca para cambiar)', VALLAS.slice(0, 10).map((h, i) => '<button type="button" class="ts-op" data-act="ts" data-arg="ataque|' + i + '">' + h + ' · ' + esc((d.at || [])[i] || '—') + '</button>').join(''), 'ts-ops5');
     if (AF[d.prueba]) o += (AF[d.prueba].H && AF[d.prueba].M ? grupo(v400 ? 'Comparar con la tesis de Nerea Casal y Athlete First' : 'Comparar con Athlete First', ops('ref', [['H', 'Hombres'], ['M', 'Mujeres']], d.ref || '', 'ts-ops2')) : '') + campo(F, 'mobj', 'Marca objetivo · opcional', AF_OBJ[d.prueba] || '', 'text')
@@ -1699,8 +1701,8 @@ function form(F, opts) {
 const APOYOS = [['1', 'Sin fatiga'], ['2', 'Con fatiga']], rCorta = (t, d) => (SERIES[t] ? SERIES[t][0] : parseFloat(d.prueba)) <= 110, apoyosDe = (t, d) => rCorta(t, d) ? [['1', 'A velocidad máxima'], ['2', 'Al final']] : APOYOS, conAp = d => !!d.ap && Object.values(d.ap).some(v => num(v) > 0);
 // vallas cortas: en vez de contacto y vuelo por pierna, lo que pasa en la valla
 const vCorta = (t, d) => t === 'compe' && esVallas(d.prueba) && parseFloat(d.prueba) <= 110, conVl = d => !!d.ap && Object.values(d.ap).some(v => String(v == null ? '' : v).trim());
-const masValla = F => grupo('Pasos y toques', campo(F, 'ap.s1', 'Pasos hasta la H1', '8') + campo(F, 'ap.sf', 'Pasos de la H10 a la meta', '6') + campo(F, 'ap.tq', 'Vallas tocadas', '6 roza, 9 tira', 'text') + campo(F, 'ap.pa', 'Pierna de ataque', 'derecha', 'text'), 'ts-dos')
-  + ['1', '2'].map(k => grupo(k === '1' ? 'Paso de una valla' : 'Paso de otra, al final', campo(F, 'ap.h' + k, 'Qué valla', k === '1' ? '6' : '10') + campo(F, 'ap.e' + k, 'Contacto de ataque (s)', '0,125') + campo(F, 'ap.f' + k, 'Vuelo sobre la valla (s)', '0,330') + campo(F, 'ap.l' + k, 'Contacto de caída (s)', '0,090') + campo(F, 'ap.x' + k, 'Distancia de ataque (m)', '2,15') + campo(F, 'ap.y' + k, 'Distancia de caída (m)', '1,60'), 'ts-dos')).join('')
+const masValla = F => grupo('Pasos y toques', campo(F, 'ap.s1', 'Pasos hasta la H1', '8') + campo(F, 'ap.sf', 'Pasos de la ' + ultV((F.d || {}).prueba) + ' a la meta', '6') + campo(F, 'ap.tq', 'Vallas tocadas', '6 roza, 9 tira', 'text') + campo(F, 'ap.pa', 'Pierna de ataque', 'derecha', 'text'), 'ts-dos')
+  + ['1', '2'].map(k => grupo(k === '1' ? 'Paso de una valla' : 'Paso de otra, al final', campo(F, 'ap.h' + k, 'Qué valla', k === '1' ? /^60/.test((F.d || {}).prueba) ? '2' : '6' : ultV((F.d || {}).prueba).slice(1)) + campo(F, 'ap.e' + k, 'Contacto de ataque (s)', '0,125') + campo(F, 'ap.f' + k, 'Vuelo sobre la valla (s)', '0,330') + campo(F, 'ap.l' + k, 'Contacto de caída (s)', '0,090') + campo(F, 'ap.x' + k, 'Distancia de ataque (m)', '2,15') + campo(F, 'ap.y' + k, 'Distancia de caída (m)', '1,60'), 'ts-dos')).join('')
   + '<p class="ts-ayuda">Ataque: el último contacto antes de la valla. Caída: el primero después. Con el móvil quieto, de lado y a 240 fotogramas por segundo. Las distancias son opcionales: hace falta una marca en el suelo.</p>';
 function masCarrera(F, pasos) {
   const d = F.d, vz = vCorta(F.tipo, d), hay = conAp(d) || (vz && conVl(d)) || num(d.tr) != null || !!d.vid || (!!pasos && (d.p || []).some(v => num(v) > 0));
@@ -1807,5 +1809,5 @@ function marcasUC(L, desde) {
   }
   return o;
 }
-G.TS = { Z: { ZRSIM, ZRSI, ZTC, ZASIM, HORIZ, V1RM }, mejorDe, puntos, TRAMOS, SERIES, VALLAS, propIso, ISO_EJ, desdeIA, rumbo, flecha, densidad, enRecta, windy, meteoCorto, meteoHTML, conMeteo, OMET, mssDe, perfilSalto, sfvOpt, hSalto, potDe, nivel, EXPL, TT, SEC, ORDEN, calc: C, clave, grupo: histGrupo, navG, marcasUC, vista, detalle, informe, nav, form, clic, input, valida, limpia, desde, resumen, nuevoD, CSS, tiempo, fT, fDia, fDiaL, perfilFV, barras, linea, chipEst, serie, curva, compara, nuevaRef, refDesde, NC, ncRefs, ncK, ncNivel, ncTipo, ncRitmo, refSx, PRUEBAS, PRUEBAS_REF, VALLAS_P, esVallas, AF, afBanda, afFranja, afFr, afRefs, afEquiv, afSxDe, hNom };
+G.TS = { Z: { ZRSIM, ZRSI, ZTC, ZASIM, HORIZ, V1RM }, mejorDe, puntos, etV, TRAMOS, SERIES, VALLAS, propIso, ISO_EJ, desdeIA, rumbo, flecha, densidad, enRecta, windy, meteoCorto, meteoHTML, conMeteo, OMET, mssDe, perfilSalto, sfvOpt, hSalto, potDe, nivel, EXPL, TT, SEC, ORDEN, calc: C, clave, grupo: histGrupo, navG, marcasUC, vista, detalle, informe, nav, form, clic, input, valida, limpia, desde, resumen, nuevoD, CSS, tiempo, fT, fDia, fDiaL, perfilFV, barras, linea, chipEst, serie, curva, compara, nuevaRef, refDesde, NC, ncRefs, ncK, ncNivel, ncTipo, ncRitmo, refSx, PRUEBAS, PRUEBAS_REF, VALLAS_P, esVallas, AF, afBanda, afFranja, afFr, afRefs, afEquiv, afSxDe, hNom };
 })(typeof window !== 'undefined' ? window : globalThis);
