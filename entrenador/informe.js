@@ -466,8 +466,8 @@ function mediaDe(Lc, P, quien, nom) {
   if (!F.length) return null; const M = Q.length ? promedia(Q, nom) : Object.assign({ nom, P, ap: null }, ...TXK.map(k => ({ [k]: P.map(() => null) })), ...NUK.map(k => ({ [k]: null })));
   const An = Lc.map(anioC).filter(Boolean); return Object.assign(M, { nom, fin: media(F), sd: desv(F), mejor: Math.min(...F), N: F.length, Np: Q.length, nc: Lc.length, pue: pue.map(media), a0: An.length ? Math.min(...An) : null, a1: An.length ? Math.max(...An) : null });
 }
-// los puntos de paso que más carreras comparten
-function puntosBase(Lc) { const m = {}; Lc.forEach(c => { if (c.P.length > 1) m[c.P.join()] = c.P; }); let b = null; Object.values(m).forEach(P => { let k = 0; Lc.forEach(c => c.filas.forEach(f => { if (alPar(filaC(f, c.P), P)) k++; })); if (!b || k > b.k || (k === b.k && P.length > b.P.length)) b = { k, P }; }); return b && b.k ? b.P : Lc.length ? [Lc[0].P[Lc[0].P.length - 1]] : []; }
+// los puntos de paso que enseñan más parciales entre todas: que una carrera solo tenga el paso por el 350 no esconde los de 50 m de las demás
+function puntosBase(Lc) { const m = {}; Lc.forEach(c => { if (c.P.length > 1) m[c.P.join()] = c.P; }); let b = null; Object.values(m).forEach(P => { let k = 0; Lc.forEach(c => c.filas.forEach(f => { if (alPar(filaC(f, c.P), P)) k++; })); k *= P.length; if (!b || k > b.k || (k === b.k && P.length > b.P.length)) b = { k, P }; }); return b && b.k ? b.P : Lc.length ? [Lc[0].P[Lc[0].P.length - 1]] : []; }
 // o = {prueba, sx, ck, rt, desde, hasta, no (id que no cuenta)}
 const filtraBase = (L, o) => (L || []).filter(c => c.id !== o.no && (!o.prueba || c.prueba === o.prueba) && sxOk(c.sx, o.sx) && (o.ck == null || o.ck === '' || compeK(c.compe) === o.ck) && (!o.rt || rondaT(c.ronda) === o.rt) && (!o.desde || (anioC(c) || 0) >= o.desde) && (!o.hasta || (anioC(c) || 9999) <= o.hasta) && c.filas.some(f => filaC(f, c.P).t[c.P.length - 1] > 0));
 const aniosTx = (a, b) => !a ? '' : a === b ? String(a) : a + '–' + b;
