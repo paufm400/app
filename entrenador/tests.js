@@ -828,7 +828,7 @@ function extraCarrera(d, R, tipo) {   // pasos de las series, contacto y vuelo, 
   if (T.length > 1) o += '<p class="ts-st">Longitud de paso</p>' + linea(T.map(x => ({ l: x.l, v: x.lon })), { titulo: 'Longitud de paso', fmt: v => n(v, 2), suelo: 0 }) + '<p class="ts-st">Frecuencia de paso</p>' + linea(T.map(x => ({ l: x.l, v: x.fre })), { titulo: 'Frecuencia de paso', fmt: v => n(v, 2), suelo: 0 }) + nota('Metros por paso y pasos por segundo en cada parcial.');
   if (conAp(d)) {
     const s = k => { const v = num((d.ap || {})[k]); return v > 0 ? (v > 1 ? v / 1000 : v) : null; }, f = v => v == null ? '—' : n(v, 3), m = (a, b) => { const L = [s(a), s(b)].filter(v => v != null); return L.length ? media(L) : null; };
-    const L = APOYOS.map(([k, t]) => [t, m('c' + k + 'd', 'c' + k + 'i'), m('v' + k + 'd', 'v' + k + 'i')]).filter(q => q[1] != null || q[2] != null);
+    const L = apoyosDe(tipo, d).map(([k, t]) => [t, m('c' + k + 'd', 'c' + k + 'i'), m('v' + k + 'd', 'v' + k + 'i')]).filter(q => q[1] != null || q[2] != null);
     if (L.length) o += '<p class="ts-st">Contacto y vuelo</p><div class="ts-tab ts-t4"><div><span></span><b>Contacto</b><b>Vuelo</b><b>Kuznetsov</b></div>' + L.map(q => '<div><span>' + q[0] + '</span><b>' + f(q[1]) + ' s</b><b>' + f(q[2]) + ' s</b><b>' + (q[1] && q[2] ? n(q[2] / q[1], 2) : '—') + '</b></div>').join('') + '</div>' + nota('Media de las dos piernas. Índice de Kuznetsov = vuelo ÷ contacto.');
   }
   if (num(d.tr) != null) o += nota('Tiempo de reacción: <b>' + n(num(d.tr), 3) + ' s</b>.');
@@ -1692,12 +1692,12 @@ function form(F, opts) {
   return o;
 }
 // opcional en series y competiciones: lo que se saca del vídeo aparte de los tiempos (para el informe)
-const APOYOS = [['1', 'Sin fatiga'], ['2', 'Con fatiga']], conAp = d => !!d.ap && Object.values(d.ap).some(v => num(v) > 0);
+const APOYOS = [['1', 'Sin fatiga'], ['2', 'Con fatiga']], rCorta = (t, d) => (SERIES[t] ? SERIES[t][0] : parseFloat(d.prueba)) <= 110, apoyosDe = (t, d) => rCorta(t, d) ? [['1', 'A velocidad máxima'], ['2', 'Al final']] : APOYOS, conAp = d => !!d.ap && Object.values(d.ap).some(v => num(v) > 0);
 function masCarrera(F, pasos) {
   const d = F.d, hay = conAp(d) || num(d.tr) != null || !!d.vid || (!!pasos && (d.p || []).some(v => num(v) > 0));
   return '<details class="ts-det"' + (hay ? ' open' : '') + '><summary>' + (pasos ? 'Pasos, contacto y vuelo' : 'Contacto y vuelo') + ', reacción y vídeo · opcional</summary>' + pasos
-    + APOYOS.map(([k, t]) => grupo(t + ' (s)', campo(F, 'ap.c' + k + 'd', 'Contacto derecha', '0,118') + campo(F, 'ap.c' + k + 'i', 'Contacto izquierda', '0,120') + campo(F, 'ap.v' + k + 'd', 'Vuelo derecha', '0,145') + campo(F, 'ap.v' + k + 'i', 'Vuelo izquierda', '0,141'), 'ts-dos')).join('')
-    + '<p class="ts-ayuda">Sin fatiga: a mitad de la contrarrecta. Con fatiga: en la recta final. Si solo tienes una pierna, pon esa.</p>'
+    + apoyosDe(F.tipo, d).map(([k, t]) => grupo(t + ' (s)', campo(F, 'ap.c' + k + 'd', 'Contacto derecha', '0,118') + campo(F, 'ap.c' + k + 'i', 'Contacto izquierda', '0,120') + campo(F, 'ap.v' + k + 'd', 'Vuelo derecha', '0,145') + campo(F, 'ap.v' + k + 'i', 'Vuelo izquierda', '0,141'), 'ts-dos')).join('')
+    + '<p class="ts-ayuda">' + (rCorta(F.tipo, d) ? 'A velocidad máxima: donde más rápido va. Al final: en los últimos metros.' : 'Sin fatiga: a mitad de la contrarrecta. Con fatiga: en la recta final.') + ' Si solo tienes una pierna, pon esa.</p>'
     + campo(F, 'tr', 'Tiempo de reacción (s)', '0,150') + campo(F, 'vid', 'Enlace del vídeo', 'https://…', 'url') + '<p class="ts-ayuda">El vídeo no se guarda en la app: aquí va el enlace de donde lo tengas (Google Drive, Google Fotos, iCloud, YouTube oculto).</p></details>';
 }
 function supSis(F) { return grupo('Superficie', ops('sup', SUP, F.d.sup || 'Pista', 'ts-ops2')) + grupo('Medido con', ops('sis', SIS, F.d.sis || 'Freelap', 'ts-ops4')); }
