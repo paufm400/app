@@ -183,7 +183,7 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.67';
+const VERSION='Entrenador v1.68';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -645,7 +645,7 @@ function vAtletas(){const d=R.hoy,L=(R.L||[]).slice().sort((a,b)=>(a.activo===fa
  return o+'</main>'}
 
 // ---------- ficha del atleta: pestañas como en su app ----------
-const FT=[['hoy','Hoy'],['semana','Semana'],['ent','Entrenos'],['tests','Tests'],['antro','Antropometría'],['salud','Salud'],['ritmos','Ritmos'],['datos','Datos']];
+const FT=[['hoy','Hoy'],['semana','Semana'],['ent','Entrenos'],['tests','Tests y competiciones'],['antro','Antropometría'],['salud','Salud'],['ritmos','Ritmos'],['datos','Datos']];
 function fichaNav(x,cur){const np=((R.tests&&R.tests[x.id])||[]).filter(t=>t.est==='pend').length;
  return '<div class="pills" role="group" aria-label="Su perfil">'+FT.filter(([k])=>ftOk(x,k)).map(([k,n])=>'<button class="pill" data-act="ft" data-arg="'+k+'" aria-pressed="'+(cur===k)+'">'+n+(k==='tests'&&np?' <span class="bd" aria-label="'+np+' pendientes">'+np+'</span>':'')+'</button>').join('')+'</div>'}
 function vFicha(){const x=(R.L||[]).find(y=>y.id===R.sel);if(!x){R.vista='atletas';return vAtletas()}
@@ -3199,7 +3199,9 @@ function vista(){if(!R.cfg)return vClave();
  if(R.vista==='aform'&&R.af)return vAForm();
  const v=R.vista==='informe'&&R.inf?vInforme():R.vista==='carr'&&R.carF?vCarr():R.vista==='base'?vBase():R.vista==='carimp'&&R.imp?vCarImp():R.vista==='pista'&&R.pisF&&!R.yo?vPista():R.vista==='lista'&&!R.yo?vLista():R.vista==='lhor'&&!R.yo?vLHor():R.vista==='asis'?vAsis():R.vista==='refs'?vRefs():R.vista==='fic'?vFic():R.vista==='pers'&&!R.yo?vPers():R.vista==='cal'?vCal():R.vista==='docs'?vDocs():R.vista==='gantro'?vGAntro():R.vista==='grupo'?vGrupoT():R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+fab()+tabs()}
 let ultVista='';
-function pintar(){const app=$('app'),cl=R.vista+'|'+R.sel+(R.vista==='ficha'?R.ft+(R.sf?'sf'+R.sf.k:''):'')+(R.vista==='ftests'?TS.clave(R.tv):'')+(R.vista==='tests'?R.tsg.ver+R.tsg.filtro:'')+(R.vista==='fantro'?JSON.stringify(R.av):'')+(R.vista==='tform'&&R.tf?R.tf.tipo:'')+(R.vista==='cal'?R.cv.pest+(R.cv.f?'f':'')+(R.cv.sf?'s':'')+(R.cv.stf?'t':''):'')+(R.vista==='fic'&&R.ff?'ff'+(R.ff.k||R.ff.id||'n'):'')+(R.vista==='lista'?PL.ver:''),y=window.scrollY;app.innerHTML=vista();window.scrollTo(0,cl===ultVista?y:0);ultVista=cl}
+function pintar(){const app=$('app'),cl=R.vista+'|'+R.sel+(R.vista==='ficha'?R.ft+(R.sf?'sf'+R.sf.k:''):'')+(R.vista==='ftests'?TS.clave(R.tv):'')+(R.vista==='tests'?R.tsg.ver+R.tsg.filtro:'')+(R.vista==='fantro'?JSON.stringify(R.av):'')+(R.vista==='tform'&&R.tf?R.tf.tipo:'')+(R.vista==='cal'?R.cv.pest+(R.cv.f?'f':'')+(R.cv.sf?'s':'')+(R.cv.stf?'t':''):'')+(R.vista==='fic'&&R.ff?'ff'+(R.ff.k||R.ff.id||'n'):'')+(R.vista==='lista'?PL.ver:''),y=window.scrollY,fila=()=>app.querySelector('[aria-label="Su perfil"]'),f0=fila(),fx=f0?f0.scrollLeft:0;app.innerHTML=vista();window.scrollTo(0,cl===ultVista?y:0);
+ const f=fila();if(f){f.scrollLeft=fx;const p=f.querySelector('[aria-pressed=true]');if(p&&cl!==ultVista){const a=f.getBoundingClientRect(),b=p.getBoundingClientRect();if(b.left<a.left||b.right>a.right)f.scrollLeft+=b.left-a.left-(a.width-b.width)/2}}   // la pestaña elegida, siempre a la vista
+ ultVista=cl}
 
 // ---------- El asistente (25, 69, 88, 93–95, 118) · almacén 4.5 ----------
 // Tú le hablas o escribes; tu Google quita los nombres y los datos personales y se lo pasa a Claude (API de Anthropic).
