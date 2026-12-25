@@ -183,7 +183,7 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.63';
+const VERSION='Entrenador v1.64';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -1637,7 +1637,7 @@ async function guardaSalE(aid,it,txt){try{const r=await api('g.item',{col:'salud
  catch(e){aviso(e.code==='sinSalud'?'No comparte sus datos de salud':e.code==='accion'?'Pega el almacén 3 en tu Google':'No se ha podido guardar');return false}}
 // ficha › Salud
 function fSalud(x){const L=salAt(x.id),h=R.hoy,d=R.dia||h;
- if(R.yo?!pv(x,'sal'):!conSalud(x))return'<div class="card"><p class="mut">'+(R.yo?'No te comparte su salud.':x.anexo?'Dijo que no a la 2 del anexo 3: no comparte sus datos de salud.':'Cuando responda el anexo 3, aquí verás su salud si la comparte.')+'</p></div>';
+ if(R.yo?!pv(x,'sal'):!(x.anexo&&x.anexo.sal==='si'))return'<div class="card"><p class="mut">'+(R.yo?'No te comparte su salud.':x.anexo?'Dijo que no a la 2 del anexo 3: no comparte sus datos de salud.':'Aún no ha hecho el alta. Cuando firme y diga que sí a la 2 del anexo 3, aquí verás su salud, con lo que hayas importado de tus hojas.')+'</p></div>';
  if(R.sf&&R.sf.at===x.id){const F=R.sf,it=F.id?L.find(y=>y.id===F.id):null;
   return'<div class="card"><h2>'+(F.k==='aho'?'Ahora mismo':'Sus personales')+'</h2>'+(F.pre?'<p class="mut peq">Propuesta desde la isometría: cámbiala si quieres antes de guardarla.</p>':'')+(F.k==='aho'?SL.formAho(it||{},h,{ent:true}):SL.formPer(it||F.pre||{},h))
    +'<div class="fila"><button class="btn sec sp" data-act="sfCancelar">Cancelar</button><button class="btn sp" data-act="sfGuardar">Guardar</button></div><p class="mut">Le sale en su app, en Salud'+(F.k==='per'?' y en Hoy los días que tocan':'')+'.</p></div>'}
@@ -2878,7 +2878,7 @@ function rechazar(aid,iid){const it=itemDe(aid,iid);if(!it)return;const m=prompt
 function corregir(aid,iid,volver){const it=itemDe(aid,iid);if(!it)return;R.tf=TS.desde(it);R.tfAt=aid;R.tfPor=it.por;R.volverTf=volver;R.vista='tform';pintar()}
 function vFAntro(){const x=atDe(R.sel),its=R.an[R.sel],err=R.anErr[R.sel],sal=R.yo?pv(x,'ant'):!!(x.anexo&&x.anexo.sal==='si'),anE=!R.yo||R.yo.rol==='eq';
  let o='<header class="top"><button class="ibtn" data-act="anVolver" aria-label="Volver">‹</button><div class="tx"><small>Antropometría</small><h1>'+esc(x.nombre)+'</h1></div>'+(sal&&anE?'<button class="ibtn" data-act="anNuevo" data-arg="mano" aria-label="Añadir una medición" style="background:var(--pri);color:#fff;border:0">+</button>':'')+'</header><main class="wrap">'+(x.id?fichaNav(x,'antro'):'');
- if(!sal)return o+'<div class="card"><h2>Antropometría</h2><p class="mut">'+(x.anexo?'No comparte sus datos de salud (pregunta 2 del anexo 3): no se guarda su antropometría.':'Aún no ha respondido el anexo 3. Cuando diga que sí a la pregunta 2 (datos de salud), aquí verás y añadirás sus mediciones, con la somatocarta y el perfil de pliegues.')+'</p></div></main>';
+ if(!sal)return o+'<div class="card"><h2>Antropometría</h2><p class="mut">'+(x.anexo?'No comparte sus datos de salud (pregunta 2 del anexo 3): no se guarda su antropometría.':'Aún no ha hecho el alta. Cuando firme y diga que sí a la pregunta 2 del anexo 3 (datos de salud), aquí verás sus mediciones, también las que hayas importado de tus hojas, con la somatocarta y el perfil de pliegues.')+'</p></div></main>';
  if(!its){if(!err&&!R.anCar[R.sel])setTimeout(()=>cargarAntro(R.sel),0);
   return o+(err?'<div class="card"><p>'+(err==='accion'?'Pega el almacén 3 en tu Google.':err==='sinSalud'?'No comparte sus datos de salud.':'No se ha podido cargar. Comprueba la conexión.')+'</p><button class="btn sec" data-act="verAntro" data-arg="'+x.id+'">Reintentar</button></div>':'<p class="mut" style="text-align:center">Cargando sus mediciones…</p>')+'</main>'}
  return o+AN.vista(its,R.av,{quien:'ent',puede:anE,nac:(x.ficha||{}).nac,pid:R.yo?R.yo.id:null})+'</main>'}
@@ -2888,15 +2888,17 @@ const antroOk=x=>x.activo!==false&&altaOk(x)&&(R.yo?pv(x,'ant'):!!(x.anexo&&x.an
 async function cargarAntroGrupo(ids){if(R.ganCar)return;R.ganCar=1;const q=ids.slice();
  const w=async()=>{while(q.length){const id=q.shift();if(R.an[id]!==undefined||R.anCar[id])continue;await cargarAntro(id);if(R.vista==='gantro')pintar()}};
  try{await Promise.all([w(),w(),w()])}finally{R.ganCar=0}if(R.vista==='gantro')pintar()}
+const gaSinAlta=g=>(R.L||[]).filter(x=>x.activo!==false&&!altaOk(x)&&(!g||grupoDe(x)===g)).length;
 function vGAntro(){const G=R.gav,todos=(R.L||[]).filter(antroOk),gs=R.yo?[]:R.eq.grupos.filter(g=>todos.some(x=>grupoDe(x)===g)),g=gs.indexOf(G.g)>=0?G.g:'',L=todos.filter(x=>!g||grupoDe(x)===g);
  let o='<header class="top"><button class="ibtn" data-act="ganVolver" aria-label="Volver">‹</button><div class="tx"><small>'+(R.yo?'Tus atletas':'El grupo')+'</small><h1>Antropometría</h1></div>'+(todos.length?'<button class="ibtn" data-act="ganRe" data-arg="todo" aria-label="Volver a cargar">↻</button>':'')+'</header><main class="wrap">';
  if(!R.L)return o+'<div class="card"><div class="giro"></div></div></main>';
- if(!todos.length)return o+'<div class="card"><p class="mut">'+(R.yo?'Ninguno de tus atletas te deja ver su antropometría.':'Aún no hay ninguno. Salen los que tienen el alta hecha y dicen que sí a la 2 del anexo 3 (datos de salud).')+'</p></div></main>';
+ if(!todos.length)return o+'<div class="card"><p class="mut">'+(R.yo?'Ninguno de tus atletas te deja ver su antropometría.':'Aún no hay ninguno. Salen quienes tienen el alta hecha y dicen que sí a la 2 del anexo 3 (datos de salud).')+'</p></div></main>';
  const falta=L.filter(x=>R.an[x.id]===undefined&&!R.anErr[x.id]&&!R.anCar[x.id]).map(x=>x.id);if(falta.length)setTimeout(()=>cargarAntroGrupo(falta),0);
  o+='<p class="mut" style="margin:0 4px">El sumatorio de pliegues de la última medición de cada uno, su mejor y cuánto ha cambiado en un año. Toca a alguien para ver toda su antropometría.</p>';
  if(gs.length>1)o+='<div class="pills" role="group" aria-label="Grupo"><button class="pill" data-act="gan" data-arg="g:" aria-pressed="'+!g+'">Todos</button>'+gs.map(k=>'<button class="pill" data-act="gan" data-arg="g:'+esc(k)+'" aria-pressed="'+(g===k)+'">'+esc(k)+'</button>').join('')+'</div>';
- o+='<div class="card">'+AN.grupo(L.map(x=>({id:x.id,nombre:x.nombre,sub:[gs.length>1&&!g?grupoDe(x):'',horDe(x)?HORN[horDe(x)]:''].filter(Boolean).join(' · '),nac:(x.ficha||{}).nac,items:R.an[x.id]===undefined?null:R.an[x.id],err:R.anErr[x.id]})),G)+'</div>';
+ o+='<div class="card">'+AN.grupo(L.map(x=>({id:x.id,nombre:x.nombre,sub:[gs.length>1&&!g?grupoDe(x):'',horDe(x)?'turno de '+HORN[horDe(x)]:''].filter(Boolean).join(' · '),nac:(x.ficha||{}).nac,items:R.an[x.id]===undefined?null:R.an[x.id],err:R.anErr[x.id]})),G)+'</div>';
  if(!R.yo){const no=(R.L||[]).filter(x=>x.activo!==false&&altaOk(x)&&!antroOk(x)&&(!g||grupoDe(x)===g)).length;
+  const sin=gaSinAlta(g);if(sin)o+='<div class="card"><p class="mut"><b>'+(sin===1?'Falta 1 atleta':'Faltan '+sin+' atletas')+'.</b> Aún no '+(sin===1?'ha':'han')+' hecho el alta en la app, y la antropometría es un dato de salud: no se enseña hasta que '+(sin===1?'firme y diga':'firmen y digan')+' que sí a la 2 del anexo 3. Las mediciones que hayas importado de tus hojas están guardadas y saldrán solas entonces.</p></div>';
   if(no)o+='<p class="mut peq" style="margin:0 4px">'+no+(no===1?' atleta no comparte':' atletas no comparten')+' sus datos de salud (pregunta 2 del anexo 3): no '+(no===1?'sale':'salen')+' aquí.</p>'}
  return o+'</main>'}
 function aOpts(){return Object.assign({hoy:R.hoy,nac:(atDe(R.afAt).ficha||{}).nac},AN.antesDe(R.an[R.afAt]||[],R.af))}
