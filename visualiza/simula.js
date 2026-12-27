@@ -3,10 +3,20 @@ import * as T from './three.module.min.js';
 import { PRUEBAS, REAC, carrera, lugar } from './carrera.js';
 import { campo, colorRival, liebre, sitios } from './rivales.js';
 import { creaMundo } from './mundo.js';
-import { Atleta } from './atleta.js';
+import { Atleta, entre } from './atleta.js';
 const suave = u => (u = Math.max(0, Math.min(1, u)), u * u * (3 - 2 * u));
 const PIELES = ['#8a5636', '#f0c9a8', '#5a3825', '#d9a57c'], PELOS = ['#1b1512', '#5b3b22', '#1b1512', '#c79a55'];
 export const CAMARAS = [['detras', 'Desde atrás'], ['lado', 'De lado'], ['grada', 'Desde la grada'], ['dron', 'Desde arriba']];
+
+// la salida, en segundos desde «A sus puestos»: se acerca, pasa por delante de los tacos, baja las manos, mete los pies y espera. re: lo que tarda de más cada atleta
+export function prepara(o, tacos, re = 0) {   // o: {s, seg (hasta «Listos» o el disparo), li (segundos desde «Listos», o null)}
+  const en = (p, q, u, m) => { const z = entre(p, q, u); return { x: z.h[0], v: 0, n: 0, q: z, m }; };
+  if (o.li != null) return tacos ? en('tacos', 'listos', o.li / .55 - re * .15, 1) : { x: 0, v: 0, n: 0, q: ['pie', 'pie', 0], m: 0 };
+  const X0 = tacos ? -2.4 : -3, sobra = Math.max(0, o.seg - 8), s = o.s - re - Math.min(3, sobra * .2) - .7, and = tacos ? 2.3 : 2.5, u = Math.max(0, Math.min(1, s / and)), fin = tacos ? -.2 : 0, x = X0 + (fin - X0) * (u < .5 ? u * (.6 + .8 * u) : 1 - (1 - u) * (.6 + .8 * (1 - u)));
+  if (u <= 0) return { x: X0, v: 0, n: 0, q: ['recto', 'recto', 0], m: 0 }; if (u < 1) return { x, v: 1.2, n: (x - X0) / .6, q: null, m: tacos ? suave(u) * .7 : 0 };
+  const w = s - and; if (!tacos) return { x: 0, v: 0, n: 0, q: ['recto', 'pie', w / .7], m: 0 };
+  return w < 1.2 ? en('arriba', 'manos', w / 1.2, .7 + .3 * suave(w / 1.2)) : en('manos', 'tacos', (w - 1.3) / 1.5, 1);
+}
 
 export class Simula {
   constructor(lienzo) {
@@ -22,22 +32,23 @@ export class Simula {
     this.riv = F.map(r => ({ a: nuevo(r.c), c: r.c, C: r.C })); this.sit = null; this.lie = null;
     if (o.p === '800 m') { if (o.est === 'liebre') { const c = [1, 2, 3, 4, 5, 6, 7, 8].find(q => q !== o.calle && !F.some(r => r.c === q)); this.lie = { a: nuevo(c), c, L: o.liebre || 500, z: o.sx === 'H' ? 2.1 : 1.9 }; }
       this.sit = sitios([this.C, ...this.riv.map(r => r.C)], [o.calle, ...this.riv.map(r => r.c)], this.lie); }
-    this.lib.monta(o.p, o.sx, o.calle, !o.rivales); this.suY = null; this.cs = null;
+    this.lib.monta(o.p, o.sx, o.calle, !o.rivales, c => (c === o.calle ? o.pie : c % 2 ? 'D' : 'I') === 'D' ? -1 : 1); this.suY = null; this.cs = null;
   }
   quita(a) { this.E.remove(a.g); a.g.traverse(q => { q.geometry?.dispose(); q.material?.dispose(); }); }
   // dónde está el atleta y cómo, a los t segundos (antes de 0: en los tacos o de pie)
   estado(t) { const [d, v] = this.C.en(Math.max(0, t)); return { t, d, v, fase: this.C.fase(t), valla: this.C.valla(t) }; }
   lado(t, i = 0) { return this.sit ? this.sit(i, t) : 0; }   // metros hacia fuera: 0 tú, 1… los rivales
-  coloca(a, C, calle, t, d, v, lado, fase, orden) {
-    const s = lugar(this.o.p, calle, d, lado), Q = PRUEBAS[this.o.p], pie0 = this.o.pie, n = Math.floor(fase), q = t < REAC ? (Q.tacos ? (orden === 'listos' || t >= 0 ? 'listos' : 'tacos') : 'pie') : 0;
-    const ot = pie0 === 'D' ? 'I' : 'D', pie = C && n > 0 ? C.apoyos[Math.min(n, C.apoyos.length) - 1].pie : n % 2 ? pie0 : ot, va = C ? C.valla(t) : null, erg = Q.tacos ? suave((d + 2) / 30) : suave((d + 9) / 16);
-    a.pon({ fase, pie, v, va, erg, altura: Q.v ? Q.v.h[this.o.sx] : 0, quieto: q });
-    a.g.position.set(s[0], 0, -s[1]); a.g.rotation.order = 'YXZ'; a.g.rotation.y = s[2]; a.g.rotation.x = s[3] ? -Math.min(.13, v * v / 38 / 9.8 * .62) : 0; if (q === 'tacos' || q === 'listos') { a.g.position.x -= Math.cos(s[2]) * .24; a.g.position.z += Math.sin(s[2]) * .24; } return s;
+  coloca(a, C, calle, t, d, v, lado, fase, orden, re = 0) {
+    const s = lugar(this.o.p, calle, d, lado), Q = PRUEBAS[this.o.p], pie0 = this.o.pie, n = Math.floor(fase), p = t < REAC ? prepara(t >= 0 || !orden ? { li: 9 } : orden, Q.tacos, re) : null, bl = t < .7 ? 1 - Math.exp(-this.dtp / (t < REAC ? .09 : .045)) : 1; if (p && p.v) { fase = p.n; v = p.v; }
+    const ot = pie0 === 'D' ? 'I' : 'D', pie = p && p.v ? (Math.floor(p.n) % 2 ? pie0 : ot) : C && n > 0 ? C.apoyos[Math.min(n, C.apoyos.length) - 1].pie : n % 2 ? pie0 : ot, va = C ? C.valla(t) : null, erg = p ? 1 : Q.tacos ? suave((d + 2) / 30) : suave((d + 9) / 16);
+    a.pon({ fase, pie, v, va, erg, altura: Q.v ? Q.v.h[this.o.sx] : 0, quieto: p && p.q, blando: this.salta ? 1 : bl });
+    a.g.position.set(s[0], 0, -s[1]); a.g.rotation.order = 'YXZ'; a.g.rotation.y = s[2]; a.g.rotation.x = s[3] ? -Math.min(.13, v * v / 38 / 9.8 * .62) : 0; const x = p ? p.x : Q.tacos ? -.35 * Math.max(0, 1 - d / 1.8) : 0; if (x) { a.g.position.x += Math.cos(s[2]) * x; a.g.position.z -= Math.sin(s[2]) * x; } if (p) this.mir = p.m; return s;
   }
   pon(t, orden) {
-    const S = this.S = this.estado(t), o = this.o; S.s = this.coloca(this.yo, this.C, o.calle, t, S.d, S.v, S.la = this.lado(t), S.fase, orden);
-    this.riv.forEach((r, i) => { const [d, v] = r.C.en(Math.max(0, t)); r.d = d; this.coloca(r.a, r.C, r.c, t, d, v, this.lado(t, i + 1), r.C.fase(t), orden); });
-    const L = this.lie; if (L) { const q = liebre(L.L, S.d); L.a.g.visible = q.hay; this.coloca(L.a, null, L.c, t, q.d, S.v, this.lado(t, this.riv.length + 1), t < REAC ? 0 : q.d / L.z + .37, orden); }
+    const ah = performance.now(); this.salta = !this.tu || ah - this.tu > 400 || (orden && orden.ini); this.dtp = Math.min(.1, (ah - (this.tu || ah)) / 1000); this.tu = ah;
+    const S = this.S = this.estado(t), o = this.o; S.s = this.coloca(this.yo, this.C, o.calle, t, S.d, S.v, S.la = this.lado(t), S.fase, orden); S.mir = this.mir;
+    this.riv.forEach((r, i) => { const [d, v] = r.C.en(Math.max(0, t)); r.d = d; this.coloca(r.a, r.C, r.c, t, d, v, this.lado(t, i + 1), r.C.fase(t), orden, .15 + ((r.c * 37) % 10) * .1); });
+    const L = this.lie; if (L) { const q = liebre(L.L, S.d); L.a.g.visible = q.hay; this.coloca(L.a, null, L.c, t, q.d, S.v, this.lado(t, this.riv.length + 1), t < REAC ? 0 : q.d / L.z + .37, orden, .3); }
     this.lib.sigue(S.s[0], S.s[1]); this.lib.pasa(performance.now() / 1000); return S;
   }
   camaras(dt) {
@@ -46,7 +57,7 @@ export class Simula {
     // ojos: la cabeza sube y baja menos que el cuerpo
     const base = g.position, h = ojo.y; this.suY = this.suY == null || dt > .2 || dt <= 0 ? h : this.suY + (h - this.suY) * Math.min(1, dt * (S.valla ? 26 : 7)); const c = this.cO, f = ojo.clone().sub(base).dot(ade); c.position.copy(base).addScaledVector(ade, f - .03); c.position.y = this.suY * .55 + h * .45;
     const bal = S.v > .5 && !S.valla ? Math.sin(S.fase * Math.PI) * .014 : 0; c.position.addScaledVector(der, bal);
-    const lev = Q.tacos ? suave(S.d / 32) : 1, le = qui ? (Q.tacos ? 1.5 : 16) : 1.5 + 24 * lev, m = lugar(o.p, o.calle, S.d + le + .8, S.la), pt = new T.Vector3(m[0], qui && Q.tacos ? 0 : .15 + lev * 1.05, -m[1]); c.up.copy(up); c.lookAt(pt);
+    const lev = Q.tacos ? suave(S.d / 32) : 1, mi0 = qui ? 1 - (Q.tacos ? S.mir : 0) : 0, le = qui ? 1.5 + 15 * mi0 : 1.5 + 24 * lev, m = lugar(o.p, o.calle, S.d + le + .8, S.la), pt = new T.Vector3(m[0], qui ? 1.2 * mi0 : .15 + lev * 1.05, -m[1]); c.up.copy(up); c.lookAt(pt);
     c.rotateY(this.mira[0]); c.rotateX(this.mira[1]); if (S.s[3]) c.rotateZ(Math.min(.075, S.v * S.v / 38 / 9.8 * .36)); c.fov = 66 + Math.min(9, S.v) * 1.2;
     // desde fuera
     const k = this.cF, p = base.clone(), cen = p.clone().setY(1.05 * e); let pos, fov = 42, mi = cen; const v = Math.min(1, S.v / 7);

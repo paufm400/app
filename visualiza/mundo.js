@@ -81,11 +81,11 @@ export function creaMundo(lib) {
 
   // lo que cambia con la prueba: salidas, tacos y vallas
   const mBlanca = new T.MeshLambertMaterial({ color: '#fff' }), mNegra = new T.MeshLambertMaterial({ color: '#20243a' }), mTaco = new T.MeshLambertMaterial({ color: '#e8503a' });
-  lib.monta = (p, sx, miCalle, solo) => {
+  lib.monta = (p, sx, miCalle, solo, lado = () => 1) => {
     pinta.traverse(o => o.geometry && o.geometry.dispose()); pinta.clear(); const Q = PRUEBAS[p], L = [], N = [], V = [];
     const raya = (r0, r1, x, y, a, w) => { const g = new T.PlaneGeometry(w, r1 - r0); g.rotateZ(a); g.rotateX(-Math.PI / 2); g.translate(x, 0, -y); return g; };
     for (let c = 1; c <= 8; c++) { const s = lugar(p, c, 0), cen = RI + (c - .5) * ANC, k = cen - (RI + ANC * (c - 1) + .52), q = lugar(p, c, 0, k); L.push(raya(0, ANC, q[0], q[1], q[2], .05)); if (!Q.recta || true) { const n = lugar(p, c, 2.2, k); N.push(cifra(c, n[0], n[1], n[2])); }
-      if (Q.tacos && (!solo || c === miCalle)) { const g = new T.Group(); for (const [x, z] of [[-.55, .1], [-.8, -.1]]) { const b = new T.Mesh(new T.BoxGeometry(.13, .14, .11), mTaco); b.position.set(x, .08, z); b.rotation.z = -.6; g.add(b); } const r = new T.Mesh(new T.BoxGeometry(.8, .04, .06), mNegra); r.position.set(-.62, .03, 0); g.add(r); g.position.copy(v3(s[0], s[1])); g.rotation.y = s[2]; pinta.add(g); }
+      if (Q.tacos && (!solo || c === miCalle)) { const g = new T.Group(); for (const [x, z] of [[-.55, .1], [-.8, -.1]]) { const b = new T.Mesh(new T.BoxGeometry(.13, .14, .11), mTaco); b.position.set(x - .1, .08, z * lado(c)); b.rotation.z = -.6; g.add(b); } const r = new T.Mesh(new T.BoxGeometry(.8, .04, .06), mNegra); r.position.set(-.62, .03, 0); g.add(r); g.position.copy(v3(s[0], s[1])); g.rotation.y = s[2]; pinta.add(g); }
       if (Q.v) for (let i = 0; i < 10; i++) { const h = lugar(p, c, Q.v.d1 + i * Q.v.dv, k); V.push([h, i]); } }
     const a = new T.Mesh(une(L), mBl); a.renderOrder = cSal; const b = new T.Mesh(une(N), mNum); b.renderOrder = cSal; pinta.add(a, b);
     if (V.length) { const h = Q.v.h[sx], n = V.length, q = new T.Matrix4(), r = new T.Quaternion(), Y = new T.Vector3(0, 1, 0), e = new T.Vector3(1, 1, 1), po = new T.Vector3(), pone = (g, m, L) => { const I = new T.InstancedMesh(g, m, n * L.length); let k = 0; V.forEach(([s]) => L.forEach(l => { r.setFromAxisAngle(Y, s[2]); po.set(l[0], l[1], l[2]).applyQuaternion(r).add(v3(s[0], s[1])); q.compose(po, r, e); I.setMatrixAt(k++, q); })); I.castShadow = true; I.frustumCulled = false; pinta.add(I); };
