@@ -1,5 +1,5 @@
 {
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 const $ = i => document.getElementById(i), ahora = () => performance.now(), espera = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const seg = (ms, d = 3) => (ms / 1000).toFixed(d).replace('.', ','); // coma decimal
@@ -13,7 +13,7 @@ const CLAVE = 'salida-y-crono-1';
 const nuevo = () => ({ atletas: [], act: '', res: [], ent: [], aj: {} });
 let D = nuevo();
 try { D = { ...D, ...JSON.parse(localStorage.getItem(CLAVE) || '{}') }; } catch (e) {}
-const A = D.aj = { antes: '10', puestos: '15', espera: 'normal', sonido: 'pistola', nula: '100', sens: 'media', altavoz: {}, retardo: {}, msens: 'media', dist: 30, juego: 'limpia', resp: 'tocar', reps: 5, tam: 20, modo: 'tocar', seg: 30, ...D.aj };
+const A = D.aj = { antes: '10', puestos: '15', espera: 'normal', sonido: 'pistola', nula: '100', sens: 'media', altavoz: {}, retardo: {}, msens: 'media', dist: 30, juego: 'limpia', resp: 'tocar', reps: 5, tam: 20, modo: 'tocar', seg: 30, rv: 10, rm: 8, rvista: 'sitio', rlado: 'izq', rresp: 'tocar', rsens: 'media', rdesc: '3', rvoz: 'si', rn: 5, ...D.aj };
 const alDia = () => D.ent.forEach(e => { if (e.j === 'luces' && e.r === 'tocar') e.r = '30'; }); if (A.juego === 'baja') A.juego = 'limpia'; alDia(); // antes de la 0.3 siempre duraba 30 s
 const guarda = () => { try { localStorage.setItem(CLAVE, JSON.stringify(D)); } catch (e) { avisa('Este navegador no deja guardar los datos.'); } };
 const atleta = id => (D.atletas.find(a => a.id === id) || {}).n || 'Sin nombre';
@@ -52,7 +52,7 @@ const ult = ms => { const t = ahora() - ms; return mov.filter(s => s.t >= t); };
 function pestana(p) {
   document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === p));
   for (const x of ['salida', 'meta', 'entrenar', 'marcas']) $('p-' + x).hidden = x !== p;
-  if (p === 'marcas') pintaMarcas(); if (p === 'entrenar') $('equien').textContent = 'Entrena: ' + atleta(D.act);
+  if (p === 'marcas') pintaMarcas(); if (p === 'entrenar' && A.juego === 'relevo') pintaRelevo(); if (p === 'entrenar') $('equien').textContent = 'Entrena: ' + atleta(D.act);
   scrollTo(0, 0);
 }
 $('nav').onclick = e => { const b = e.target.closest('button'); if (b) pestana(b.dataset.p); };
@@ -85,7 +85,7 @@ function linea(id, pts, f, vacio, ref) { // pts: {x: rótulo, y}
 }
 function barras(id, pts, f) { // pts: {x, y, mal}
   const s = $(id), W = s.clientWidth || 340, H = 220; s.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  const ys = pts.filter(p => p.y != null).map(p => p.y); if (!ys.length) return s.innerHTML = '';
+  s.style.height = ''; const ys = pts.filter(p => p.y != null).map(p => p.y); if (!ys.length) return s.innerHTML = '';
   const [a, b] = ejeY(ys), w = W / pts.length, Y = v => 24 + (H - 54) * (1 - (v - a) / (b - a));
   s.innerHTML = `<path d="M0 ${H - 30}H${W}" stroke="var(--raya)"/>` + pts.map((p, i) => { const x = i * w + w / 2, an = Math.min(44, w * .66); return (p.y == null ? `<text class="s" x="${x}" y="${H - 38}" text-anchor="middle" font-size="12">${p.mal}</text>` : `<rect x="${x - an / 2}" y="${Y(p.y)}" width="${an}" height="${H - 30 - Y(p.y)}" fill="var(--pista)"/><text x="${x}" y="${Y(p.y) - 7}" text-anchor="middle">${f(p.y)}</text>`) + `<text class="s" x="${x}" y="${H - 11}" text-anchor="middle">${p.x}</text>`; }).join('');
 }
@@ -201,6 +201,7 @@ let vivoT; $('ver').onclick = async () => {
 /* ---------- Móvil de los tacos: conexión ---------- */
 let hostOn = false, cod;
 function abreHost() {
+  relFuera();
   cod = String(Math.floor(azar(100000, 999999))); hostOn = true; metas.clear(); $('hcon').hidden = false; $('habre').hidden = $('hsin').hidden = true;
   $('codigo').textContent = cod; despierta();
   if (Enlace.enClaude) { $('qr').hidden = true; $('hinst').textContent = 'En el otro móvil abre esta misma página con tu cuenta de Claude, entra en «Meta» y escribe el código.'; }
@@ -246,7 +247,7 @@ const pintaDist = () => $('dist').querySelectorAll('button').forEach(b => b.setA
 $('dist').onclick = e => { const b = e.target.closest('button'); if (b) { A.dist = +b.dataset.d; guarda(); pintaDist(); ping(); } };
 function conecta(c) {
   c = c.replace(/\D/g, ''); if (c.length !== 6) return $('mest').textContent = 'El código tiene 6 cifras.';
-  if (hostOn) $('hcierra').click();
+  if (hostOn) $('hcierra').click(); relFuera();
   metaOn = true; epH = ''; rel.vacia(); runM = null; pings = 0; $('mcod').value = c; despierta();
   Enlace.abre('meta', c, deSalida, (e, t) => { $('mest').textContent = t || 'Conectado. Ajustando relojes…'; if (e === 'abierta') { pings = 0; $('mdesc').hidden = true; $('mcone').hidden = false; } });
 }
@@ -347,7 +348,7 @@ const mueve = d => { const e = $('fpos'); e.value = +e.value + d; pintaFoto(+e.v
 $('fok').onclick = () => { if (!revC) return; revC.tl = revC.nt; apunta(revC); avisa('Tiempo guardado.'); pintaFoto(+$('fpos').value, true); };
 $('fno').onclick = () => { if (!revC) return; revC.borra = true; apunta(revC); $('rev').hidden = true; $('mtiempo').textContent = '0,00'; pintaMeta(); };
 
-document.addEventListener('visibilitychange', () => { if (document.hidden) { para('Parada: la pantalla se ha apagado o has cambiado de app.'); return; } ep++; rel.vacia(); pings = 0; if (metaOn || hostOn) despierta(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!J.hidden && A.juego === 'relevo') { $('jsal').click(); avisa('Parado: la pantalla se ha apagado o has cambiado de app.'); } para('Parada: la pantalla se ha apagado o has cambiado de app.'); return; } ep++; rel.vacia(); relC.vacia(); pings = 0; if (metaOn || hostOn || relOn || cuerpoOn) despierta(); });
 
 /* ---------- Juegos ---------- */
 const JUEGOS = [
@@ -356,23 +357,25 @@ const JUEGOS = [
   { id: 'pistola', n: 'Solo la pistola', d: 'Suenan otras cosas para engañarte. Responde solo al disparo.' },
   { id: 'luz', n: 'Pantalla verde', d: 'Sin sonido: sal cuando la pantalla cambie de color.' },
   { id: 'luces', n: 'Caza luces', d: 'Toca la luz que se enciende, de 10 segundos a un minuto. Verás si pierdes atención.' },
+  { id: 'relevo', n: 'Salida del 4×100', d: 'Tu compañero viene corriendo. Arranca cuando pase por la marca del suelo.', c: 'relevo' },
   { id: 'schulte', n: 'Tabla de Schulte', d: 'Números desordenados. Tócalos en orden, del 1 al último.', c: 'orden' },
   { id: 'mezcla', n: 'Números y letras', d: 'Toca 1, A, 2, B, 3, C… Los colores cambian para despistarte.', c: 'orden' },
   { id: 'colores', n: 'Dos colores', d: 'Toca rojo 1, azul 1, rojo 2, azul 2… sin confundir el color.', c: 'orden' },
   { id: 'stroop', n: 'Tinta o palabra (Stroop)', d: 'Di el color de la tinta, no lo que pone. ROJO en azul es azul.', c: 'stroop' }];
 const deConc = j => (JUEGOS.find(x => x.id === j) || {}).c;
-const claveR = j => j === 'luces' ? String(A.seg) : j === 'stroop' ? A.modo + A.tam : deConc(j) ? String(A.tam) : A.resp; // qué series se comparan entre sí
+const apart = j => { const c = deConc(j); return c === 'relevo' ? 'rel' : c ? 'con' : 'rea'; }, medAbs = v => Nucleo.media(v.map(Math.abs));
+const claveR = j => j === 'relevo' ? A.rresp : j === 'luces' ? String(A.seg) : j === 'stroop' ? A.modo + A.tam : deConc(j) ? String(A.tam) : A.resp; // qué series se comparan entre sí
 const MODO = { tocar: ['Tocar el color', 'Toca abajo el color de la tinta.'], voz: ['En voz alta', 'Di en voz alta el color de la tinta y toca «Bien» o «Fallo». Puede hacerlo otra persona.'] };
 const RESP = { tocar: ['Tocar', 'Toca la pantalla en cuanto suene.'], soltar: ['Soltar', 'Deja el dedo apoyado, como la mano en la línea, y levántalo en cuanto suene.'], mover: ['Mover', 'Sujeta el móvil en la mano o en la cintura, quieto, y arranca en cuanto suene.'] };
 const cita = (k, corta) => { const e = Estudios[k], u = 'https://doi.org/' + e[4]; return corta ? `<a href="${u}" target="_blank" rel="noopener">${e[0]}, ${e[1]}</a>` : `<li>${e[0]} (${e[1]}). ${e[2]}. <i>${e[3]}</i>. <a href="${u}" target="_blank" rel="noopener">doi.org/${e[4]}</a></li>`; };
 $('blista').innerHTML = Object.keys(Estudios).sort((a, b) => Estudios[a][0].localeCompare(Estudios[b][0], 'es')).map(k => cita(k)).join('');
 const ficha = j => { const f = Fichas[j]; return `<div class="ficha"><h3>Objetivo</h3><p>${f.obj}</p><h3>Para qué sirve</h3><p>${f.sirve}</p><h3>Qué dicen los estudios</h3><p>${f.dicen} (${f.ref.map(k => cita(k, true)).join('; ')})</p></div>`; };
-const APART = { rea: 'Tiempo de reacción', con: 'Concentración' };
-segm('japart', Object.entries(APART), deConc(A.juego) ? 'con' : 'rea', v => { A.juego = v === 'con' ? 'schulte' : 'limpia'; pintaJuegos(); });
+const APART = { rea: 'Tiempo de reacción', con: 'Concentración', rel: 'Relevo 4×100' };
+segm('japart', Object.entries(APART), apart(A.juego), v => { A.juego = { con: 'schulte', rel: 'relevo', rea: 'limpia' }[v]; pintaJuegos(); });
 function pintaJuegos() {
-  const ap = deConc(A.juego) ? 'con' : 'rea'; $('jtit').textContent = 'Juegos de ' + APART[ap].toLowerCase();
-  $('jlista').innerHTML = JUEGOS.filter(j => !!j.c === (ap === 'con')).map(j => { const s = D.ent.filter(e => e.a === D.act && e.j === j.id && e.r === claveR(j.id)); const b = s.length ? j.id === 'luces' ? Math.max(...s.map(e => e.pts)) + ' luces' : j.c === 'orden' ? seg(Math.min(...s.map(e => e.pts)), 1) + ' s' : j.c ? seg(Math.min(...s.map(e => Nucleo.media(e.ts)))) : seg(Math.min(...s.flatMap(e => e.ts))) : ''; return `<button data-j="${j.id}" aria-pressed="${A.juego === j.id}"><b>${j.n}</b><span>${j.d}</span><em class="num">${b}</em></button>${A.juego === j.id ? ficha(j.id) : ''}`; }).join('');
-  const con = deConc(A.juego); $('jresp').hidden = A.juego === 'luces' || !!con; $('jconc').hidden = !con; $('jdur').hidden = A.juego !== 'luces'; $('jvoz').hidden = con !== 'stroop'; $('jmt').textContent = MODO[A.modo][1]; $('jrt').textContent = RESP[A.resp][1];
+  const ap = apart(A.juego); $('jtit').textContent = ap === 'rel' ? APART.rel : 'Juegos de ' + APART[ap].toLowerCase();
+  $('jlista').innerHTML = JUEGOS.filter(j => apart(j.id) === ap).map(j => { const s = D.ent.filter(e => e.a === D.act && e.j === j.id && e.r === claveR(j.id)); const b = s.length ? j.id === 'luces' ? Math.max(...s.map(e => e.pts)) + ' luces' : j.c === 'relevo' ? '±' + seg(Math.min(...s.map(e => medAbs(e.ts)))) : j.c === 'orden' ? seg(Math.min(...s.map(e => e.pts)), 1) + ' s' : j.c ? seg(Math.min(...s.map(e => Nucleo.media(e.ts)))) : seg(Math.min(...s.flatMap(e => e.ts))) : ''; return `<button data-j="${j.id}" aria-pressed="${A.juego === j.id}"><b>${j.n}</b><span>${j.d}</span><em class="num">${b}</em></button>${A.juego === j.id ? ficha(j.id) : ''}`; }).join('');
+  const con = deConc(A.juego); $('jresp').hidden = A.juego === 'luces' || !!con; $('jrel').hidden = con !== 'relevo'; $('jconc').hidden = !con || con === 'relevo'; if (con === 'relevo') pintaRelevo(); $('jdur').hidden = A.juego !== 'luces'; $('jvoz').hidden = con !== 'stroop'; $('jmt').textContent = MODO[A.modo][1]; $('jrt').textContent = RESP[A.resp][1];
 }
 $('jlista').onclick = e => { const b = e.target.closest('button'); if (b) { A.juego = b.dataset.j; guarda(); pintaJuegos(); } };
 segm('jr', Object.entries(RESP).map(([k, v]) => [k, v[0]]), A.resp, v => { A.resp = v; pintaJuegos(); });
@@ -380,14 +383,15 @@ segm('jn', [[5, '5'], [10, '10'], [15, '15']], A.reps, v => A.reps = +v);
 segm('jseg', [[10, '10 s'], [20, '20 s'], [30, '30 s'], [40, '40 s'], [50, '50 s'], [60, '1 min']], A.seg, v => { A.seg = +v; pintaJuegos(); });
 segm('jtam', [[10, '10'], [20, '20'], [30, '30']], A.tam, v => { A.tam = +v; pintaJuegos(); });
 segm('jmodo', Object.entries(MODO).map(([k, v]) => [k, v[0]]), A.modo, v => { A.modo = v; pintaJuegos(); });
-let alTocar = null; const baraja = a => { for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
+let alTocar = null, alSoltar = null; const baraja = a => { for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
 let jv = 0, abajo = false, tResp = null, luzOn = null, toqueMal = 0;
 const J = $('juego'), centro = (g, p = '') => $('jcent').innerHTML = `<div class="num">${g}</div><div>${p}</div>`;
-J.onpointerdown = e => { if (e.target.id === 'jsal') return; e.preventDefault(); if (alTocar) return alTocar(e.target, horaEv(e)); abajo = true; if (luzOn) { if (e.target === luzOn.el) { luzOn.fin(horaEv(e)); } else if (e.target.closest('#luces')) toqueMal++; return; } if (A.resp === 'tocar') tResp ??= horaEv(e); };
-const sube = e => { if (!abajo) return; abajo = false; if (A.resp === 'soltar') tResp ??= horaEv(e); }; addEventListener('pointerup', sube); addEventListener('pointercancel', sube);
+J.onpointerdown = e => { if (e.target.id === 'jsal' || !e.isPrimary && e.pointerType) return; e.preventDefault(); if (alTocar) return alTocar(e.target, horaEv(e)); abajo = true; if (luzOn) { if (e.target === luzOn.el) { luzOn.fin(horaEv(e)); } else if (e.target.closest('#luces')) toqueMal++; return; } if (A.resp === 'tocar') tResp ??= horaEv(e); };
+const sube = e => { if (alSoltar) return alSoltar(horaEv(e)); if (!abajo) return; abajo = false; if (A.resp === 'soltar') tResp ??= horaEv(e); }; addEventListener('pointerup', sube); addEventListener('pointercancel', sube);
 J.oncontextmenu = e => e.preventDefault(); J.addEventListener('touchstart', e => { if (e.target.id !== 'jsal') e.preventDefault(); }, { passive: false });
-$('jsal').onclick = () => { jv++; alTocar = null; J.hidden = true; Sonido.calla(); };
+$('jsal').onclick = () => { jv++; alTocar = alSoltar = null; J.hidden = true; Sonido.calla(); };
 $('jugar').onclick = async () => {
+  if (A.juego === 'relevo') return corre4x100();
   const v = ++jv, j = A.juego, dur = +A.seg, con = deConc(j), r = con ? claveR(j) : j === 'luces' ? 'tocar' : A.resp; Sonido.abre(); despierta();
   if (r === 'mover' && !await activaMov()) return avisa(SINMOV);
   J.hidden = false; J.className = ''; $('jprog').textContent = ''; $('jfin').hidden = true; $('jpie').textContent = '';
@@ -502,10 +506,138 @@ function finJuego(j, r, ts, nulas, pts, reps) {
   $('jfx').textContent = reps.length > 8 && innerWidth < 600 ? 'En milésimas de segundo.' : 'En segundos.'; pintaJuegos(); $('jfin').scrollIntoView({ block: 'start' });
 }
 
+/* ---------- Relevo 4×100 ---------- */
+const RRESP = { tocar: ['Tocar', 'Toca la pantalla cuando el compañero esté justo encima de la marca.'], soltar: ['Soltar', 'Deja el dedo apoyado y levántalo cuando esté justo encima de la marca.'], mover: ['Mover este móvil', 'Con el móvil en la mano, mira la pantalla y arranca de verdad cuando esté encima de la marca.'], otro: ['Con otro móvil', 'Arranca de verdad mirando una pantalla fija, con el otro móvil en la cintura.'] };
+const RVISTA = { sitio: ['Desde tu sitio', 'Le ves venir de frente, como cuando esperas en la zona. La marca está en tu calle.'], lado: ['Desde la marca', 'Le ves pasar de lado, como si estuvieras de pie junto a la marca. Es más fácil: va bien para empezar.'] };
+const RSENS = { alta: 2.5, media: 4, baja: 6.5 };
+const coma = (n, d) => n.toFixed(d).replace('.', ','), cmTxt = n => Math.round(Math.abs(n)) + ' cm';
+segm('rvista', Object.entries(RVISTA).map(([k, v]) => [k, v[0]]), A.rvista, v => { A.rvista = v; pintaRelevo(); });
+segm('rlado', [['izq', 'Izquierda'], ['der', 'Derecha']], A.rlado, v => { A.rlado = v; pintaRelevo(); });
+segm('rresp', Object.entries(RRESP).map(([k, v]) => [k, v[0]]), A.rresp, v => { A.rresp = v; if ((v === 'mover' || v === 'otro') && +A.rdesc < 10) $('rdesc').value = A.rdesc = '10'; pintaJuegos(); });
+segm('rsens', [['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']], A.rsens, v => { A.rsens = v; arr.u = RSENS[v]; });
+segm('rn', [[5, '5'], [10, '10'], [15, '15']], A.rn, v => A.rn = +v);
+for (const [i, k] of [['rdesc', 'rdesc'], ['rvoz', 'rvoz']]) { $(i).value = A[k]; $(i).onchange = () => { A[k] = $(i).value; guarda(); }; }
+const ponV = n => { if (isFinite(n)) A.rv = Math.round(Math.max(4, Math.min(13, n)) * 100) / 100; else avisa('Escribe un número, por ejemplo 9,5.'); guarda(); pintaRelevo(); };
+const ponM = n => { if (isFinite(n)) A.rm = Math.round(Math.max(3, Math.min(15, n)) * 100) / 100; else avisa('Escribe un número, por ejemplo 7,5.'); guarda(); pintaRelevo(); };
+const leeN = i => { const x = $(i).value.trim().replace(',', '.'); return x === '' ? NaN : +x; };
+$('rv').onchange = () => ponV(leeN('rv')); $('rt').onchange = () => { const t = leeN('rt'); ponV(t > 0 ? 10 / t : NaN); }; $('rm').onchange = () => ponM(leeN('rm'));
+$('jrel').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v) ponV(Math.round((A.rv + .1 * b.dataset.v) * 10) / 10); if (b.dataset.m) ponM(A.rm + .25 * b.dataset.m); });
+function lienzo(c) { const W = c.clientWidth, H = c.clientHeight, k = Math.min(2, devicePixelRatio || 1); if (c.width !== Math.round(W * k) || c.height !== Math.round(H * k)) { c.width = Math.round(W * k); c.height = Math.round(H * k); } const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); return [g, W, H]; }
+function pintaRelevo() {
+  const v = +A.rv; $('rv').value = coma(v, v * 10 % 1 ? 2 : 1); $('rt').value = coma(10 / v, 2); $('rm').value = coma(+A.rm, 2);
+  $('rkm').textContent = `${coma(v * 3.6, 1)} km/h. Cada 0,01 s de error son ${Math.round(v)} cm.`; $('rvt').textContent = RVISTA[A.rvista][1]; $('rrt').textContent = RRESP[A.rresp][1];
+  $('rotro').hidden = A.rresp !== 'otro'; $('rsensc').hidden = A.rresp !== 'otro' && A.rresp !== 'mover';
+  if ($('rprev').clientWidth) Relevo.escena(...lienzo($('rprev')), { vista: A.rvista, lado: A.rlado, marca: +A.rm, v, s: -3, hay: true });
+}
+
+/* El móvil que enseña al compañero espera al del cuerpo */
+const arr = new Nucleo.Arranque(RSENS[A.rsens]); let relOn = false, cuerpo = null, movs = [];
+function relFuera() { if (relOn) { relOn = false; cuerpo = null; Enlace.cierra(); $('rcon').hidden = true; $('rabre').hidden = false; } }
+function abreRel() {
+  if (hostOn) $('hcierra').click(); if (metaOn) { metaOn = false; $('mdesc').hidden = false; $('mcone').hidden = true; $('mest').textContent = ''; }
+  const c = String(Math.floor(azar(100000, 999999))); relOn = true; cuerpo = null; movs = []; despierta(); $('rabre').hidden = true; $('rcon').hidden = false; $('rcod').textContent = c;
+  if (Enlace.enClaude) $('rqr').hidden = true; else { const q = qrcode(0, 'M'); q.addData(location.href.split('#')[0] + '#cuerpo-' + c); q.make(); $('rqr').innerHTML = q.createSvgTag({ scalable: true, margin: 0 }); $('rqr').firstChild.style = 'width:170px;height:170px;background:#fff;padding:8px;border-radius:8px;display:block'; }
+  Enlace.abre('salida', c, m => {
+    const b = ahora(); if (!relOn) return; if (m.t === 'codigo-usado') return abreRel();
+    if (m.t === 'cping') { cuerpo = { de: m.de, v: b, on: !!m.on, q: +m.q || 0, err: m.err }; Enlace.envia({ t: 'pong', para: m.de, a: m.a, b, c: ahora(), ep: epoca + ep, u: RSENS[A.rsens] }); }
+    if (m.t === 'arranque' && typeof m.h === 'number' && isFinite(m.h)) { Enlace.envia({ t: 'ok', para: m.de, n: m.n }); if (!movs.some(x => x.n === m.n && x.de === m.de)) movs.push({ n: m.n, de: m.de, h: m.h }); if (movs.length > 50) movs.shift(); }
+  }, (e, t) => { if (!cuerpo) $('rest').textContent = t || 'Esperando al otro móvil…'; });
+}
+$('rabre').onclick = abreRel;
+const hayCuerpo = () => cuerpo && ahora() - cuerpo.v < 2500;
+setInterval(() => { if (relOn && cuerpo) $('rest').textContent = !hayCuerpo() ? 'Sin señal del móvil del cuerpo.' : !cuerpo.on ? 'Conectado. Pulsa «Activar el movimiento» en el otro móvil.' : cuerpo.err == null ? 'Conectado. Ajustando relojes…' : `Listo. Relojes igualados a ±${Math.max(1, Math.round(cuerpo.err))} ms.`; }, 500);
+
+/* El móvil del cuerpo: nota el arranque y manda la hora, en el reloj del otro */
+const relC = new Nucleo.Relojes(), arrC = new Nucleo.Arranque(); let cuerpoOn = false, cMov = false, epC = '', nC = 0, cola = [], leido = 0, tC, eC = '';
+const nuevas = () => { const r = mov.filter(s => s.t > leido); if (r.length) leido = r[r.length - 1].t; return r; };
+function abreCuerpo(c) {
+  c = c.replace(/\D/g, ''); if (c.length !== 6) return avisa('El código tiene 6 cifras.'); if (hostOn) $('hcierra').click(); metaOn = false; relFuera();
+  cuerpoOn = true; cMov = false; epC = ''; nC = 0; cola = []; relC.vacia(); $('cuerpo').hidden = false; $('cact').hidden = false; $('cnum').textContent = ''; $('cest').textContent = 'Conectando…'; let k = 0;
+  Enlace.abre('meta', c, m => {
+    const d = ahora(); if (m.t === 'ok') cola = cola.filter(x => x.n !== m.n);
+    if (m.t === 'pong') { if (m.ep !== epC) { epC = m.ep; relC.vacia(); } relC.apunta(m.a, m.b, m.c, d); if (m.u > 0) arrC.u = m.u; }
+  }, (e, t) => { eC = e; k = 0; $('cest').textContent = (t || 'Conectado.').replace('el móvil de los tacos', 'la pantalla'); });
+  clearTimeout(tC); (function late() {
+    if (!cuerpoOn) return; const n = ahora();
+    if (cMov) for (const s of nuevas()) { const t = arrC.mete(s); if (t != null) { cola.push({ n: ++nC, t }); if (cola.length > 20) cola.shift(); $('cnum').textContent = 'Arranque ' + nC; } }
+    const r = relC.mejor(n); if (k++ % 5 === 0 || k < 60 && k % 2) { Enlace.envia({ t: 'cping', a: ahora(), on: cMov && mov.length > 0 && n - mov[mov.length - 1].t < 500, q: arrC.quieto(n, 1200) ? 1 : 0, err: r && relC.m.length > 5 ? r.error : null }); }
+    if (r && relC.m.length > 5) { if (eC === 'abierta') $('cest').textContent = cMov ? `Listo. Relojes igualados a ±${Math.max(1, Math.round(r.error))} ms.` : 'Conectado. Falta activar el movimiento.'; if (k % 4 === 0 || cola.some(x => !x.v)) for (const x of cola) { x.v = 1; Enlace.envia({ t: 'arranque', n: x.n, h: relC.aSalida(x.t).t }); } }
+    tC = setTimeout(late, 60);
+  })();
+}
+$('cact').onclick = async () => { despierta(); if (await activaMov()) { cMov = true; leido = ahora(); arrC.vacia(); $('cact').hidden = true; } else $('ctxt').textContent = SINMOV; };
+$('csal').onclick = e => dosToques(e.target, () => { cuerpoOn = false; Enlace.cierra(); $('cuerpo').hidden = true; if (/^#cuerpo/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); });
+$('rsoy').onsubmit = e => { e.preventDefault(); abreCuerpo($('rsoyc').value); };
+
+const PASA = 800; // fuera de ±0,8 s no es una salida medida
+async function corre4x100() {
+  const v = ++jv, r = A.rresp, vel = +A.rv, marca = +A.rm, vista = A.rvista, lado = A.rlado; Sonido.abre(); despierta();
+  if (r === 'mover' && !await activaMov()) return avisa(SINMOV);
+  if (r === 'otro' && !(hayCuerpo() && cuerpo.on && cuerpo.err != null)) return avisa('Primero conecta el móvil del cuerpo y activa allí el movimiento.');
+  J.hidden = false; J.className = 'pista'; $('jcent').innerHTML = '<canvas id="rlienzo"></canvas><div id="rres"></div>'; $('jfin').hidden = true; $('jpie').textContent = ''; $('jprog').textContent = '';
+  const cv = $('rlienzo'), dice = (a = '', b = '') => $('rres').innerHTML = a || b ? `<div class="num">${a}</div>${b}` : '';
+  const cuadro = () => new Promise(f => requestAnimationFrame(f)).then(t => { if (v !== jv) throw 0; return t; });
+  const pinta = (s, hay) => Relevo.escena(...lienzo(cv), { vista, lado, marca, v: vel, s, hay });
+  const hasta = async (fn, quieta = true) => { let W = 0; while (!fn()) { await cuadro(); if (quieta && W !== cv.clientWidth + cv.clientHeight) { W = cv.clientWidth + cv.clientHeight; pinta(-99, false); } } };
+  const pausa = async (ms, q) => { const f = ahora() + ms; await hasta(() => ahora() > f, q); };
+  let dedo = false, resp = null; alTocar = (el, t) => { dedo = true; if (r === 'tocar') resp ??= t; }; alSoltar = t => { if (dedo && r === 'soltar') resp ??= t; dedo = false; };
+  const reps = [], N = +A.rn; let repes = 0;
+  if (r === 'mover') { arr.u = RSENS[A.rsens]; arr.vacia(); leido = ahora(); }
+  const lee = () => { if (r === 'mover') for (const s of nuevas()) { const t = arr.mete(s); if (t != null) resp ??= t; } };
+  try {
+    dice('', 'Arranca cuando pase por la raya amarilla.'); await pausa(2200);
+    for (let i = 0; i < N; i++) {
+      $('jprog').textContent = `${i + 1} de ${N}`; $('jpie').textContent = ''; dice();
+      if (r === 'soltar' && !dedo) { dice('Apoya', 'Pon el dedo y no lo levantes.'); await hasta(() => dedo); }
+      if (r === 'mover') { dice('Quieto', 'En posición, mirando la pantalla.'); await hasta(() => { lee(); return arr.quieto(ahora(), 900); }); }
+      if (r === 'otro') { dice('En posición', 'Quédate quieto y viene tu compañero.'); let q = 0; await hasta(() => { if (!hayCuerpo()) { q = 0; $('jpie').textContent = 'Sin señal del móvil del cuerpo'; } else { $('jpie').textContent = ''; if (!cuerpo.q || !cuerpo.on) q = 0; else q ||= ahora(); } return q && ahora() - q > 1000; }); if (A.rvoz === 'si') Sonido.habla('Preparado', 900); }
+      resp = null; movs = []; dice(); await pausa(azar(700, 2200)); if (r !== 'mover') resp = null; else { lee(); resp = null; } if (r === 'soltar' && !dedo) { i--; continue; }
+      // Cada vez aparece a una distancia distinta: así no vale contar desde que se le ve
+      let t0 = await cuadro(), ant = t0, per = 16.7, saltos = 0; const tc = t0 + azar(2600, 3900), ini = ahora(); const cola = r === 'mover' || r === 'otro' ? 700 : 0;
+      while (true) {
+        const t = await cuadro(), dt = t - ant; ant = t; if (dt > 4 && dt < 40) per += .1 * (dt - per);
+        // Se dibuja dónde estará cuando la pantalla enseñe este cuadro
+        pinta((t + per - tc) * vel / 1000, true);
+        lee(); if (r === 'otro') { const x = movs.find(x => x.h > ini && x.h < tc + PASA); if (x) resp = x.h; }
+        if (dt > 90 && Math.abs(t - tc) < 900) saltos++;
+        if (resp != null || ahora() > tc + PASA + cola) break;
+      }
+      const x = resp != null ? Relevo.mide(resp, tc, vel) : null; let txt;
+      if (r === 'otro' && !x && !hayCuerpo()) { dice('Repetimos', 'Se ha perdido la señal del móvil del cuerpo.'); await pausa(2500); i--; continue; }
+      if (saltos && repes < 5) { repes++; dice('Repetimos', 'La pantalla se ha trabado y esta no vale.'); await pausa(2000); i--; continue; }
+      if (!x || x.ms > PASA) { reps.push({ mal: 'no sales' }); pinta(-99, false); dice('No has salido', 'El compañero ya ha pasado.'); txt = 'No has salido'; }
+      else if (x.ms < -PASA) { reps.push({ mal: 'antes' }); pinta(-99, false); dice('Muy pronto', `Le faltaban ${coma(-x.cm / 100, 1)} m para la marca.`); txt = 'Muy pronto'; }
+      else {
+        const cm = Math.round(x.cm); reps.push({ ms: x.ms, cm: x.cm }); Relevo.foto(...lienzo(cv), { marca, v: vel, s: x.cm / 100, lado });
+        dice(cm === 0 ? 'Clavada' : cmTxt(cm), cm === 0 ? 'Justo en la marca.' : cm > 0 ? `Tarde ${seg(x.ms)} s. El compañero se ha metido ${cmTxt(cm)}.` : `Pronto ${seg(-x.ms)} s. Le faltaban ${cmTxt(cm)} para la marca.`);
+        txt = cm === 0 ? 'Clavada' : `${cm > 0 ? 'Tarde' : 'Pronto'}, ${Math.abs(cm)} centímetros`;
+      }
+      if (A.rvoz === 'si') Sonido.habla(txt, 2500);
+      const f = ahora() + (i < N - 1 ? Math.max(3, +A.rdesc) : 3) * 1000; await hasta(() => { lee(); if (i < N - 1) $('jpie').textContent = `Siguiente en ${Math.max(1, Math.ceil((f - ahora()) / 1000))} s`; return ahora() > f; }, false); if (r === 'soltar') dedo = false; pinta(-99, false);
+    }
+  } catch (e) { if (v === jv) alTocar = alSoltar = null; if (e !== 0) { console.error(e); J.hidden = true; avisa('Algo ha fallado. Prueba otra vez.'); } return; }
+  alTocar = alSoltar = null; J.hidden = true; J.className = ''; fin4x100(r, vel, marca, reps);
+}
+function fin4x100(r, vel, marca, reps) {
+  const b = reps.filter(x => x.ms != null), ms = b.map(x => x.ms), cm = b.map(x => x.cm), sg = n => n > 0 ? 'Tarde' : 'Pronto';
+  $('jfin').hidden = false; $('jft').textContent = `Salida del 4×100 · ${coma(vel, vel * 10 % 1 ? 2 : 1)}\u00a0m/s`; $('gjuego').style.display = '';
+  if (b.length) { D.ent.push({ id: nid(), a: D.act, f: Date.now(), j: 'relevo', r, ts: ms.map(Math.round), nulas: reps.length - b.length, pts: Math.round(medAbs(cm)), v: vel, m: marca }); guarda(); }
+  const mc = Nucleo.media(cm), disp = Nucleo.desv(cm);
+  $('jfn').innerHTML = (b.length ? [['Error medio', cmTxt(medAbs(cm))], ['En tiempo', seg(medAbs(ms)) + ' s'], ['Tendencia', Math.abs(mc) < 5 ? 'Centrado' : sg(mc) + ' ' + cmTxt(mc)], ['Regularidad', '± ' + cmTxt(disp)]] : []).concat([['Sin medir', reps.length - b.length]]).map(([a, c]) => `<div><small>${a}</small><b class="num" style="font-size:34px">${c}</b></div>`).join('');
+  barrasSigno('gjuego', reps.map((x, i) => ({ x: i + 1, y: x.cm, mal: x.mal })));
+  $('jfx').textContent = 'En centímetros. Hacia arriba, sales tarde y el compañero se ha metido; hacia abajo, sales pronto y le faltaba para llegar. ' + (b.length > 2 ? Math.abs(mc) > disp ? `Fallas casi siempre hacia el mismo lado: ${mc > 0 ? 'intenta salir un poco antes' : 'espera un poco más'}. ` : 'Tus fallos van a los dos lados: busca primero repetir igual. ' : '') + `La pantalla y el sensor pueden variar unos 0,02 s, que aquí son ${Math.round(vel * 2)} cm.`;
+  pintaJuegos(); $('jfin').scrollIntoView({ block: 'start' });
+}
+function barrasSigno(id, pts) { // cero en medio: tarde arriba, pronto abajo
+  const s = $(id), W = s.clientWidth || 340, H = 260; s.style.height = H + 'px'; s.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const ys = pts.filter(p => p.y != null).map(p => p.y), a = Math.min(0, ...ys), b = Math.max(0, ...ys), k = (H - 90) / (b - a || 1), Y = v => 34 + (b - v) * k, L = 0, w = (W - L) / pts.length, tam = w < 30 ? 11 : 13;
+  s.innerHTML = pts.map((p, i) => { const x = L + i * w + w / 2, an = Math.min(44, w * .66); return (p.y == null ? `<text class="s" x="${x}" y="${Y(0) - 6}" text-anchor="middle">—</text>` : `<rect x="${x - an / 2}" y="${Math.min(Y(0), Y(p.y))}" width="${an}" height="${Math.max(1, Math.abs(Y(p.y) - Y(0)))}" fill="${p.y > 0 ? 'var(--pista)' : 'var(--azul)'}"/><text x="${x}" y="${p.y >= 0 ? Y(p.y) - 6 : Y(p.y) + 16}" text-anchor="middle" style="font-size:${tam}px">${p.y > 0 ? '+' : p.y < 0 ? '−' : ''}${Math.round(Math.abs(p.y))}</text>`) + `<text class="s" x="${x}" y="${H - 6}" text-anchor="middle" style="font-size:${tam}px">${p.x}</text>`; }).join('') + `<path d="M0 ${Y(0)}H${W}" stroke="var(--ink)" stroke-width="1.5"/>`;
+}
+
 /* ---------- Marcas ---------- */
 const dia = f => { const d = new Date(f); return d.getDate() + '/' + (d.getMonth() + 1); };
-$('mjuego').innerHTML = ['rea', 'con'].map(ap => `<optgroup label="${APART[ap]}">` + JUEGOS.filter(j => !!j.c === (ap === 'con')).flatMap(j => j.c === 'orden' ? [10, 20, 30].map(n => `<option value="${j.id}|${n}">${j.n} · ${n}</option>`) : j.c ? Object.keys(MODO).flatMap(m => [10, 20, 30].map(n => `<option value="${j.id}|${m}${n}">Stroop · ${MODO[m][0].toLowerCase()} · ${n}</option>`)) : j.id === 'luces' ? [10, 20, 30, 40, 50, 60].map(n => `<option value="luces|${n}">Caza luces · ${n === 60 ? '1 min' : n + ' s'}</option>`) : Object.entries(RESP).map(([k, v]) => `<option value="${j.id}|${k}">${j.n} · ${v[0].toLowerCase()}</option>`)).join('') + '</optgroup>').join(''); $('mjuego').onchange = pintaEnt;
-function pintaEnt() { const [j, r] = $('mjuego').value.split('|'); linea('gent', D.ent.filter(e => e.a === D.act && e.j === j && e.r === r).map(e => ({ x: dia(e.f), y: deConc(j) === 'orden' ? e.pts : Nucleo.media(e.ts) })), deConc(j) === 'orden' ? v => seg(v, 1) : seg, 'Todavía no hay series de este juego.'); }
+$('mjuego').innerHTML = ['rea', 'con', 'rel'].map(ap => `<optgroup label="${APART[ap]}">` + JUEGOS.filter(j => apart(j.id) === ap).flatMap(j => j.c === 'relevo' ? Object.entries(RRESP).map(([k, v]) => `<option value="relevo|${k}">4×100, error medio · ${v[0].toLowerCase()}</option>`) : j.c === 'orden' ? [10, 20, 30].map(n => `<option value="${j.id}|${n}">${j.n} · ${n}</option>`) : j.c ? Object.keys(MODO).flatMap(m => [10, 20, 30].map(n => `<option value="${j.id}|${m}${n}">Stroop · ${MODO[m][0].toLowerCase()} · ${n}</option>`)) : j.id === 'luces' ? [10, 20, 30, 40, 50, 60].map(n => `<option value="luces|${n}">Caza luces · ${n === 60 ? '1 min' : n + ' s'}</option>`) : Object.entries(RESP).map(([k, v]) => `<option value="${j.id}|${k}">${j.n} · ${v[0].toLowerCase()}</option>`)).join('') + '</optgroup>').join(''); $('mjuego').onchange = pintaEnt;
+function pintaEnt() { const [j, r] = $('mjuego').value.split('|'); linea('gent', D.ent.filter(e => e.a === D.act && e.j === j && e.r === r).map(e => ({ x: dia(e.f), y: deConc(j) === 'orden' ? e.pts : j === 'relevo' ? medAbs(e.ts) : Nucleo.media(e.ts) })), deConc(j) === 'orden' ? v => seg(v, 1) : seg, 'Todavía no hay series de este juego.'); }
 function pintaMarcas() {
   const R = D.res.filter(r => r.a === D.act), b = R.filter(r => r.tipo === 'ok');
   const dat = b.length ? [['Mejor', seg(Math.min(...b.map(r => r.reac)))], ['Media de las 5 últimas', seg(Nucleo.media(b.slice(-5).map(r => r.reac)))], ['Nulas', `${R.filter(r => r.tipo === 'nula' || r.tipo === 'antes').length} de ${R.length}`]] : [];
@@ -541,7 +673,8 @@ $('farch').onchange = async e => {
 
 /* ---------- Arranque ---------- */
 pintaAtletas(); pintaJuegos(); pestana('salida');
-let anc = innerWidth; addEventListener('resize', () => { if (innerWidth === anc) return; anc = innerWidth; if (!$('p-marcas').hidden) pintaMarcas(); if (!$('p-salida').hidden) pintaResultado(); });
+let anc = innerWidth; addEventListener('resize', () => { if (innerWidth === anc) return; anc = innerWidth; if (!$('p-marcas').hidden) pintaMarcas(); if (!$('p-salida').hidden) pintaResultado(); if (!$('p-entrenar').hidden && A.juego === 'relevo') pintaRelevo(); });
+const cu = /^#cuerpo-(\d{6})$/.exec(location.hash); if (cu && !Enlace.enClaude) abreCuerpo(cu[1]);
 const s = /^#sala-(\d{6})$/.exec(location.hash); if (s) { pestana('meta'); if (!Enlace.enClaude) conecta(s[1]); }
 if (!Enlace.enClaude && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 /* Descargar: solo en la web y si aún no está instalada */

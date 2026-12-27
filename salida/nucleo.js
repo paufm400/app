@@ -108,6 +108,32 @@ const Nucleo = (() => {
     return r.length >= 4 ? { ms: mediana(r), n: r.length, desv: desv(r) } : null;
   }
 
+  // Primer movimiento de un arranque sin disparo (relevo). Se le van dando las muestras según llegan.
+  // El reposo se mide sobre la marcha, porque quien espera el relevo se gira y se balancea antes de salir.
+  // Solo cuenta si el movimiento sigue durante 300 ms; devuelve la hora en que empezó.
+  class Arranque {
+    constructor(umbral = 4) { this.u = umbral; this.vacia(); }
+    vacia() { this.b = []; this.c = null; this.listo = true; }
+    quieto(t, ms) { const w = this.b.filter(s => s.t >= t - ms); return w.length >= 8 && w[0].t < t - ms * .7 && Math.sqrt(media(w.map(s => dist(s, base(w)) ** 2))) < .9; }
+    mete(s) {
+      const b = this.b; if (b.length && s.t - b[b.length - 1].t > 300) this.vacia();
+      this.b.push(s); while (this.b[0].t < s.t - 1500) this.b.shift();
+      if (this.c) {
+        if (s.t - this.c.t < 300) return null;
+        const w = this.b.filter(x => x.t >= this.c.t && x.t <= this.c.t + 300), r = this.c; this.c = null;
+        if ([0, 1, 2, 3].filter(k => w.some(x => x.t >= r.t + 75 * k && x.t <= r.t + 75 * (k + 1) && dist(x, r.base) > this.u * .7)).length < 4) return null; // un golpe suelto no dura
+        this.listo = false; return r.t;
+      }
+      if (!this.listo) { if (this.quieto(s.t, 500)) this.listo = true; return null; }
+      const q = this.b.filter(x => x.t >= s.t - 750 && x.t <= s.t - 220); if (q.length < 6) return null;
+      const r = base(q), v = this.b.filter(x => x.t > s.t - 220).map(x => ({ t: x.t, d: dist(x, r) })), n = v.length;
+      if (n < 3 || v[n - 1].d < this.u || v[n - 2].d < this.u * .6) return null;
+      const bajo = Math.min(this.u * .5, Math.max(3 * r.ruido, .2 * this.u)); let j = n - 1; while (j > 0 && v[j - 1].d > bajo) j--;
+      let t = v[j].t; if (j > 0 && v[j].d > v[j - 1].d) t = v[j - 1].t + (v[j].t - v[j - 1].t) * Math.max(0, Math.min(1, (bajo - v[j - 1].d) / (v[j].d - v[j - 1].d)));
+      this.c = { t, base: r }; return null;
+    }
+  }
+
   // Atención en «Caza luces»: toques {t: segundo en que salió la luz, r: respuesta en ms} en tramos iguales.
   // Hay bajón cuando un tramo, y también la media de lo que queda, va un 15 % y 30 ms por encima del principio
   // (25 % y 60 ms en 10 s, que tiene pocos toques por tramo).
@@ -126,6 +152,6 @@ const Nucleo = (() => {
   // Del disparo a la meta: descarta lo imposible (a más de 13 m/s de media)
   const posible = (dist, ms) => ms >= dist / 13 * 1000 && ms < 90000;
 
-  return { media, mediana, desv, base, dist, detectaSalida, Relojes, Meta, retardoCamara, atencion, posible };
+  return { media, mediana, desv, base, dist, detectaSalida, Relojes, Meta, retardoCamara, Arranque, atencion, posible };
 })();
 if (typeof module !== 'undefined') module.exports = Nucleo;
