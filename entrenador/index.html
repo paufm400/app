@@ -183,7 +183,7 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.69';
+const VERSION='Entrenador v1.70';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -284,6 +284,7 @@ async function cargar(){
   if(revSucio)guardarRev();if(eqSucio)guardarEq();
   R.regs=g.regs||{};R.regsDesde=addDays(R.hoy,-42);R.regsErr=null;R.t=Date.now();R.err='';
   if(!R.dia||R.dia>R.hoy)R.dia=R.hoy;
+  quitaBajas();
   guardaCache();
   cargarPlanes();
   cargarIv(false);
@@ -292,6 +293,11 @@ async function cargar(){
   if(R.err==='clave'){const per=R.cfg&&R.cfg.per;try{if(per){localStorage.removeItem(LS_PER);localStorage.removeItem(LS_CACHE_P)}else{localStorage.removeItem(LS_CFG);localStorage.removeItem(LS_CACHE)}}catch(_){};R.cfg=null;R.yo=null;if(per)R.err='perClave'}}
  finally{R.cargando=false;pintar()}}
 
+// v1.70 (almacén 6.3): de quien está de baja no queda nada tampoco en este móvil
+function quitaBajas(){const B=(R.L||[]).filter(x=>x.activo===false).map(x=>x.id);if(!B.length)return;
+ B.forEach(id=>['regs','tests','les','sal','cal','doc','notas','iv','planes'].forEach(k=>{if(R[k])delete R[k][id]}));
+ plIni();let cam=false;[PL.M,PL.pend].forEach((Z,i)=>{for(const m in Z){const D=i?Z[m]:(Z[m]||{}).d||{};for(const d in D)B.forEach(id=>{if(D[d][id]){delete D[d][id];cam=true}})}});if(cam)plLocal();
+ const C=carD(),de=f=>B.indexOf(f.id)>=0;if(C&&C.L.some(c=>(c.filas||[]).some(de))){C.L.forEach(c=>{if(c.filas)c.filas=c.filas.filter(f=>!de(f))});escr(LS_CAR,C)}}
 // planes publicados: hacen falta para «sesión sin marcar» y para ver qué tiene hoy; se piden de 4 en 4
 let cargandoPlanes=false;
 async function cargarPlanes(){if(cargandoPlanes)return;cargandoPlanes=true;
@@ -658,6 +664,10 @@ const FT=[['hoy','Hoy'],['semana','Semana'],['ent','Entrenos'],['tests','Tests y
 function fichaNav(x,cur){const np=((R.tests&&R.tests[x.id])||[]).filter(t=>t.est==='pend').length;
  return '<div class="pills" role="group" aria-label="Su perfil">'+FT.filter(([k])=>ftOk(x,k)).map(([k,n])=>'<button class="pill" data-act="ft" data-arg="'+k+'" aria-pressed="'+(cur===k)+'">'+n+(k==='tests'&&np?' <span class="bd" aria-label="'+np+' pendientes">'+np+'</span>':'')+'</button>').join('')+'</div>'}
 function vFicha(){const x=(R.L||[]).find(y=>y.id===R.sel);if(!x){R.vista='atletas';return vAtletas()}
+ if(x.activo===false){const f=t=>{const d=new Date(t);return d.getDate()+' '+MESC[d.getMonth()]+' '+d.getFullYear()},b=x.baja,ya=b&&Date.now()>=b.hasta;
+  return'<header class="top"><button class="ibtn" data-act="volver" aria-label="Volver">‹</button><div class="tx"><small>De baja</small><h1>'+esc(x.nombre)+'</h1></div>'+btnAct()+'</header><main class="wrap"><div class="card"><h2>De baja · datos bloqueados</h2>'
+   +'<p>'+(b?'Desde el <b>'+f(b.t)+'</b>. ':'')+'No puede entrar y nadie ve ni usa sus datos en las apps: tampoco tú.</p>'+(b&&x.firmo?'<p>'+(ya?'<b>Ya han pasado los 5 años: toca borrarlos.</b>':'Se guardan hasta el <b>'+f(b.hasta)+'</b>, por si hay una reclamación. Después toca borrarlos.')+'</p>':'')
+   +'<p class="mut">Para darle de alta otra vez o borrar sus datos: Cuantificador › Grupo › su ficha.</p></div></main>'}
  const e=estadoAlta(x),ft=ftOk(x,R.ft||'hoy')?R.ft||'hoy':'hoy',sub=R.yo?txtEq(x)||'Ves: '+permTxt(x.perm):[txtEq(x),e[1]==='ver'?'':e[0]].filter(Boolean).join(' · ')||e[0];
  let o='<header class="top"><button class="ibtn" data-act="volver" aria-label="Volver">‹</button><div class="tx"><small>'+esc(sub)+'</small><h1>'+esc(x.nombre)+'</h1></div>'+btnAct()+'</header><main class="wrap">'+fichaNav(x,ft);
  o+=ft==='ent'?fEnt(x):ft==='semana'?fSemana(x):ft==='salud'?fSalud(x):ft==='ritmos'?fRitmos(x):ft==='datos'?temCard(x)+fDatos(x):fHoy(x);
@@ -2398,6 +2408,14 @@ function agBotones(){const esp=(R.L||[]).filter(x=>x.activo!==false&&x.firma&&!x
 // Desde el almacén 6.2 y la app de los atletas v1.52, cada atleta ve la suya en Yo › Asistencia (con el motivo, sin tus comentarios).
 const PL_MOT=[['nav','No avisó'],['pac','Pactado'],['enf','Enfermedad'],['via','Viaje'],['ada','Adaptación pactada'],['adl','Adaptación pactada por lesión'],['ade','Adaptación pactada por enfermedad']];
 const PL_MN=Object.fromEntries(PL_MOT),PL_TN={m:'Mañana',t:'Tarde'},LS_PL='ent-asis-1';
+// v1.70: «enfermedad» y «por lesión / por enfermedad» son datos de salud: solo con el sí a la 2 del anexo 3. Sin él quedan en «pactado» o
+// «adaptación pactada» y sin el comentario que cuente algo de su salud. El almacén 6.3 hace lo mismo (ASIS_NEU y SAL_TXT, iguales allí).
+const PL_NEU={enf:'pac',adl:'ada',ade:'ada'};
+const PL_SAL=/dolor|duele|molesti|lesi[oó]n|lesionad|fisio|m[eé]dic|m[eé]tge|hospital|urgencias|enferm|malalt|\bmal[oa]\b|se encuentra mal|mal de |regla\b|menstru|gripe|\bgrip\b|fiebre|febre|resfri|refredat|constip|covid|virus|v[oó]mit|gastro|diarre|migra[nñ]|angina|alergi|antibi|pastilla|ansiedad|depresi|psic[oó]log|insomn|contractur|esguince|rotura|sobrecarga|tendin|operaci|operad|cirug|embaraz|mareo/i;
+const plSal=x=>{x=typeof x==='string'?(R.L||[]).find(y=>y.id===x):x;return!!(x&&x.anexo&&x.anexo.sal==='si')};
+const plMots=x=>plSal(x)?PL_MOT:PL_MOT.filter(([k])=>!PL_NEU[k]);
+const plNoSal=x=>plSal(x)?'':'<p class="mut" style="margin:6px 0 0;font-size:12.5px">'+(x&&x.anexo?'Dijo que no a los datos de salud':'Aún no ha contestado el anexo 3')+': enfermedad y lesión no se apuntan. Usa «Pactado» o «Adaptación pactada».</p>';
+function plNeu(id,e){if(plSal(id))return e;const n=Object.assign({},e),h=PL_NEU[n.mot];if(h)n.mot=h;if(n.c&&(h||PL_SAL.test(n.c)))delete n.c;return n}
 const PL_COL=['#2f5fd0','#0f766e','#9333ea'],PL_SER=['Pactada','Por lesión','Por enfermedad'];
 const PL={ini:false,cfg:null,cfgOk:false,cfgPid:false,cfgSucio:false,M:{},pend:{},carg:{},dia:null,tn:null,ed:null,ver:'dia',mes:null,at:'',cierra:false,otros:false,err:false,
  dic:{txt:'',rec:null,prop:null}};
@@ -2440,7 +2458,7 @@ async function plSubeYa(){if(plSub){plSube(1500);return}const ms=Object.keys(PL.
  if(R.vista==='lista'&&!tecleando())pintar()}
 // apunta (o quita, con e = null) la marca de un atleta un día
 function plPon(d,id,e){const m=d.slice(0,7),M=plMes(m),ts=Date.now();
- if(e){e=Object.assign({},e,{ts});Object.keys(e).forEach(k=>{if(e[k]===''||e[k]==null)delete e[k]});(M.d[d]=M.d[d]||{})[id]=e}
+ if(e){if(e.c&&!plNeu(id,e).c)aviso('El comentario habla de su salud y no hay un sí para guardarlo: no se apunta');e=Object.assign(plNeu(id,e),{ts});Object.keys(e).forEach(k=>{if(e[k]===''||e[k]==null)delete e[k]});(M.d[d]=M.d[d]||{})[id]=e}
  else if(M.d[d]){delete M.d[d][id];if(!Object.keys(M.d[d]).length)delete M.d[d]}
  const P=PL.pend[m]=PL.pend[m]||{};(P[d]=P[d]||{})[id]=e||{del:1,ts};plLocal();plSube()}
 async function plCfgCarga(){plIni();if(PL.cfgPid)return;PL.cfgPid=true;
@@ -2511,7 +2529,7 @@ function plFila(x,d,M,otro){const e=M[x.id],ed=PL.ed===x.id&&!!e,id=esc(x.id);
 function plEdHTML(x,e){const id=esc(x.id);
  let o='<div class="pled"><div class="pills" role="group" aria-label="Estado">'+[['si','Ha venido'],['no','No ha venido'],['des','Descanso']].map(([k,n])=>'<button class="pill" data-act="plA" data-arg="'+id+'|'+k+'" aria-pressed="'+(e.a===k)+'">'+n+'</button>').join('')+'</div>';
  if(e.a==='si')o+='<div class="fila" style="gap:12px;flex-wrap:wrap;margin-top:8px"><label class="mut">Llegó a las <input type="time" class="inp" id="pl-h" data-id="'+id+'" value="'+esc(e.h||'')+'" style="width:auto"></label><label class="mut">Minutos tarde <input type="number" inputmode="numeric" min="0" max="300" class="inp" id="pl-min" data-id="'+id+'" value="'+(e.min||0)+'" style="width:80px"></label></div>';
- if(e.a==='no')o+='<span class="sup" style="display:block;margin-top:8px">Motivo</span><div class="pills" role="group" aria-label="Motivo">'+PL_MOT.map(([k,n])=>'<button class="pill" data-act="plMot" data-arg="'+id+'|'+k+'" aria-pressed="'+((e.mot||'nav')===k)+'">'+n+'</button>').join('')+'</div>';
+ if(e.a==='no')o+='<span class="sup" style="display:block;margin-top:8px">Motivo</span><div class="pills" role="group" aria-label="Motivo">'+plMots(x).map(([k,n])=>'<button class="pill" data-act="plMot" data-arg="'+id+'|'+k+'" aria-pressed="'+((e.mot||'nav')===k)+'">'+n+'</button>').join('')+'</div>'+plNoSal(x);
  o+='<label class="mut" style="display:block;margin-top:8px">Comentario<input class="inp" id="pl-c" data-id="'+id+'" value="'+esc(e.c||'')+'" maxlength="200" placeholder="Opcional"></label>';
  return o+'<div class="fila" style="gap:8px;margin-top:8px"><button class="btn peq" data-act="plEd" data-arg="'+id+'">Listo</button><button class="lnk" data-act="plQuita" data-arg="'+id+'">Quitar la marca</button></div></div>'}
 // ---- dictado: «Ana ha llegado 5 minutos tarde, Pol no viene, está enfermo, los demás a su hora»
@@ -2571,7 +2589,7 @@ function plEntiende(txt,d,tn){const I=plIdx(),G=[],no=[];let suelta=null;
  const L=[],vistos=new Set(),hoy=d===hoyLocal();
  const prop=(id,cand,dicho,inf,txt)=>{const p={id,cand,dicho,on:!!id,a:inf.a||(inf.mot?'no':inf.min!=null||inf.tarde||inf.h?'si':''),mot:inf.mot,min:inf.min,h:inf.h||''};
   if(p.a==='si'){if(inf.ahora&&hoy){p.min=plMinAhora(d,tn);p.h=plHoraAhora()}if(p.min==null&&inf.tarde){p.min=null;p.duda='¿Cuántos minutos tarde?'}else if(p.min==null)p.min=0}
-  if(p.a==='no'){if(!p.mot)p.mot='nav';p.c=String(txt||'').slice(0,200)}
+  if(p.a==='no'){if(!p.mot)p.mot='nav';p.c=String(txt||'').slice(0,200);if(id&&!plSal(id)){const n=plNeu(id,p);if(n.mot!==p.mot||!n.c)p.sin=1;p.mot=n.mot;p.c=n.c||''}}
   if(!p.a){p.on=false;p.duda='¿Ha venido o no? Elige abajo'}
   return p};
  G.forEach(g=>{if(g.resto)return;g.men.forEach(m=>{if(m.ids.length===1){const id=m.ids[0];const i=L.findIndex(p=>p.id===id);if(i>=0)L.splice(i,1);vistos.add(id);L.push(prop(id,null,m.dicho,g.inf,g.txt))}
@@ -2586,7 +2604,7 @@ function plPropHTML(P){if(!P.L.length)return'<p class="mut" style="margin-top:8p
    +(p.cand&&!p.id?'<select class="inp" data-plcand="'+i+'"><option value="">¿Quién es «'+esc(p.dicho)+'»?</option>'+p.cand.map(id=>{const y=(R.L||[]).find(z=>z.id===id);return y?'<option value="'+esc(id)+'">'+esc(y.nombre)+'</option>':''}).join('')+'</select>':'<b>'+esc(x?x.nombre:p.dicho)+'</b>'+(p.resto?' <span class="mut">· el resto</span>':''))
    +'<div class="pills" role="group" aria-label="Estado" style="margin-top:4px">'+[['si','Ha venido'],['no','No ha venido'],['des','Descanso']].map(([k,n])=>'<button class="pill" data-act="plPropA" data-arg="'+i+'|'+k+'" aria-pressed="'+(p.a===k)+'">'+n+'</button>').join('')+'</div>'
    +(p.a==='si'?'<label class="mut">Minutos tarde <input type="number" inputmode="numeric" min="0" max="300" class="inp" data-plmin="'+i+'" value="'+(p.min==null?'':p.min)+'" style="width:80px"></label>':'')
-   +(p.a==='no'?'<select class="inp" data-plmot="'+i+'" aria-label="Motivo">'+PL_MOT.map(([k,n])=>'<option value="'+k+'"'+(p.mot===k?' selected':'')+'>'+n+'</option>').join('')+'</select>':'')
+   +(p.a==='no'?'<select class="inp" data-plmot="'+i+'" aria-label="Motivo">'+(p.id?plMots(x):PL_MOT).map(([k,n])=>'<option value="'+k+'"'+(p.mot===k?' selected':'')+'>'+n+'</option>').join('')+'</select>'+(p.sin&&p.id&&!plSal(x)?plNoSal(x):''):'')
    +(p.duda?'<br><span class="amar" style="padding:0 4px;border-radius:4px">'+esc(p.duda)+'</span>':'')+'</span></div></div>'});
  if(P.no.length)o+='<p class="mut">No he entendido: '+P.no.map(t=>'«'+esc(t)+'»').join(', ')+'</p>';
  const n=P.L.filter(p=>p.on&&p.id&&p.a).length;
@@ -2694,9 +2712,9 @@ function plCambio(el){const d=PL.dia||hoyLocal(),c=plC();
  if(el.id==='pl-h'||el.id==='pl-min'||el.id==='pl-c'){const id=el.dataset.id,e=plDe(d,id);if(!e)return true;const n=Object.assign({},e);
   if(el.id==='pl-h'){n.h=el.value;if(el.value)n.min=plMinDeHora(d,e.tn||PL.tn||'m',el.value)}
   else if(el.id==='pl-min')n.min=Math.max(0,Math.min(300,Math.round(num(el.value))));else n.c=String(el.value||'').slice(0,200);
-  plPon(d,id,n);if(el.id==='pl-h'){const m=$('pl-min');if(m)m.value=n.min||0}return true}
+  plPon(d,id,n);if(el.id==='pl-c')el.value=(plDe(d,id)||{}).c||'';if(el.id==='pl-h'){const m=$('pl-min');if(m)m.value=n.min||0}return true}
  if(el.id==='pl-at'){PL.at=el.value;pintar();return true}
- if(el.dataset.plcand!=null){const p=PL.dic.prop&&PL.dic.prop.L[+el.dataset.plcand];if(p&&el.value){p.id=el.value;p.on=!!p.a}pintar();return true}
+ if(el.dataset.plcand!=null){const p=PL.dic.prop&&PL.dic.prop.L[+el.dataset.plcand];if(p&&el.value){p.id=el.value;p.on=!!p.a;if(p.a==='no'&&!plSal(p.id)){const n=plNeu(p.id,p);if(n.mot!==p.mot)p.sin=1;p.mot=n.mot;p.c=n.c||''}}pintar();return true}
  if(el.dataset.plmot!=null){const p=PL.dic.prop&&PL.dic.prop.L[+el.dataset.plmot];if(p)p.mot=el.value;return true}
  if(el.dataset.plmin!=null){const p=PL.dic.prop&&PL.dic.prop.L[+el.dataset.plmin];if(p){p.min=el.value===''?null:Math.max(0,Math.round(num(el.value)));if(p.min!=null)p.duda=''}return true}
  if(el.dataset.plini){if(/^\d{2}:\d{2}$/.test(el.value)){c.ini[el.dataset.plini]=el.value;plCfgGuarda()}return true}
