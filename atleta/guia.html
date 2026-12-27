@@ -39,7 +39,7 @@ dd{margin:0 0 4px}
 <header><img src="icono-192.png" alt=""><div><h1>Cómo funciona la app del grupo</h1><p class="sub">Guía para atletas · lo que hay y cómo se usa</p></div></header>
 
 <nav aria-label="Apartados">
-<a href="#primera">Primera vez</a><a href="#hoy">Cada día</a><a href="#semana">Semana</a><a href="#ritmos">Ritmos</a><a href="#tests">Tests</a><a href="#yo">Yo</a><a href="#reloj">Mi reloj</a><a href="#datos">Tus datos</a><a href="#dudas">Problemas</a>
+<a href="#primera">Primera vez</a><a href="#hoy">Cada día</a><a href="#calendario">Calendario</a><a href="#ritmos">Ritmos</a><a href="#tests">Tests</a><a href="#yo">Yo</a><a href="#info">Info</a><a href="#reloj">Mi reloj</a><a href="#datos">Tus datos</a><a href="#dudas">Problemas</a>
 </nav>
 
 <section>
@@ -62,7 +62,7 @@ dd{margin:0 0 4px}
 <li><b>Android:</b> ábrela en Chrome › menú <span class="k">⋮</span> › <b>«Instalar aplicación»</b> (o «Añadir a pantalla de inicio»).</li>
 </ul>
 <p>Desde entonces ábrela siempre con ese icono: se abre como una app, sin barra del navegador y sin volver a poner nada.</p>
-<p class="mut">Cuando tu entrenador también firme el contrato, en «Yo» tendrás el PDF con las dos firmas para descargarlo. La app guarda esa copia con su huella digital, que prueba que no ha cambiado.</p>
+<p class="mut">Cuando tu entrenador también firme el contrato, en «Info › Contrato y mis datos» tendrás el PDF con las dos firmas para descargarlo. La app guarda esa copia con su huella digital, que prueba que no ha cambiado.</p>
 
 <h3>Las 4 preguntas de «Tus datos y la IA»</h3>
 <div class="q"><p><b>1. ¿Usamos la IA con tus datos de entrenamiento?</b></p><p class="mut">Tus entrenos, tiempos, RPE, tests y competiciones. La IA ayuda a tu entrenador a resumir y a ver tendencias; no decide nada por él.</p></div>
@@ -70,7 +70,7 @@ dd{margin:0 0 4px}
 <div class="q"><p><b>3. ¿Usamos la IA también con tus datos de salud?</b></p><p class="mut">Solo para resumir y avisar a tu entrenador (por ejemplo, de varios días durmiendo mal). Nunca diagnostica.</p></div>
 <div class="q"><p><b>4. ¿Pasamos a texto tus notas de voz y las fotos de tus notas?</b></p><p class="mut">Así tu entrenador las lee rápido. Las notas de voz las pasa a texto OpenAI (solo el audio, sin tu nombre); las fotos, la IA. Verás el texto debajo de cada nota de voz. Si dices que no, se guardan tal cual.</p></div>
 <div class="q"><p><b>Aparte: ¿Podemos usar tu imagen?</b></p><p class="mut">Fotos, vídeos y resultados de tus entrenos y competiciones, solo para divulgar (redes, presentaciones, cursos). Es la cláusula segunda del contrato. Si dices que no, no pasa nada; y si dices que sí, lo puedes retirar cuando quieras.</p></div>
-<p>Lo que llega a la IA nunca lleva tu DNI, domicilio, teléfono, correo ni licencia, y tu nombre va cambiado por un código, y no se usa para entrenar modelos de IA. Para cambiar tus respuestas: <b>Yo › «Tus datos y la IA» › «Ver o cambiar mis respuestas»</b>.</p>
+<p>Lo que llega a la IA nunca lleva tu DNI, domicilio, teléfono, correo ni licencia, y tu nombre va cambiado por un código, y no se usa para entrenar modelos de IA. Para cambiar tus respuestas: <b>Info › «Contrato y mis datos» › «Ver o cambiar mis respuestas»</b>.</p>
 </section>
 
 <section id="hoy">
@@ -87,14 +87,22 @@ dd{margin:0 0 4px}
 <h3>Si algo cambia</h3>
 <ul>
 <li><b>«¿Te encuentras mal?»</b>: si estás enfermo o no puedes entrenar, apúntalo ahí y tu entrenador lo ve al momento.</li>
-<li><b>«Mover a otro día»</b>: si no puedes hacer una parte, pásala a otro día de la semana y di por qué.</li>
+<li><b>«Mover a otro día»</b>: si hoy no puedes, elige qué partes pasas, a qué día de la semana y por qué (logística, examen, molestias…). Si ese día ya tienes entreno, puedes hacer las dos cosas o <b>cambiar los días</b>: lo de hoy pasa al jueves y lo del jueves, a hoy. Se puede deshacer.</li>
+<li><b>«He hecho otro entreno»</b>: si has hecho algo distinto de lo que tocaba. Puede ser <b>lo de otro día de esta semana</b> (se pasa a hoy y lo marcas como siempre) u <b>otra cosa</b> que no está en tu plan: di qué, cuántos minutos y tu RPE. Luego eliges qué pasa con lo que tocaba: pasarlo a otro día, no hacerlo o hacerlo también.</li>
+<li>Si ya habías marcado <b>«No lo he hecho»</b>, esas dos opciones te salen debajo.</li>
 <li><b>Sin conexión</b> (pista cubierta, gimnasio sin cobertura): apunta igual. Se guarda en el móvil y se envía sola cuando vuelva la conexión.</li>
 </ul>
 </section>
 
-<section id="semana">
-<h2>3 · «Semana»</h2>
-<p>La semana entera de un vistazo: qué te toca cada día, cuántas sesiones llevas hechas y la carga programada (en UC). Toca un día para ver su sesión. Con «‹ Anterior» y «Siguiente ›» ves otras semanas; si sale «Semana sin publicar», es que tu entrenador aún no la ha subido.</p>
+<section id="calendario">
+<h2>3 · «Calendario»</h2>
+<p>Arriba eliges cómo lo ves:</p>
+<dl>
+<dt>Semana</dt><dd>Qué te toca cada día, cuántas sesiones llevas hechas, la carga programada (en UC) y tus objetivos de la semana. Toca un día para ver su sesión. Con «‹ Anterior» y «Siguiente ›» ves otras semanas; si sale «Semana sin publicar», es que tu entrenador aún no la ha subido.</dd>
+<dt>Mes</dt><dd>Entrenos, tests, competiciones y tus fechas, día a día. También puedes ver cómo te sentiste cada día y buscar («600», «cansado»…).</dd>
+<dt>Temporada</dt><dd>Todo el año de un vistazo, con los periodos.</dd>
+</dl>
+<p>Con <b>«+ Añadir»</b> apuntas tus fechas (exámenes, viajes, competiciones…) y tu entrenador las ve.</p>
 </section>
 
 <section id="ritmos">
@@ -115,31 +123,48 @@ dd{margin:0 0 4px}
 
 <section id="yo">
 <h2>6 · «Yo»</h2>
-<p>Arriba tienes los apartados de «Yo»:</p>
+<h3>Mi progreso</h3>
 <dl>
-<dt>Calendario</dt><dd>Tu temporada por meses: entrenos, tests y competiciones. Aquí rellenas «Mi ficha y temporada» (tus objetivos y tus fechas: viajes, exámenes…), para que tu entrenador planifique contando con ellas.</dd>
 <dt>Análisis</dt><dd>Tu racha, tu carga de entrenamiento y tu readiness a lo largo del tiempo, en gráficas. Si llevas WHOOP, en «Tu readiness» lo comparas con la recuperación de tu WHOOP del mismo día: si van a la par y qué días no cuadran. En las gráficas de tu reloj y de tu readiness, la raya de puntos es tu media (la de los 30 días antes en el reloj, la de las 4 semanas antes en el readiness), y debajo ves cuánto se aparta lo de hoy, en %. En «Tú y la media» te comparas con la media de tu grupo (tu prueba, la mañana, la tarde o todo el equipo): tu readiness, tus horas de sueño y cómo te levantas, y, si traes tu reloj, tu sueño, HRV, pulso en reposo, recuperación y strain. Solo medias, sin nombres, y solo si hay 5 atletas o más.</dd>
-<dt>Mis entrenos</dt><dd>Los tiempos y las cargas que apuntas en «Hoy»: búscalos, compara un entreno con otro y mira cómo progresas.</dd>
-<dt>Resumen</dt><dd>Tu contrato (verlo y descargar el PDF), «Tus datos y la IA», «Quién ve mis datos» y «Mis datos» (con «Corregir mis datos»).</dd>
-<dt>Documentación</dt><dd>Lo que te pide o te deja tu entrenador (licencia, certificado médico, informes…). Puedes subir una foto o un PDF.</dd>
-<dt>Mensajes</dt><dd>Los mensajes con tu entrenador (también puedes dictarlos con <b>🎤 Dictar</b>). Para cualquier duda de la app, escribe aquí.</dd>
-<dt>Salud</dt><dd>Molestias, enfermedad y, si quieres, tu ciclo. Solo si dijiste sí a la pregunta 2.</dd>
-<dt>Antropometría</dt><dd>Tus mediciones (peso y medidas) cuando se tomen. Puedes subir la foto de la hoja de medidas.</dd>
+<dt>Mis entrenos</dt><dd>Los tiempos y las cargas que apuntas en «Hoy»: búscalos, compara un entreno con otro y mira cómo progresas. Al lado, en <b>«Temporadas pasadas»</b>, subes tus diarios antiguos (Telegram, tus notas o un CSV) para compararlos con los de ahora.</dd>
+<dt>Asistencia</dt><dd>Los días que has venido, a qué hora, los minutos tarde y las faltas con su motivo, como los apunta tu entrenador al pasar lista. Solo ves lo tuyo, y los demás atletas no lo ven. Si algo no cuadra, díselo por Mensajes.</dd>
+</dl>
+<h3>Salud</h3>
+<dl>
+<dt>Salud general</dt><dd>Enfermedad, entrenamiento invisible, tus personales y, si quieres, tu ciclo. Solo si dijiste sí a la pregunta 2.</dd>
 <dt>Diario de lesión</dt><dd>Si tienes una lesión, apuntas cómo evoluciona día a día y tu entrenador lo sigue.</dd>
-<dt>Recordatorios</dt><dd>La app no manda notificaciones, así que aquí pones en el calendario de tu móvil los avisos que quieras: «¿Cómo te levantas hoy?» cada mañana, marcar la sesión los días que entrenas y, si tienes una lesión, el diario al acostarte. Un toque en cada uno y le das a Guardar.</dd>
-<dt>Ejercicios</dt><dd>Las fichas de los ejercicios del grupo: cómo se hacen y para qué sirven.</dd>
-<dt>Mi reloj</dt><dd>Conectar tu reloj o tu pulsera: Garmin, WHOOP, Fitbit y otros (ver abajo).</dd>
+<dt>Antropometría</dt><dd>Tus mediciones (peso y medidas) cuando se tomen. Puedes subir la foto de la hoja de medidas.</dd>
+</dl>
+<h3>Mensajes y notas</h3>
+<dl>
+<dt>Mensajes</dt><dd>Los mensajes con tu entrenador (también puedes dictarlos con <b>🎤 Dictar</b>). Para cualquier duda de la app, escribe aquí.</dd>
 <dt>Solo para mí</dt><dd>Notas tuyas que no ve nadie: se guardan solo en tu móvil y no llegan a tu entrenador, ni al almacén, ni a la IA. Si cambias de móvil o borras los datos del navegador, se pierden. Las escribes desde cada día de «Hoy» con <b>🔒 Escribir una nota solo para mí</b> y aquí ves todas.</dd>
-<dt>Temporadas pasadas</dt><dd>Tus datos de temporadas anteriores.</dd>
+</dl>
+</section>
+
+<section id="info">
+<h2>7 · «Info»</h2>
+<h3>Documentación y mis datos</h3>
+<dl>
+<dt>Documentación</dt><dd>Lo que te pide o te deja tu entrenador (licencia, certificado médico, informes…). Puedes subir una foto o un PDF. Si te falta algo, sale un número en el botón «Info».</dd>
+<dt>Mi ficha y temporada</dt><dd>Tus objetivos, tus competiciones, tu horario, tus viajes y tu staff, para que tu entrenador planifique contando con ellos.</dd>
+<dt>Contrato y mis datos</dt><dd>Tu contrato (verlo y descargar el PDF), «Tus datos y la IA» y «Mis datos» (con «Corregir mis datos»).</dd>
 <dt>Quién ve mis datos</dt><dd>Quién ve qué, y dar o quitar acceso a tu propio staff (ver abajo).</dd>
+<dt>Mi reloj</dt><dd>Conectar tu reloj o tu pulsera: Garmin, WHOOP, Fitbit y otros (ver abajo).</dd>
+</dl>
+<h3>Ayuda</h3>
+<dl>
+<dt>Ejercicios</dt><dd>Las fichas de los ejercicios del grupo: cómo se hacen y para qué sirven.</dd>
+<dt>Recordatorios</dt><dd>La app no manda notificaciones, así que aquí pones en el calendario de tu móvil los avisos que quieras: «¿Cómo te levantas hoy?» cada mañana, marcar la sesión los días que entrenas y, si tienes una lesión, el diario al acostarte. Un toque en cada uno y le das a Guardar.</dd>
+<dt>Guía de la app y Cómo conectar tu reloj</dt><dd>Esta guía y los pasos del reloj en PDF.</dd>
 </dl>
 </section>
 
 <section id="reloj">
-<h2>7 · Mi reloj (Garmin, WHOOP, Fitbit y otros)</h2>
+<h2>8 · Mi reloj (Garmin, WHOOP, Fitbit y otros)</h2>
 <p>Es opcional, pero si tienes reloj o pulsera merece la pena: tus sesiones, tu sueño, la VFC y el pulso en reposo llegan solos a la app y no tienes que apuntarlos.</p>
 <ul>
-<li><b><a href="https://drive.google.com/file/d/1Vr6Fs9zfUIQjtj0mFmZP_ybYnMNQ8OFU/view" target="_blank" rel="noopener">🎬 Míralo en vídeo</a></b> (3 minutos y medio).</li>
+<li><b><a href="https://drive.google.com/file/d/1Vr6Fs9zfUIQjtj0mFmZP_ybYnMNQ8OFU/view" target="_blank" rel="noopener">🎬 Míralo en vídeo</a></b> (3 minutos y medio). En el vídeo, «Mi reloj» sale dentro de «Yo»; ahora está en «Info».</li>
 <li><b><a href="conecta-tu-reloj.pdf" target="_blank" rel="noopener">📄 Los pasos en PDF</a></b> (2 páginas), para tenerlos a mano.</li>
 </ul>
 <p>La app no se conecta al reloj directamente: lo hace a través de <b>Intervals.icu</b>, una web gratuita que junta los datos de casi todas las marcas. <b>Si tienes Garmin, este es tu camino.</b></p>
@@ -158,7 +183,7 @@ dd{margin:0 0 4px}
 <li><b>Crea tu cuenta gratis</b> en <a href="https://intervals.icu" target="_blank" rel="noopener">intervals.icu</a>. Está en inglés y no hace falta pagar nada.</li>
 <li><b>Conecta tu reloj:</b> entra en <a href="https://intervals.icu/settings" target="_blank" rel="noopener">intervals.icu/settings</a>, busca el apartado <b>Connections</b> y pulsa el de tu marca (por ejemplo, «Garmin» o «WHOOP»). Entra con la cuenta de la app de tu reloj (Garmin Connect, Polar Flow, Coros, WHOOP…) y <b>acepta compartirlo todo, también los datos de salud</b>: si no, el sueño y la VFC no llegan.</li>
 <li><b>Copia tu ID y tu clave:</b> en esa misma página, más abajo, en <b>Developer settings</b>. Copia tu <b>Athlete ID</b> (empieza por «i», como i123456), genera tu <b>API Key</b> y cópiala también.</li>
-<li><b>Pégalos en la app:</b> <b>Yo › Mi reloj</b> › «Athlete ID» y «API key», elige qué quieres traer y pulsa <b>«Conectar»</b>.</li>
+<li><b>Pégalos en la app:</b> <b>Info › Mi reloj</b> › «Athlete ID» y «API key», elige qué quieres traer y pulsa <b>«Conectar»</b>.</li>
 <li><b>Listo.</b> A partir de ahí llega solo. Con «Traer ahora» lo pides al momento, y en Mi reloj también puedes traer tu historial (todo lo que tu reloj haya mandado a Intervals.icu).</li>
 </ol>
 <div class="avi">¿Salen tus sesiones en Intervals.icu pero no tu sueño ni tu VFC? Vuelve a conectar tu marca en Settings › Connections y acepta también los datos de salud.</div>
@@ -166,14 +191,14 @@ dd{margin:0 0 4px}
 <h3>WHOOP: dos maneras</h3>
 <p>Con una de las dos basta. Pregunta a tu entrenador cuál te toca.</p>
 <ul>
-<li><b>Con tu entrenador:</b> entras una sola vez con tu cuenta de WHOOP en su ordenador y no tienes que hacer nada más. Llegan tu recuperación, tu strain, tu VFC, tu pulso en reposo y tu sueño. Si en <b>Yo › Mi reloj</b> pone <b>«Vinculado»</b>, ya lo tienes.</li>
+<li><b>Con tu entrenador:</b> entras una sola vez con tu cuenta de WHOOP en su ordenador y no tienes que hacer nada más. Llegan tu recuperación, tu strain, tu VFC, tu pulso en reposo y tu sueño. Si en <b>Info › Mi reloj</b> pone <b>«Vinculado»</b>, ya lo tienes.</li>
 <li><b>Por tu cuenta:</b> el paso a paso de arriba, eligiendo «WHOOP» en Connections. Llega lo mismo menos el strain.</li>
 </ul>
 <p class="mut">Los entrenos no llegan por ninguna de las dos: apúntalos en la app, como siempre.</p>
 <h3>Fitbit o Pixel Watch (con tu cuenta de Google)</h3>
 <p>No pasan por Intervals.icu: la app los lee de tu cuenta de Google, la misma que usas en la app Fitbit o en tu Pixel Watch. Se hace desde el móvil en un minuto. Antes, tu entrenador tiene que prepararlo y apuntar el correo de esa cuenta de Google: si en Mi reloj no te sale «Conectar con Google», díselo.</p>
 <ol>
-<li>En la app: <b>Yo › Mi reloj</b> › tarjeta <b>«Fitbit o Pixel Watch»</b>. Elige qué quieres traer y pulsa <b>«Conectar con Google»</b>.</li>
+<li>En la app: <b>Info › Mi reloj</b> › tarjeta <b>«Fitbit o Pixel Watch»</b>. Elige qué quieres traer y pulsa <b>«Conectar con Google»</b>.</li>
 <li>Se abre Google en otra pestaña. Entra con tu cuenta y <b>marca todos los permisos</b> (actividad, sueño y medidas de salud): si no, el sueño y la VFC no llegan.</li>
 <li>Si Google avisa de que la app no está verificada, es la de tu entrenador: pulsa «Continuar» (o «Configuración avanzada» › «Ir a…»).</li>
 <li><b>Vuelve a la app.</b> En un momento salen tus sesiones (con las vueltas que marques a mano en la pista), tu sueño, tu VFC y tu pulso en reposo. Si no, pulsa «Ya he dado permiso».</li>
@@ -182,7 +207,7 @@ dd{margin:0 0 4px}
 </section>
 
 <section id="datos">
-<h2>8 · Tus datos: quién ve qué</h2>
+<h2>9 · Tus datos: quién ve qué</h2>
 <ul>
 <li><b>Tu entrenador</b> ve lo que metes en la app (de tu salud, solo lo que le dejes ver). Es el responsable de tus datos, que se guardan en su Google Drive.</li>
 <li><b>Su equipo técnico</b> (si alguien más te lleva): ve lo que decide tu entrenador y, de tu salud, solo lo que tú marques.</li>
@@ -195,13 +220,13 @@ dd{margin:0 0 4px}
 </section>
 
 <section id="dudas">
-<h2>9 · Problemas frecuentes</h2>
+<h2>10 · Problemas frecuentes</h2>
 <dl>
 <dt>Sale «Hay una versión nueva»</dt><dd>Pulsa «Abrir ya». Las versiones nuevas llegan solas; no hay que instalar nada.</dd>
 <dt>No abre o se queda cargando</dt><dd>Comprueba la conexión y vuelve a abrirla desde el icono. Si sigue igual, abre otra vez tu enlace.</dd>
 <dt>He cambiado de móvil o he borrado el icono</dt><dd>Abre tu mismo enlace en el móvil nuevo y vuelve a añadirla a la pantalla de inicio. Tus datos no se pierden: están guardados, no en el móvil.</dd>
-<dt>No me sale «¿Cómo te levantas hoy?»</dt><dd>Es porque dijiste que no a la pregunta 2. Si quieres, cámbialo en Yo › «Tus datos y la IA».</dd>
-<dt>No me llegan las sesiones o el sueño del reloj</dt><dd>Mira primero si están en <a href="https://intervals.icu" target="_blank" rel="noopener">intervals.icu</a>. Si no están, falla la conexión de tu marca (Settings › Connections). Si están allí pero no en la app, pulsa «Traer ahora» en Yo › Mi reloj; si sale un aviso, díselo a tu entrenador. Con Fitbit o Pixel Watch: abre primero la app Fitbit para que sincronice y luego «Traer ahora»; si sale «Volver a conectar», púlsalo.</dd>
+<dt>No me sale «¿Cómo te levantas hoy?»</dt><dd>Es porque dijiste que no a la pregunta 2. Si quieres, cámbialo en Info › «Contrato y mis datos».</dd>
+<dt>No me llegan las sesiones o el sueño del reloj</dt><dd>Mira primero si están en <a href="https://intervals.icu" target="_blank" rel="noopener">intervals.icu</a>. Si no están, falla la conexión de tu marca (Settings › Connections). Si están allí pero no en la app, pulsa «Traer ahora» en Info › Mi reloj; si sale un aviso, díselo a tu entrenador. Con Fitbit o Pixel Watch: abre primero la app Fitbit para que sincronice y luego «Traer ahora»; si sale «Volver a conectar», púlsalo.</dd>
 <dt>Me he equivocado al apuntar algo</dt><dd>Vuelve a abrir esa parte y corrígelo. Si no puedes, díselo a tu entrenador por Mensajes.</dd>
 <dt>Cualquier otra duda</dt><dd>Yo › <b>Mensajes</b>, o pregunta a tu entrenador en el entreno.</dd>
 </dl>

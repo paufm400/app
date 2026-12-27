@@ -183,7 +183,7 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.68';
+const VERSION='Entrenador v1.69';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -347,6 +347,14 @@ function planDia(id,d){const P=R.planes[id];if(P===undefined)return undefined;if
 
 const lesAt=id=>(R.les&&R.les[id])||[];
 // carga de cada sesión (07) con carga.js: RPE de la sesión, UC sentidas y carga interna alta, igual que en su app
+// los «otros entrenos» de un día (su app, v1.52): marcas «ex…» con lo que ha hecho, minutos, RPE y motivo; no son partes del plan
+const exE=(id,d)=>Object.values((regDe(id,d)||{}).bloques||{}).filter(b=>b&&b.ex);
+const exTxt=b=>{const t=String(b.ex).trim();return(t.length>90?t.slice(0,88)+'…':t)+(b.mot&&MOTN[b.mot]?' ('+MOTN[b.mot]+')':'')};
+// cómo se llama una marca de ese día: la parte del plan (aunque sea de otro día de la semana) o el otro entreno
+function parteE(id,d,bid,g){if(g&&g.ex)return{id:bid,tit:String(g.ex),sub:'otro entreno'+(g.mot&&MOTN[g.mot]?' · '+MOTN[g.mot]:''),canal:'',col:'#0891b2'};
+ const L=diaAj(id,d);let p=Array.isArray(L)?L.find(b=>b.id===bid):null;const l=lunesDe(d);for(let i=0;i<7&&!p;i++)p=(planDia(id,addDays(l,i))||[]).find(b=>b.id===bid);return p||{tit:'Parte',canal:''}}
+const mvE=p=>p&&p.mv?' <span class="r r-msg">'+(p.mv.por==='ent'?'la pasaste del ':'del ')+dMin(p.mv.de)+(p.mv.mot&&MOTN[p.mv.mot]?' · '+MOTN[p.mv.mot]:'')+'</span>':'';
+const fueraE=(id,d)=>movFuera(id,d).map(f=>'<div class="ses" style="border-left-color:#cbd5e1"><span class="mut"><s>'+esc(f.tit)+'</s></span><span class="st p">'+(f.a?'Pasada al '+dMin(f.a):'Sin día')+'</span></div>').join('');
 function partesE(id,d){const pl=diaAj(id,d);if(!Array.isArray(pl))return[];const bl=(regDe(id,d)||{}).bloques||{};return pl.map(b=>({b,r:bl[b.id]||null}))}
 const faE=id=>CG.factor(R.hoy,d=>partesE(id,d));
 const cerradaE=id=>dd=>+(((regDe(id,dd)||{}).sesion)||{}).fin===1;
@@ -437,6 +445,7 @@ function analiza(x,d){
  if(pl&&pl.length){const marc=pl.filter(b=>bl[b.id]),no=pl.filter(b=>bl[b.id]&&+bl[b.id].h===0);
   if(!marc.length&&!(ra.sesion&&+ra.sesion.fin)){o.mot.push(['Ayer: sesión sin marcar','ses']);o.tags.add('ses');o.k.add('ses')}
   else if(no.length){o.mot.push(['Ayer no hizo: '+no.map(b=>b.tit).join(', '),'ses']);o.tags.add('ses');o.k.add('ses')}}
+ exE(x.id,ay).forEach(b=>{o.mot.push(['Ayer hizo otro entreno: '+exTxt(b),'ses']);o.tags.add('ses');o.k.add('ses')});
  const rmax=Object.values(bl).reduce((m,b)=>Math.max(m,b&&+b.h===1?num(b.rpe):0),0),PV=prevE(x.id,ay),PM=PV&&PV.max.d>=CG.DPREV?PV.max:null;
  if(PM){o.mot.push(['Ayer RPE '+CG.coma(PM.rpe)+' en '+(PM.b.tit||'una parte')+': '+CG.dTxt(PM.d)+' sobre lo previsto ('+CG.coma(PM.prev)+')','ses']);o.tags.add('ses');o.k.add('rpe')}
  if(rmax>=9&&!(PM&&PM.rpe>=rmax)){o.mot.push(['Ayer RPE '+rmax,'ses']);o.tags.add('ses');o.k.add('rpe')}
@@ -579,7 +588,7 @@ function vGrupo(A,d){   // el grupo de un vistazo: media de los que han contesta
 function hoyDe(x,d){const pl=diaAj(x.id,d);if(pl===undefined)return x.pub?'<span class="mut">cargando su plan…</span>':'<span class="mut">sin plan publicado</span>';if(pl===null)return'<span class="mut">sin plan publicado</span>';
  const ad=adaAt(x.id,d),fu=movFuera(x.id,d);let o=pl.length?pl.map(b=>esc(b.tit||'Sesión')+(b.mv?' <span class="r r-msg">'+(b.mv.por==='ent'?'la pasaste del ':'la ha movido del ')+dMin(b.mv.de)+'</span>':'')).join(' · '):'descanso';
  if(fu.length)o+=' · <s>'+fu.map(f=>esc(f.tit)).join(', ')+'</s> <span class="mut">(la ha movido '+(fu[0].a?'al '+dMin(fu[0].a):'sin día')+')</span>';
- if(ad)o+='<br><span class="r r-ada">Cambiada por ti: '+esc(adaCorto(ad))+'</span>';return o}
+ if(ad)o+='<br><span class="r r-ada">Cambiada por ti: '+esc(adaCorto(ad))+'</span>';exE(x.id,d).forEach(b=>o+='<br><span class="r r-msg">Ha hecho otro entreno</span> '+esc(exTxt(b)));return o}
 
 const notaDe=dd=>dd===R.hoy?'Nota de hoy':dd===addDays(R.hoy,-1)?'Nota de ayer ('+DIAS[dow(dd)]+')':'Nota del '+fMed(dd);
 function tarjeta(a,d){const x=a.x,est=a.estado,nom=x.nombre;
@@ -729,14 +738,14 @@ function fHoy(x){const d=R.dia||R.hoy,a=altaOk(x)?analiza(x,d):null,F=x.ficha||{
  if(R.yo&&pv(x,'com'))o+=fCom(x);
  if(R.yo)o+=docStaff(x);
  o+='<div class="card"><h2>Últimas sesiones</h2>'+(Object.keys(R.planes[x.id]&&R.planes[x.id].semanas||{}).length?'<p class="mut">El RPE previsto es el que pones en el Cuantificador (complementario y técnica; en fuerza, el de sus metodologías). La carrera, los saltos y los lanzamientos no lo llevan, y los días que bajas o cambias al adaptar no se comparan.</p>':'')+(CA&&CA.alta?'<p class="porq amar">'+esc(CG.titEnt(CA))+'. Propón bajar un poco '+bajarE(x.id,d)+'.</p>':'');let hay=0;
- for(let i=0;i<10;i++){const dd=addDays(d,-i),pl=planDia(x.id,dd),r=regDe(x.id,dd)||{},bl=r.bloques||{};
-  const ids=new Set((pl||[]).map(b=>b.id).concat(Object.keys(bl))),NT=ntDia(x.id,dd),ND=ntK(x.id,'nd',dd),LK=ntK(x.id,'lnk',dd),IV=ivDe(x.id),RA=RJ.act(IV,dd),RN=RJ.notas(IV,dd);if(!ids.size&&!(r.sesion&&r.sesion.nota)&&!NT.length&&!ND.length&&!LK.length&&!RA.length&&!RN.length)continue;hay++;
-  const bs=[...ids].map(id=>{const p=(pl||[]).find(b=>b.id===id)||{tit:'Parte',canal:''},g=bl[id];return{p,g}});
+ for(let i=0;i<10;i++){const dd=addDays(d,-i),pl=diaAj(x.id,dd),r=regDe(x.id,dd)||{},bl=r.bloques||{},FU=fueraE(x.id,dd);
+  const ids=new Set((pl||[]).map(b=>b.id).concat(Object.keys(bl))),NT=ntDia(x.id,dd),ND=ntK(x.id,'nd',dd),LK=ntK(x.id,'lnk',dd),IV=ivDe(x.id),RA=RJ.act(IV,dd),RN=RJ.notas(IV,dd);if(!ids.size&&!FU&&!(r.sesion&&r.sesion.nota)&&!NT.length&&!ND.length&&!LK.length&&!RA.length&&!RN.length)continue;hay++;
+  const bs=[...ids].map(id=>{const g=bl[id],p=parteE(x.id,dd,id,g);return{p,g}});
   const carga=bs.reduce((s,{g})=>s+(g&&+g.h===1&&g.rpe!=null&&g.min?num(g.rpe)*num(g.min):0),0);
   const SS=CG.sesion(partesE(x.id,dd),faF),PV=prevE(x.id,dd),pvP=PV?Object.fromEntries(PV.det.map(q=>[q.b.id,q])):{};
   o+='<div style="display:flex;flex-direction:column;gap:5px;padding:8px 0;border-top:1px solid var(--line)"><b>'+fMed(dd)+'</b>'+((SS.rpe!=null||carga||SS.dif!=null)?'<div class="mut cgl">'+[SS.rpe!=null?'RPE de la sesión <b>'+CG.coma(SS.rpe)+'</b>'+(PV&&PV.todo?' (previsto '+CG.coma(PV.rpeP)+', <span'+(PV.d>=CG.DPREV?' class="cgmas"':'')+'>'+CG.dTxt(PV.d)+'</span>)':''):'',carga?'carga '+Math.round(carga)+' (min × RPE)':'',SS.dif!=null?'<span'+(SS.dif>CG.DIF?' class="cgmas"':'')+'>'+esc(Math.abs(SS.dif)<=CG.DIF?'como estaba previsto':CG.pct(SS.dif)+' sobre lo previsto')+'</span>':''].filter(Boolean).join(' · ')+'</div>':'')+
-   bs.map(({p,g})=>'<div class="ses" style="border-left-color:'+(p.col||CANAL_COL[p.canal]||'#94a3b8')+'"><span>'+esc(p.tit||'Parte')+'</span>'+
-    (g?(+g.h===1?'<span class="st h">Hecho'+(g.rpe!=null?' · RPE '+g.rpe:'')+(pvP[p.id]?' (previsto '+CG.coma(pvP[p.id].prev)+')':'')+(g.min?' · '+g.min+' min':'')+'</span>':'<span class="st n">No lo hizo</span>'):'<span class="st p">'+(dd<R.hoy?'Sin marcar':'Pendiente')+'</span>')+'</div>').join('')+
+   bs.map(({p,g})=>'<div class="ses" style="border-left-color:'+(p.col||CANAL_COL[p.canal]||'#94a3b8')+'"><span>'+esc(p.tit||'Parte')+(g&&g.ex?' <span class="mut">· '+esc(p.sub)+'</span>':'')+mvE(p)+'</span>'+
+    (g?(+g.h===1?'<span class="st h">Hecho'+(g.rpe!=null?' · RPE '+g.rpe:'')+(pvP[p.id]?' (previsto '+CG.coma(pvP[p.id].prev)+')':'')+(g.min?' · '+g.min+' min':'')+'</span>':'<span class="st n">No lo hizo</span>'):'<span class="st p">'+(dd<R.hoy?'Sin marcar':'Pendiente')+'</span>')+'</div>').join('')+FU+
    ivDiaE(RA,RN)+
    ND.map(it=>'<div class="cita"><small>Su nota para ese día</small>«'+esc(it.txt)+'»</div>').join('')+
    (r.sesion&&String(r.sesion.nota||'').trim()?'<div class="cita">«'+esc(String(r.sesion.nota).trim())+'»</div>':'')+adjE(NT,false,x.id)+(LK.length?'<div class="adj">'+lnkE(LK)+'</div>':'')+'</div>'}
@@ -1181,7 +1190,7 @@ function fPas(x){const S=pasS(x.id);if(S.idx==null&&!S.err)cargarPasE(x.id);
  if(S.err)return o+'<p class="mut">'+(S.err==='accion'?'Tu almacén aún no tiene esta parte (4.3): pega el código nuevo en Apps Script y haz «Nueva versión».':'No se ha podido traer.')+' <button class="lnk" data-act="pasERe">Reintentar</button></p></div>';
  if(S.idx==null)return o+'<p class="mut">Cargando…</p></div>';
  const anos=Object.keys(S.idx).sort();
- if(!anos.length)return o+'<p class="mut">Aún no ha volcado nada. Lo hace en su app: Yo › Temporadas pasadas (su chat de Telegram, sus notas o el CSV de otra app), o lo subes tú en «Sus diarios de antes». Lo de su reloj, en Mi reloj › «Traer todo mi historial».</p></div>';
+ if(!anos.length)return o+'<p class="mut">Aún no ha volcado nada. Lo hace en su app: Yo › Mis entrenos › Temporadas pasadas (su chat de Telegram, sus notas o el CSV de otra app), o lo subes tú en «Sus diarios de antes». Lo de su reloj, en Mi reloj › «Traer todo mi historial».</p></div>';
  const sel=S.ano&&anos.includes(S.ano)?S.ano:anos[anos.length-1],r=S.idx[sel]||{n:0,o:{}};
  o+='<p class="mut" style="margin-top:0">Lo que apuntaba antes de la app, por días: de su Telegram o de sus notas.</p><div class="pills" role="group" aria-label="Año">'+anos.slice().reverse().map(a=>'<button class="pill" data-act="pasEAno" data-arg="'+a+'" aria-pressed="'+(a===sel)+'">'+a+' ('+S.idx[a].n+')</button>').join('')+'</div>'
   +'<p class="mut"><b>'+sel+':</b> '+r.n+' días · '+Object.keys(r.o||{}).map(k=>esc(PAS_ORG[k]||k)+' '+r.o[k]).join(' · ')+'</p>';
@@ -1202,7 +1211,7 @@ function pasEAcc(a,g){if(!/^pasE[A-Z]/.test(a))return false;const S=pasS(R.sel);
  pintar();return true}
 // ---- diarios antiguos (Entrenador v1.45 · almacén 6.0): subir por el atleta su chat de Telegram, sus notas o el CSV de otra app,
 // reconocer sus entrenos (series con tiempos, ejercicios con kilos, RPE y sensaciones) y guardarlos en sus entrenos para compararlos con los de ahora.
-// Lo normal es que lo suba cada atleta en su app (Yo › Temporadas pasadas); esto es para cuando te lo pasa a ti. Solo el entrenador principal.
+// Lo normal es que lo suba cada atleta en su app (Yo › Mis entrenos › Temporadas pasadas); esto es para cuando te lo pasa a ti. Solo el entrenador principal.
 function dzS(id){R.dz=R.dz||{};return R.dz[id]||(R.dz[id]={ab:false,f:'tg',tg:null,bloc:{txt:'',ano:'',L:null},csv:null,E:null,quita:{},todos:false,iaPid:false,iaH:{},nota:'',g:0,rec:null})}
 const dzOrg=D=>D.f==='tg'?'tg':D.f==='csv'?'csv':'bloc';
 function dzPrev(D){if(D.f==='tg')return D.tg?DZ.junta(D.tg.L,D.tg.sel):[];if(D.f==='csv')return D.csv&&D.csv.R?D.csv.R.L:[];return D.bloc.L?DZ.junta(D.bloc.L,null):[]}
@@ -1216,7 +1225,7 @@ function fDzE(x){if(!altaOk(x))return'';const D=dzS(x.id),E0=((R.ent&&R.ent[x.id
  let o='<div class="card" id="dz"><h2>Sus diarios de antes</h2>';
  if(E0.length)o+='<p>En sus entrenos hay <b>'+E0.length+'</b> reconocidos de antes ('+Object.keys(por).map(k=>esc(DZ.ORG[k]||k)+' '+por[k]).join(' · ')+'): salen arriba con 📓.</p>';
  if(D.rec)return o+dzRecHTML(x,D)+'</div>';
- if(!D.ab)return o+'<p class="mut">Lo normal es que lo suba cada atleta en su app (Yo › Temporadas pasadas) y le reconozca los entrenos. Si te lo pasa a ti, súbelo aquí: su chat de Telegram, sus notas o el CSV de la app que usaba.</p>'
+ if(!D.ab)return o+'<p class="mut">Lo normal es que lo suba cada atleta en su app (Yo › Mis entrenos › Temporadas pasadas) y le reconozca los entrenos. Si te lo pasa a ti, súbelo aquí: su chat de Telegram, sus notas o el CSV de la app que usaba.</p>'
   +'<div class="dos"><button class="btn sec" data-act="dzAbre">Subir un diario suyo</button>'+(P.idx&&Object.keys(P.idx).length?'<button class="btn sec" data-act="dzRec">Reconocer lo ya volcado</button>':'')+'</div>'
   +(E0.length?'<p class="mut">¿Algo mal leído? '+Object.keys(por).map(k=>'<button class="lnk" data-act="dzB" data-arg="'+esc(k)+'">quitar los de '+esc(DZ.ORG[k]||k)+'</button>').join(' · ')+'</p>':'')+'</div>';
  o+='<div class="pills" role="group" aria-label="De dónde">'+[['tg','Telegram'],['bloc','Bloc de notas'],['csv','CSV de otra app']].map(([k,t])=>'<button class="pill" data-act="dzF" data-arg="'+k+'" aria-pressed="'+(D.f===k)+'">'+t+'</button>').join('')+'</div>';
@@ -1310,15 +1319,16 @@ function fSemana(x){const lun=addDays(lunesDe(R.hoy),7*R.semF),dom=addDays(lun,6
  else o+='<p class="mut">'+[W.periodo?'Periodo: <b>'+esc(W.periodo)+'</b>':'',W.uc!=null&&W.uc!==''?esc(String(W.uc))+' UC programadas':''].filter(Boolean).join(' · ')+'</p>';
  if(falta)o+='<p class="mut">'+(R.regsErr===lun?'No se han podido cargar estos días. Toca ↻ para reintentar.':'Cargando lo que marcó esos días…')+'</p>';
  let prog=0,hech=0,noh=0,sinm=0,carga=0,dias='';
- for(let i=0;i<7;i++){const dd=addDays(lun,i),pd=W&&W.dias&&W.dias[i]||{},pl=pd.bloques||[],r=regDe(x.id,dd)||{},bl=r.bloques||{},b=conSalud(x)?r.bien:null;
+ for(let i=0;i<7;i++){const dd=addDays(lun,i),pd=W&&W.dias&&W.dias[i]||{},pl=(W&&diaAj(x.id,dd))||[],FU=W?fueraE(x.id,dd):'',r=regDe(x.id,dd)||{},bl=r.bloques||{},b=conSalud(x)?r.bien:null;
   const ids=[...new Set(pl.map(k=>k.id).concat(Object.keys(bl)))],nota=r.sesion&&String(r.sesion.nota||'').trim();
   dias+='<div style="display:flex;flex-direction:column;gap:5px;padding:8px 0;border-top:1px solid var(--line)"><div class="fila"><b class="sp">'+(dd===R.hoy?'Hoy · ':'')+fMed(dd)+'</b>'+
    (b?'<span class="mut">readiness '+Math.round(rdDe(b))+' · '+fH(b.h)+'</span>':'')+(pd.uc?'<span class="mut">'+esc(String(pd.uc))+' UC</span>':'')+'</div>';
-  if(!ids.length)dias+='<span class="mut">'+(W?'Descanso':'—')+'</span>';
-  ids.forEach(id=>{const p=pl.find(k=>k.id===id)||{tit:'Parte',canal:''},g=bl[id],enPlan=pl.some(k=>k.id===id);
-   if(enPlan)prog++;if(g){if(+g.h===1){hech++;if(g.rpe!=null&&g.min)carga+=num(g.rpe)*num(g.min)}else noh++}else if(enPlan&&dd<R.hoy)sinm++;
-   dias+='<div class="ses" style="border-left-color:'+colSeg(p.col||CANAL_COL[p.canal])+'"><span>'+esc(p.tit||'Parte')+(p.sub?' <span class="mut">· '+esc(p.sub)+'</span>':'')+'</span>'+
+  if(!ids.length&&!FU)dias+='<span class="mut">'+(W?'Descanso':'—')+'</span>';
+  ids.forEach(id=>{const g=bl[id],p=parteE(x.id,dd,id,g),enPlan=pl.some(k=>k.id===id);
+   if(enPlan)prog++;if(g){if(+g.h===1){if(!g.ex)hech++;if(g.rpe!=null&&g.min)carga+=num(g.rpe)*num(g.min)}else noh++}else if(enPlan&&dd<R.hoy)sinm++;
+   dias+='<div class="ses" style="border-left-color:'+colSeg(p.col||CANAL_COL[p.canal])+'"><span>'+esc(p.tit||'Parte')+(p.sub?' <span class="mut">· '+esc(p.sub)+'</span>':'')+mvE(p)+'</span>'+
     (g?(+g.h===1?'<span class="st h">Hecho'+(g.rpe!=null?' · RPE '+esc(String(g.rpe)):'')+(g.min?' · '+esc(String(g.min))+' min':'')+'</span>':'<span class="st n">No lo hizo</span>'):'<span class="st p">'+(dd<R.hoy?'Sin marcar':dd===R.hoy?'Pendiente de hoy':'Programado')+'</span>')+'</div>'});
+  dias+=FU;
   if(nota)dias+='<div class="cita">«'+esc(nota)+'»</div>';
   dias+='</div>'}
  o+='<div class="tiles"><div class="tile"><span>Partes del plan</span><b>'+prog+'</b></div><div class="tile"><span>Hechas</span><b>'+hech+'</b></div><div class="tile"><span>No hechas</span><b>'+noh+'</b></div><div class="tile"><span>Sin marcar</span><b>'+sinm+'</b></div>'+(carga?'<div class="tile"><span>Carga (min × RPE)</span><b>'+Math.round(carga)+'</b></div>':'')+'</div></div>';
@@ -1504,7 +1514,7 @@ function pctLinea(p,nv,que,ref,U,sentido,falta){if(p==null)return falta?'<p clas
 function relojCard(x,d){const D=ivDe(x.id);if(!D)return'';const pl=pv(x,'plan'),oscuro=matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
  let o='<div class="card" id="freloj"><h2>Su reloj ('+esc(RJ.fuente(D))+')</h2><p class="mut">'+(D.ult?'Traído '+cuando(D.ult):'Aún no se ha traído nada')+'. '+(D.gh?'Lo que guarda su Fitbit o Pixel Watch en su cuenta de Google'+(D.wh?', y su hoja de WHOOP':''):D.ath?'Lo que manda su Garmin, WHOOP u otro reloj a Intervals.icu'+(D.wh?', y su hoja de WHOOP':''):'Lo que guarda su WHOOP en la hoja de Google que has vinculado')+'.</p>';
  if(D.wh&&D.wh.err)o+='<p class="porq amar">'+esc(RJ.ERR[D.wh.err]||D.wh.msg||'No se ha podido leer su hoja de WHOOP.')+'</p>';
- if(D.err)o+='<p class="porq amar">'+esc(RJ.ERR[D.err]||(D.gh?'Google ha fallado.':'Intervals.icu ha fallado.'))+(D.err==='ivClave'||D.err==='ivId'||D.err==='ghCaducado'?' Se arregla en su app, Yo › Mi reloj.':'')+'</p>';
+ if(D.err)o+='<p class="porq amar">'+esc(RJ.ERR[D.err]||(D.gh?'Google ha fallado.':'Intervals.icu ha fallado.'))+(D.err==='ivClave'||D.err==='ivId'||D.err==='ghCaducado'?' Se arregla en su app, Info › Mi reloj.':'')+'</p>';
  if(D.nst&&pl)o+='<p class="mut">'+D.nst+(D.nst===1?' actividad viene':' actividades vienen')+' de Strava, e Intervals.icu no deja leerlas: tiene que conectar su Garmin directamente en Intervals.icu.</p>';
  const q=D.que||{},hayW=D.well&&Object.keys(D.well).length;
  if(hayW){const W=RJ.well(D,d),B=RJ.base(D,d,'hrv'),hb=RJ.hrvBaja(D,d);
@@ -1541,7 +1551,7 @@ function nocheFalta(D){const u=D.wh&&D.wh.hasta;let t='Aún no ha llegado lo de 
 function relojHist(x){const D=ivDe(x.id);if(!D||!D.hist||!(D.que||{}).act||!pv(x,'plan'))return'';
  const H=D.hist,anos=H.anos||[],res=H.res||{},id=x.id,on=R.ivHistOn===id,ent=v=>String(Math.round(v)),tt=t=>'<p class="mut" style="font-weight:700;color:inherit;margin-top:6px">'+t+'</p>';
  let o='<div class="card" id="fhist"><h2>Su historial del reloj</h2>';
- if(!H.fin)o+='<p class="mut">'+(H.desde?'Traído hasta '+esc(ivMesTxt(H.desde))+'.':'Aún no se ha traído su historial: todo lo que su reloj haya mandado a Intervals.icu, año a año. Lo puede traer desde su app (Yo › Mi reloj)'+(R.yo?'':' o tú desde aquí')+'.')+'</p>'+
+ if(!H.fin)o+='<p class="mut">'+(H.desde?'Traído hasta '+esc(ivMesTxt(H.desde))+'.':'Aún no se ha traído su historial: todo lo que su reloj haya mandado a Intervals.icu, año a año. Lo puede traer desde su app (Info › Mi reloj)'+(R.yo?'':' o tú desde aquí')+'.')+'</p>'+
   (R.yo?'':'<div class="acc2" style="justify-content:flex-start"><button class="btn sec peq" data-act="ivHistE" data-arg="'+esc(id)+'"'+(R.ivHistOn?' disabled':'')+'>'+(on?'Trayendo…'+(H.desde?' ya va por '+esc(ivMesTxt(H.desde)):''):H.desde?'Seguir trayendo':'Traer todo su historial')+'</button></div>');
  else o+='<p class="mut">Todo traído'+(anos.length?', desde '+anos[0]:'')+'.'+(R.yo?'':' <button class="lnk" data-act="ivHistE" data-arg="'+esc(id)+'|mas"'+(R.ivHistOn?' disabled':'')+'>Buscar más atrás</button>')+'</p>';
  if(!anos.length)return o+'</div>';
@@ -1588,7 +1598,7 @@ function relojesHoy(L){const ay=addDays(R.hoy,-1);
   F.map(z=>'<tr><td>'+esc(z.x.nombre)+'</td><td>'+(z.W.h!=null?(z.sb?'<em class="peor">':'')+fH(Math.round(z.W.h*4)/4)+(z.sb?'</em>':'')+(z.sb?' <small class="peor">'+RJ.pctTxt(z.sp.pct)+' ↓</small>':''):'—')+'</td><td>'+(z.W.hrv!=null?(z.hb?'<em class="peor">':'')+RJ.coma(z.W.hrv,0)+' ms'+(z.hb?'</em>':'')+(z.hb&&z.hp&&z.hp.pct<0?' <small class="peor">'+RJ.pctTxt(z.hp.pct)+' ↓</small>':''):'—')+'</td>'+(hayR?'<td>'+(z.W.rec!=null?Math.round(z.W.rec)+' %':'—')+'</td><td>'+(z.rd!=null?z.rd:'—')+'</td>':'')+(hayS?'<td>'+(z.Wa.str!=null?RJ.coma(z.Wa.str,1):'—')+'</td>':'')+'</tr>').join('')+medRel(F,hayR,hayS)+
   '</tbody></table></div>'+medRelTxt(F)+(F.some(z=>z.hb||z.sb)?'<p class="mut">'+(F.some(z=>z.hb)?'HRV en <em class="peor">rojo</em>: más baja de lo normal en su reloj.':'')+(F.some(z=>z.sb)?' Sueño en <em class="peor">rojo</em>: un '+R.rev.um.suA+' % o más por debajo de su media.':'')+' El % es frente a su media de los 30 días antes.</p>':'')+(hayR?'<p class="mut">Readiness: lo que ha contestado esta mañana, al lado de la recuperación de su reloj. La comparación de los últimos días está en su ficha, en Hoy.</p>':'')+'</div>'}
 function ivAju(){const L=(R.L||[]).filter(x=>x.activo!==false&&ivDe(x.id));
- let o='<div class="card" id="relojes"><h2>Relojes (Intervals.icu)</h2><p class="mut">Cada atleta conecta su Garmin (u otro reloj) en Intervals.icu, sin pasar por Strava, y luego en su app, en Yo › Mi reloj, pone su ID de atleta y su clave de la API. La clave se guarda en tu Google y no vuelve a salir de ahí. Elige qué trae: actividades, sueño y HRV (solo si comparte su salud), su diario y la carga. Se trae solo, cada 2 horas, al abrir las apps.</p>';
+ let o='<div class="card" id="relojes"><h2>Relojes (Intervals.icu)</h2><p class="mut">Cada atleta conecta su Garmin (u otro reloj) en Intervals.icu, sin pasar por Strava, y luego en su app, en Info › Mi reloj, pone su ID de atleta y su clave de la API. La clave se guarda en tu Google y no vuelve a salir de ahí. Elige qué trae: actividades, sueño y HRV (solo si comparte su salud), su diario y la carga. Se trae solo, cada 2 horas, al abrir las apps.</p>';
  if((R.verAlm&&R.verAlm<39)||R.ivErr==='accion')return o+'<div class="alarma">Pega el almacén 3.9 en Apps Script, ejecuta «permisoIntervals» una vez (para que pueda llamar a Intervals.icu) y haz «Nueva versión».</div></div>';
  o+=L.length?L.map(x=>{const D=ivDe(x.id),e=D.err||(D.wh&&D.wh.err);return '<p><b>'+esc(x.nombre)+'</b> · <span class="mut">'+esc(RJ.fuente(D))+' · '+(e?esc(RJ.ERR[e]||'Ha fallado'):D.ult?'traído '+cuando(D.ult):'sin traer')+'</span></p>'}).join(''):'<p class="mut">Aún no ha conectado nadie.</p>';
  if(R.ivQuedan)o+='<p class="mut">Quedan '+R.ivQuedan+' por traer: se traen de 4 en 4.</p>';
@@ -1618,7 +1628,7 @@ function ghCorreos(){const L=(R.L||[]).filter(x=>x.activo!==false);if(!L.length)
   +L.map(x=>{const m=fbMail(x);return'<label class="fila" style="gap:8px;align-items:center;margin:6px 0"><input type="checkbox" data-fb="'+esc(x.id)+'"'+(sel.indexOf(x.id)>=0?' checked':'')+'><span class="sp">'+esc(x.nombre)+' <span class="mut">· '+(m?esc(m):'sin correo en la app')+'</span></span></label>'}).join('')
   +'<button class="btn sec peq" data-act="ghFbCopia"'+(n?'':' disabled')+'>Copiar '+(n===1?'1 correo':n+' correos')+'</button>';
  return o+'</div>'}
-function ghAju(){if(R.yo)return'';let o='<h3 style="margin-top:16px" id="gh">Fitbit y Pixel Watch (Google)</h3><p class="mut">Intervals.icu no conecta Fitbit ni Pixel Watch. Con esto, cada atleta los conecta en su app (Yo › Mi reloj › «Conectar con Google») y el almacén trae sus sesiones, las vueltas que marca, su sueño, su HRV y su pulso en reposo (estos tres, solo si dijo sí a la 2 del anexo 3). Gratis; se prepara una vez, en tu Google.</p>';
+function ghAju(){if(R.yo)return'';let o='<h3 style="margin-top:16px" id="gh">Fitbit y Pixel Watch (Google)</h3><p class="mut">Intervals.icu no conecta Fitbit ni Pixel Watch. Con esto, cada atleta los conecta en su app (Info › Mi reloj › «Conectar con Google») y el almacén trae sus sesiones, las vueltas que marca, su sueño, su HRV y su pulso en reposo (estos tres, solo si dijo sí a la 2 del anexo 3). Gratis; se prepara una vez, en tu Google.</p>';
  if(R.verAlm&&R.verAlm<49)return o+'<p class="mut">Llega con el almacén 4.9.</p>';
  const E=R.ghEst;if(!E){if(!R.ghPid){R.ghPid=true;ghEstado(false)}return o+'<p class="mut">Mirando…</p>'}
  if(E.err)return o+'<p class="porq amar">'+esc(E.err)+'</p><button class="btn sec" data-act="ghComprobar"'+(R.ghOn?' disabled':'')+'>Comprobar</button>';
@@ -1696,7 +1706,7 @@ function enfSemana(ids){const d=R.hoy,dias=[];for(let i=6;i>=0;i--)dias.push(add
 // ---------- adaptar la sesión, mensajes y lo que mueve de día (colección «cal» de cada atleta; no es dato de salud) ----------
 // ada: lo cambias tú {id:'ada'+AAAAMMDD, dia, tipo:'ada', op, txt, a}; mov: lo mueve el atleta {dia, b:[ids], a ('' = sin día), mot, nota, est:'vale'|'no'};
 // msg: mensajes {tipo:'msg', txt} (quién, en «por»). Lo que has leído de cada atleta va en grupo/revision › leido. Tu plan del Cuantificador no cambia.
-const MOTN={exa:'examen o trabajo',mol:'molestias',can:'cansancio',llu:'lluvia o pista cerrada',otro:'otro motivo'};
+const MOTN={log:'logística',exa:'examen o trabajo',mol:'molestias',can:'cansancio',llu:'lluvia o pista cerrada',otro:'otro motivo'};
 const OPC=[['mant','Mantener lo que tenía'],['menos','Bajar el volumen (un 30 % menos)'],['suave','Cambiar a suave: rodaje Z2 y movilidad'],['mover','Pasarla a otro día'],['desc','Descanso'],['otro','Otro cambio']],OPCN=Object.fromEntries(OPC);
 const RAP=['¿Cómo lo notas?','Hoy, suave','Pásate por el fisio','Hablamos en el entreno','¡Muy bien!'];
 const calAt=id=>(R.cal&&R.cal[id])||[];
@@ -1716,13 +1726,16 @@ function diaAj(id,d){const pl=planDia(id,d);if(!Array.isArray(pl))return pl;cons
   (planDia(id,x.dia)||[]).forEach(b=>{if(!fx.has(b.id)&&!ya.has(b.id)){ya.add(b.id);out.push(Object.assign({},b,{mv:{de:x.dia,por:'ent'}}))}})}});
  return out}
 function movFuera(id,d){const pl=planDia(id,d);if(!Array.isArray(pl))return[];const o=[];calVivos(id).M.forEach(m=>{if(m.dia===d)(m.b||[]).forEach(bid=>{const b=pl.find(y=>y.id===bid);if(b)o.push({tit:b.tit||'Sesión',a:m.a})})});return o}
-function movTxt(x,m){const P=planDia(x.id,m.dia)||[],t=(m.b||[]).map(id=>(P.find(b=>b.id===id)||{}).tit).filter(Boolean).join(', ')||'una parte';
+// «Cambio los días»: son dos movidas con el mismo «par»; aquí salen (y se contestan) juntas
+const movPar=(id,m)=>m.par?calAt(id).filter(y=>y.tipo==='mov'&&y.par===m.par):[m];
+function movTxt(x,m){const P=planDia(x.id,m.dia)||[],t=(m.b||[]).map(id=>(P.find(b=>b.id===id)||{}).tit).filter(Boolean).join(', ')||'una parte',PR=movPar(x.id,m),otr=PR.length===2&&m.a&&PR.find(y=>y.id!==m.id);
+ if(otr){const P2=planDia(x.id,otr.dia)||[],t2=(otr.b||[]).map(id=>(P2.find(b=>b.id===id)||{}).tit).filter(Boolean).join(', ')||'una parte',nt=m.nota||otr.nota;return'Ha cambiado los días: '+t+' pasa del '+dMin(m.dia)+' al '+dMin(m.a)+', y '+t2+' del '+dMin(otr.dia)+' al '+dMin(otr.a)+' ('+(MOTN[m.mot]||'sin motivo')+')'+(nt?': «'+nt+'»':'')}
  return(m.a?'Ha movido '+t+' del '+dMin(m.dia)+' al '+dMin(m.a):'Ha quitado '+t+' del '+dMin(m.dia)+': sin día, que lo decidas tú')+' ('+(MOTN[m.mot]||'sin motivo')+')'+(m.nota?': «'+m.nota+'»':'')}
 function movHTML(x,m){return'<div class="movp"><span>'+esc(movTxt(x,m))+'</span><div class="fila" style="gap:6px"><button class="btn sec peq" data-act="movEst" data-arg="'+x.id+'|'+m.id+'|vale">Vale</button><button class="btn sec peq" data-act="movEst" data-arg="'+x.id+'|'+m.id+'|no">Mejor no</button></div></div>'}
 // lo nuevo de cada atleta (solo en la revisión de hoy): mensajes sin leer y lo que ha movido sin contestar
 function calNuevo(x,o){const le=(R.rev.leido||{})[x.id]||0,t0=Date.now()-14*864e5,C=calAt(x.id);
  o.msgs=C.filter(it=>it.tipo==='msg'&&it.por==='at'&&(it.t||0)>le&&(it.t||0)>t0).sort((a,b)=>(a.t||0)-(b.t||0));
- o.movs=C.filter(it=>it.tipo==='mov'&&it.por==='at'&&!it.est&&(it.t||0)>le&&lunesDe(it.dia)>=lunesDe(R.hoy));
+ o.movs=C.filter(it=>it.tipo==='mov'&&it.por==='at'&&!it.est&&(it.t||0)>le&&lunesDe(it.dia)>=lunesDe(R.hoy)).filter((it,i,L)=>!it.par||L.findIndex(y=>y.par===it.par)===i);
  if(o.msgs.length||o.movs.length){o.tags.add('msg');o.nuevoT=Math.max(...o.msgs.concat(o.movs).map(it=>it.t||0))}}
 function leeTodo(id){const C=calAt(id).filter(it=>it.por==='at'&&(it.tipo==='msg'||it.tipo==='mov'||it.tipo==='tem'));if(!C.length)return;const mx=Math.max(...C.map(it=>it.tipo==='tem'?it.tm||0:it.t||0)),L=R.rev.leido||(R.rev.leido={});if(mx>(L[id]||0))L[id]=mx}
 function hecho(id,d,txt){const v=R.rev.visto[d]||(R.rev.visto[d]={});v[id]=Date.now();(R.rev.que[d]||(R.rev.que[d]={}))[id]=txt;guardarRev()}
@@ -1766,8 +1779,8 @@ async function abEnviar(){const F=R.ab;if(!F||R.ocup)return;const tx=String(F.ms
  try{const r=await api('g.item',{col:'cal',id:F.id,it:{id:SL.rid('msg'),dia:R.hoy||hoyLocal(),tipo:'msg',txt:tx.slice(0,1000)}},60000);(R.cal||(R.cal={}))[F.id]=r.items||[];leeTodo(F.id);
   if(R.vista==='hoy')hecho(F.id,F.d,'mensaje enviado');else guardarRev();R.ab=null;guardaCache();aviso('Enviado: le llega en su app')}
  catch(e){aviso(errCal(e))}finally{R.ocup=false;pintar()}}
-async function movEst(aid,mid,est){const m=calAt(aid).find(y=>y.id===mid);if(!m)return;const it=JSON.parse(JSON.stringify(m));delete it.por;delete it.t;delete it.tm;it.est=est;
- try{const r=await api('g.item',{col:'cal',id:aid,it},60000);(R.cal||(R.cal={}))[aid]=r.items||[];guardaCache();aviso(est==='no'?'Le sale en su Hoy que mejor no: vuelve a su día':'Vale: le sale en su app');pintar()}
+async function movEst(aid,mid,est){const m=calAt(aid).find(y=>y.id===mid);if(!m)return;const LM=movPar(aid,m);
+ try{for(const y of LM){const it=JSON.parse(JSON.stringify(y));delete it.por;delete it.t;delete it.tm;it.est=est;const r=await api('g.item',{col:'cal',id:aid,it},60000);(R.cal||(R.cal={}))[aid]=r.items||[]}guardaCache();aviso(est==='no'?'Le sale en su Hoy que mejor no: '+(LM.length>1?'los dos días, como estaban':'vuelve a su día'):'Vale: le sale en su app');pintar()}
  catch(e){aviso(errCal(e))}}
 // ---------- lo que el atleta añade a su calendario y su ficha de temporada (colección «cal») ----------
 //  ev:  {id, dia, tipo:'ev', k:'VAC'|'DESC'|'COMP'|'EXA'|'VIA'|'OTRO', fin, n, url, est:'visto'|'vale'|'no' (lo pones tú)}
@@ -1806,7 +1819,7 @@ const FDL={L:'lunes',M:'martes',X:'miércoles',J:'jueves',V:'viernes',S:'sábado
 const yL=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' y '+L[L.length-1];
 function temCard(x){const F=temAt(x.id),E=calAt(x.id).filter(it=>it.tipo==='ev'&&it.por==='at').sort((a,b)=>a.dia<b.dia?-1:1),fut=E.filter(m=>(m.fin||m.dia)>=addDays(R.hoy,-30));
  let o='<div class="card" id="su-temp"><h2>Su ficha y temporada</h2>';
- if(!F)o+='<p class="mut">Aún no la ha enviado. La rellena en su app: Yo › Mi ficha y temporada.</p>';
+ if(!F)o+='<p class="mut">Aún no la ha enviado. La rellena en su app: Info › Mi ficha y temporada.</p>';
  else{const ob=F.obj||{},H=F.hor||{},d=(t,v)=>v?'<div class="dato"><span>'+t+'</span><b>'+v+'</b></div>':'';
   o+='<p class="mut peq">Enviada el '+fT(F.env)+'. Lo de su staff y sus datos solo lo ves tú.</p>';
   o+=d('De fuera',F.fuera===true?'Sí':F.fuera===false?'No':'');
@@ -1910,7 +1923,7 @@ function vPers(){let o='<header class="top"><button class="ibtn" data-act="vista
  const L=D.L||[],acc=D.acc||{},eq=L.filter(p=>p.rol==='eq'),st=L.filter(p=>p.rol==='st'&&p.est!=='pide'),pide=L.filter(p=>p.rol==='st'&&p.est==='pide');
  if(pide.length)o+='<div class="card"><h2>Piden acceso</h2>'+pide.map(p=>'<div class="cita" style="display:flex;flex-direction:column;gap:6px"><b>'+esc(atDe(p.at).nombre||'Un atleta')+' quiere dar acceso a '+esc(p.nom)+' ('+esc(String(p.tipo||'').toLowerCase())+')</b><span class="mut">Le deja ver: '+esc(permTxt((acc[p.id]||{})[p.at])||'nada todavía')+'</span><div class="fila"><button class="btn sec peq sp" data-act="perNo" data-arg="'+p.id+'">No</button><button class="btn peq sp" data-act="perSi" data-arg="'+p.id+'">Dar acceso</button></div></div>').join('')+'<p class="mut">Si das acceso, te sale su enlace para que se lo mandes tú (WhatsApp o correo). El atleta lo puede quitar cuando quiera.</p></div>';
  o+='<div class="card"><h2>Equipo técnico</h2><p class="mut">Entran en esta app con su enlace y ven solo los grupos u horarios que llevan y lo que marques. Lo de salud, además, solo si cada atleta se lo da desde su app.</p>'+(eq.length?eq.map(p=>perFila(p,acc)).join(''):'<p class="mut">Nadie todavía.</p>')+'<button class="btn sec" data-act="perNuevo">+ Añadir a alguien del equipo técnico</button></div>';
- o+='<div class="card"><h2>Staff de tus atletas</h2><p class="mut">Su psicóloga, su fisio… Los pide cada atleta desde su app (Yo › Quién ve mis datos) con lo que les deja ver; tú das el acceso y les mandas su enlace.</p>'+(st.length?st.map(p=>perFila(p,acc)).join(''):'<p class="mut">Nadie todavía.</p>')+'</div>';
+ o+='<div class="card"><h2>Staff de tus atletas</h2><p class="mut">Su psicóloga, su fisio… Los pide cada atleta desde su app (Info › Quién ve mis datos) con lo que les deja ver; tú das el acceso y les mandas su enlace.</p>'+(st.length?st.map(p=>perFila(p,acc)).join(''):'<p class="mut">Nadie todavía.</p>')+'</div>';
  o+='<div class="card"><h2>Lo que nunca ven</h2><p class="mut">DNI, teléfono, correo, licencia, domicilio y fecha de nacimiento; las firmas y la documentación; tus mensajes con cada atleta; tu calendario; el ciclo; tu Cuantificador. Tampoco pueden dar de alta ni de baja, ni cambiar tus ajustes.</p></div>';
  return o+'</main>'}
 function perFila(p,acc){const A=acc[p.id]||{},on=p.activo!==false&&p.est==='ok',ab=R.plink===p.id;let sub;
@@ -2288,11 +2301,11 @@ function agSesForm(){const F=R.cv.sf,A=R.ag,act=agAct().filter(altaOk),h=R.hoy||
 
 // ---- Atletas: cuestionario de temporada y «Lo que te han dicho»
 function agAtletas(){const act=agAct().filter(altaOk),con=act.filter(x=>temAt(x.id)),fal=act.filter(x=>!temAt(x.id)),A=R.ag,h=R.hoy||hoyLocal();
- let o='<div class="card"><h2>Cuestionario de temporada</h2><p class="mut">Lo contestan en Yo › Mi ficha y temporada y lo pueden cambiar cuando quieran; el cambio te llega en la revisión.</p>'
+ let o='<div class="card"><h2>Cuestionario de temporada</h2><p class="mut">Lo contestan en Info › Mi ficha y temporada y lo pueden cambiar cuando quieran; el cambio te llega en la revisión.</p>'
   +'<div class="fila"><b class="sp">'+con.length+' de '+act.length+' lo han contestado</b></div><div class="prog"><i style="width:'+(act.length?Math.round(con.length/act.length*100):0)+'%"></i></div>';
  if(fal.length){const rec=fal.filter(x=>A.rq.tem[x.id]);o+='<p>Faltan: '+esc(yL(fal.map(x=>x.nombre)))+'.</p>'+(rec.length?'<p class="mut">Ya se lo has recordado a '+rec.length+': les sale arriba en Hoy hasta que lo envíen.</p>':'')
   +'<button class="btn sec" data-act="agRecTem">Recordárselo a '+(fal.length===1?'quien falta':'los '+fal.length)+'</button>'
-  +'<div class="fila">'+fal.filter(x=>telWa(x)).map(x=>'<a class="btn sec peq" target="_blank" rel="noopener" href="'+esc(wa(x,'Hola, '+corto(x.nombre)+': cuando puedas, rellena «Mi ficha y temporada» en la app (Yo › Calendario). Gracias.'))+'">WhatsApp a '+esc(corto(x.nombre))+'</a>').join('')+'</div>'}
+  +'<div class="fila">'+fal.filter(x=>telWa(x)).map(x=>'<a class="btn sec peq" target="_blank" rel="noopener" href="'+esc(wa(x,'Hola, '+corto(x.nombre)+': cuando puedas, rellena «Mi ficha y temporada» en la app (está en Info). Gracias.'))+'">WhatsApp a '+esc(corto(x.nombre))+'</a>').join('')+'</div>'}
  o+='</div><div class="card"><h2>Lo que te han dicho</h2><p class="mut">Toca a un atleta. Sus datos (DNI, teléfono, correo y licencia) solo los ves tú y el atleta: no los ve el resto del equipo técnico, ni su staff, ni la IA, y no van por Telegram.</p>';
  act.forEach(x=>{const T=temAt(x.id),ab=R.cv.at===x.id,F=x.ficha||{},cmp=['nom','dni','lic','tel','mail'].every(k=>String(F[k]||'').trim());
   o+='<button class="nm2 agab" data-act="agAt" data-arg="'+x.id+'" aria-expanded="'+ab+'"><b>'+esc(x.nombre)+(agFuera(x)?' · de fuera':'')+'</b><span class="mut">'+[grupoDe(x),T?'ficha de temporada enviada':'sin ficha de temporada',cmp?'datos completos':'le faltan datos'].filter(Boolean).join(' · ')+'</span></button>';
@@ -2327,7 +2340,7 @@ function vDocs(){const act=agAct(),E={};act.forEach(x=>E[x.id]=docEst(x));const 
  let o='<header class="top"><button class="ibtn" data-act="vista" data-arg="hoy" aria-label="Volver a la revisión">‹</button><div class="tx"><small>Contratos, IA, I Run Clean y licencias · '+esc(TEMP)+'</small><h1>Documentación del grupo</h1></div>'+btnAct()+'</header><main class="wrap">';
  if(R.docErr==='accion'||(R.verAlm&&R.verAlm<34))o+='<div class="alarma">Para ver lo que suben (I Run Clean, licencias…), pega el almacén 3.4 en Apps Script y haz «Nueva versión».</div>';
  if(esp.length){o+='<div class="card"><h2>Esperan tu firma ('+esp.length+')</h2><p>'+esc(yL(esp.map(x=>x.nombre)))+'.</p>'
-  +(R.miFirma?'<p class="mut">Es el contrato de temporada de la app, el mismo para todos, con sus datos. Firmas una vez y vale para todos los que esperan: a cada uno le llega el PDF con las dos firmas en Yo › Resumen. La copia con su huella digital se guarda la primera vez que se descarga.</p><button class="btn" data-act="dcFirmar">Firmar los '+esp.length+'</button>'
+  +(R.miFirma?'<p class="mut">Es el contrato de temporada de la app, el mismo para todos, con sus datos. Firmas una vez y vale para todos los que esperan: a cada uno le llega el PDF con las dos firmas en Info › Contrato y mis datos. La copia con su huella digital se guarda la primera vez que se descarga.</p><button class="btn" data-act="dcFirmar">Firmar los '+esp.length+'</button>'
    :'<p class="mut">Primero guarda tu firma en el Cuantificador (Grupo › Ajustes). Después, aquí firmas a todos de una vez.</p>')+'</div>'}
  o+=invCard(act);
  o+='<div class="pills" role="group" aria-label="Filtro">'+[['todo','Todos ('+act.length+')'],['falta','Les falta algo ('+nF+')'],['noia','Algún no a la IA ('+act.filter(x=>E[x.id].noIa).length+')']].map(([k,n])=>'<button class="pill" data-act="dcF" data-arg="'+k+'" aria-pressed="'+(f===k)+'">'+n+'</button>').join('')+'</div>';
@@ -2343,7 +2356,7 @@ function vDocs(){const act=agAct(),E={};act.forEach(x=>E[x.id]=docEst(x));const 
  if(noL.length)o+='<div class="card"><h2>Quien dice que no a la IA</h2><p>'+noL.map(x=>{const an=x.anexo,Q=[];if(an.ent==='no')Q.push('entrenos');if(an.sal==='no')Q.push('salud: no se guarda');else if(an.salIa==='no')Q.push('salud');if(an.voz==='no')Q.push('notas de voz');return'<b>'+esc(x.nombre)+'</b> ('+esc(Q.join(', '))+')'}).join(' · ')+'</p><p class="mut">El asistente no usa esos datos. Sus datos los miras tú tal cual.</p></div>';
  const noImg=act.filter(x=>x.anexo&&x.anexo.img==='no');
  if(noImg.length)o+='<div class="card"><h2>No autorizan su imagen</h2><p>'+esc(yL(noImg.map(x=>x.nombre)))+'.</p><p class="mut">No uses sus fotos, sus vídeos ni sus resultados para divulgar (redes, presentaciones, cursos). Lo pueden cambiar en su app cuando quieran.</p></div>';
- o+='<div class="card"><h2>Curso I Run Clean</h2><p class="mut">El enlace que ven tus atletas en Yo › Documentación, con el botón para subir el diploma.</p><input class="inp" id="dcIrc" type="url" inputmode="url" placeholder="https://…" value="'+esc(A.irc)+'"><button class="btn sec peq" data-act="dcIrcG">Guardar el enlace</button></div>';
+ o+='<div class="card"><h2>Curso I Run Clean</h2><p class="mut">El enlace que ven tus atletas en Info › Documentación, con el botón para subir el diploma.</p><input class="inp" id="dcIrc" type="url" inputmode="url" placeholder="https://…" value="'+esc(A.irc)+'"><button class="btn sec peq" data-act="dcIrcG">Guardar el enlace</button></div>';
  o+='<div class="card"><h2>Plantilla del contrato</h2><p class="mut">Temporada '+esc(TEMP)+', adaptada a la app, con la cláusula segunda b y el anexo 3. La app pone los datos de cada atleta. Tus datos del contrato se cambian en el Cuantificador (Grupo › Ajustes).</p></div>';
  o+='<p class="mut" style="padding:0 4px">DNI, domicilio, teléfono, correo y licencia: solo los ves tú (y el atleta). No van al asistente ni a Telegram.</p>';
  return o+'</main>'}
@@ -2354,7 +2367,7 @@ function dcDet(x,e){const D=[['irc','I Run Clean'],['lic','Licencia'],['rec','Re
  D.forEach(([k,n])=>{const it=docK(x.id,k);o+='<span><b>'+n+':</b> '+(docHay(it)?lin(it)+' <small class="mut">('+fT(it.tm||it.t)+')</small>':k==='rec'?'<span class="mut">no lo ha subido (recomendable)</span>':'<span class="peor">falta</span>')+'</span>'});
  if(ot.length)o+='<span><b>Otros:</b></span>'+ot.map(it=>'<span>'+esc(CAR[it.car]||'Otro')+' · '+esc(it.n||'Documento')+' · '+lin(it)+((it.ver||[]).length?' <small class="mut">(también lo ve: '+esc(yL(it.ver))+')</small>':'')+'</span>').join('');
  const rq=(R.ag&&R.ag.rq.doc[x.id]);if(rq)o+='<span class="mut">Se lo recordaste el '+fT(rq)+'.</span>';
- if(telWa(x)&&e.falta)o+='<a class="btn sec peq" target="_blank" rel="noopener" href="'+esc(wa(x,'Hola, '+corto(x.nombre)+': en la app, Yo › Documentación, te falta '+dcFalta(x,e)+'. Gracias.'))+'">WhatsApp</a>';
+ if(telWa(x)&&e.falta)o+='<a class="btn sec peq" target="_blank" rel="noopener" href="'+esc(wa(x,'Hola, '+corto(x.nombre)+': en la app, Info › Documentación, te falta '+dcFalta(x,e)+'. Gracias.'))+'">WhatsApp</a>';
  return o+'</div>'}
 const dcFalta=(x,e)=>yL([e.con==='!'?'firmar el contrato':'',!x.anexo?'responder lo de la IA':'',x.anexo&&x.anexo.img!=='si'&&x.anexo.img!=='no'?'responder si se puede usar su imagen':'',e.irc==='!'?'el diploma de I Run Clean':'',e.lic==='!'?'la licencia':''].filter(Boolean))||'nada';
 
@@ -2382,6 +2395,7 @@ function agBotones(){const esp=(R.L||[]).filter(x=>x.activo!==false&&x.firma&&!x
 // ---------- asistencia (v1.44): pasar lista. «Ha llegado» apunta la hora y los minutos tarde desde la hora de empezar de su turno;
 // «No viene» con los motivos de tu hoja; dictado (lo entiende el móvil: nada sale de él); y las gráficas por mes y por temporada.
 // Solo tú: documentos «grupo/asis/AAAA-MM» (la lista de cada mes) y «grupo/asisCfg» (horas y turnos) en tu Google.
+// Desde el almacén 6.2 y la app de los atletas v1.52, cada atleta ve la suya en Yo › Asistencia (con el motivo, sin tus comentarios).
 const PL_MOT=[['nav','No avisó'],['pac','Pactado'],['enf','Enfermedad'],['via','Viaje'],['ada','Adaptación pactada'],['adl','Adaptación pactada por lesión'],['ade','Adaptación pactada por enfermedad']];
 const PL_MN=Object.fromEntries(PL_MOT),PL_TN={m:'Mañana',t:'Tarde'},LS_PL='ent-asis-1';
 const PL_COL=['#2f5fd0','#0f766e','#9333ea'],PL_SER=['Pactada','Por lesión','Por enfermedad'];
@@ -2464,7 +2478,7 @@ function plHoyCard(){plIni();const d=hoyLocal(),m=d.slice(0,7);if(!PL.cfgOk)plCf
  const tn=plTnDef(d),esp=plEsperados(d,tn),sinH=plAct().filter(x=>!plTnDe(x,d)).length,M=plMes(m).d[d]||{},v=esp.filter(x=>M[x.id]&&M[x.id].a==='si').length,no=esp.filter(x=>M[x.id]&&M[x.id].a!=='si').length;
  return'<button class="card dcbtn" data-act="plAbre" style="width:100%"><span style="font-size:20px" aria-hidden="true">📋</span><span class="sp"><b>Pasar lista · '+PL_TN[tn].toLowerCase()+' ('+plIniDe(d,tn)+')</b><br><span class="mut">'
   +(esp.length?v+' de '+esp.length+(v===1?' ha llegado':' han llegado')+(no?' · '+no+' no':''):sinH?sinH+(sinH===1?' atleta sin turno puesto':' atletas sin turno puesto')+': toca para pasar lista':plSinEnt(dow(d))?'Hoy no hay entreno':'Nadie en este turno: toca para ver el horario')+'</span></span></button>'}
-function plAjCard(){return'<div class="card"><h2>Asistencia</h2><p class="mut">Pasar lista con «Ha llegado» (cuenta los minutos tarde desde la hora de empezar), las faltas con su motivo, dictarla, y sus gráficas por mes y temporada. Solo la ves tú.</p><div class="fila" style="gap:8px;flex-wrap:wrap"><button class="btn sec" data-act="plAbre">Pasar lista</button><button class="btn sec" data-act="vista" data-arg="lhor">Horario y turnos</button></div></div>'}
+function plAjCard(){return'<div class="card"><h2>Asistencia</h2><p class="mut">Pasar lista con «Ha llegado» (cuenta los minutos tarde desde la hora de empezar), las faltas con su motivo, dictarla, y sus gráficas por mes y temporada. La de todos solo la ves tú; cada atleta ve la suya en su app, en Yo › Asistencia: los días, la hora, los minutos tarde y el motivo, sin tus comentarios.</p><div class="fila" style="gap:8px;flex-wrap:wrap"><button class="btn sec" data-act="plAbre">Pasar lista</button><button class="btn sec" data-act="vista" data-arg="lhor">Horario y turnos</button></div></div>'}
 // ---- la pantalla
 function vLista(){plIni();if(!PL.cfgOk)plCfgCarga();const d=PL.dia||(PL.dia=hoyLocal()),m=d.slice(0,7);if(!PL.carg[m])plCarga(m);
  const tn=PL.tn||(PL.tn=plTnDef(d));
@@ -2756,7 +2770,7 @@ async function accH(a,g,t){const V=R.cv,A=R.ag;
   catch(e){aviso(e.code==='sinMiFirma'?'Falta tu firma: guárdala en el Cuantificador (Grupo › Ajustes)':e.code==='accion'?'Pega el almacén 3.4 en tu Google':'No se ha podido firmar. Prueba otra vez.')}pintar();return true}
  if(a==='dcRec'){if(!A){aviso('Tu calendario aún no se ha cargado');return true}const fal=agAct().filter(x=>altaOk(x)&&docEst(x).falta),t0=Date.now();fal.forEach(x=>A.rq.doc[x.id]=t0);
   agGuardar('Hecho: a '+(fal.length===1?'quien le falta algo le sale':'los '+fal.length+' les sale')+' un aviso en Hoy con lo que les falta.');return true}
- if(a==='dcIrcG'){if(!A){aviso('Tu calendario aún no se ha cargado');return true}const v=String(($('dcIrc')||{}).value||'').trim();if(v&&!/^https:\/\/[^\s"'<>]+$/i.test(v)){aviso('El enlace tiene que empezar por https://');return true}A.irc=v.slice(0,300);agGuardar(v?'Guardado: les sale en Yo › Documentación':'Enlace quitado');return true}
+ if(a==='dcIrcG'){if(!A){aviso('Tu calendario aún no se ha cargado');return true}const v=String(($('dcIrc')||{}).value||'').trim();if(v&&!/^https:\/\/[^\s"'<>]+$/i.test(v)){aviso('El enlace tiene que empezar por https://');return true}A.irc=v.slice(0,300);agGuardar(v?'Guardado: les sale en Info › Documentación':'Enlace quitado');return true}
  return false}
 let agTcel=null;
 function inputH(e){const F=R.cv.f,id=e.target.id;
@@ -3096,7 +3110,7 @@ function vFic(){let o='<header class="top"><button class="ibtn" data-act="vista"
  if(R.ff)return o+vFicForm()+'</main>';
  if(!R.fic)return o+(R.ficErr?'<div class="card"><p class="mut">No se han podido cargar'+(R.ficErr==='accion'?': pega el almacén 3.7 en Apps Script.':'. Comprueba la conexión.')+'</p><button class="btn sec" data-act="vista" data-arg="fic">Reintentar</button></div>':'<div class="card"><div class="giro"></div></div>')+'</main>';
  const sin=ficSin();
- o+='<div class="card"><p class="mut">Cómo se hace cada ejercicio: claves técnicas, vídeos'+(vidAlm()?' (grabados desde aquí o por enlace)':' (por enlace)')+', fotos'+(vidAlm()&&!R.yo?' y un dibujo del asistente':'')+'. A '+(R.yo?'los atletas':'tus atletas')+' les sale «Cómo se hace ›» en el ejercicio de su sesión que tenga ficha, con lo que les toca ese día. También las tienen todas en Yo › Ejercicios.</p><button class="btn" data-act="ficNueva" data-arg="">+ Nueva ficha</button></div>'+vidPermHTML();
+ o+='<div class="card"><p class="mut">Cómo se hace cada ejercicio: claves técnicas, vídeos'+(vidAlm()?' (grabados desde aquí o por enlace)':' (por enlace)')+', fotos'+(vidAlm()&&!R.yo?' y un dibujo del asistente':'')+'. A '+(R.yo?'los atletas':'tus atletas')+' les sale «Cómo se hace ›» en el ejercicio de su sesión que tenga ficha, con lo que les toca ese día. También las tienen todas en Info › Ejercicios.</p><button class="btn" data-act="ficNueva" data-arg="">+ Nueva ficha</button></div>'+vidPermHTML();
  if(sin.length)o+='<div class="card"><h2>En el plan y sin ficha</h2><p class="mut peq">Toca uno para hacerle la ficha.</p><div class="pills" style="flex-wrap:wrap;margin:0;padding:0">'+sin.map(n=>'<button class="pill" data-act="ficNueva" data-arg="'+esc(n)+'">+ '+esc(n)+'</button>').join('')+'</div></div>';
  o+='<div class="card"><h2>Fichas'+(R.fic.L.length?' ('+R.fic.L.length+')':'')+'</h2>'+(R.fic.L.length>6?'<input id="ficQ" class="inp" placeholder="Buscar un ejercicio" value="'+esc(R.ficQ||'')+'" autocomplete="off" aria-label="Buscar un ejercicio">':'')+'<div id="fic-lista">'+ficLista()+'</div></div>';
  o+='<div class="card"><h2>Pegar tu videoteca</h2><p class="mut peq">Copia de tu hoja dos columnas (ejercicio y enlace) y pégalas aquí, una por línea. Cada vídeo va a la ficha de su ejercicio; si no la tiene, se crea.</p><textarea id="ficImp" class="inp ff-ta" rows="4" placeholder="Sentadilla&#9;https://youtu.be/…"></textarea><button class="btn sec" data-act="ficImp"'+(R.ffOcup?' disabled':'')+'>Añadir los vídeos</button></div>';
@@ -3881,9 +3895,9 @@ const invLink=x=>ATL_URL+'#c='+x.cod,invTxt=x=>['Hola '+corto(x.nombre)+', ya ti
  'CADA DÍA',
  '· Por la mañana, «¿Cómo te levantas hoy?» (menos de un minuto) te desbloquea el entreno.',
  '· En «Hoy» tienes la sesión. Al acabar: «Hecho», el esfuerzo (RPE de 0 a 10) y los minutos, y apunta tus tiempos y tus cargas. Puedes dejar una nota escrita, de voz o una foto de tu libreta.',
- '· Si no puedes entrenar: «¿Te encuentras mal?» o «Mover a otro día».',
+ '· Si no puedes entrenar: «¿Te encuentras mal?» o «Mover a otro día». Si has hecho otra cosa: «He hecho otro entreno».',
  '· Tests y competiciones, en «Tests». Tus ritmos y tus marcas, en «Ritmos».',
- '· Funciona sin conexión: lo que apuntes se envía al volver la cobertura. No manda notificaciones: los recordatorios los pones en Yo › Recordatorios.',
+ '· Funciona sin conexión: lo que apuntes se envía al volver la cobertura. No manda notificaciones: los recordatorios los pones en Info › Recordatorios.',
  '',
  'Tus datos personales solo los vemos tú y yo. La IA solo se usa si dices que sí, y sin tu nombre.',
  '',

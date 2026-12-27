@@ -264,7 +264,7 @@
     s += '<label class="sl-lab" for="sl-dt">Lo que dice, en corto (si quieres)</label><textarea id="sl-dt" class="sl-in" rows="2" maxlength="600" placeholder="Por ejemplo: sobrecarga, sin rotura">' + esc(d.nota || '') + '</textarea>';
     if (!o.ent) s += '<span class="sl-lab">Quién lo puede ver</span><label class="sl-chk"><input type="checkbox" id="sl-dv"' + (d.ver === 'yo' ? '' : ' checked') + '> Tu entrenador</label>'
       + (o.staff || []).map(p => '<label class="sl-chk"><input type="checkbox" data-slp="' + esc(p.id) + '"' + ((d.verP || []).indexOf(p.id) >= 0 ? ' checked' : '') + '> ' + esc(p.nom) + (p.tipo ? ' (' + esc(String(p.tipo).toLowerCase()) + ')' : '') + '</label>').join('')
-      + '<span class="sl-mut">Se guarda en el Google de tu entrenador, como todo lo de la app. Si quitas su marca, no le sale en su app.' + ((o.staff || []).length ? ' Tu staff solo ve los documentos que marques aquí.' : ' Para dárselo también a tu fisio, tu readaptador o tu médico, dales tu salud en Yo › Quién ve mis datos.') + '</span>';
+      + '<span class="sl-mut">Se guarda en el Google de tu entrenador, como todo lo de la app. Si quitas su marca, no le sale en su app.' + ((o.staff || []).length ? ' Tu staff solo ve los documentos que marques aquí.' : ' Para dárselo también a tu fisio, tu readaptador o tu médico, dales tu salud en Info › Quién ve mis datos.') + '</span>';
     return s + '</div>';
   }
   function leeDoc() {
