@@ -59,22 +59,33 @@ const PV = (() => {
   function descodifica(file, X, R) {
     const orden = X.M.map((m, i) => i).filter(i => X.M[i].t > -R.dt / 2).sort((a, b) => X.M[a].t - X.M[b].t), sale = new Map(orden.map((i, n) => [i, n])), gir = X.gi % 2, w = gir ? X.H : X.W, h = gir ? X.W : X.H, V = Object.assign(medida(w, h), { N: orden.length, pts: orden.map(i => X.M[i].t), modo: 'directo', cierra() { V.fin = 1; } }); V.q = w / V.W;
     let lz = null, bl = null; const lee = async m => { if (!bl || m.o < bl.a || m.o + m.n > bl.b) { const a = m.o, b = Math.min(file.size, a + Math.max(m.n, 6 << 20)); bl = { a, b, u: new Uint8Array(await file.slice(a, b).arrayBuffer()) }; } return bl.u.subarray(m.o - bl.a, m.o - bl.a + m.n); };
-    // si el móvil grabó girado, se endereza en un lienzo; si no, se dibuja tal cual
-    const pon = f => { if (!X.gi) return { im: f, q: (f.displayWidth || X.W) / V.W }; const e = Math.min(1, 1920 / Math.max(w, h)); if (!lz) { lz = document.createElement('canvas'); lz.width = Math.round(w * e); lz.height = Math.round(h * e); } const c = lz.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.translate(lz.width / 2, lz.height / 2); c.rotate(X.gi * Math.PI / 2); c.drawImage(f, -(gir ? lz.height : lz.width) / 2, -(gir ? lz.width : lz.height) / 2, gir ? lz.height : lz.width, gir ? lz.width : lz.height); return { im: lz, q: lz.width / V.W }; };
-    V.recorre = async (I, fn) => {
-      if (!I.length) return true; const quiere = new Set(I), Q = [], de = new Map(); let err = null, des = null, sigue = true; const avisa = () => { if (des) { const d = des; des = null; d(); } }, duerme = ms => new Promise(s => { const to = setTimeout(avisa, ms); des = () => { clearTimeout(to); s(); }; });   // sin quitar el reloj, los de antes despertaban a destiempo y un vídeo lento parecía parado
+    // siempre pasa por un lienzo, y ahí se endereza si el móvil grabó girado. Safari no hace caso del recorte al dibujar un VideoFrame (da la imagen entera aplastada), y del lienzo sí
+    const pon = f => { const e = Math.min(1, 1920 / Math.max(w, h)); if (!lz) { lz = document.createElement('canvas'); lz.width = Math.round(w * e); lz.height = Math.round(h * e); } const c = lz.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.translate(lz.width / 2, lz.height / 2); c.rotate(X.gi * Math.PI / 2); c.drawImage(f, -(gir ? lz.height : lz.width) / 2, -(gir ? lz.width : lz.height) / 2, gir ? lz.height : lz.width, gir ? lz.width : lz.height); return { im: lz, q: lz.width / V.W }; };
+    const directo = async (I, fn) => {
+      if (!I.length) return true; const quiere = new Set(I), Q = [], de = new Map(); let err = null, des = null, sigue = true, vive = Date.now(); const muerto = () => Date.now() - vive > 8000, avisa = () => { vive = Date.now(); if (des) { const d = des; des = null; d(); } }, duerme = ms => new Promise(s => { const to = setTimeout(() => { const d = des; des = null; if (d) d(); }, ms); des = () => { clearTimeout(to); s(); }; });   // sin quitar el reloj, los de antes despertaban a destiempo y un vídeo lento parecía parado
       const dec = new VideoDecoder({ output: f => { const n = de.get(f.timestamp); if (n != null && quiere.has(n)) Q.push([n, f]); else f.close(); avisa(); }, error: e => { err = e; avisa(); } }); dec.configure(Object.assign({ optimizeForLatency: false }, X.cfg)); dec.ondequeue = avisa;
-      const saca = async () => { while (Q.length && sigue) { const [n, f] = Q.shift(); try { if (await fn(n, pon(f)) === false) sigue = false; } finally { f.close(); } } };
+      const saca = async () => { while (Q.length && sigue) { const [n, f] = Q.shift(); try { if (await fn(n, pon(f)) === false) sigue = false; } finally { f.close(); vive = Date.now(); } } };
       try {
         // por dónde empezar: el fotograma suelto anterior al primero que se quiere. Si hay un hueco grande, se salta al siguiente suelto
         const L = I.map(n => orden[n]).sort((a, b) => a - b); let i = -1; const atras = x => { while (x > 0 && !X.M[x].k) x--; return x; };
         for (let k = 0; k < L.length && sigue;) {
           const z = atras(L[k]); if (z > i) i = z; const m = X.M[i], ts = Math.round(m.t * 1e6) + 1e7; if (sale.has(i)) de.set(ts, sale.get(i)); dec.decode(new EncodedVideoChunk({ type: m.k ? 'key' : 'delta', timestamp: ts, data: await lee(m) })); while (k < L.length && L[k] <= i) k++; i++;
-          await saca(); for (let v = 0; (dec.decodeQueueSize > 5 || Q.length) && !err && sigue; v++) { await duerme(400); await saca(); if (v > 60) throw new Error('el vídeo no avanza'); } if (err) throw err;
+          await saca(); for (let v = 0; (dec.decodeQueueSize > 5 || Q.length) && !err && sigue; v++) { await duerme(400); await saca(); if (muerto()) throw new Error('el vídeo no avanza'); } if (err) throw err;
         }
         // los que faltan por salir (algunos se guardan dentro hasta el final)
-        if (sigue) { let ya = false, mal = null; dec.flush().then(() => { ya = true; avisa(); }, e => { mal = e; ya = true; avisa(); }); for (let v = 0; !ya || Q.length; v++) { await saca(); if (!sigue) break; if (!ya) await duerme(200); if (v > 400) throw new Error('el vídeo no avanza'); } if (mal && sigue) throw mal; }
+        if (sigue) { let ya = false, mal = null; dec.flush().then(() => { ya = true; avisa(); }, e => { mal = e; ya = true; avisa(); }); for (let v = 0; !ya || Q.length; v++) { await saca(); if (!sigue) break; if (!ya) await duerme(200); if (muerto()) throw new Error('el vídeo no avanza'); } if (mal && sigue) throw mal; }
       } finally { Q.forEach(q => q[1].close()); try { dec.close(); } catch (e) { /* ya estaba */ } } return sigue;
+    };
+    // si el descodificador se para a medias (pasa en algún iPhone), se abre otro y se sigue por donde iba; si no avanza, se lee con el reproductor, más despacio
+    let otro = null; const lento = () => otro || (otro = buscando(file, R)), cierra0 = V.cierra; V.cierra = () => { cierra0(); if (otro) otro.then(o => o.cierra(), () => {}); };
+    V.recorre = async (I, fn) => {
+      let ult = -1, suyo = null, queda = I; const f2 = async (n, z) => { let r; try { r = await fn(n, z); } catch (e) { suyo = e; throw e; } ult = n; return r; };
+      for (let k = 0; k < 5 && V.modo === 'directo' && !V.fin; k++) {
+        const antes = ult; try { const r = await directo(queda, f2); queda = I.filter(n => n > ult); if (r === false || !queda.length) return r; throw new Error('faltan fotogramas'); }
+        catch (e) { if (suyo) throw e; V.fallo = (e && (e.message || e.name)) || 'sin motivo'; queda = I.filter(n => n > ult); if (!queda.length) return true; if (ult === antes) break; }
+      }
+      if (V.fin) return false; const o = await lento(); if (V.modo === 'directo') { V.modo = 'buscando'; if (V.alLento) V.alLento(); }
+      const L = queda.map(n => { const t = V.pts[n]; let a = 0, b = o.pts.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (o.pts[m] <= t) a = m; else b = m; } return Math.abs(o.pts[b] - t) < Math.abs(o.pts[a] - t) ? b : a; }); let i = 0; return o.recorre(L, (_, z) => f2(queda[i++], { im: z.im, q: o.W * o.q / V.W }));
     };
     return V;
   }
