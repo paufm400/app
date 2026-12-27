@@ -1,0 +1,116 @@
+// Cálculos sin pantalla: se prueban con node (pruebas/nucleo.js).
+// Tiempos en milisegundos; aceleraciones en m/s².
+const Nucleo = (() => {
+  const media = a => a.reduce((s, v) => s + v, 0) / (a.length || 1);
+  const mediana = a => { const b = [...a].sort((x, y) => x - y), n = b.length; return n ? (b[(n - 1) >> 1] + b[n >> 1]) / 2 : NaN; };
+  const desv = a => { const m = media(a); return Math.sqrt(media(a.map(v => (v - m) ** 2))); };
+
+  // Posición de reposo del acelerómetro (con gravedad) y su ruido
+  function base(m) {
+    const b = { x: media(m.map(s => s.x)), y: media(m.map(s => s.y)), z: media(m.map(s => s.z)) };
+    b.ruido = Math.sqrt(media(m.map(s => dist(s, b) ** 2)));
+    return b;
+  }
+  const dist = (s, b) => Math.hypot(s.x - b.x, s.y - b.y, s.z - b.z);
+
+  // Primer empujón sobre el taco después del disparo t0.
+  // o.umbral: lo que cuenta como movimiento. o.altavoz: lo que el propio disparo hace vibrar el móvil.
+  const VENTANA_ALTAVOZ = 160;
+  function detectaSalida(m, t0, o) {
+    const quieto = m.filter(s => s.t >= t0 - 800 && s.t < t0 - 150);
+    if (quieto.length < 5) return { tipo: 'sin-datos' };
+    const b = base(quieto), umb = Math.max(o.umbral, 5 * b.ruido), alt = o.altavoz || 0;
+    const v = m.filter(s => s.t >= t0 - 150 && s.t <= t0 + (o.max || 1500)).map(s => ({ t: s.t, d: dist(s, b) }));
+    const curva = m.filter(s => s.t >= t0 - 300 && s.t <= t0 + 900).map(s => ({ t: s.t - t0, d: dist(s, b) }));
+    const enAlt = t => t >= t0 && t < t0 + VENTANA_ALTAVOZ;
+    for (let i = 0; i < v.length; i++) {
+      const u = enAlt(v[i].t) ? Math.max(umb, 1.4 * alt) : umb;
+      if (v[i].d <= u || (v[i + 1] && v[i + 1].d <= u * .6)) continue;
+      // Hacia atrás, hasta donde empezó a subir
+      const bajo = t => Math.max(3 * b.ruido, .25 * umb, enAlt(t) ? 1.1 * alt : 0);
+      let j = i;
+      while (j > 0 && v[j - 1].d > bajo(v[j - 1].t)) j--;
+      let t = v[j].t;
+      if (j > 0) {
+        const p = v[j - 1], q = v[j], l = bajo(q.t);
+        if (q.d > p.d && l > p.d) t = p.t + (q.t - p.t) * Math.min(1, (l - p.d) / (q.d - p.d));
+      }
+      const r = t - t0;
+      return { tipo: r < (o.minimo ?? 100) ? 'nula' : 'ok', reaccion: r, pico: Math.max(...v.map(s => s.d)), curva, umbral: umb };
+    }
+    return { tipo: 'sin-movimiento', curva, umbral: umb };
+  }
+
+  // Relojes de dos móviles. El de meta pregunta (a), el de salida apunta (b, c) y vuelve (d).
+  // Deriva supuesta entre relojes: 50 millonésimas.
+  const DERIVA = 5e-5;
+  class Relojes {
+    constructor() { this.m = []; }
+    vacia() { this.m = []; }
+    apunta(a, b, c, d) {
+      const vuelta = (d - a) - (c - b);
+      if (!(vuelta >= 0) || vuelta > 5000) return;
+      this.m.push({ dif: ((b - a) + (c - d)) / 2, vuelta, t: d });
+      if (this.m.length > 300) this.m.splice(0, 100);
+    }
+    mejor(ahora) {
+      let r = null;
+      for (const s of this.m) { const e = s.vuelta / 2 + Math.abs(ahora - s.t) * DERIVA; if (!r || e < r.error) r = { dif: s.dif, error: e }; }
+      return r;
+    }
+    aSalida(t) { const r = this.mejor(t); return r ? { t: t + r.dif, error: r.error } : null; }
+  }
+
+  // Cruce de la línea. Cada foto llega como tres columnas de luz (centro, izquierda y derecha).
+  // Cuenta el cruce cuando algo alto y seguido (el tronco, no una mano) tapa la columna del centro.
+  class Meta {
+    constructor(alto = .2) { this.alto = alto; this.reinicia(); }
+    reinicia() { this.f = null; this.prev = null; this.ocup = 0; this.libre = true; this.n = 0; }
+    static tramo(col, fondo) {
+      let mejor = 0, act = 0, hueco = 0, camb = 0;
+      for (let i = 0; i < col.length; i++) {
+        if (Math.abs(col[i] - fondo[i]) > 20) { act += 1 + hueco; hueco = 0; camb++; if (act > mejor) mejor = act; }
+        else if (act && ++hueco > 2) { act = 0; hueco = 0; }
+      }
+      return { tramo: mejor / col.length, camb: camb / col.length };
+    }
+    foto(t, cols) {
+      this.n++;
+      if (!this.f) { this.f = cols.map(c => Float32Array.from(c)); return null; }
+      const r = cols.map((c, i) => Meta.tramo(c, this.f[i])), v = r[0].tramo;
+      const luz = r.every(x => x.camb > .75); // ha cambiado la luz de toda la imagen
+      let a = v < this.alto / 2 ? .08 : 0;
+      if (luz) a = 1;
+      if (v >= this.alto) { this.ocup ||= t; if (t - this.ocup > 2000) a = .2; } else this.ocup = 0;
+      if (a) this.f.forEach((f, k) => { for (let i = 0; i < f.length; i++) f[i] += a * (cols[k][i] - f[i]); });
+      let cruce = null;
+      if (this.n < 15 || luz) { this.prev = null; return null; }
+      if (this.libre && v >= this.alto) {
+        const p = this.prev;
+        cruce = p && v > p.v ? p.t + (t - p.t) * Math.max(0, Math.min(1, (this.alto - p.v) / (v - p.v))) : t;
+        this.libre = false; this.ult = t;
+      } else if (!this.libre && v < this.alto / 2 && t - this.ult > 700) this.libre = true;
+      this.prev = { t, v };
+      this.v = v;
+      return cruce;
+    }
+  }
+
+  // Retardo de la cámara: destellos con hora conocida frente a la luz que ve la cámara
+  function retardoCamara(luces, destellos) {
+    const vs = luces.map(l => l.v), min = Math.min(...vs), max = Math.max(...vs);
+    if (max - min < 25) return null;
+    const medio = (min + max) / 2, r = [];
+    for (const at of destellos) {
+      const i = luces.findIndex((l, k) => k > 0 && l.t > at - 60 && l.v > medio && luces[k - 1].v <= medio);
+      if (i > 0 && luces[i].t - at < 400) r.push((luces[i].t + luces[i - 1].t) / 2 - at);
+    }
+    return r.length >= 4 ? { ms: mediana(r), n: r.length, desv: desv(r) } : null;
+  }
+
+  // Del disparo a la meta: descarta lo imposible (a más de 13 m/s de media)
+  const posible = (dist, ms) => ms >= dist / 13 * 1000 && ms < 90000;
+
+  return { media, mediana, desv, base, dist, detectaSalida, Relojes, Meta, retardoCamara, posible };
+})();
+if (typeof module !== 'undefined') module.exports = Nucleo;

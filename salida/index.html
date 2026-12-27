@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Salida y crono</title>
+<meta name="claude:search" content="App de atletismo para el móvil. Un teléfono en los tacos da la salida y mide la reacción con el acelerómetro; otro en meta mide el tiempo de 10 a 100 m con la cámara. Incluye juegos para entrenar la reacción y un registro de marcas por atleta. Fondo color pista, números grandes. Cronómetro, fotocélula, reaction time, sprint timer.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#a93a26">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Salida y crono">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icono-180.png"><link rel="icon" href="icono-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+<style>
+:root{color-scheme:light dark;--pista:light-dark(#a93a26,#7c2a1c);--pista2:light-dark(#8f2e1d,#642013);--bg:light-dark(#fff,#17110f);--ink:light-dark(#1f1512,#f6ece8);--sua:light-dark(#6b5650,#b9a59e);--caja:light-dark(#f7ece7,#261c19);--raya:light-dark(#dfcbc3,#43332e);--sol:#ffd43a;--mal:light-dark(#b3141c,#ff8a80);--azul:light-dark(#1c4fa0,#8fb8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3,.num{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+.num{font-variant-numeric:tabular-nums}
+h1{font-size:34px}h2{font-size:26px;margin-bottom:10px}h3{font-size:20px}
+p{margin:0 0 10px}small,.sua{color:var(--sua);font-size:14px}
+main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.cab{background:var(--pista);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) max(16px,calc(50vw - 340px)) 20px;position:relative;overflow:hidden}
+.cab>*{position:relative}
+.cab .sua{color:#ffe3da}
+.sec{padding:24px max(16px,calc(50vw - 340px));border-bottom:1px solid var(--raya)}
+.sec:last-child{border:0}
+#crono{font-size:clamp(92px,30vw,168px);letter-spacing:-.02em;line-height:1.12;margin:0}
+#crono small,.gran small{font-size:.3em;color:inherit;letter-spacing:0;margin-left:.12em}
+#estado{font-size:18px;font-weight:500;min-height:27px;margin:0 0 14px}
+#taco{display:block;width:100%;height:auto;margin:6px 0 0}
+button,select,input{font:inherit;color:inherit;min-height:44px;border-radius:8px}
+button{border:1.5px solid var(--raya);background:var(--bg);padding:8px 14px;font-weight:600;cursor:pointer;touch-action:manipulation}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+button:disabled{opacity:.5}
+.pral{background:var(--sol);border-color:var(--sol);color:#1f1512;width:100%;min-height:60px;font-size:21px}
+.osc{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.para{background:#1f1512;border-color:#1f1512;color:#fff}
+select,input{width:100%;border:1.5px solid var(--raya);background:var(--bg);padding:8px 12px;font-size:16px}
+label{display:block;font-weight:500}label>select,label>input{margin-top:4px;font-weight:400}
+.fila{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.fila>.crece{flex:1 1 150px}
+.dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.chips button{padding:6px 2px;font-size:18px}
+[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.seg{display:flex;gap:8px;flex-wrap:wrap}.seg button{flex:1 1 90px}
+.nota{background:var(--caja);padding:12px 14px;border-radius:8px;margin:12px 0}
+.mal{color:var(--mal);font-weight:600}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:14px;margin:4px 0 14px}.res b{display:block;font-size:40px}
+nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--raya);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{border:0;border-radius:0;background:none;min-height:62px;padding:6px 2px;font-size:14px;color:var(--sua);display:grid;justify-items:center;gap:2px}
+nav button[aria-pressed=true]{color:var(--ink);background:none;box-shadow:inset 0 4px 0 var(--pista)}
+nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+.barra{height:16px;background:var(--caja);border-radius:4px;overflow:hidden;position:relative;margin:8px 0}.barra i{position:absolute;inset:0 auto 0 0;background:var(--pista);width:0}.barra u{position:absolute;top:0;bottom:0;width:3px;background:var(--ink)}
+#codigo,.cod{font-size:52px;letter-spacing:.06em}
+#qr svg{width:180px;height:180px;background:#fff;padding:8px;border-radius:8px;display:block}
+#marco{position:relative;background:#000;border-radius:8px;overflow:hidden;line-height:0}#marco video,#marco canvas{width:100%;max-height:62vh;object-fit:contain}
+#marco::after,#foto::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:var(--sol)}
+#foto{position:relative;line-height:0;background:#000;border-radius:8px;overflow:hidden}#foto canvas{width:100%;max-height:60vh;object-fit:contain}
+#marco.no{display:none}
+input[type=range]{padding:0;accent-color:var(--pista);border:0}
+.juegos{display:grid;gap:0}.juegos button{text-align:left;border:0;border-bottom:1px solid var(--raya);border-radius:0;padding:14px 4px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;background:none}
+.juegos button[aria-pressed=true]{background:var(--caja);color:var(--ink);padding-inline:12px;border-radius:8px;border-color:transparent;box-shadow:inset 0 0 0 2px var(--ink)}
+.juegos span{font-weight:400;color:var(--sua);font-size:15px}.juegos em{font-style:normal;grid-row:1/3;grid-column:2;align-self:center;text-align:right}
+#juego{position:fixed;inset:0;z-index:20;background:#2a1712;color:#fff;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(14px + env(safe-area-inset-bottom,0px));user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#juego.ya{background:#0b8f4d}#juego.falla{background:#b3141c}#juego.toca{background:#5a2a1f}
+#jcent{display:grid;place-content:center;text-align:center;font-size:22px;gap:8px}
+#jcent .num{font-size:clamp(64px,24vw,150px)}
+#luces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:14px;height:100%;padding:18px 0}
+#luces i{border-radius:50%;background:#4a2c23;aspect-ratio:1;align-self:center;justify-self:center;height:min(100%,24vw);max-width:100%}#luces i.on{background:var(--sol)}
+#juego button{background:transparent;border-color:#ffffff88;color:#fff}
+#destello{position:fixed;inset:0;z-index:30;background:#000}#destello.on{background:#fff}
+svg.g{display:block;width:100%;height:220px}svg.g text{font:600 13px Barlow,system-ui,sans-serif;fill:var(--ink)}svg.g .s{fill:var(--sua);font-weight:500}
+.lista{list-style:none;margin:0;padding:0}.lista li{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--raya);padding:8px 0}.lista li>div{flex:1}.lista .num{font-size:22px}
+.lista button{min-width:44px;padding:4px 10px;font-weight:500}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}summary::before{content:"+";width:22px;font-size:22px}details[open]>summary::before{content:"–"}
+ol{padding-left:22px;margin:0 0 10px}li{margin-bottom:6px}
+#aviso{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:8px;z-index:25;max-width:520px;margin:auto}
+</style></head><body>
+<main>
+<section id="p-salida">
+  <div class="cab"><h1>Salida</h1>
+    <div id="crono" class="num" aria-live="polite">0,000</div>
+    <p id="estado">Pon el móvil en los tacos y da la salida.</p>
+    <button id="dar" class="pral">Dar la salida</button><button id="parar" class="pral para" hidden>Parar</button>
+    <svg id="taco" viewBox="0 0 680 190" role="img" aria-label="Móvil sujeto con cinta a la barra de los tacos, detrás del apoyo trasero">
+      <path d="M0 150H680V190H0Z" fill="var(--pista2)"/><path d="M0 176H680" stroke="#fff" stroke-width="5"/><path d="M636 150l14 0 0 40-14 0z" fill="#fff"/>
+      <path d="M96 134H560l16 16H80Z" fill="#cfd4d8"/><path d="M96 134H560l5 5H91Z" fill="#f3f5f6"/><path d="M120 144H540" stroke="#7d868c" stroke-width="3" stroke-dasharray="3 13"/>
+      <g id="ap"><path d="M330 134l52 0-30-78-20 7z" fill="#5c656b"/><path d="M322 62l26-10 36 84-22 0z" fill="#1f1512"/><path d="M322 62l10-4 34 78-4 0z" fill="#ffd43a"/></g>
+      <g transform="translate(150 -4)"><path d="M330 138l52 0-34-66-20 7z" fill="#5c656b"/><path d="M318 80l26-11 42 69-24 0z" fill="#1f1512"/><path d="M318 80l10-4 38 62-4 0z" fill="#ffd43a"/></g>
+      <rect x="150" y="118" width="126" height="16" rx="5" fill="#1f1512"/><rect x="154" y="118" width="118" height="4" rx="2" fill="#8fb8ff"/>
+      <path d="M176 115h20v22h-20zM232 115h20v22h-20z" fill="#fff" opacity=".92"/>
+      <path d="M213 108V74" stroke="#fff" stroke-width="2.5"/><text x="213" y="62" text-anchor="middle" fill="#fff" font-size="21" font-weight="600" font-family="Barlow,system-ui,sans-serif">Móvil con cinta</text>
+    </svg></div>
+  <div class="sec" id="resul" hidden><h2 id="rtit">Resultado</h2><div class="res" id="rnum"></div><p id="rtxt"></p><svg class="g" id="gcurva" role="img" aria-label="Movimiento del taco desde el disparo"></svg><p class="sua">Movimiento del taco, en m/s². El 0 es el disparo.</p><button id="rborra">Borrar este resultado</button></div>
+  <div class="sec"><h2>Quién sale</h2><div class="fila"><select id="atl" class="crece" aria-label="Atleta"></select><button id="atlmas">Añadir</button></div>
+    <form id="atlform" class="fila" hidden style="margin-top:10px"><input id="atlnom" class="crece" placeholder="Nombre" aria-label="Nombre del atleta" autocomplete="off" maxlength="40"><button class="osc">Guardar</button></form></div>
+  <div class="sec"><h2>Móvil de meta</h2><p id="hsin">Para medir el tiempo completo, abre la app en otro móvil y conéctalo a este. Sin él, se mide solo la reacción.</p>
+    <button id="habre" class="osc">Conectar otro móvil</button>
+    <div id="hcon" hidden><p id="hinst"></p><div class="fila" style="align-items:flex-start;gap:20px"><div id="qr"></div><div><small>Código</small><div id="codigo" class="num"></div><p id="hest" class="sua"></p></div></div><ul class="lista" id="metas"></ul><div class="fila" style="margin-top:12px"><button id="hflash">Ajustar la cámara de meta</button><button id="hcierra">Desconectar</button></div></div></div>
+  <div class="sec"><h2>Preparar el taco</h2><p>Con el móvil ya sujeto y nadie encima, prueba el disparo. La app aprende cuánto vibra el móvil con su propio altavoz y no lo confunde con el atleta.</p>
+    <div class="fila"><button id="prueba" class="osc">Probar el disparo</button><button id="ver">Ver el movimiento</button></div>
+    <div id="vivo" hidden><div class="barra"><i id="bmov"></i><u id="bumb"></u></div><p id="vtxt" class="sua"></p></div><p id="ptxt"></p>
+    <h3 style="margin:14px 0 8px">Sensibilidad</h3><div class="seg" id="sens"></div></div>
+  <div class="sec"><h2>Órdenes</h2><div class="dos" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">
+    <label>Tiempo para colocarte<select id="a-antes"><option value="0">Nada</option><option value="5">5 s</option><option value="10">10 s</option><option value="20">20 s</option><option value="30">30 s</option></select></label>
+    <label>De «a sus puestos» a «listos»<select id="a-puestos"><option value="8">8 s</option><option value="12">12 s</option><option value="15">15 s</option><option value="20">20 s</option><option value="25">25 s</option></select></label>
+    <label>De «listos» al disparo<select id="a-espera"><option value="corta">Corta (1,3 a 1,8 s)</option><option value="normal">Normal (1,5 a 2,3 s)</option><option value="varia">Muy variable (1,3 a 3,5 s)</option></select></label>
+    <label>Sonido<select id="a-sonido"><option value="pistola">Pistola</option><option value="pitido">Pitido electrónico</option></select></label>
+    <label>Salida nula por debajo de<select id="a-nula"><option value="100">0,100 s (reglamento)</option><option value="0">Solo si sale antes</option></select></label></div>
+    <p class="sua" style="margin-top:12px">Si se mueve antes del disparo, no hay disparo. Si es nula después, suenan dos tiros.</p></div>
+  <div class="sec"><details><summary>Cómo colocarlo</summary><ol><li>Sujeta el móvil a la barra central con cinta o brida, detrás del apoyo de atrás. Que no baile nada: ni el móvil en su funda ni los tacos en la pista.</li><li>Sube el volumen al máximo y quita el modo silencio. Usa el altavoz del propio móvil: uno Bluetooth retrasa el sonido.</li><li>Pon el bloqueo automático de la pantalla en «Nunca» mientras lo usas.</li><li>Pulsa «Probar el disparo» sin nadie en los tacos. Luego empuja un apoyo con la mano mirando «Ver el movimiento»: la barra tiene que pasar la marca.</li><li>Da la salida desde aquí, con tiempo para colocarte, o desde el móvil de meta.</li></ol></details></div>
+</section>
+
+<section id="p-meta" hidden>
+  <div class="cab"><h1>Meta</h1><p style="margin:6px 0 12px">Este móvil mira la línea y para el crono cuando pasa el pecho.</p>
+    <div id="mdesc"><div class="fila"><input id="mcod" class="crece num" inputmode="numeric" maxlength="6" placeholder="Código" aria-label="Código del móvil de los tacos" style="font-size:28px;color:var(--ink)"><button id="mcon" class="pral" style="flex:1 1 150px;width:auto">Conectar</button></div></div>
+    <div id="mcone" hidden><div id="mtiempo" class="num gran" style="font-size:clamp(80px,26vw,150px);line-height:1.12">0,00</div><p id="mfase" style="font-size:18px;font-weight:500">Esperando la salida.</p><button id="mdar" class="pral">Dar la salida desde aquí</button></div>
+    <p id="mest" style="margin:12px 0 0"></p></div>
+  <div class="sec"><h2>A qué distancia estás</h2><div class="chips" id="dist"></div></div>
+  <div class="sec"><h2>Cámara en la línea</h2><p id="mcaminfo">Trípode quieto, al lado de la pista y justo a la altura de la línea. La raya amarilla tiene que caer sobre ella.</p>
+    <div id="marco" class="no"><video id="vid" playsinline muted autoplay></video></div>
+    <div class="barra" id="mbarra" hidden><i id="mocu"></i><u id="mumb"></u></div><p id="mcamt" class="sua"></p>
+    <div class="fila"><button id="mcam" class="osc">Encender la cámara</button><button id="mmano">Marcar a mano</button></div>
+    <h3 style="margin:16px 0 8px">Qué tiene que pasar para contar</h3><div class="seg" id="msens"></div></div>
+  <div class="sec" id="rev" hidden><h2>Último cruce</h2><p>Mueve la foto hasta que el pecho toque la raya. El tiempo cambia solo.</p><div id="foto"><canvas id="fcan"></canvas></div>
+    <div class="num" id="ftiem" style="font-size:44px;margin:10px 0 0"></div><p id="fant" class="sua"></p><input id="fpos" type="range" min="0" step="0.25" aria-label="Foto del cruce">
+    <div class="fila"><button id="fmenos" class="crece">Atrás</button><button id="fmas" class="crece">Adelante</button></div><div class="fila" style="margin-top:10px"><button id="fok" class="osc crece">Guardar este tiempo</button><button id="fno" class="crece">No era el atleta</button></div></div>
+</section>
+
+<section id="p-entrenar" hidden>
+  <div class="cab"><h1>Entrenar la reacción</h1><p style="margin:6px 0 14px" id="equien"></p><button id="jugar" class="pral">Empezar</button></div>
+  <div class="sec"><h2>Juego</h2><div class="juegos" id="jlista"></div></div>
+  <div class="sec" id="jresp"><h2>Cómo respondes</h2><div class="seg" id="jr"></div><p id="jrt" class="sua" style="margin-top:10px"></p><h3 style="margin:14px 0 8px">Repeticiones</h3><div class="seg" id="jn"></div></div>
+  <div class="sec" id="jfin" hidden><h2 id="jft"></h2><div class="res" id="jfn"></div><svg class="g" id="gjuego" role="img" aria-label="Tiempo de cada repetición"></svg><p id="jfx" class="sua"></p></div>
+  <div class="sec"><p class="sua">Compara cada juego consigo mismo. La pantalla táctil y la luz añaden su propio retraso, así que estos tiempos no son los de los tacos.</p></div>
+</section>
+
+<section id="p-marcas" hidden>
+  <div class="cab"><h1>Marcas</h1><div style="margin-top:12px;color:var(--ink)"><select id="atl2" aria-label="Atleta"></select></div></div>
+  <div class="sec"><h2>Reacción en los tacos</h2><div class="res" id="mreac"></div><svg class="g" id="greac" role="img" aria-label="Reacción de las últimas salidas"></svg></div>
+  <div class="sec"><h2>Mejor tiempo por distancia</h2><div class="res" id="mdist"></div></div>
+  <div class="sec"><h2>Entrenamiento</h2><select id="mjuego" aria-label="Juego"></select><svg class="g" id="gent" role="img" aria-label="Media de cada serie"></svg></div>
+  <div class="sec"><h2>Todas las salidas</h2><ul class="lista" id="mlista"></ul></div>
+  <div class="sec"><h2>Guardar una copia</h2><p>Todo se queda en este móvil. Haz una copia de vez en cuando: Safari puede borrar los datos de una web que no se abre en una semana.</p><div class="fila"><button id="csv">Tabla (CSV)</button><button id="copia">Copia completa</button><button id="trae">Recuperar copia</button><input id="farch" type="file" accept=".json,application/json" hidden></div>
+  <h3 style="margin:18px 0 8px">Atletas</h3><ul class="lista" id="latl"></ul></div>
+</section>
+</main>
+<nav id="nav"><button data-p="salida"><svg viewBox="0 0 24 24"><path d="M2 20h20M5 20l4-10M13 20l4-8"/></svg>Salida</button><button data-p="meta"><svg viewBox="0 0 24 24"><path d="M5 22V3h14v10H5M10 3v10M15 3v10M5 8h14"/></svg>Meta</button><button data-p="entrenar"><svg viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 9-13h-6z"/></svg>Entrenar</button><button data-p="marcas"><svg viewBox="0 0 24 24"><path d="M3 21h18M6 17V11M12 17V5M18 17v-4"/></svg>Marcas</button></nav>
+<div id="juego" hidden><div class="fila" style="justify-content:space-between"><b id="jprog"></b><button id="jsal">Salir</button></div><div id="jcent"></div><div id="jpie" style="text-align:center;min-height:30px"></div></div>
+<div id="destello" hidden></div><div id="aviso" role="status" hidden></div>
+<script src="peerjs.min.js"></script><script src="qrcode.js"></script><script src="nucleo.js"></script><script src="enlace.js"></script><script src="sonido.js"></script><script src="app.js"></script>
+</body></html>
