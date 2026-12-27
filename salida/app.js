@@ -1,5 +1,5 @@
 {
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const $ = i => document.getElementById(i), ahora = () => performance.now(), espera = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const seg = (ms, d = 3) => (ms / 1000).toFixed(d).replace('.', ','); // coma decimal
@@ -13,7 +13,8 @@ const CLAVE = 'salida-y-crono-1';
 const nuevo = () => ({ atletas: [], act: '', res: [], ent: [], aj: {} });
 let D = nuevo();
 try { D = { ...D, ...JSON.parse(localStorage.getItem(CLAVE) || '{}') }; } catch (e) {}
-const A = D.aj = { antes: '10', puestos: '15', espera: 'normal', sonido: 'pistola', nula: '100', sens: 'media', altavoz: {}, retardo: {}, msens: 'media', dist: 30, juego: 'limpia', resp: 'tocar', reps: 5, tam: 20, modo: 'tocar', ...D.aj };
+const A = D.aj = { antes: '10', puestos: '15', espera: 'normal', sonido: 'pistola', nula: '100', sens: 'media', altavoz: {}, retardo: {}, msens: 'media', dist: 30, juego: 'limpia', resp: 'tocar', reps: 5, tam: 20, modo: 'tocar', seg: 30, ...D.aj };
+const alDia = () => D.ent.forEach(e => { if (e.j === 'luces' && e.r === 'tocar') e.r = '30'; }); if (A.juego === 'baja') A.juego = 'limpia'; alDia(); // antes de la 0.3 siempre duraba 30 s
 const guarda = () => { try { localStorage.setItem(CLAVE, JSON.stringify(D)); } catch (e) { avisa('Este navegador no deja guardar los datos.'); } };
 const atleta = id => (D.atletas.find(a => a.id === id) || {}).n || 'Sin nombre';
 
@@ -74,12 +75,12 @@ function ejeY(vs, abajo) {
   let a = Math.min(...vs), b = Math.max(...vs), m = (b - a) * .25 || Math.abs(b) * .1 || 1;
   a = abajo != null ? abajo : Math.max(0, a - m); return [a, b + m];
 }
-function linea(id, pts, f, vacio) { // pts: {x: rótulo, y}
+function linea(id, pts, f, vacio, ref) { // pts: {x: rótulo, y}
   const s = $(id), W = s.clientWidth || 340, H = 220; s.setAttribute('viewBox', `0 0 ${W} ${H}`);
   s.style.height = pts.length ? '' : '50px'; if (!pts.length) return s.setAttribute('viewBox', `0 0 ${W} 50`), s.innerHTML = `<text class="s" x="0" y="30">${vacio}</text>`;
-  pts = pts.slice(-Math.max(4, Math.floor(W / 52)));
-  const [a, b] = ejeY(pts.map(p => p.y)), X = i => pts.length < 2 ? W / 2 : 28 + i * (W - 56) / (pts.length - 1), Y = v => 30 + (H - 66) * (1 - (v - a) / (b - a));
-  s.innerHTML = `<path d="M0 ${H - 28}H${W}" stroke="var(--raya)"/>` + (pts.length > 1 ? `<path d="M${pts.map((p, i) => X(i).toFixed(1) + ' ' + Y(p.y).toFixed(1)).join('L')}" fill="none" stroke="var(--pista)" stroke-width="2.5"/>` : '') +
+  if (!ref) pts = pts.slice(-Math.max(4, Math.floor(W / 52)));
+  const [a, b] = ejeY(pts.map(p => p.y).concat(ref ? [ref.y] : [])), X = i => pts.length < 2 ? W / 2 : 28 + i * (W - 56) / (pts.length - 1), Y = v => 30 + (H - 66) * (1 - (v - a) / (b - a));
+  s.innerHTML = `<path d="M0 ${H - 28}H${W}" stroke="var(--raya)"/>` + (ref ? `<path d="M0 ${Y(ref.y)}H${W}" stroke="var(--azul)" stroke-width="1.5" stroke-dasharray="5 4"/>` + (ref.i > 0 ? `<path d="M${(X(ref.i) + X(ref.i - 1)) / 2} 18V${H - 28}" stroke="var(--ink)" stroke-width="1.5"/><text x="${(X(ref.i) + X(ref.i - 1)) / 2 + (X(ref.i) < W / 2 ? 5 : -5)}" y="14" text-anchor="${X(ref.i) < W / 2 ? 'start' : 'end'}">Baja la atención</text>` : '') : '') + (pts.length > 1 ? `<path d="M${pts.map((p, i) => X(i).toFixed(1) + ' ' + Y(p.y).toFixed(1)).join('L')}" fill="none" stroke="var(--pista)" stroke-width="2.5"/>` : '') +
     pts.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p.y)}" r="4.5" fill="var(--pista)"/><text x="${X(i)}" y="${Y(p.y) - 11}" text-anchor="middle">${f(p.y)}</text><text class="s" x="${X(i)}" y="${H - 9}" text-anchor="middle">${esc(p.x)}</text>`).join('');
 }
 function barras(id, pts, f) { // pts: {x, y, mal}
@@ -354,14 +355,13 @@ const JUEGOS = [
   { id: 'varias', n: 'Distintas salidas', d: 'Cambian el sonido y la espera, de 0,8 a 4 segundos.' },
   { id: 'pistola', n: 'Solo la pistola', d: 'Suenan otras cosas para engañarte. Responde solo al disparo.' },
   { id: 'luz', n: 'Pantalla verde', d: 'Sin sonido: sal cuando la pantalla cambie de color.' },
-  { id: 'baja', n: 'Baja la marca', d: 'Cada acierto te pide ir más rápido. Tienes tres vidas.' },
-  { id: 'luces', n: 'Caza luces', d: 'Treinta segundos tocando la luz que se enciende.' },
+  { id: 'luces', n: 'Caza luces', d: 'Toca la luz que se enciende, de 10 segundos a un minuto. Verás si pierdes atención.' },
   { id: 'schulte', n: 'Tabla de Schulte', d: 'Números desordenados. Tócalos en orden, del 1 al último.', c: 'orden' },
   { id: 'mezcla', n: 'Números y letras', d: 'Toca 1, A, 2, B, 3, C… Los colores cambian para despistarte.', c: 'orden' },
   { id: 'colores', n: 'Dos colores', d: 'Toca rojo 1, azul 1, rojo 2, azul 2… sin confundir el color.', c: 'orden' },
   { id: 'stroop', n: 'Tinta o palabra (Stroop)', d: 'Di el color de la tinta, no lo que pone. ROJO en azul es azul.', c: 'stroop' }];
 const deConc = j => (JUEGOS.find(x => x.id === j) || {}).c;
-const claveR = j => j === 'luces' ? 'tocar' : j === 'stroop' ? A.modo + A.tam : deConc(j) ? String(A.tam) : A.resp; // qué series se comparan entre sí
+const claveR = j => j === 'luces' ? String(A.seg) : j === 'stroop' ? A.modo + A.tam : deConc(j) ? String(A.tam) : A.resp; // qué series se comparan entre sí
 const MODO = { tocar: ['Tocar el color', 'Toca abajo el color de la tinta.'], voz: ['En voz alta', 'Di en voz alta el color de la tinta y toca «Bien» o «Fallo». Puede hacerlo otra persona.'] };
 const RESP = { tocar: ['Tocar', 'Toca la pantalla en cuanto suene.'], soltar: ['Soltar', 'Deja el dedo apoyado, como la mano en la línea, y levántalo en cuanto suene.'], mover: ['Mover', 'Sujeta el móvil en la mano o en la cintura, quieto, y arranca en cuanto suene.'] };
 const cita = (k, corta) => { const e = Estudios[k], u = 'https://doi.org/' + e[4]; return corta ? `<a href="${u}" target="_blank" rel="noopener">${e[0]}, ${e[1]}</a>` : `<li>${e[0]} (${e[1]}). ${e[2]}. <i>${e[3]}</i>. <a href="${u}" target="_blank" rel="noopener">doi.org/${e[4]}</a></li>`; };
@@ -372,11 +372,12 @@ segm('japart', Object.entries(APART), deConc(A.juego) ? 'con' : 'rea', v => { A.
 function pintaJuegos() {
   const ap = deConc(A.juego) ? 'con' : 'rea'; $('jtit').textContent = 'Juegos de ' + APART[ap].toLowerCase();
   $('jlista').innerHTML = JUEGOS.filter(j => !!j.c === (ap === 'con')).map(j => { const s = D.ent.filter(e => e.a === D.act && e.j === j.id && e.r === claveR(j.id)); const b = s.length ? j.id === 'luces' ? Math.max(...s.map(e => e.pts)) + ' luces' : j.c === 'orden' ? seg(Math.min(...s.map(e => e.pts)), 1) + ' s' : j.c ? seg(Math.min(...s.map(e => Nucleo.media(e.ts)))) : seg(Math.min(...s.flatMap(e => e.ts))) : ''; return `<button data-j="${j.id}" aria-pressed="${A.juego === j.id}"><b>${j.n}</b><span>${j.d}</span><em class="num">${b}</em></button>${A.juego === j.id ? ficha(j.id) : ''}`; }).join('');
-  const con = deConc(A.juego); $('jresp').hidden = A.juego === 'luces' || !!con; $('jconc').hidden = !con; $('jvoz').hidden = con !== 'stroop'; $('jmt').textContent = MODO[A.modo][1]; $('jrt').textContent = RESP[A.resp][1]; $('jn').previousElementSibling.hidden = $('jn').hidden = A.juego === 'baja';
+  const con = deConc(A.juego); $('jresp').hidden = A.juego === 'luces' || !!con; $('jconc').hidden = !con; $('jdur').hidden = A.juego !== 'luces'; $('jvoz').hidden = con !== 'stroop'; $('jmt').textContent = MODO[A.modo][1]; $('jrt').textContent = RESP[A.resp][1];
 }
 $('jlista').onclick = e => { const b = e.target.closest('button'); if (b) { A.juego = b.dataset.j; guarda(); pintaJuegos(); } };
 segm('jr', Object.entries(RESP).map(([k, v]) => [k, v[0]]), A.resp, v => { A.resp = v; pintaJuegos(); });
 segm('jn', [[5, '5'], [10, '10'], [15, '15']], A.reps, v => A.reps = +v);
+segm('jseg', [[10, '10 s'], [20, '20 s'], [30, '30 s'], [40, '40 s'], [50, '50 s'], [60, '1 min']], A.seg, v => { A.seg = +v; pintaJuegos(); });
 segm('jtam', [[10, '10'], [20, '20'], [30, '30']], A.tam, v => { A.tam = +v; pintaJuegos(); });
 segm('jmodo', Object.entries(MODO).map(([k, v]) => [k, v[0]]), A.modo, v => { A.modo = v; pintaJuegos(); });
 let alTocar = null; const baraja = a => { for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
@@ -387,12 +388,12 @@ const sube = e => { if (!abajo) return; abajo = false; if (A.resp === 'soltar') 
 J.oncontextmenu = e => e.preventDefault(); J.addEventListener('touchstart', e => { if (e.target.id !== 'jsal') e.preventDefault(); }, { passive: false });
 $('jsal').onclick = () => { jv++; alTocar = null; J.hidden = true; Sonido.calla(); };
 $('jugar').onclick = async () => {
-  const v = ++jv, j = A.juego, con = deConc(j), r = con ? claveR(j) : j === 'luces' ? 'tocar' : A.resp; Sonido.abre(); despierta();
+  const v = ++jv, j = A.juego, dur = +A.seg, con = deConc(j), r = con ? claveR(j) : j === 'luces' ? 'tocar' : A.resp; Sonido.abre(); despierta();
   if (r === 'mover' && !await activaMov()) return avisa(SINMOV);
   J.hidden = false; J.className = ''; $('jprog').textContent = ''; $('jfin').hidden = true; $('jpie').textContent = '';
   const sigue = async ms => { const f = ahora() + ms; while (ahora() < f) { await espera(Math.min(12, Math.max(1, f - ahora()))); if (v !== jv) throw 0; } };
   const hasta = async fn => { while (!fn()) await sigue(12); };
-  const ts = [], reps = []; let nulas = 0, pts = 0;
+  const ts = [], reps = [], toques = []; let nulas = 0, pts = 0;
   if (con) {
     try { centro('Atento', con === 'stroop' ? 'El color de la tinta, no la palabra' : JUEGOS.find(x => x.id === j).d); J.className = con === 'stroop' ? 'neutro' : ''; await sigue(2600); $('jcent').style.display = 'block'; const f = await (con === 'orden' ? ordena(j, hasta) : stroop(hasta)); alTocar = null; $('jcent').style.display = ''; J.hidden = true; finConc(j, r, f); }
     catch (e) { alTocar = null; $('jcent').style.display = ''; if (e !== 0) { console.error(e); J.hidden = true; } }
@@ -401,18 +402,17 @@ $('jugar').onclick = async () => {
   try {
     centro('Atento', j === 'luces' ? 'Toca la luz amarilla' : RESP[r][1]); await sigue(1800);
     if (j === 'luces') {
-      $('jcent').style.display = 'block'; $('jcent').innerHTML = '<div id="luces">' + '<i></i>'.repeat(9) + '</div>'; const is = [...$('luces').children]; let k = -1; toqueMal = 0; const fin = ahora() + 30000;
+      $('jcent').style.display = 'block'; $('jcent').innerHTML = '<div id="luces">' + '<i></i>'.repeat(9) + '</div>'; const is = [...$('luces').children]; let k = -1; toqueMal = 0; const ini = ahora(), fin = ini + dur * 1000;
       while (ahora() < fin) {
         let n; do n = Math.floor(Math.random() * 9); while (n === k); k = n; await sigue(azar(120, 450)); let t = null; const el = is[k];
         const a = await new Promise(f => requestAnimationFrame(f)); el.className = 'on'; luzOn = { el, fin: x => t ??= x };
-        await hasta(() => t != null || ahora() > fin); luzOn = { el: null, fin() {} }; el.className = ''; if (t != null) { ts.push(Math.max(1, t - a - 16)); pts++; } $('jprog').textContent = `${pts} luces · ${Math.max(0, Math.ceil((fin - ahora()) / 1000))} s`;
+        await hasta(() => t != null || ahora() > fin); luzOn = { el: null, fin() {} }; el.className = ''; if (t != null) { ts.push(Math.max(1, t - a - 16)); toques.push({ t: (a - ini) / 1000, r: ts[ts.length - 1] }); pts++; } $('jprog').textContent = `${pts} luces · ${Math.max(0, Math.ceil((fin - ahora()) / 1000))} s`;
       }
       nulas = toqueMal;
     } else {
-      let lista = Array(+A.reps).fill(1); if (j === 'pistola') { lista = [...lista, ...Array(Math.ceil(A.reps / 2)).fill(0)].sort(() => Math.random() - .5); } if (j === 'baja') lista = Array(200).fill(1);
-      let vidas = 3, lim = r === 'mover' ? 450 : 400;
-      for (let i = 0; i < lista.length && vidas > 0; i++) {
-        $('jprog').textContent = j === 'baja' ? `Vidas: ${vidas} · límite ${seg(lim)} s` : `${i + 1} de ${lista.length}`; J.className = '';
+      let lista = Array(+A.reps).fill(1); if (j === 'pistola') { lista = [...lista, ...Array(Math.ceil(A.reps / 2)).fill(0)].sort(() => Math.random() - .5); }
+      for (let i = 0; i < lista.length; i++) {
+        $('jprog').textContent = `${i + 1} de ${lista.length}`; J.className = '';
         if (r === 'soltar' && !abajo) { centro('Apoya', 'Pon el dedo y no lo levantes'); await hasta(() => abajo); }
         let b = null; if (r === 'mover') { centro('Quieto', ''); await hasta(() => { const w = ult(450); if (w.length < 8) return false; const x = Nucleo.base(w); return x.ruido < .5 && (b = x); }); }
         J.className = 'toca'; tResp = null; centro('Listos'); if (j !== 'luz') Sonido.habla('Listos', 900);
@@ -426,15 +426,15 @@ $('jugar').onclick = async () => {
           if (r === 'mover') { await sigue(1100); const x = Nucleo.detectaSalida(mov, t0, { umbral: 2.5, altavoz: .8, max: 1000 }); t = x.reaccion ?? null; }
           else { const f = ahora() + 1200; while (tResp == null && ahora() < f) await sigue(8); t = tResp != null ? tResp - t0 : null; }
           if (!lista[i]) { if (t != null) mal = 'No era'; else txt = 'Bien'; }
-          else if (t == null) mal = 'Tarde'; else if (t < 100) mal = 'Antes'; else { ts.push(t); txt = seg(t); reps.push({ y: t }); if (j === 'baja') { if (t <= lim) { pts = Math.round(lim); lim = Math.round(lim - (lim > 300 ? 20 : 10)); } else { vidas--; mal = 'Lento'; } } }
+          else if (t == null) mal = 'Tarde'; else if (t < 100) mal = 'Antes'; else { ts.push(t); txt = seg(t); reps.push({ y: t }); }
         }
-        if (mal) { if (mal !== 'Lento') { nulas++; reps.push({ y: null, mal: mal === 'Antes' ? 'nula' : mal === 'Tarde' ? 'tarde' : 'no era' }); if (j === 'baja') vidas--; } J.className = 'falla'; centro(mal, mal === 'Lento' ? `${txt} s, por encima del límite` : mal === 'Antes' ? 'Salida nula' : mal === 'No era' ? 'Solo vale la pistola' : 'No he visto respuesta'); }
+        if (mal) { nulas++; reps.push({ y: null, mal: mal === 'Antes' ? 'nula' : mal === 'Tarde' ? 'tarde' : 'no era' }); J.className = 'falla'; centro(mal, mal === 'Antes' ? 'Salida nula' : mal === 'No era' ? 'Solo vale la pistola' : 'No he visto respuesta'); }
         else { J.className = 'ya'; centro(txt, txt === 'Bien' ? 'No era la pistola' : 'segundos'); }
         await sigue(1300);
       }
     }
   } catch (e) { luzOn = null; $('jcent').style.display = ''; if (e !== 0) { console.error(e); J.hidden = true; } return; }
-  luzOn = null; $('jcent').style.display = ''; J.hidden = true; finJuego(j, r, ts, nulas, pts, reps);
+  luzOn = null; $('jcent').style.display = ''; J.hidden = true; if (j === 'luces') finLuces(dur, ts, nulas, pts, toques); else finJuego(j, r, ts, nulas, pts, reps);
 };
 /* Concentración: tablas en orden y Stroop */
 const FICHAS = ['#ffffff', '#ffd43a', '#7fd6a0', '#9cc3ff', '#ffa99c'];
@@ -484,17 +484,27 @@ function finConc(j, r, x) {
   }
   $('jfn').innerHTML = caj.map(([a, b]) => `<div><small>${a}</small><b class="num">${b}</b></div>`).join(''); pintaJuegos(); $('jfin').scrollIntoView({ block: 'start' });
 }
+function finLuces(dur, ts, fuera, pts, toques) {
+  const x = Nucleo.atencion(toques, dur), hay = x.inicio != null, dif = hay ? Math.round(x.final - x.inicio) : 0;
+  $('jfin').hidden = false; $('jft').textContent = 'Caza luces · ' + (dur === 60 ? '1 min' : dur + ' s');
+  if (ts.length) { D.ent.push({ id: nid(), a: D.act, f: Date.now(), j: 'luces', r: String(dur), ts: ts.map(Math.round), nulas: fuera, pts }); guarda(); }
+  $('jfn').innerHTML = [['Al principio', hay ? seg(x.inicio) : '—'], ['Al final', hay ? seg(x.final) : '—'], ['Media', ts.length ? seg(Nucleo.media(ts)) : '—'], ['Luces', pts], ['Toques fuera', fuera]].map(([a, b]) => `<div><small>${a}</small><b class="num">${b}</b></div>`).join('');
+  const g = x.tramos.filter(t => t.r != null), i = g.findIndex(t => t.de === x.baja); $('gjuego').style.display = '';
+  linea('gjuego', g.map(t => ({ x: t.a + ' s', y: t.r })), seg, 'Sin toques que enseñar.', hay ? { y: x.inicio, i: x.baja != null ? i : -1 } : null);
+  $('jfx').textContent = !hay ? 'Hacen falta más toques para ver la evolución.' : (x.baja != null ? `Tu atención empieza a bajar hacia el segundo ${x.baja}: pasas de ${seg(x.inicio)} a ${seg(x.final)}. ` : dif >= 30 ? `Acabas ${seg(dif)} s más lento, pero sin un momento claro de bajada. ` : 'Mantienes la atención hasta el final. ') + 'Cada punto es la media de esos segundos y la línea azul, tu ritmo del principio. En una sola serie es orientativo: mira si se repite.';
+  pintaJuegos(); $('jfin').scrollIntoView({ block: 'start' });
+}
 function finJuego(j, r, ts, nulas, pts, reps) {
   const n = JUEGOS.find(x => x.id === j).n; $('jfin').hidden = false; $('jft').textContent = n;
   if (ts.length) { D.ent.push({ id: nid(), a: D.act, f: Date.now(), j, r, ts: ts.map(Math.round), nulas, pts }); guarda(); }
-  $('jfn').innerHTML = (ts.length ? [['Media', seg(Nucleo.media(ts))], ['Mejor', seg(Math.min(...ts))]] : []).concat(j === 'luces' ? [['Luces', pts], ['Toques fuera', nulas]] : j === 'baja' ? [['Límite superado', pts ? seg(pts) : '—'], ['Fallos', nulas]] : [['Entre la mejor y la peor', ts.length ? seg(Math.max(...ts) - Math.min(...ts)) : '—'], ['Fallos', nulas]]).map(([a, b]) => `<div><small>${a}</small><b class="num">${b}</b></div>`).join('');
-  $('gjuego').style.display = j === 'luces' ? 'none' : ''; if (j !== 'luces') barras('gjuego', reps.slice(-15).map((p, i) => ({ ...p, x: Math.max(0, reps.length - 15) + i + 1 })), y => y >= 0 && reps.length > 8 && innerWidth < 600 ? Math.round(y) : seg(y));
-  $('jfx').textContent = j === 'luces' ? '' : reps.length > 8 && innerWidth < 600 ? 'En milésimas de segundo.' : 'En segundos.'; pintaJuegos(); $('jfin').scrollIntoView({ block: 'start' });
+  $('jfn').innerHTML = (ts.length ? [['Media', seg(Nucleo.media(ts))], ['Mejor', seg(Math.min(...ts))]] : []).concat([['Entre la mejor y la peor', ts.length ? seg(Math.max(...ts) - Math.min(...ts)) : '—'], ['Fallos', nulas]]).map(([a, b]) => `<div><small>${a}</small><b class="num">${b}</b></div>`).join('');
+  $('gjuego').style.display = ''; barras('gjuego', reps.slice(-15).map((p, i) => ({ ...p, x: Math.max(0, reps.length - 15) + i + 1 })), y => y >= 0 && reps.length > 8 && innerWidth < 600 ? Math.round(y) : seg(y));
+  $('jfx').textContent = reps.length > 8 && innerWidth < 600 ? 'En milésimas de segundo.' : 'En segundos.'; pintaJuegos(); $('jfin').scrollIntoView({ block: 'start' });
 }
 
 /* ---------- Marcas ---------- */
 const dia = f => { const d = new Date(f); return d.getDate() + '/' + (d.getMonth() + 1); };
-$('mjuego').innerHTML = ['rea', 'con'].map(ap => `<optgroup label="${APART[ap]}">` + JUEGOS.filter(j => !!j.c === (ap === 'con')).flatMap(j => j.c === 'orden' ? [10, 20, 30].map(n => `<option value="${j.id}|${n}">${j.n} · ${n}</option>`) : j.c ? Object.keys(MODO).flatMap(m => [10, 20, 30].map(n => `<option value="${j.id}|${m}${n}">Stroop · ${MODO[m][0].toLowerCase()} · ${n}</option>`)) : j.id === 'luces' ? [`<option value="luces|tocar">Caza luces</option>`] : Object.entries(RESP).map(([k, v]) => `<option value="${j.id}|${k}">${j.n} · ${v[0].toLowerCase()}</option>`)).join('') + '</optgroup>').join(''); $('mjuego').onchange = pintaEnt;
+$('mjuego').innerHTML = ['rea', 'con'].map(ap => `<optgroup label="${APART[ap]}">` + JUEGOS.filter(j => !!j.c === (ap === 'con')).flatMap(j => j.c === 'orden' ? [10, 20, 30].map(n => `<option value="${j.id}|${n}">${j.n} · ${n}</option>`) : j.c ? Object.keys(MODO).flatMap(m => [10, 20, 30].map(n => `<option value="${j.id}|${m}${n}">Stroop · ${MODO[m][0].toLowerCase()} · ${n}</option>`)) : j.id === 'luces' ? [10, 20, 30, 40, 50, 60].map(n => `<option value="luces|${n}">Caza luces · ${n === 60 ? '1 min' : n + ' s'}</option>`) : Object.entries(RESP).map(([k, v]) => `<option value="${j.id}|${k}">${j.n} · ${v[0].toLowerCase()}</option>`)).join('') + '</optgroup>').join(''); $('mjuego').onchange = pintaEnt;
 function pintaEnt() { const [j, r] = $('mjuego').value.split('|'); linea('gent', D.ent.filter(e => e.a === D.act && e.j === j && e.r === r).map(e => ({ x: dia(e.f), y: deConc(j) === 'orden' ? e.pts : Nucleo.media(e.ts) })), deConc(j) === 'orden' ? v => seg(v, 1) : seg, 'Todavía no hay series de este juego.'); }
 function pintaMarcas() {
   const R = D.res.filter(r => r.a === D.act), b = R.filter(r => r.tipo === 'ok');
@@ -525,7 +535,7 @@ $('farch').onchange = async e => {
     const x = JSON.parse(await e.target.files[0].text()); if (!Array.isArray(x.res) || !Array.isArray(x.atletas)) throw 0; const n = v => typeof v === 'number' && isFinite(v);
     const pon = (k, ok) => (x[k] || []).filter(ok).forEach(o => { if (!D[k].some(p => p.id === o.id)) D[k].push(o); D[k].sort((a, b) => (a.f || 0) - (b.f || 0)); });
     pon('atletas', o => o.id && typeof o.n === 'string'); pon('res', o => o.id && n(o.f) && (o.reac == null || n(o.reac)) && Object.values(o.t || {}).every(n) && Object.keys(o.t || {}).every(d => DIST.includes(+d))); pon('ent', o => o.id && n(o.f) && n(o.pts ?? 0) && Array.isArray(o.ts) && o.ts.length && o.ts.every(n));
-    guarda(); pintaAtletas(); pintaMarcas(); avisa('Copia recuperada.');
+    alDia(); guarda(); pintaAtletas(); pintaMarcas(); avisa('Copia recuperada.');
   } catch (z) { avisa('Ese archivo no es una copia de esta app.'); } e.target.value = '';
 };
 

@@ -108,9 +108,24 @@ const Nucleo = (() => {
     return r.length >= 4 ? { ms: mediana(r), n: r.length, desv: desv(r) } : null;
   }
 
+  // Atención en «Caza luces»: toques {t: segundo en que salió la luz, r: respuesta en ms} en tramos iguales.
+  // Hay bajón cuando un tramo, y también la media de lo que queda, va un 15 % y 30 ms por encima del principio
+  // (25 % y 60 ms en 10 s, que tiene pocos toques por tramo).
+  const TRAMO = { 10: 2, 20: 4, 30: 5, 40: 8, 50: 10, 60: 10 };
+  function atencion(toques, dur) {
+    const paso = TRAMO[dur] || dur / 5, n = Math.round(dur / paso), tr = Array.from({ length: n }, () => []);
+    toques.forEach(x => tr[Math.min(n - 1, Math.max(0, Math.floor(x.t / paso)))].push(x.r));
+    const tramos = tr.map((v, i) => ({ de: i * paso, a: (i + 1) * paso, n: v.length, r: v.length ? media(v) : null }));
+    let k = 1; while (k < n - 1 && tr.slice(0, k).flat().length < 6) k++; // el principio: los primeros tramos hasta juntar 6 toques
+    const ini = tr.slice(0, k).flat(), fin = tr.slice(-Math.max(1, Math.round(n / 3))).flat(); if (ini.length < 3 || fin.length < 3) return { tramos };
+    const inicio = media(ini), lim = dur > 10 ? Math.max(inicio * 1.15, inicio + 30) : Math.max(inicio * 1.25, inicio + 60); let baja = null;
+    for (let i = k; i < n && baja == null; i++) if (tr[i].length > 1 && media(tr[i]) > lim && media(tr.slice(i).flat()) > lim) baja = tramos[i].de;
+    return { tramos, inicio, final: media(fin), baja };
+  }
+
   // Del disparo a la meta: descarta lo imposible (a más de 13 m/s de media)
   const posible = (dist, ms) => ms >= dist / 13 * 1000 && ms < 90000;
 
-  return { media, mediana, desv, base, dist, detectaSalida, Relojes, Meta, retardoCamara, posible };
+  return { media, mediana, desv, base, dist, detectaSalida, Relojes, Meta, retardoCamara, atencion, posible };
 })();
 if (typeof module !== 'undefined') module.exports = Nucleo;
