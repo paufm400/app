@@ -60,12 +60,19 @@ input[type=range]{padding:0;accent-color:var(--pista);border:0}
 .juegos{display:grid;gap:0}.juegos button{text-align:left;border:0;border-bottom:1px solid var(--raya);border-radius:0;padding:14px 4px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;background:none}
 .juegos button[aria-pressed=true]{background:var(--caja);color:var(--ink);padding-inline:12px;border-radius:8px;border-color:transparent;box-shadow:inset 0 0 0 2px var(--ink)}
 .juegos span{font-weight:400;color:var(--sua);font-size:15px}.juegos em{font-style:normal;grid-row:1/3;grid-column:2;align-self:center;text-align:right}
+.ficha{background:var(--caja);border-radius:8px;padding:14px;margin:8px 0 14px}.ficha h3{font-size:18px;margin:12px 0 2px}.ficha h3:first-child{margin-top:0}.ficha p{margin:0}.ficha a,#blista a{color:var(--azul)}#blista li{display:block;overflow-wrap:anywhere}
 #juego{position:fixed;inset:0;z-index:20;background:#2a1712;color:#fff;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(14px + env(safe-area-inset-bottom,0px));user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 #juego.ya{background:#0b8f4d}#juego.falla{background:#b3141c}#juego.toca{background:#5a2a1f}
 #jcent{display:grid;place-content:center;text-align:center;font-size:22px;gap:8px}
 #jcent .num{font-size:clamp(64px,24vw,150px)}
 #luces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:14px;height:100%;padding:18px 0}
 #luces i{border-radius:50%;background:#4a2c23;aspect-ratio:1;align-self:center;justify-self:center;height:min(100%,24vw);max-width:100%}#luces i.on{background:var(--sol)}
+#tabla{display:grid;gap:8px;height:100%;width:100%;max-width:600px;margin:auto;padding:12px 0}
+#tabla i{font-style:normal;display:grid;place-content:center;border-radius:8px;background:#fff;color:#1f1512;font:700 clamp(26px,9vw,44px)/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif}
+#tabla i.si{box-shadow:inset 0 0 0 5px #0b8f4d}#tabla i.no{background:#1f1512!important;color:#fff!important;box-shadow:inset 0 0 0 5px #ff4b3e}
+#juego.neutro{background:#161616}#jcent #palabra{font-size:clamp(44px,15.5vw,110px);text-align:center;align-self:center}
+#stroop{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100%;width:100%;max-width:600px;margin:auto}
+#botones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#botones i{font-style:normal;min-height:86px;border-radius:8px;display:grid;place-content:center;font-size:22px;font-weight:600;color:#161616}
 #juego button{background:transparent;border-color:#ffffff88;color:#fff}
 #destello{position:fixed;inset:0;z-index:30;background:#000}#destello.on{background:#fff}
 svg.g{display:block;width:100%;height:220px}svg.g text{font:600 13px Barlow,system-ui,sans-serif;fill:var(--ink)}svg.g .s{fill:var(--sua);font-weight:500}
@@ -90,6 +97,12 @@ ol{padding-left:22px;margin:0 0 10px}li{margin-bottom:6px}
       <path d="M176 115h20v22h-20zM232 115h20v22h-20z" fill="#fff" opacity=".92"/>
       <path d="M213 108V74" stroke="#fff" stroke-width="2.5"/><text x="213" y="62" text-anchor="middle" fill="#fff" font-size="21" font-weight="600" font-family="Barlow,system-ui,sans-serif">Móvil con cinta</text>
     </svg></div>
+  <div class="sec" id="instala" hidden><h2>Descargar la app</h2><p>Se queda en la pantalla de inicio, se abre a pantalla completa y funciona sin internet. Para conectar dos móviles sí hace falta.</p>
+    <button id="bInstala" class="osc" hidden>Descargar en este móvil</button>
+    <ol id="iIos" hidden><li>Abre esta página en Safari.</li><li>Pulsa Compartir, el cuadrado con la flecha hacia arriba.</li><li>Elige «Añadir a pantalla de inicio» y pulsa «Añadir».</li></ol>
+    <p id="iOtro" hidden>En el menú del navegador (los tres puntos), elige «Instalar aplicación» o «Añadir a pantalla de inicio».</p>
+    <div id="iPc" hidden><p>Apunta con la cámara del móvil a este cuadro para abrirla allí y descargarla.</p><div id="iQr" style="width:180px;background:#fff;padding:8px;border-radius:8px"></div></div>
+    <p class="sua" style="margin-top:10px">La app descargada empieza vacía en el iPhone. Si ya tienes marcas aquí, haz una copia en «Marcas» y recupérala en la app.</p></div>
   <div class="sec" id="resul" hidden><h2 id="rtit">Resultado</h2><div class="res" id="rnum"></div><p id="rtxt"></p><svg class="g" id="gcurva" role="img" aria-label="Movimiento del taco desde el disparo"></svg><p class="sua">Movimiento del taco, en m/s². El 0 es el disparo.</p><button id="rborra">Borrar este resultado</button></div>
   <div class="sec"><h2>Quién sale</h2><div class="fila"><select id="atl" class="crece" aria-label="Atleta"></select><button id="atlmas">Añadir</button></div>
     <form id="atlform" class="fila" hidden style="margin-top:10px"><input id="atlnom" class="crece" placeholder="Nombre" aria-label="Nombre del atleta" autocomplete="off" maxlength="40"><button class="osc">Guardar</button></form></div>
@@ -127,11 +140,13 @@ ol{padding-left:22px;margin:0 0 10px}li{margin-bottom:6px}
 </section>
 
 <section id="p-entrenar" hidden>
-  <div class="cab"><h1>Entrenar la reacción</h1><p style="margin:6px 0 14px" id="equien"></p><button id="jugar" class="pral">Empezar</button></div>
-  <div class="sec"><h2>Juego</h2><div class="juegos" id="jlista"></div></div>
+  <div class="cab"><h1>Juegos</h1><p style="margin:6px 0 14px" id="equien"></p><button id="jugar" class="pral">Empezar</button></div>
+  <div class="sec"><div class="seg" id="japart"></div><h2 id="jtit" style="margin:20px 0 6px"></h2><div class="juegos" id="jlista"></div></div>
   <div class="sec" id="jresp"><h2>Cómo respondes</h2><div class="seg" id="jr"></div><p id="jrt" class="sua" style="margin-top:10px"></p><h3 style="margin:14px 0 8px">Repeticiones</h3><div class="seg" id="jn"></div></div>
+  <div class="sec" id="jconc" hidden><h2>Cuántos</h2><div class="seg" id="jtam"></div><div id="jvoz"><h3 style="margin:14px 0 8px">Cómo respondes</h3><div class="seg" id="jmodo"></div><p id="jmt" class="sua" style="margin-top:10px"></p></div></div>
   <div class="sec" id="jfin" hidden><h2 id="jft"></h2><div class="res" id="jfn"></div><svg class="g" id="gjuego" role="img" aria-label="Tiempo de cada repetición"></svg><p id="jfx" class="sua"></p></div>
-  <div class="sec"><p class="sua">Compara cada juego consigo mismo. La pantalla táctil y la luz añaden su propio retraso, así que estos tiempos no son los de los tacos.</p></div>
+  <div class="sec"><p class="sua">Compara cada juego consigo mismo. En las salidas, la pantalla táctil y la luz añaden su propio retraso, así que estos tiempos no son los de los tacos.</p>
+    <details id="biblio"><summary>Qué dicen los estudios y bibliografía</summary><p>Jugar mejora, sobre todo, lo que practicas en el propio juego. Una revisión amplia encontró pocas pruebas de que ese progreso pase a tareas distintas, y otra sobre deporte vio pocos estudios que lo comprobaran en la práctica. Una revisión de 2026 es más optimista con programas que mezclan varios ejercicios visuales y se miden en tareas del propio deporte.</p><p>Por eso, usa los juegos como complemento: para mejorar la salida, lo principal sigue siendo hacer salidas de tacos.</p><ul class="lista" id="blista"></ul><p class="sua" style="margin-top:10px">Referencias consultadas en PubMed.</p></details></div>
 </section>
 
 <section id="p-marcas" hidden>
@@ -144,8 +159,8 @@ ol{padding-left:22px;margin:0 0 10px}li{margin-bottom:6px}
   <h3 style="margin:18px 0 8px">Atletas</h3><ul class="lista" id="latl"></ul></div>
 </section>
 </main>
-<nav id="nav"><button data-p="salida"><svg viewBox="0 0 24 24"><path d="M2 20h20M5 20l4-10M13 20l4-8"/></svg>Salida</button><button data-p="meta"><svg viewBox="0 0 24 24"><path d="M5 22V3h14v10H5M10 3v10M15 3v10M5 8h14"/></svg>Meta</button><button data-p="entrenar"><svg viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 9-13h-6z"/></svg>Entrenar</button><button data-p="marcas"><svg viewBox="0 0 24 24"><path d="M3 21h18M6 17V11M12 17V5M18 17v-4"/></svg>Marcas</button></nav>
+<nav id="nav"><button data-p="salida"><svg viewBox="0 0 24 24"><path d="M2 20h20M5 20l4-10M13 20l4-8"/></svg>Salida</button><button data-p="meta"><svg viewBox="0 0 24 24"><path d="M5 22V3h14v10H5M10 3v10M15 3v10M5 8h14"/></svg>Meta</button><button data-p="entrenar"><svg viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 9-13h-6z"/></svg>Juegos</button><button data-p="marcas"><svg viewBox="0 0 24 24"><path d="M3 21h18M6 17V11M12 17V5M18 17v-4"/></svg>Marcas</button></nav>
 <div id="juego" hidden><div class="fila" style="justify-content:space-between"><b id="jprog"></b><button id="jsal">Salir</button></div><div id="jcent"></div><div id="jpie" style="text-align:center;min-height:30px"></div></div>
 <div id="destello" hidden></div><div id="aviso" role="status" hidden></div>
-<script src="peerjs.min.js"></script><script src="qrcode.js"></script><script src="nucleo.js"></script><script src="enlace.js"></script><script src="sonido.js"></script><script src="app.js"></script>
+<script src="peerjs.min.js"></script><script src="qrcode.js"></script><script src="nucleo.js"></script><script src="enlace.js"></script><script src="sonido.js"></script><script src="fichas.js"></script><script src="app.js"></script>
 </body></html>

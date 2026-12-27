@@ -1,0 +1,32 @@
+// Para qué sirve cada juego y en qué estudios se apoya. Referencias comprobadas en PubMed el 27-12-2026.
+const Fichas = {
+  // obj: objetivo · sirve: utilidad · dicen: qué han visto los estudios · ref: claves de «estudios»
+  limpia: { obj: 'Responder lo antes posible al disparo, sin adelantarte.', sirve: 'Ensaya lo mismo que haces en los tacos: aguantar quieto y salir con el sonido. Sirve también para ver si reaccionas parecido en cada repetición.', dicen: 'Cuanto más fuerte suena el disparo, antes se reacciona. Usa siempre el mismo volumen para comparar.', ref: ['brown', 'milloz'] },
+  varias: { obj: 'Reaccionar al sonido y no a la cuenta que llevas en la cabeza.', sirve: 'Como la espera cambia mucho, no puedes adivinar el momento. Te acostumbra a jueces rápidos y lentos.', dicen: 'Lo que dura la espera, y cuánto cambia de una vez a otra, modifica el tiempo de respuesta.', ref: ['los'] },
+  pistola: { obj: 'Frenar la salida cuando el sonido no es el disparo.', sirve: 'Trabaja el control del impulso, lo que falla en una salida nula por un ruido del público o de otra calle.', dicen: 'Con el autocontrol cansado aumentaron las salidas nulas, en deportistas sin experiencia en atletismo. Entrenar la inhibición la mejora, aunque esos estudios son sobre hábitos como la comida, no sobre salidas.', ref: ['englert', 'iannazzo'] },
+  luz: { obj: 'Responder a un cambio que ves, no que oyes.', sirve: 'Entrena la reacción visual. En la pista sales con el oído, así que úsalo como variación y no como sustituto de la pistola.', dicen: 'En deportes de equipo, los programas con luces mejoraron la reacción visual. No se probó con velocistas.', ref: ['badau', 'hassan'] },
+  baja: { obj: 'Superar tu límite sin caer en la nula.', sirve: 'Añade presión: cada acierto exige más. Sirve para practicar cuánto puedes arriesgar.', dicen: 'El reglamento da por nula una reacción de menos de 0,100 s, pero hay atletas que en laboratorio han bajado de ahí. Es una regla discutida.', ref: ['pain', 'milloz'] },
+  luces: { obj: 'Encontrar la luz y tocarla rápido, sin fallar.', sirve: 'Mezcla vista periférica, elección y rapidez de la mano. Va bien para activarse en el calentamiento.', dicen: 'Seis semanas con luces parecidas mejoraron la reacción de la mano en jugadores de equipo, pero todos hicieron el programa y no hubo grupo de comparación.', ref: ['badau'] },
+  schulte: { obj: 'Encontrar los números en orden en el menor tiempo y sin fallos.', sirve: 'Trabaja la atención sostenida y la búsqueda con la vista. Intenta mirar al centro y encontrar los números sin recorrer la tabla.', dicen: 'Se usa para medir la atención en deportistas. Al buscar en PubMed no han salido pruebas de que entrenar con ella baje el tiempo de reacción en la salida.', ref: ['lunina', 'lu'] },
+  mezcla: { obj: 'Alternar número y letra sin perder el hilo.', sirve: 'Obliga a recordar por dónde vas en dos listas y a cambiar de una a otra. Los colores solo despistan.', dicen: 'Se parece a la parte B del Trail Making Test, que refleja sobre todo la memoria de trabajo y, después, la capacidad de cambiar de tarea.', ref: ['sanchez'] },
+  colores: { obj: 'Alternar rojo y azul con el mismo número.', sirve: 'Suma a la tabla de Schulte la confusión del color: tienes que vigilar dos cosas a la vez.', dicen: 'En niños, buscar en una tabla de dos colores llevó más tiempo que en una de un solo color.', ref: ['lu'] },
+  stroop: { obj: 'Decir o tocar el color de la tinta sin leer la palabra.', sirve: 'Trabaja el control de la respuesta automática: leer sale solo y tienes que frenarlo. La app calcula cuánto te frena la palabra.', dicen: 'Es uno de los efectos más estudiados en psicología. En jugadores de tenis de mesa, la ventaja en tiempos salió en una prueba de posiciones y no en la de colores.', ref: ['macleod', 'huang'] }
+};
+const Estudios = {
+  brown: ['Brown y otros', 2008, '«Go» signal intensity influences the sprint start', 'Med Sci Sports Exerc', '10.1249/MSS.0b013e31816770e1'],
+  milloz: ['Milloz, Hayes y Harrison', 2021, 'Sprint start regulation in athletics: a critical review', 'Sports Med', '10.1007/s40279-020-01350-4'],
+  los: ['Los, Knol y Boers', 2001, 'The foreperiod effect revisited: conditioning as a basis for nonspecific preparation', 'Acta Psychol', '10.1016/s0001-6918(00)00029-9'],
+  pain: ['Pain y Hibbs', 2007, 'Sprint starts and the minimum auditory reaction time', 'J Sports Sci', '10.1080/02640410600718004'],
+  englert: ['Englert y otros', 2015, 'The influence of ego depletion on sprint start performance in athletes without track and field experience', 'Front Psychol', '10.3389/fpsyg.2015.01207'],
+  iannazzo: ['Iannazzo y otros', 2025, 'Inhibitory control training to reduce appetitive behaviour: a meta-analytic investigation', 'Health Psychol Rev', '10.1080/17437199.2024.2410018'],
+  badau: ['Badau y otros', 2023, 'The impact of peripheral vision on manual reaction time using Fitlight technology', 'Bioengineering', '10.3390/bioengineering10060697'],
+  hassan: ['Hassan y otros', 2022, 'The effect of using reactive agility exercises with the FITLIGHT training system… of basketball players', 'Sports', '10.3390/sports10110176'],
+  lu: ['Lu y otros', 2022, 'Attention mechanisms underlying dual-color digital visual search based on Schulte grid', 'Brain Behav', '10.1002/brb3.2471'],
+  lunina: ['Lunina y otros', 2024, 'The influence of neurofeedback on the β-rhythm… on the characteristics of attention in athletes (en ruso)', 'Vopr Kurortol', '10.17116/kurort202410106220'],
+  sanchez: ['Sánchez-Cubillo y otros', 2009, 'Construct validity of the Trail Making Test', 'J Int Neuropsychol Soc', '10.1017/S1355617709090626'],
+  macleod: ['MacLeod', 1991, 'Half a century of research on the Stroop effect: an integrative review', 'Psychol Bull', '10.1037/0033-2909.109.2.163'],
+  huang: ['Huang y otros', 2024, 'Enhanced cognitive inhibition in table tennis athletes', 'Brain Sci', '10.3390/brainsci14050443'],
+  simons: ['Simons y otros', 2016, 'Do «brain-training» programs work?', 'Psychol Sci Public Interest', '10.1177/1529100616661983'],
+  harris: ['Harris, Wilson y Vine', 2018, 'A systematic review of commercial cognitive training devices: implications for use in sport', 'Front Psychol', '10.3389/fpsyg.2018.00709'],
+  vera: ['Vera y otros', 2026, 'Effects of integrated sports vision training batteries… a systematic review and meta-analysis', 'Ophthalmic Physiol Opt', '10.1007/s44402-026-00147-8']
+};

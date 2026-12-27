@@ -1,5 +1,5 @@
 {
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const $ = i => document.getElementById(i), ahora = () => performance.now(), espera = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const seg = (ms, d = 3) => (ms / 1000).toFixed(d).replace('.', ','); // coma decimal
@@ -13,7 +13,7 @@ const CLAVE = 'salida-y-crono-1';
 const nuevo = () => ({ atletas: [], act: '', res: [], ent: [], aj: {} });
 let D = nuevo();
 try { D = { ...D, ...JSON.parse(localStorage.getItem(CLAVE) || '{}') }; } catch (e) {}
-const A = D.aj = { antes: '10', puestos: '15', espera: 'normal', sonido: 'pistola', nula: '100', sens: 'media', altavoz: {}, retardo: {}, msens: 'media', dist: 30, juego: 'limpia', resp: 'tocar', reps: 5, ...D.aj };
+const A = D.aj = { antes: '10', puestos: '15', espera: 'normal', sonido: 'pistola', nula: '100', sens: 'media', altavoz: {}, retardo: {}, msens: 'media', dist: 30, juego: 'limpia', resp: 'tocar', reps: 5, tam: 20, modo: 'tocar', ...D.aj };
 const guarda = () => { try { localStorage.setItem(CLAVE, JSON.stringify(D)); } catch (e) { avisa('Este navegador no deja guardar los datos.'); } };
 const atleta = id => (D.atletas.find(a => a.id === id) || {}).n || 'Sin nombre';
 
@@ -355,28 +355,49 @@ const JUEGOS = [
   { id: 'pistola', n: 'Solo la pistola', d: 'Suenan otras cosas para engañarte. Responde solo al disparo.' },
   { id: 'luz', n: 'Pantalla verde', d: 'Sin sonido: sal cuando la pantalla cambie de color.' },
   { id: 'baja', n: 'Baja la marca', d: 'Cada acierto te pide ir más rápido. Tienes tres vidas.' },
-  { id: 'luces', n: 'Caza luces', d: 'Treinta segundos tocando la luz que se enciende.' }];
+  { id: 'luces', n: 'Caza luces', d: 'Treinta segundos tocando la luz que se enciende.' },
+  { id: 'schulte', n: 'Tabla de Schulte', d: 'Números desordenados. Tócalos en orden, del 1 al último.', c: 'orden' },
+  { id: 'mezcla', n: 'Números y letras', d: 'Toca 1, A, 2, B, 3, C… Los colores cambian para despistarte.', c: 'orden' },
+  { id: 'colores', n: 'Dos colores', d: 'Toca rojo 1, azul 1, rojo 2, azul 2… sin confundir el color.', c: 'orden' },
+  { id: 'stroop', n: 'Tinta o palabra (Stroop)', d: 'Di el color de la tinta, no lo que pone. ROJO en azul es azul.', c: 'stroop' }];
+const deConc = j => (JUEGOS.find(x => x.id === j) || {}).c;
+const claveR = j => j === 'luces' ? 'tocar' : j === 'stroop' ? A.modo + A.tam : deConc(j) ? String(A.tam) : A.resp; // qué series se comparan entre sí
+const MODO = { tocar: ['Tocar el color', 'Toca abajo el color de la tinta.'], voz: ['En voz alta', 'Di en voz alta el color de la tinta y toca «Bien» o «Fallo». Puede hacerlo otra persona.'] };
 const RESP = { tocar: ['Tocar', 'Toca la pantalla en cuanto suene.'], soltar: ['Soltar', 'Deja el dedo apoyado, como la mano en la línea, y levántalo en cuanto suene.'], mover: ['Mover', 'Sujeta el móvil en la mano o en la cintura, quieto, y arranca en cuanto suene.'] };
+const cita = (k, corta) => { const e = Estudios[k], u = 'https://doi.org/' + e[4]; return corta ? `<a href="${u}" target="_blank" rel="noopener">${e[0]}, ${e[1]}</a>` : `<li>${e[0]} (${e[1]}). ${e[2]}. <i>${e[3]}</i>. <a href="${u}" target="_blank" rel="noopener">doi.org/${e[4]}</a></li>`; };
+$('blista').innerHTML = Object.keys(Estudios).sort((a, b) => Estudios[a][0].localeCompare(Estudios[b][0], 'es')).map(k => cita(k)).join('');
+const ficha = j => { const f = Fichas[j]; return `<div class="ficha"><h3>Objetivo</h3><p>${f.obj}</p><h3>Para qué sirve</h3><p>${f.sirve}</p><h3>Qué dicen los estudios</h3><p>${f.dicen} (${f.ref.map(k => cita(k, true)).join('; ')})</p></div>`; };
+const APART = { rea: 'Tiempo de reacción', con: 'Concentración' };
+segm('japart', Object.entries(APART), deConc(A.juego) ? 'con' : 'rea', v => { A.juego = v === 'con' ? 'schulte' : 'limpia'; pintaJuegos(); });
 function pintaJuegos() {
-  $('jlista').innerHTML = JUEGOS.map(j => { const s = D.ent.filter(e => e.a === D.act && e.j === j.id && (j.id === 'luces' || e.r === A.resp)); const b = s.length ? j.id === 'luces' ? Math.max(...s.map(e => e.pts)) + ' luces' : seg(Math.min(...s.flatMap(e => e.ts))) : ''; return `<button data-j="${j.id}" aria-pressed="${A.juego === j.id}"><b>${j.n}</b><span>${j.d}</span><em class="num">${b}</em></button>`; }).join('');
-  $('jresp').hidden = A.juego === 'luces'; $('jrt').textContent = RESP[A.resp][1]; $('jn').previousElementSibling.hidden = $('jn').hidden = A.juego === 'baja';
+  const ap = deConc(A.juego) ? 'con' : 'rea'; $('jtit').textContent = 'Juegos de ' + APART[ap].toLowerCase();
+  $('jlista').innerHTML = JUEGOS.filter(j => !!j.c === (ap === 'con')).map(j => { const s = D.ent.filter(e => e.a === D.act && e.j === j.id && e.r === claveR(j.id)); const b = s.length ? j.id === 'luces' ? Math.max(...s.map(e => e.pts)) + ' luces' : j.c === 'orden' ? seg(Math.min(...s.map(e => e.pts)), 1) + ' s' : j.c ? seg(Math.min(...s.map(e => Nucleo.media(e.ts)))) : seg(Math.min(...s.flatMap(e => e.ts))) : ''; return `<button data-j="${j.id}" aria-pressed="${A.juego === j.id}"><b>${j.n}</b><span>${j.d}</span><em class="num">${b}</em></button>${A.juego === j.id ? ficha(j.id) : ''}`; }).join('');
+  const con = deConc(A.juego); $('jresp').hidden = A.juego === 'luces' || !!con; $('jconc').hidden = !con; $('jvoz').hidden = con !== 'stroop'; $('jmt').textContent = MODO[A.modo][1]; $('jrt').textContent = RESP[A.resp][1]; $('jn').previousElementSibling.hidden = $('jn').hidden = A.juego === 'baja';
 }
 $('jlista').onclick = e => { const b = e.target.closest('button'); if (b) { A.juego = b.dataset.j; guarda(); pintaJuegos(); } };
 segm('jr', Object.entries(RESP).map(([k, v]) => [k, v[0]]), A.resp, v => { A.resp = v; pintaJuegos(); });
 segm('jn', [[5, '5'], [10, '10'], [15, '15']], A.reps, v => A.reps = +v);
+segm('jtam', [[10, '10'], [20, '20'], [30, '30']], A.tam, v => { A.tam = +v; pintaJuegos(); });
+segm('jmodo', Object.entries(MODO).map(([k, v]) => [k, v[0]]), A.modo, v => { A.modo = v; pintaJuegos(); });
+let alTocar = null; const baraja = a => { for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
 let jv = 0, abajo = false, tResp = null, luzOn = null, toqueMal = 0;
 const J = $('juego'), centro = (g, p = '') => $('jcent').innerHTML = `<div class="num">${g}</div><div>${p}</div>`;
-J.onpointerdown = e => { if (e.target.id === 'jsal') return; e.preventDefault(); abajo = true; if (luzOn) { if (e.target === luzOn.el) { luzOn.fin(horaEv(e)); } else if (e.target.closest('#luces')) toqueMal++; return; } if (A.resp === 'tocar') tResp ??= horaEv(e); };
+J.onpointerdown = e => { if (e.target.id === 'jsal') return; e.preventDefault(); if (alTocar) return alTocar(e.target, horaEv(e)); abajo = true; if (luzOn) { if (e.target === luzOn.el) { luzOn.fin(horaEv(e)); } else if (e.target.closest('#luces')) toqueMal++; return; } if (A.resp === 'tocar') tResp ??= horaEv(e); };
 const sube = e => { if (!abajo) return; abajo = false; if (A.resp === 'soltar') tResp ??= horaEv(e); }; addEventListener('pointerup', sube); addEventListener('pointercancel', sube);
 J.oncontextmenu = e => e.preventDefault(); J.addEventListener('touchstart', e => { if (e.target.id !== 'jsal') e.preventDefault(); }, { passive: false });
-$('jsal').onclick = () => { jv++; J.hidden = true; Sonido.calla(); };
+$('jsal').onclick = () => { jv++; alTocar = null; J.hidden = true; Sonido.calla(); };
 $('jugar').onclick = async () => {
-  const v = ++jv, j = A.juego, r = j === 'luces' ? 'tocar' : A.resp; Sonido.abre(); despierta();
+  const v = ++jv, j = A.juego, con = deConc(j), r = con ? claveR(j) : j === 'luces' ? 'tocar' : A.resp; Sonido.abre(); despierta();
   if (r === 'mover' && !await activaMov()) return avisa(SINMOV);
-  J.hidden = false; J.className = ''; $('jfin').hidden = true; $('jpie').textContent = '';
+  J.hidden = false; J.className = ''; $('jprog').textContent = ''; $('jfin').hidden = true; $('jpie').textContent = '';
   const sigue = async ms => { const f = ahora() + ms; while (ahora() < f) { await espera(Math.min(12, Math.max(1, f - ahora()))); if (v !== jv) throw 0; } };
   const hasta = async fn => { while (!fn()) await sigue(12); };
   const ts = [], reps = []; let nulas = 0, pts = 0;
+  if (con) {
+    try { centro('Atento', con === 'stroop' ? 'El color de la tinta, no la palabra' : JUEGOS.find(x => x.id === j).d); J.className = con === 'stroop' ? 'neutro' : ''; await sigue(2600); $('jcent').style.display = 'block'; const f = await (con === 'orden' ? ordena(j, hasta) : stroop(hasta)); alTocar = null; $('jcent').style.display = ''; J.hidden = true; finConc(j, r, f); }
+    catch (e) { alTocar = null; $('jcent').style.display = ''; if (e !== 0) { console.error(e); J.hidden = true; } }
+    return;
+  }
   try {
     centro('Atento', j === 'luces' ? 'Toca la luz amarilla' : RESP[r][1]); await sigue(1800);
     if (j === 'luces') {
@@ -415,6 +436,54 @@ $('jugar').onclick = async () => {
   } catch (e) { luzOn = null; $('jcent').style.display = ''; if (e !== 0) { console.error(e); J.hidden = true; } return; }
   luzOn = null; $('jcent').style.display = ''; J.hidden = true; finJuego(j, r, ts, nulas, pts, reps);
 };
+/* Concentración: tablas en orden y Stroop */
+const FICHAS = ['#ffffff', '#ffd43a', '#7fd6a0', '#9cc3ff', '#ffa99c'];
+async function ordena(j, hasta) {
+  const n = +A.tam, col = n === 10 ? 2 : n === 20 ? 4 : 5; let orden;
+  if (j === 'schulte') orden = Array.from({ length: n }, (_, i) => ({ t: String(i + 1) }));
+  else orden = Array.from({ length: n }, (_, i) => { const k = i >> 1; return j === 'mezcla' ? { t: i % 2 ? String.fromCharCode(65 + k) : String(k + 1) } : { t: String(k + 1), c: i % 2 ? '#2458c9' : '#c81e26', q: i % 2 ? 'azul ' : 'rojo ' }; });
+  $('jcent').innerHTML = `<div id="tabla" style="grid-template-columns:repeat(${col},minmax(0,1fr));grid-auto-rows:minmax(0,1fr)">${baraja(orden.map((o, i) => ({ ...o, i }))).map(o => `<i data-i="${o.i}"${o.c ? ` style="background:${o.c};color:#fff"` : ''}>${o.t}</i>`).join('')}</div>`;
+  const cs = [...$('tabla').children], pinta = () => { if (j === 'mezcla') cs.forEach(c => c.style.background = FICHAS[Math.floor(Math.random() * FICHAS.length)]); }; pinta();
+  const ini = await new Promise(f => requestAnimationFrame(f)), ts = []; let k = 0, fallos = 0, ant = ini;
+  alTocar = (el, t) => {
+    if (k >= n || el.dataset.i == null) return; const bien = +el.dataset.i === k;
+    el.className = ''; el.offsetWidth; el.className = bien ? 'si' : 'no'; setTimeout(() => el.className = '', 220);
+    if (!bien) { fallos++; $('jpie').textContent = 'Toca: ' + (orden[k].q || '') + orden[k].t; return; }
+    $('jpie').textContent = ''; ts.push(Math.max(1, t - ant)); ant = t; k++; pinta();
+  };
+  await hasta(() => { $('jprog').textContent = `${seg(Math.max(0, ahora() - ini), 1)} s · fallos ${fallos}`; return k >= n; });
+  return { ts, fallos, pts: Math.round(ant - ini) };
+}
+const TINTAS = [['Rojo', '#ff4b3e'], ['Azul', '#4d8dff'], ['Verde', '#2fc25b'], ['Amarillo', '#ffd43a']];
+async function stroop(hasta) {
+  const n = +A.tam, voz = A.modo === 'voz', ts = [], igual = [], dist = []; let fallos = 0, prev = -1;
+  const lista = baraja(Array.from({ length: n }, (_, i) => i < Math.round(n / 3))); // un tercio coincide, para comparar
+  $('jcent').innerHTML = `<div id="stroop"><div id="palabra" class="num"></div><div id="botones">${voz ? '<i data-r="si" style="background:#fff">Bien</i><i data-r="no" style="background:#8a8a8a">Fallo</i>' : TINTAS.map((c, i) => `<i data-r="${i}" aria-label="${c[0]}" style="background:${c[1]}"></i>`).join('')}</div></div>`;
+  for (let i = 0; i < n; i++) {
+    $('jprog').textContent = `${i + 1} de ${n} · fallos ${fallos}`; let tinta; do tinta = Math.floor(Math.random() * 4); while (tinta === prev); prev = tinta;
+    const pal = lista[i] ? tinta : (tinta + 1 + Math.floor(Math.random() * 3)) % 4; let r = null, tr;
+    const t0 = await new Promise(f => requestAnimationFrame(f)) + 16; $('palabra').textContent = TINTAS[pal][0].toUpperCase(); $('palabra').style.color = TINTAS[tinta][1]; $('palabra').dataset.t = tinta;
+    alTocar = (el, t) => { if (r == null && el.dataset.r != null && t > t0 + 80) { r = el.dataset.r; tr = t; } };
+    await hasta(() => r != null); alTocar = () => {}; const bien = voz ? r === 'si' : +r === tinta, t = tr - t0;
+    if (bien) { ts.push(t); (lista[i] ? igual : dist).push(t); $('jpie').textContent = ''; } else { fallos++; $('jpie').textContent = 'Era ' + TINTAS[tinta][0].toLowerCase(); }
+    $('palabra').textContent = ''; const f = ahora() + 350; await hasta(() => ahora() > f);
+  }
+  return { ts, fallos, igual, dist, pts: igual.length && dist.length ? Math.round(Nucleo.media(dist) - Nucleo.media(igual)) : 0 };
+}
+function finConc(j, r, x) {
+  const orden = deConc(j) === 'orden', s = v => v.length ? seg(Nucleo.media(v)) : '—', caj = [];
+  $('jfin').hidden = false; $('jft').textContent = JUEGOS.find(q => q.id === j).n; $('gjuego').style.display = '';
+  if (x.ts.length) { D.ent.push({ id: nid(), a: D.act, f: Date.now(), j, r, ts: x.ts.map(Math.round), nulas: x.fallos, pts: x.pts }); guarda(); }
+  if (orden) {
+    caj.push(['Tiempo total', seg(x.pts, 1) + ' s'], ['Media por toque', s(x.ts)], ['Toque más lento', seg(Math.max(...x.ts))], ['Fallos', x.fallos]);
+    const g = []; for (let i = 0; i < x.ts.length; i += 5) g.push({ x: `${i + 1} a ${i + 5}`, y: x.ts.slice(i, i + 5).reduce((a, b) => a + b, 0) });
+    barras('gjuego', g, y => seg(y, 1)); $('jfx').textContent = 'Segundos en cada cinco toques.';
+  } else {
+    const hay = x.igual.length && x.dist.length; caj.push(['Media', s(x.ts)], ['Fallos', x.fallos], ['Lo que te frena la palabra', hay ? (x.pts > 0 ? '+' : x.pts < 0 ? '−' : '') + seg(Math.abs(x.pts)) : '—']);
+    barras('gjuego', [{ x: 'Palabra = tinta', y: x.igual.length ? Nucleo.media(x.igual) : null, mal: '—' }, { x: 'Palabra ≠ tinta', y: x.dist.length ? Nucleo.media(x.dist) : null, mal: '—' }], seg); $('jfx').textContent = 'Media en segundos de las respuestas correctas.';
+  }
+  $('jfn').innerHTML = caj.map(([a, b]) => `<div><small>${a}</small><b class="num">${b}</b></div>`).join(''); pintaJuegos(); $('jfin').scrollIntoView({ block: 'start' });
+}
 function finJuego(j, r, ts, nulas, pts, reps) {
   const n = JUEGOS.find(x => x.id === j).n; $('jfin').hidden = false; $('jft').textContent = n;
   if (ts.length) { D.ent.push({ id: nid(), a: D.act, f: Date.now(), j, r, ts: ts.map(Math.round), nulas, pts }); guarda(); }
@@ -425,8 +494,8 @@ function finJuego(j, r, ts, nulas, pts, reps) {
 
 /* ---------- Marcas ---------- */
 const dia = f => { const d = new Date(f); return d.getDate() + '/' + (d.getMonth() + 1); };
-$('mjuego').innerHTML = JUEGOS.flatMap(j => j.id === 'luces' ? [`<option value="luces|tocar">Caza luces</option>`] : Object.entries(RESP).map(([k, v]) => `<option value="${j.id}|${k}">${j.n} · ${v[0].toLowerCase()}</option>`)).join(''); $('mjuego').onchange = pintaEnt;
-function pintaEnt() { const [j, r] = $('mjuego').value.split('|'); linea('gent', D.ent.filter(e => e.a === D.act && e.j === j && e.r === r).map(e => ({ x: dia(e.f), y: Nucleo.media(e.ts) })), seg, 'Todavía no hay series de este juego.'); }
+$('mjuego').innerHTML = ['rea', 'con'].map(ap => `<optgroup label="${APART[ap]}">` + JUEGOS.filter(j => !!j.c === (ap === 'con')).flatMap(j => j.c === 'orden' ? [10, 20, 30].map(n => `<option value="${j.id}|${n}">${j.n} · ${n}</option>`) : j.c ? Object.keys(MODO).flatMap(m => [10, 20, 30].map(n => `<option value="${j.id}|${m}${n}">Stroop · ${MODO[m][0].toLowerCase()} · ${n}</option>`)) : j.id === 'luces' ? [`<option value="luces|tocar">Caza luces</option>`] : Object.entries(RESP).map(([k, v]) => `<option value="${j.id}|${k}">${j.n} · ${v[0].toLowerCase()}</option>`)).join('') + '</optgroup>').join(''); $('mjuego').onchange = pintaEnt;
+function pintaEnt() { const [j, r] = $('mjuego').value.split('|'); linea('gent', D.ent.filter(e => e.a === D.act && e.j === j && e.r === r).map(e => ({ x: dia(e.f), y: deConc(j) === 'orden' ? e.pts : Nucleo.media(e.ts) })), deConc(j) === 'orden' ? v => seg(v, 1) : seg, 'Todavía no hay series de este juego.'); }
 function pintaMarcas() {
   const R = D.res.filter(r => r.a === D.act), b = R.filter(r => r.tipo === 'ok');
   const dat = b.length ? [['Mejor', seg(Math.min(...b.map(r => r.reac)))], ['Media de las 5 últimas', seg(Nucleo.media(b.slice(-5).map(r => r.reac)))], ['Nulas', `${R.filter(r => r.tipo === 'nula' || r.tipo === 'antes').length} de ${R.length}`]] : [];
@@ -465,5 +534,14 @@ pintaAtletas(); pintaJuegos(); pestana('salida');
 let anc = innerWidth; addEventListener('resize', () => { if (innerWidth === anc) return; anc = innerWidth; if (!$('p-marcas').hidden) pintaMarcas(); if (!$('p-salida').hidden) pintaResultado(); });
 const s = /^#sala-(\d{6})$/.exec(location.hash); if (s) { pestana('meta'); if (!Enlace.enClaude) conecta(s[1]); }
 if (!Enlace.enClaude && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+/* Descargar: solo en la web y si aún no está instalada */
+if (!Enlace.enClaude && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone) {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), movil = ios || /Android/.test(navigator.userAgent); let ev = null;
+  $('instala').hidden = false; $(ios ? 'iIos' : movil ? 'iOtro' : 'iPc').hidden = false;
+  if (!movil) { const q = qrcode(0, 'M'); q.addData(location.href.split(/[?#]/)[0]); q.make(); $('iQr').innerHTML = q.createSvgTag({ scalable: true, margin: 0 }); }
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; $('bInstala').hidden = false; $('iOtro').hidden = true; if (!movil) $('bInstala').textContent = 'Descargar en este ordenador'; });
+  $('bInstala').onclick = async () => { if (!ev) return; ev.prompt(); const r = await ev.userChoice; ev = null; $('bInstala').hidden = true; if (r.outcome !== 'accepted') $('iOtro').hidden = false; };
+  addEventListener('appinstalled', () => { $('instala').hidden = true; avisa('App descargada. La tienes en la pantalla de inicio.'); });
+}
 document.title = 'Salida y crono'; window.VERSION_APP = VERSION;
 }
