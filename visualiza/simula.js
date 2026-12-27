@@ -1,0 +1,68 @@
+// Junta la carrera, el estadio y los cuerpos, y pinta cada instante por los ojos del atleta, desde fuera o las dos cosas.
+import * as T from './three.module.min.js';
+import { PRUEBAS, REAC, carrera, lugar } from './carrera.js';
+import { campo, colorRival, liebre, sitios } from './rivales.js';
+import { creaMundo } from './mundo.js';
+import { Atleta } from './atleta.js';
+const suave = u => (u = Math.max(0, Math.min(1, u)), u * u * (3 - 2 * u));
+const PIELES = ['#8a5636', '#f0c9a8', '#5a3825', '#d9a57c'], PELOS = ['#1b1512', '#5b3b22', '#1b1512', '#c79a55'];
+export const CAMARAS = [['detras', 'Desde atrás'], ['lado', 'De lado'], ['grada', 'Desde la grada'], ['dron', 'Desde arriba']];
+
+export class Simula {
+  constructor(lienzo) {
+    this.R = new T.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' }); this.R.shadowMap.enabled = true; this.R.shadowMap.type = T.PCFShadowMap; this.R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); this.R.setScissorTest(true); this.R.autoClear = true;
+    this.lib = {}; this.E = creaMundo(this.lib); this.cO = new T.PerspectiveCamera(72, 1, .07, 5000); this.cF = new T.PerspectiveCamera(42, 1, .3, 5000); this.mira = [0, 0]; this.riv = []; this.cam = 'detras';
+  }
+  // o: {p, sx, ac, pasos, pie, calle, est, liebre, rivales, nivel, rl, look}
+  monta(o) {
+    this.o = o; const Q = PRUEBAS[o.p]; this.C = o.C || carrera(o); this.recta = !!Q.recta;
+    if (!this.yo || this.sx !== o.sx) { if (this.yo) this.quita(this.yo); this.yo = new Atleta({ ...o.look, sx: o.sx, coleta: 1 }); this.E.add(this.yo.g); this.sx = o.sx; } this.yo.viste(o.look);
+    this.riv.forEach(r => this.quita(r.a)); if (this.lie) this.quita(this.lie.a);
+    const F = o.campo || campo(o), nuevo = c => { const i = c - 1, a = new Atleta({ sx: o.sx, coleta: o.sx === 'M' && i % 3 !== 2, color: colorRival(c, o.look.color), piel: PIELES[i % 4], pelo: PELOS[(i * 3 + 1) % 4] }); this.E.add(a.g); return a; };
+    this.riv = F.map(r => ({ a: nuevo(r.c), c: r.c, C: r.C })); this.sit = null; this.lie = null;
+    if (o.p === '800 m') { if (o.est === 'liebre') { const c = [1, 2, 3, 4, 5, 6, 7, 8].find(q => q !== o.calle && !F.some(r => r.c === q)); this.lie = { a: nuevo(c), c, L: o.liebre || 500, z: o.sx === 'H' ? 2.1 : 1.9 }; }
+      this.sit = sitios([this.C, ...this.riv.map(r => r.C)], [o.calle, ...this.riv.map(r => r.c)], this.lie); }
+    this.lib.monta(o.p, o.sx, o.calle, !o.rivales); this.suY = null; this.cs = null;
+  }
+  quita(a) { this.E.remove(a.g); a.g.traverse(q => { q.geometry?.dispose(); q.material?.dispose(); }); }
+  // dónde está el atleta y cómo, a los t segundos (antes de 0: en los tacos o de pie)
+  estado(t) { const [d, v] = this.C.en(Math.max(0, t)); return { t, d, v, fase: this.C.fase(t), valla: this.C.valla(t) }; }
+  lado(t, i = 0) { return this.sit ? this.sit(i, t) : 0; }   // metros hacia fuera: 0 tú, 1… los rivales
+  coloca(a, C, calle, t, d, v, lado, fase, orden) {
+    const s = lugar(this.o.p, calle, d, lado), Q = PRUEBAS[this.o.p], pie0 = this.o.pie, n = Math.floor(fase), q = t < REAC ? (Q.tacos ? (orden === 'listos' || t >= 0 ? 'listos' : 'tacos') : 'pie') : 0;
+    const ot = pie0 === 'D' ? 'I' : 'D', pie = C && n > 0 ? C.apoyos[Math.min(n, C.apoyos.length) - 1].pie : n % 2 ? pie0 : ot, va = C ? C.valla(t) : null, erg = Q.tacos ? suave((d + 2) / 30) : suave((d + 9) / 16);
+    a.pon({ fase, pie, v, va, erg, altura: Q.v ? Q.v.h[this.o.sx] : 0, quieto: q });
+    a.g.position.set(s[0], 0, -s[1]); a.g.rotation.order = 'YXZ'; a.g.rotation.y = s[2]; a.g.rotation.x = s[3] ? -Math.min(.13, v * v / 38 / 9.8 * .62) : 0; if (q === 'tacos' || q === 'listos') { a.g.position.x -= Math.cos(s[2]) * .24; a.g.position.z += Math.sin(s[2]) * .24; } return s;
+  }
+  pon(t, orden) {
+    const S = this.S = this.estado(t), o = this.o; S.s = this.coloca(this.yo, this.C, o.calle, t, S.d, S.v, S.la = this.lado(t), S.fase, orden);
+    this.riv.forEach((r, i) => { const [d, v] = r.C.en(Math.max(0, t)); r.d = d; this.coloca(r.a, r.C, r.c, t, d, v, this.lado(t, i + 1), r.C.fase(t), orden); });
+    const L = this.lie; if (L) { const q = liebre(L.L, S.d); L.a.g.visible = q.hay; this.coloca(L.a, null, L.c, t, q.d, S.v, this.lado(t, this.riv.length + 1), t < REAC ? 0 : q.d / L.z + .37, orden); }
+    this.lib.sigue(S.s[0], S.s[1]); this.lib.pasa(performance.now() / 1000); return S;
+  }
+  camaras(dt) {
+    const S = this.S, o = this.o, Q = PRUEBAS[o.p], g = this.yo.g, e = this.yo.esc, up = new T.Vector3(0, 1, 0), ade = new T.Vector3(Math.cos(S.s[2]), 0, -Math.sin(S.s[2])), der = new T.Vector3(-ade.z, 0, ade.x);
+    g.updateMatrixWorld(true); const ojo = this.yo.cab.localToWorld(new T.Vector3(.1, .19, 0)), qui = S.t < REAC;
+    // ojos: la cabeza sube y baja menos que el cuerpo
+    const base = g.position, h = ojo.y; this.suY = this.suY == null || dt > .2 || dt <= 0 ? h : this.suY + (h - this.suY) * Math.min(1, dt * (S.valla ? 26 : 7)); const c = this.cO, f = ojo.clone().sub(base).dot(ade); c.position.copy(base).addScaledVector(ade, f - .03); c.position.y = this.suY * .55 + h * .45;
+    const bal = S.v > .5 && !S.valla ? Math.sin(S.fase * Math.PI) * .014 : 0; c.position.addScaledVector(der, bal);
+    const lev = Q.tacos ? suave(S.d / 32) : 1, le = qui ? (Q.tacos ? 1.5 : 16) : 1.5 + 24 * lev, m = lugar(o.p, o.calle, S.d + le + .8, S.la), pt = new T.Vector3(m[0], qui && Q.tacos ? 0 : .15 + lev * 1.05, -m[1]); c.up.copy(up); c.lookAt(pt);
+    c.rotateY(this.mira[0]); c.rotateX(this.mira[1]); if (S.s[3]) c.rotateZ(Math.min(.075, S.v * S.v / 38 / 9.8 * .36)); c.fov = 66 + Math.min(9, S.v) * 1.2;
+    // desde fuera
+    const k = this.cF, p = base.clone(), cen = p.clone().setY(1.05 * e); let pos, fov = 42, mi = cen; const v = Math.min(1, S.v / 7);
+    if (this.cam === 'detras') { pos = p.clone().addScaledVector(ade, -5.4).addScaledVector(der, .9); pos.y = 2.15; mi = cen.clone().addScaledVector(ade, 3); fov = 50; }
+    else if (this.cam === 'lado') { pos = p.clone().addScaledVector(der, S.s[3] ? -7.5 : -7).addScaledVector(ade, 2.6); pos.y = 1.45; mi = cen.clone().addScaledVector(ade, .3); fov = 42; }
+    else if (this.cam === 'grada') { pos = new T.Vector3(22, 6.4, 59); fov = Math.max(5, Math.min(46, 2 * Math.atan(3.4 / pos.distanceTo(p)) * 57.3 * 1.5)); }
+    else { pos = p.clone().addScaledVector(ade, -17); pos.y = 13; mi = p.clone().addScaledVector(ade, 7); fov = 48; }
+    if (this.cs && this.cs.n === this.cam && dt > 0 && dt < .2 && this.cam !== 'grada') { const w = Math.min(1, dt * 14); this.cs.a += Math.atan2(Math.sin(S.s[2] - this.cs.a), Math.cos(S.s[2] - this.cs.a)) * Math.min(1, dt * 5); const A = new T.Vector3(Math.cos(this.cs.a), 0, -Math.sin(this.cs.a)), D = new T.Vector3(-A.z, 0, A.x), r = pos.clone().sub(p), x = r.dot(ade), z = r.dot(der); pos = p.clone().addScaledVector(A, x).addScaledVector(D, z).setY(pos.y); } else this.cs = { n: this.cam, a: S.s[2] };
+    k.position.copy(pos); k.up.copy(up); k.lookAt(mi); k.fov = fov; if (this.cam !== 'grada') { k.rotateY(this.mira[0]); k.rotateX(this.mira[1]); }
+  }
+  // por los ojos se ven las manos al subir: se levantan un poco solo en esa vista
+  brazos(k) { if (this.S.t < REAC) return; for (const l of ['D', 'I']) { const b = this.yo.B[l]; b.h.rotation.z += k * (this.S.valla ? -.5 : .56); b.c.rotation.z -= k * (this.S.valla ? 0 : .42); } this.yo.tr.position.x -= k * .05; }
+  // L: [['ojos'|'fuera', x, y, ancho, alto (px, desde arriba)]]
+  pinta(L, w, h, dt) {
+    const r = this.R; if (this.w !== w || this.h !== h) { this.w = w; this.h = h; r.setSize(w, h, false); } this.camaras(dt); this.lib.reloj(Math.max(0, Math.min(this.S.t, this.C.T)).toFixed(1).replace('.', ','));
+    for (const [q, x, y, a, b] of L) { const c = q === 'ojos' ? this.cO : this.cF, f0 = c.fov; c.aspect = a / b; if (a < b) c.fov = Math.min(100, 2 * Math.atan(Math.tan(f0 * Math.PI / 360) * (q === 'ojos' ? Math.min(1.42, b / a) : Math.min(1.35, b / a))) * 180 / Math.PI); c.updateProjectionMatrix(); this.yo.cab.visible = q !== 'ojos'; if (q === 'ojos') this.brazos(1); r.setViewport(x, h - y - b, a, b); r.setScissor(x, h - y - b, a, b); r.render(this.E, c); if (q === 'ojos') this.brazos(-1); c.fov = f0; }
+    this.yo.cab.visible = true;
+  }
+}

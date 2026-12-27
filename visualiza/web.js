@@ -1,0 +1,6 @@
+// Solo en la web: funciona sin conexión, avisa de la versión nueva y explica cómo instalarla.
+const $ = i => document.getElementById(i), puesta = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+if (!puesta) { const s = $('instala'); s.hidden = false; let ev = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; $('bInstala').hidden = false; }); $('bInstala').onclick = () => { ev?.prompt(); $('bInstala').hidden = true; }; addEventListener('appinstalled', () => { s.hidden = true; }); }
+if ('serviceWorker' in navigator) { const habia = !!navigator.serviceWorker.controller; let pedida = false;
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { const mira = () => { if (r.waiting && habia) { $('nueva').hidden = false; $('bNueva').onclick = () => { pedida = true; r.waiting?.postMessage('ya'); }; } }; mira(); r.addEventListener('updatefound', () => r.installing?.addEventListener('statechange', mira)); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }); }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (pedida) location.reload(); }); }

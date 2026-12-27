@@ -1,0 +1,17 @@
+{
+  "name": "Visualiza tu carrera",
+  "short_name": "Visualiza",
+  "description": "Tu carrera a tiempo real, por tus ojos o desde fuera",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "background_color": "#4a5bd0",
+  "theme_color": "#4a5bd0",
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
