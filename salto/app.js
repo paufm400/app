@@ -1,6 +1,6 @@
 // Altura de salto · pantallas. Los vídeos no salen del aparato: aquí solo se guardan los números y dos fotos pequeñas de cada salto.
 'use strict';
-const VERSION = '0.4.0';
+const VERSION = '0.4.1';
 const $ = i => document.getElementById(i), esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const esIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const nu = (x, d) => x == null || !isFinite(x) ? '—' : (Math.abs(x) < .5 / 10 ** (d || 0) ? 0 : x).toLocaleString('es-ES', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }).replace('-', '−'), nuS = s => { const x = parseFloat(String(s == null ? '' : s).replace(',', '.')); return isFinite(x) ? x : null; };
