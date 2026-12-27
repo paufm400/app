@@ -5,7 +5,7 @@ const MIRA = (() => {
   const pausa = () => new Promise(s => setTimeout(s, 0));
   // la velocidad de verdad: a cuántas imágenes por segundo se grabó y cuánto se ha estirado el archivo
   function escala(v) { const R = v.V.R, e = v.fpsE ? { k: Math.min(1, R.fps / v.fpsE), fps: v.fpsE } : CM._.escalaDe(R, 240); v.k = e.k; v.fps = e.fps; v.fArch = R.fps; v.lento = e.fps < 100; }
-  async function abre(v) { if (!v.V) { v.V = await PV.abre(v.file); escala(v); } return v.V; }
+  async function abre(v) { if (!v.V) { if (!v.Vp) v.Vp = PV.abre(v.file).finally(() => { v.Vp = null; }); const V = await v.Vp; if (!v.V) { v.V = V; escala(v); } } return v.V; }
   const hora = v => n => v.V.pts[Math.max(0, Math.min(v.V.N - 1, n))] * v.k, dura = v => v.V.R.dt * v.k;
 
   async function busca(v, dice) {

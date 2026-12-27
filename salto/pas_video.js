@@ -84,7 +84,7 @@ const PV = (() => {
   }
   async function abre(file) {
     const R = await CM._.lee(file); let V = null;
-    if (typeof VideoDecoder !== 'undefined' && R) try { const X = await indice(file); if (X) { const s = await VideoDecoder.isConfigSupported(X.cfg); if (s && s.supported) { V = descodifica(file, X, R); let n = 0; await V.recorre([0, 1, 2].filter(i => i < V.N), () => { n++; }); if (!n) V = null; } } } catch (e) { V = null; }
+    if (typeof VideoDecoder !== 'undefined' && R) try { const X = await indice(file); if (X) { const s = await VideoDecoder.isConfigSupported(X.cfg); if (s && s.supported) { V = descodifica(file, X, R); let n = 0; let to; const va = await Promise.race([V.recorre([0, 1, 2].filter(i => i < V.N), () => { n++; }), new Promise(z => { to = setTimeout(z, 12000, 'tarda'); })]); clearTimeout(to); if (!n || va === 'tarda') V = null; /* si no arranca, al camino lento */ } } } catch (e) { V = null; }
     if (!V) V = await buscando(file, R); V.R = R || { fps: 30, dt: 1 / 30, cap: null }; V.fps = V.R.fps; return V;
   }
   return { abre, indice, medida };
