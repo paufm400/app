@@ -56,7 +56,7 @@ const PV = (() => {
 
   // V: { W, H: tamaño de trabajo (nunca más de 1280 de ancho); q: cuántas veces más fino es el vídeo; pts: la hora de cada fotograma; recorre(I, fn): da por orden los fotogramas I, cada uno como { im, q }, listo para dibujar }
   const ANCHO = 1280, medida = (w, h) => { const s = Math.min(1, ANCHO / Math.max(w, h)); return { W: Math.round(w * s), H: Math.round(h * s) }; };
-  function descodifica(file, X, R) {
+  function descodifica(file, X, R, nota) {
     const orden = X.M.map((m, i) => i).filter(i => X.M[i].t > -R.dt / 2).sort((a, b) => X.M[a].t - X.M[b].t), sale = new Map(orden.map((i, n) => [i, n])), gir = X.gi % 2, w = gir ? X.H : X.W, h = gir ? X.W : X.H, V = Object.assign(medida(w, h), { N: orden.length, pts: orden.map(i => X.M[i].t), modo: 'directo', cierra() { V.fin = 1; } }); V.q = w / V.W;
     let lz = null, bl = null; const lee = async m => { if (!bl || m.o < bl.a || m.o + m.n > bl.b) { const a = m.o, b = Math.min(file.size, a + Math.max(m.n, 6 << 20)); bl = { a, b, u: new Uint8Array(await file.slice(a, b).arrayBuffer()) }; } return bl.u.subarray(m.o - bl.a, m.o - bl.a + m.n); };
     // siempre pasa por un lienzo, y ahí se endereza si el móvil grabó girado. Safari no hace caso del recorte al dibujar un VideoFrame (da la imagen entera aplastada), y del lienzo sí
@@ -82,9 +82,9 @@ const PV = (() => {
       let ult = -1, suyo = null, queda = I; const f2 = async (n, z) => { let r; try { r = await fn(n, z); } catch (e) { suyo = e; throw e; } ult = n; return r; };
       for (let k = 0; k < 5 && V.modo === 'directo' && !V.fin; k++) {
         const antes = ult; try { const r = await directo(queda, f2); queda = I.filter(n => n > ult); if (r === false || !queda.length) return r; throw new Error('faltan fotogramas'); }
-        catch (e) { if (suyo) throw e; V.fallo = (e && (e.message || e.name)) || 'sin motivo'; queda = I.filter(n => n > ult); if (!queda.length) return true; if (ult === antes) break; }
+        catch (e) { if (suyo) throw e; V.fallo = (e && (e.message || e.name)) || 'sin motivo'; nota('se para en ' + ult + ' (' + V.fallo + ')'); queda = I.filter(n => n > ult); if (!queda.length) return true; if (ult === antes) break; }
       }
-      if (V.fin) return false; const o = await lento(); if (V.modo === 'directo') { V.modo = 'buscando'; if (V.alLento) V.alLento(); }
+      if (V.fin) return false; if (!otro) nota('leo despacio'); let o; try { o = await lento(); } catch (e) { nota('despacio tampoco (' + (e && (e.message || e.name)) + ')'); otro = null; throw e; } if (V.modo === 'directo') { V.modo = 'buscando'; if (V.alLento) V.alLento(); }
       const L = queda.map(n => { const t = V.pts[n]; let a = 0, b = o.pts.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (o.pts[m] <= t) a = m; else b = m; } return Math.abs(o.pts[b] - t) < Math.abs(o.pts[a] - t) ? b : a; }); let i = 0; return o.recorre(L, (_, z) => f2(queda[i++], { im: z.im, q: o.W * o.q / V.W }));
     };
     return V;
@@ -93,10 +93,11 @@ const PV = (() => {
     const c = document.createElement('div'); c.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;overflow:hidden;pointer-events:none'; document.body.appendChild(c); let L; try { L = await TC.lector(file, c, () => {}); } catch (e) { c.remove(); throw e; }
     const V = Object.assign(medida(L.w, L.h), { N: L.N, pts: L.pts, modo: 'buscando', cierra() { L.cierra(); c.remove(); } }); V.q = L.w / V.W; let turno = Promise.resolve(); V.recorre = (I, fn) => { const p = turno.then(async () => { for (const n of I) { await L.va(n); if (await fn(n, { im: L.v, q: V.q }) === false) return false; } return true; }); turno = p.catch(() => {}); return p; }; return V;
   }
-  async function abre(file) {
-    const R = await CM._.lee(file); let V = null;
-    if (typeof VideoDecoder !== 'undefined' && R) try { const X = await indice(file); if (X) { const s = await VideoDecoder.isConfigSupported(X.cfg); if (s && s.supported) { V = descodifica(file, X, R); let n = 0; let to; const va = await Promise.race([V.recorre([0, 1, 2].filter(i => i < V.N), () => { n++; }), new Promise(z => { to = setTimeout(z, 12000, 'tarda'); })]); clearTimeout(to); if (!n || va === 'tarda') V = null; /* si no arranca, al camino lento */ } } } catch (e) { V = null; }
-    if (!V) V = await buscando(file, R); V.R = R || { fps: 30, dt: 1 / 30, cap: null }; V.fps = V.R.fps; return V;
+  // nota(t): por dónde va, para poder contarlo si algo falla
+  async function abre(file, nota = () => {}) {
+    const R = await CM._.lee(file); let V = null; nota(R ? R.pts.length + ' fotogramas' : 'sin índice');
+    if (typeof VideoDecoder !== 'undefined' && R) try { const X = await indice(file); if (X) { const s = await VideoDecoder.isConfigSupported(X.cfg); nota(X.cfg.codec + ' ' + X.W + '×' + X.H + ' giro ' + X.gi + (s && s.supported ? '' : ' no admitido')); if (s && s.supported) { V = descodifica(file, X, R, nota); let n = 0; let to; const va = await Promise.race([V.recorre([0, 1, 2].filter(i => i < V.N), () => { n++; }), new Promise(z => { to = setTimeout(z, 12000, 'tarda'); })]); clearTimeout(to); nota('prueba ' + n + (va === 'tarda' ? ' tarda' : '')); if (!n || va === 'tarda') V = null; /* si no arranca, al camino lento */ } } } catch (e) { nota('rápido no (' + (e && (e.message || e.name)) + ')'); V = null; }
+    if (!V) { nota('leo despacio'); V = await buscando(file, R); } V.R = R || { fps: 30, dt: 1 / 30, cap: null }; V.fps = V.R.fps; return V;
   }
   return { abre, indice, medida };
 })();

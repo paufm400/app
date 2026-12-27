@@ -30,7 +30,10 @@ const SAL = (() => {
       const pm = 8 * H / (G * D * D); if (Math.abs(a.x - b.x) / pm > .6) continue;   // un paso al andar avanza mucho más que un salto
       S.push({ um, bo, c, des: a.t, cae: b.t, g, H, q, pm, x: (a.x + b.x) / 2, m: 0, s: q * Math.min(1, H / (h * .12)) - Math.abs(T[c] - m) / D });
     }
-    S.sort((a, b) => b.s - a.s); const J = []; S.forEach(s => { if (!J.some(j => s.des < j.cae - 1 && s.cae > j.des + 1)) J.push(s); }); J.sort((a, b) => a.des - b.des);
+    S.sort((a, b) => b.s - a.s); const J = []; S.forEach(s => { if (!J.some(j => s.des < j.cae - 1 && s.cae > j.des + 1)) J.push(s); });
+    // en lo más alto de un salto el suelo está vacío. Si entre dos candidatos se ve un pie en el suelo, uno es falso (levantar el talón al agacharse): se queda el que más sube
+    J.sort((a, b) => b.H - a.H); for (let i = J.length - 1; i > 0; i--) if (J.slice(0, i).some(k => { const v = bajo(F[J[i].c], F[k.c], w, h, k.um, r, k.bo); return v && v.y > k.g - Math.max(tol * 3, k.H * .15); })) J.splice(i, 1);
+    J.sort((a, b) => a.des - b.des);
     // cuándo tocó el suelo antes de despegar (drop jump y saltos seguidos): el pie venía de más arriba
     J.forEach((j, i) => {
       const y = t => { const v = bajo(F[t], F[j.c], w, h, j.um, r, j.bo); return v ? v.y : -1; }, an = i ? J[i - 1] : null; j.toca = null;
