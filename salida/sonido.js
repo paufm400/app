@@ -1,9 +1,22 @@
 // Sonidos hechos en el momento (sin archivos) y voz. dispara() dice a qué hora suena de verdad.
 const Sonido = (() => {
-  let ctx, bufs = {}, voz = null;
+  let ctx, bufs = {}, voz = null, mudo = null, vozLista = false, ultimo = null;
+  // iPhone en silencio: la web solo suena si la página cuenta como «reproducción». Un audio vacío en bucle lo asegura también en iOS antiguos.
+  function canal() {
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
+    try {
+      if (!mudo) {
+        const n = 4000, u = new Uint8Array(44 + n).fill(128), d = new DataView(u.buffer), t = (o, s) => [...s].forEach((c, i) => u[o + i] = c.charCodeAt(0));
+        t(0, 'RIFF'); d.setUint32(4, 36 + n, true); t(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); t(36, 'data'); d.setUint32(40, n, true);
+        mudo = new Audio('data:audio/wav;base64,' + btoa(String.fromCharCode(...u))); mudo.loop = true; mudo.setAttribute('playsinline', '');
+        document.addEventListener('visibilitychange', () => { if (document.hidden) mudo.pause(); });
+      }
+      if (mudo.paused) mudo.play().catch(() => {});
+    } catch (e) {}
+  }
   function abre() { // siempre desde un toque
+    canal();
     if (!ctx) {
-      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} // suena aunque esté en silencio (iOS 17)
       ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
       const hace = (seg, f) => { const b = ctx.createBuffer(1, ctx.sampleRate * seg, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.max(-1, Math.min(1, f(i / ctx.sampleRate))); return b; };
       const r = () => Math.random() * 2 - 1;
@@ -12,11 +25,22 @@ const Sonido = (() => {
       bufs.palmada = hace(.12, t => 1.3 * r() * Math.exp(-t * 70));
       bufs.silbato = hace(.4, t => .8 * Math.sin(2 * Math.PI * (2300 * t + 6 * Math.sin(2 * Math.PI * 28 * t) / 28)) * Math.min(1, t * 60) * (t > .35 ? (.4 - t) / .05 : 1));
       bufs.bocina = hace(.4, t => .7 * Math.sign(Math.sin(2 * Math.PI * 330 * t)) * (t > .36 ? (.4 - t) / .04 : 1));
-      if (window.speechSynthesis) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
+      bufs.listos = hace(.16, t => .5 * Math.sin(2 * Math.PI * 620 * t) * Math.min(1, t * 100, (.16 - t) * 25));
     }
-    if (ctx.state !== 'running') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
     return ctx;
   }
+  // La voz del iPhone puede dejar el sonido parado («interrupted») o con el reloj congelado: se comprueba que avanza
+  async function asegura(ms = 1500) {
+    abre(); const f = performance.now() + ms; let t = ctx.currentTime;
+    while (performance.now() < f) { await new Promise(r => setTimeout(r, 40)); if (ctx.state === 'running' && ctx.currentTime > t) return true; if (ctx.state !== 'running') ctx.resume().catch(() => {}); t = ctx.currentTime; }
+    return false;
+  }
+  function reabre() { try { ctx && ctx.close().catch(() => {}); } catch (e) {} ctx = null; abre(); } // desde un toque
+  const corre = () => !!ctx && ctx.state === 'running';
+  // ¿Ha sonado el último sonido, y a la hora que se dijo? Preguntar al menos 0,2 s después
+  const haSonado = () => !!ultimo && ultimo.ctx === ctx && corre() && ctx.currentTime >= ultimo.c && Math.abs(horaDe(ultimo.c) - ultimo.h) < 80;
+  function preparaVoz() { if (!vozLista && window.speechSynthesis) { vozLista = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } }
   function horaDe(cuando) { // hora del reloj de la página en que se oye "cuando"
     const ahora = performance.now();
     let h = ahora + (cuando - ctx.currentTime + (ctx.outputLatency || ctx.baseLatency || 0)) * 1000;
@@ -25,7 +49,7 @@ const Sonido = (() => {
   }
   function suena(n = 'pistola', en = .06, vol = 1) {
     abre(); const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = vol; s.buffer = bufs[n]; s.connect(g).connect(ctx.destination);
-    const c = ctx.currentTime + en; s.start(c); return horaDe(c);
+    const c = ctx.currentTime + en; s.start(c); const h = horaDe(c); ultimo = { ctx, c, h }; return h;
   }
   const doble = () => { suena('pistola', .02); suena('pistola', .42); }; // salida nula
   function habla(txt, tope = 2200) {
@@ -40,5 +64,5 @@ const Sonido = (() => {
     });
   }
   const calla = () => { try { speechSynthesis.cancel(); } catch (e) {} };
-  return { abre, suena, doble, habla, calla };
+  return { abre, asegura, reabre, corre, haSonado, preparaVoz, suena, doble, habla, calla };
 })();

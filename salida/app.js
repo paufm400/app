@@ -1,5 +1,5 @@
 {
-const VERSION = '0.4.0';
+const VERSION = '0.4.1';
 const $ = i => document.getElementById(i), ahora = () => performance.now(), espera = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const seg = (ms, d = 3) => (ms / 1000).toFixed(d).replace('.', ','); // coma decimal
@@ -113,14 +113,16 @@ const runPub = () => run && { id: run.id, t0: run.t0, fase: run.fase, reac: run.
 function acaba() { enCurso = false; $('dar').hidden = false; $('parar').hidden = true; }
 async function pausa(ms, v) { const f = ahora() + ms; while (ahora() < f) { if (v !== vez) throw 'parada'; await espera(Math.min(100, Math.max(1, f - ahora()))); } if (v !== vez) throw 'parada'; }
 
+const SINSON = 'El móvil no ha dejado sonar el disparo. Toca otra vez para repetir. Mira también el volumen y el modo silencio.';
 async function darSalida(mando) {
   if (enCurso) return;
-  enCurso = true; Sonido.abre(); despierta();
+  enCurso = true; Sonido.abre(); Sonido.preparaVoz(); despierta();
   const v = ++vez; $('dar').hidden = true; $('parar').hidden = false; ponCrono('0,000');
   run = { id: nid(), t0: null, fase: 'prep', cruces: {}, a: D.act };
   if (!await activaMov()) { fase('fallo', SINMOV); return acaba(); }
   if (v !== vez) return;
   try {
+    if (!await Sonido.asegura()) { Sonido.reabre(); if (!await Sonido.asegura()) { if (v !== vez) return; fase('fallo', SINSON); return acaba(); } } if (v !== vez) return;
     let q = mando ? 0 : +A.antes;
     while (q > 0) { fase('prep', `Empieza en ${q} s`); await pausa(1000, v); q--; }
     fase('puestos', 'A sus puestos'); await Sonido.habla('A sus puestos'); await pausa(+A.puestos * 1000, v);
@@ -139,11 +141,12 @@ async function darSalida(mando) {
           Sonido.doble(); run.reac = null; fase('nula', 'Salida nula: se ha movido antes del disparo.'); ponCrono('Nula');
           pon({ tipo: 'antes' }); return acaba();
         }
-        if (n - tl >= obj && n - desde >= 250) break;
+        if (n - tl >= obj && n - desde >= 250) { if (Sonido.corre()) break; Sonido.abre(); if (n - tl > obj + 3000) { fase('fallo', SINSON); return acaba(); } }
       }
     }
     run.t0 = Sonido.suena(A.sonido, .05); fase('ya', '¡Ya!');
-    await pausa(1700, v);
+    await pausa(300, v); if (!Sonido.haSonado()) { run.t0 = null; fase('fallo', SINSON); return acaba(); }
+    await pausa(1400, v);
     const r = Nucleo.detectaSalida(mov, run.t0, { umbral: umb, altavoz: A.altavoz[A.sonido] ?? .5, minimo: +A.nula });
     const nula = r.tipo === 'nula'; run.reac = r.reaccion ?? null;
     if (nula) { Sonido.doble(); fase('nula', 'Salida nula: por debajo de lo permitido.'); }
@@ -397,14 +400,21 @@ $('jugar').onclick = async () => {
   J.hidden = false; J.className = ''; $('jprog').textContent = ''; $('jfin').hidden = true; $('jpie').textContent = '';
   const sigue = async ms => { const f = ahora() + ms; while (ahora() < f) { await espera(Math.min(12, Math.max(1, f - ahora()))); if (v !== jv) throw 0; } };
   const hasta = async fn => { while (!fn()) await sigue(12); };
-  const ts = [], reps = [], toques = []; let nulas = 0, pts = 0;
+  const oye = !con && j !== 'luces' && j !== 'luz', ts = [], reps = [], toques = []; let nulas = 0, pts = 0;
   if (con) {
     try { centro('Atento', con === 'stroop' ? 'El color de la tinta, no la palabra' : JUEGOS.find(x => x.id === j).d); J.className = con === 'stroop' ? 'neutro' : ''; await sigue(2600); $('jcent').style.display = 'block'; const f = await (con === 'orden' ? ordena(j, hasta) : stroop(hasta)); alTocar = null; $('jcent').style.display = ''; J.hidden = true; finConc(j, r, f); }
     catch (e) { alTocar = null; $('jcent').style.display = ''; if (e !== 0) { console.error(e); J.hidden = true; } }
     return;
   }
   try {
-    centro('Atento', j === 'luces' ? 'Toca la luz amarilla' : RESP[r][1]); await sigue(1800);
+    const conSonido = async () => { // no se sigue hasta que el sonido funcione de verdad
+      while (oye) {
+        const va = await Sonido.asegura(); if (v !== jv) throw 0; if (va) return;
+        let dado = false; J.className = ''; centro('Sin sonido', 'Toca la pantalla para activarlo.'); alTocar = () => { Sonido.reabre(); dado = true; }; await hasta(() => dado); alTocar = null; abajo = false;
+      }
+    };
+    await conSonido(); centro('Atento', j === 'luces' ? 'Toca la luz amarilla' : j === 'luz' ? 'Responde cuando la pantalla cambie de color' : RESP[r][1]); await sigue(oye ? 1500 : 1800);
+    if (oye) { centro('Así suena', '¿No oyes el disparo? Quita el modo silencio y sube el volumen.'); await sigue(300); Sonido.suena('pistola'); await sigue(2300); }
     if (j === 'luces') {
       $('jcent').style.display = 'block'; $('jcent').innerHTML = '<div id="luces">' + '<i></i>'.repeat(9) + '</div>'; const is = [...$('luces').children]; let k = -1; toqueMal = 0; const ini = ahora(), fin = ini + dur * 1000;
       while (ahora() < fin) {
@@ -416,10 +426,10 @@ $('jugar').onclick = async () => {
     } else {
       let lista = Array(+A.reps).fill(1); if (j === 'pistola') { lista = [...lista, ...Array(Math.ceil(A.reps / 2)).fill(0)].sort(() => Math.random() - .5); }
       for (let i = 0; i < lista.length; i++) {
-        $('jprog').textContent = `${i + 1} de ${lista.length}`; J.className = '';
+        $('jprog').textContent = `${i + 1} de ${lista.length}`; await conSonido(); J.className = '';
         if (r === 'soltar' && !abajo) { centro('Apoya', 'Pon el dedo y no lo levantes'); await hasta(() => abajo); }
         let b = null; if (r === 'mover') { centro('Quieto', ''); await hasta(() => { const w = ult(450); if (w.length < 8) return false; const x = Nucleo.base(w); return x.ruido < .5 && (b = x); }); }
-        J.className = 'toca'; tResp = null; centro('Listos'); if (j !== 'luz') Sonido.habla('Listos', 900);
+        J.className = 'toca'; tResp = null; centro('Listos'); if (oye) Sonido.suena('listos');
         const tl = ahora(), w = j === 'varias' ? azar(800, 4000) + 400 : azar(1300, 2500); let pronto = false;
         while (ahora() - tl < w) { await sigue(10); if (r === 'mover' && ahora() - tl > 700) { const m = ult(60); if (m.length > 1 && m.every(s => Nucleo.dist(s, b) > 2.5)) tResp = ahora(); } if (tResp != null) { pronto = true; break; } }
         let txt, mal = '';
@@ -429,10 +439,11 @@ $('jugar').onclick = async () => {
           let t = null;
           if (r === 'mover') { await sigue(1100); const x = Nucleo.detectaSalida(mov, t0, { umbral: 2.5, altavoz: .8, max: 1000 }); t = x.reaccion ?? null; }
           else { const f = ahora() + 1200; while (tResp == null && ahora() < f) await sigue(8); t = tResp != null ? tResp - t0 : null; }
+          if (oye) { await sigue(Math.max(0, t0 + 220 - ahora())); if (!Sonido.haSonado()) { J.className = ''; centro('No ha sonado', 'Esta no cuenta. La repetimos.'); await sigue(1600); i--; continue; } }
           if (!lista[i]) { if (t != null) mal = 'No era'; else txt = 'Bien'; }
           else if (t == null) mal = 'Tarde'; else if (t < 100) mal = 'Antes'; else { ts.push(t); txt = seg(t); reps.push({ y: t }); }
         }
-        if (mal) { nulas++; reps.push({ y: null, mal: mal === 'Antes' ? 'nula' : mal === 'Tarde' ? 'tarde' : 'no era' }); J.className = 'falla'; centro(mal, mal === 'Antes' ? 'Salida nula' : mal === 'No era' ? 'Solo vale la pistola' : 'No he visto respuesta'); }
+        if (mal) { nulas++; reps.push({ y: null, mal: mal === 'Antes' ? 'nula' : mal === 'Tarde' ? 'tarde' : 'no era' }); J.className = 'falla'; centro(mal, mal === 'Antes' ? 'Salida nula' : mal === 'No era' ? 'Solo vale la pistola' : oye ? 'No he visto respuesta. ¿Has oído el disparo?' : 'No he visto respuesta'); }
         else { J.className = 'ya'; centro(txt, txt === 'Bien' ? 'No era la pistola' : 'segundos'); }
         await sigue(1300);
       }
@@ -571,7 +582,7 @@ $('rsoy').onsubmit = e => { e.preventDefault(); abreCuerpo($('rsoyc').value); };
 
 const PASA = 800; // fuera de ±0,8 s no es una salida medida
 async function corre4x100() {
-  const v = ++jv, r = A.rresp, vel = +A.rv, marca = +A.rm, vista = A.rvista, lado = A.rlado; Sonido.abre(); despierta();
+  const v = ++jv, r = A.rresp, vel = +A.rv, marca = +A.rm, vista = A.rvista, lado = A.rlado; if (A.rvoz === 'si') { Sonido.abre(); Sonido.preparaVoz(); } despierta();
   if (r === 'mover' && !await activaMov()) return avisa(SINMOV);
   if (r === 'otro' && !(hayCuerpo() && cuerpo.on && cuerpo.err != null)) return avisa('Primero conecta el móvil del cuerpo y activa allí el movimiento.');
   J.hidden = false; J.className = 'pista'; $('jcent').innerHTML = '<canvas id="rlienzo"></canvas><div id="rres"></div>'; $('jfin').hidden = true; $('jpie').textContent = ''; $('jprog').textContent = '';
