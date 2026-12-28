@@ -39,7 +39,8 @@ const Relevo = (() => {
     const l = o.lado === 'der' ? -1 : 1, M = o.marca;
     if (o.vista === 'foto') { const f = o.ppm * 200; return { x: 200, y: 0, z: M - o.centro, yaw: -Math.PI / 2, pitch: 0, f, cx: W > H ? .68 : .5, cy: .77 }; }
     if (o.vista === 'lado') { const f = Math.min(.555 * W, .95 * H), a = Math.atan(.34 * W / f); return { x: 3.3 * l, y: 1.5, z: M, yaw: Math.atan2(-l * Math.cos(a), Math.sin(a)), pitch: -.12, f, cy: .45 }; }
-    const x = -.5 * l, y = 1.55, f = Math.min(.44 * H * M / 1.8, W * M / 2.3); return { x, y, z: 0, yaw: Math.atan2(-x, M), pitch: Math.atan2(.85 - y, M), f, cy: .56 };
+    // Sin zoom: la misma lente para cualquier marca, así lo que está más lejos se ve más lejos
+    const x = -.5 * l; return { x, y: 1.55, z: 0, yaw: Math.atan2(-x, M), pitch: 0, f: Math.min(2.2 * W, 1.15 * H), cy: .36 };
   }
   // Dibuja la escena. o: {vista, lado, marca, v, s, hay (si se ve el compañero)}
   function escena(g, W, H, o) {
@@ -57,7 +58,8 @@ const Relevo = (() => {
       g.fillStyle = '#6f8b97'; g.fillRect(0, hz - b, W, b + 1); g.fillStyle = '#5c7681'; for (let x = 0; x < W; x += b * 1.6) g.fillRect(x, hz - b * 1.25, b * .9, b * .3); g.fillStyle = '#5f8f4e'; g.fillRect(0, hz, W, H - hz);
       suelo(cal(-3), cal(5), -20, 180, '#a93a26'); suelo(cal(0), cal(1), -20, 180, '#b5452f');
       for (let i = -3; i <= 5; i++) suelo(cal(i) - .025, cal(i) + .025, -20, 180, '#fff');
-      suelo(cal(0) + .03, cal(1) - .03, m - .08, m + .08, '#ffd43a'); // la marca: cinta de 16 cm, centrada en M
+      const g2 = o.vista === 'lado' ? .08 : Math.max(.08, 1.75 * m * m / (C.f * 1.55)), a = 1 / (1 / m + g2 / m / m), z = 1 / (1 / m - g2 / m / m); // la marca: cinta de 16 cm; de lejos, algo más ancha para que se vea (al menos 3,5 puntos)
+      suelo(cal(0) + .03, cal(1) - .03, a, z, '#ffd43a');
     }
     if (!o.hay) return;
     const B = cuerpo(o.s, o.v), P = ([a, u, d]) => [d, u, lin - a], q = {}; for (const k in B) if (k !== 'S') q[k] = C.ojo(P(B[k]));

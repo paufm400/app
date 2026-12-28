@@ -1,5 +1,5 @@
 {
-const VERSION = '0.4.2';
+const VERSION = '0.4.3';
 const $ = i => document.getElementById(i), ahora = () => performance.now(), espera = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const seg = (ms, d = 3) => (ms / 1000).toFixed(d).replace('.', ','); // coma decimal
@@ -520,7 +520,7 @@ function finJuego(j, r, ts, nulas, pts, reps) {
 
 /* ---------- Relevo 4×100 ---------- */
 const RRESP = { tocar: ['Tocar', 'Toca la pantalla cuando el compañero esté justo encima de la marca.'], soltar: ['Soltar', 'Deja el dedo apoyado y levántalo cuando esté justo encima de la marca.'], mover: ['Mover este móvil', 'Con el móvil en la mano, mira la pantalla y arranca de verdad cuando esté encima de la marca.'], otro: ['Con otro móvil', 'Arranca de verdad mirando una pantalla fija, con el otro móvil en la cintura.'] };
-const RVISTA = { sitio: ['Desde tu sitio', 'Le ves venir de frente, como cuando esperas en la zona. La marca está en tu calle.'], lado: ['Desde la marca', 'Le ves pasar de lado, como si estuvieras de pie junto a la marca. Es más fácil: va bien para empezar.'] };
+const RVISTA = { sitio: ['Desde tu sitio', 'Le ves venir de frente, como cuando esperas en la zona. La marca está en tu calle.'], lado: ['Desde la marca', 'Le ves pasar de lado, como si estuvieras de pie junto a la marca. Es más fácil: va bien para empezar. Aquí los metros hasta la marca no cambian lo que ves.'] };
 const RSENS = { alta: 2.5, media: 4, baja: 6.5 };
 const coma = (n, d) => n.toFixed(d).replace('.', ','), cmTxt = n => Math.round(Math.abs(n)) + ' cm';
 segm('rvista', Object.entries(RVISTA).map(([k, v]) => [k, v[0]]), A.rvista, v => { A.rvista = v; pintaRelevo(); });
@@ -530,14 +530,14 @@ segm('rsens', [['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']], A.rsens,
 segm('rn', [[5, '5'], [10, '10'], [15, '15']], A.rn, v => A.rn = +v);
 for (const [i, k] of [['rdesc', 'rdesc'], ['rvoz', 'rvoz']]) { $(i).value = A[k]; $(i).onchange = () => { A[k] = $(i).value; guarda(); }; }
 const ponV = n => { if (isFinite(n)) A.rv = Math.round(Math.max(4, Math.min(13, n)) * 100) / 100; else avisa('Escribe un número, por ejemplo 9,5.'); guarda(); pintaRelevo(); };
-const ponM = n => { if (isFinite(n)) A.rm = Math.round(Math.max(3, Math.min(15, n)) * 100) / 100; else avisa('Escribe un número, por ejemplo 7,5.'); guarda(); pintaRelevo(); };
+const ponM = n => { if (isFinite(n)) A.rm = Math.round(Math.max(3, Math.min(30, n)) * 100) / 100; else avisa('Escribe un número, por ejemplo 7,5.'); guarda(); pintaRelevo(); };
 const leeN = i => { const x = $(i).value.trim().replace(',', '.'); return x === '' ? NaN : +x; };
 $('rv').onchange = () => ponV(leeN('rv')); $('rt').onchange = () => { const t = leeN('rt'); ponV(t > 0 ? 10 / t : NaN); }; $('rm').onchange = () => ponM(leeN('rm'));
 $('jrel').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v) ponV(Math.round((A.rv + .1 * b.dataset.v) * 10) / 10); if (b.dataset.m) ponM(A.rm + .25 * b.dataset.m); });
 function lienzo(c) { const W = c.clientWidth, H = c.clientHeight, k = Math.min(2, devicePixelRatio || 1); if (c.width !== Math.round(W * k) || c.height !== Math.round(H * k)) { c.width = Math.round(W * k); c.height = Math.round(H * k); } const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); return [g, W, H]; }
 function pintaRelevo() {
   const v = +A.rv; $('rv').value = coma(v, v * 10 % 1 ? 2 : 1); $('rt').value = coma(10 / v, 2); $('rm').value = coma(+A.rm, 2);
-  $('rkm').textContent = `${coma(v * 3.6, 1)} km/h. Cada 0,01 s de error son ${Math.round(v)} cm.`; $('rvt').textContent = RVISTA[A.rvista][1]; $('rrt').textContent = RRESP[A.rresp][1];
+  $('rkm').textContent = `${coma(v * 3.6, 1)} km/h. Cada 0,01 s de error son ${Math.round(v)} cm.`; $('rkm2').textContent = `De 3 a 30 m.${+A.rm > 15 ? ' A más de 15 m es muy difícil acertar: unos centímetros casi no se notan en la pantalla.' : ''}`; $('rvt').textContent = RVISTA[A.rvista][1]; $('rrt').textContent = RRESP[A.rresp][1];
   $('rotro').hidden = A.rresp !== 'otro'; $('rsensc').hidden = A.rresp !== 'otro' && A.rresp !== 'mover';
   if ($('rprev').clientWidth) Relevo.escena(...lienzo($('rprev')), { vista: A.rvista, lado: A.rlado, marca: +A.rm, v, s: -3, hay: true });
 }
