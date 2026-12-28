@@ -1,5 +1,5 @@
 {
-const VERSION = '0.7.0';
+const VERSION = '0.8.0';
 const $ = i => document.getElementById(i), ahora = () => performance.now(), espera = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const seg = (ms, d = 3) => (ms / 1000).toFixed(d).replace('.', ','); // coma decimal
@@ -527,10 +527,10 @@ segm('rvista', Object.entries(RVISTA).map(([k, v]) => [k, v[0]]), A.rvista, v =>
 $('req').innerHTML = Object.entries(Corredor.EQUIPOS).map(([k, e]) => `<option value="${k}">${e.n}</option>`).join(''); if (!Corredor.EQUIPOS[A.req]) A.req = 'ESP'; $('req').value = A.req; $('req').onchange = e => { A.req = e.target.value; sincCorr(); guarda(); pintaRelevo(); };
 /* Personalizar al compañero */
 let verCara = false;
-// Corredores guardados: { id, n, fig, eq }. Lo que se cambia se guarda en el elegido (A.rc); sin elegido, es uno sin nombre.
+// Corredores guardados: { id, n, fig, eq, v: m/s, m: metros hasta la marca }. Lo que se cambia se guarda en el elegido (A.rc); sin elegido, es uno sin nombre.
 if (!Array.isArray(D.corr)) D.corr = [];
 const corr = () => D.corr.find(c => c.id === A.rc);
-const sincCorr = () => { const c = corr(); if (c) { c.fig = A.rfig; c.eq = A.req; } };
+const sincCorr = () => { const c = corr(); if (c) { c.fig = A.rfig; c.eq = A.req; c.v = +A.rv; c.m = +A.rm; } };
 const quien = () => corr() ? corr().n : 'tu ' + comp();
 const comp = () => A.rfig.cuerpo === 'm' ? 'compañera' : 'compañero', elComp = (el = 'El ', la = 'La ') => corr() ? corr().n : (A.rfig.cuerpo === 'm' ? la : el) + comp();
 function pintaFig() {
@@ -546,20 +546,21 @@ $('jrel').addEventListener('click', e => { const b = e.target.closest('[data-f]'
 $('fazar').onclick = () => { const f = {}; for (const [k, o] of Object.entries(Corredor.RASGOS)) { const c = Object.keys(o); f[k] = c[Math.floor(Math.random() * c.length)]; } if (f.cuerpo === 'm') f.barba = 'no'; A.rfig = f; A.rc = ''; guarda(); pintaFig(); pintaCorr(); pintaRelevo(); }; // no toca los guardados
 function pintaCorr() {
   const c = corr(); if (!c) A.rc = ''; delete $('kborra').dataset.s; $('kborra').textContent = 'Borrar corredor';
-  $('klista').innerHTML = D.corr.map(x => `<button data-c="${esc(x.id)}" aria-pressed="${x.id === A.rc}"><canvas></canvas><span>${esc(x.n)}</span></button>`).join('') + (D.corr.length ? `<button data-c="" aria-pressed="${!c}"><b aria-hidden="true">+</b><span>${c ? 'Nuevo' : 'Sin guardar'}</span></button>` : '');
+  $('klista').innerHTML = D.corr.map(x => `<button data-c="${esc(x.id)}" aria-pressed="${x.id === A.rc}"><canvas></canvas><span>${esc(x.n)}</span><small></small></button>`).join('') + (D.corr.length ? `<button data-c="" aria-pressed="${!c}"><b aria-hidden="true">+</b><span>${c ? 'Nuevo' : 'Sin guardar'}</span></button>` : '');
   $('knada').hidden = !!D.corr.length; $('kact').hidden = !c; $('knomt').textContent = c ? 'Nombre' : 'Guárdalo con un nombre'; $('knom').value = c ? c.n : ''; $('kok').textContent = c ? 'Cambiar nombre' : 'Guardar';
   if (c) $('kauto').textContent = `Los cambios se guardan solos en ${c.n}.`; dibujaCorr();
 }
-function dibujaCorr() { for (const b of $('klista').querySelectorAll('button')) { const x = D.corr.find(c => c.id === b.dataset.c), k = b.querySelector('canvas'); if (x && k.clientWidth) Relevo.escena(...lienzo(k), { vista: 'cara', lado: 'izq', marca: 3.4, v: 10, s: 0, hay: true, eq: x.eq, fig: x.fig }); } }
+function dibujaCorr() { $('kvel').textContent = `Velocidad de ${quien()}`; $('kvm').hidden = !corr(); if (corr()) $('kvm').textContent = `La velocidad y la marca se guardan solas en ${corr().n}.`;
+  for (const b of $('klista').querySelectorAll('button')) { const x = D.corr.find(c => c.id === b.dataset.c), k = b.querySelector('canvas'); if (x) b.querySelector('small').textContent = x.v ? `${coma(x.v, x.v * 10 % 1 ? 2 : 1)} m/s\n${coma(x.m, x.m % 1 ? 2 : 0)} m` : ''; if (x && k.clientWidth) Relevo.escena(...lienzo(k), { vista: 'cara', lado: 'izq', marca: 3.4, v: 10, s: 0, hay: true, eq: x.eq, fig: x.fig }); } }
 $('klista').onclick = e => {
   const b = e.target.closest('[data-c]'); if (!b) return; A.rc = b.dataset.c; const c = corr();
-  if (c) { A.rfig = Corredor.figura(c.fig); A.req = Corredor.EQUIPOS[c.eq] ? c.eq : 'ESP'; $('req').value = A.req; }
+  if (c) { A.rfig = Corredor.figura(c.fig); A.req = Corredor.EQUIPOS[c.eq] ? c.eq : 'ESP'; $('req').value = A.req; if (c.v >= 4 && c.v <= 13) A.rv = c.v; if (c.m >= 3 && c.m <= 30) A.rm = c.m; sincCorr(); }
   guarda(); pintaFig(); pintaCorr(); pintaRelevo(); $('klista').querySelector(`[data-c="${A.rc}"]`)?.focus({ preventScroll: true }); if (!c) $('fig').scrollIntoView();
 };
 $('kform').onsubmit = e => {
   e.preventDefault(); const n = $('knom').value.trim().replace(/\s+/g, ' '); if (!n) return avisa('Escribe un nombre.');
   if (D.corr.some(x => x.id !== A.rc && x.n.toLocaleLowerCase('es') === n.toLocaleLowerCase('es'))) return avisa(`Ya hay un corredor que se llama ${n}.`);
-  const c = corr(); if (c) c.n = n; else { A.rc = nid(); D.corr.push({ id: A.rc, n, fig: A.rfig, eq: A.req }); }
+  const c = corr(); if (c) c.n = n; else { A.rc = nid(); D.corr.push({ id: A.rc, n, fig: A.rfig, eq: A.req, v: +A.rv, m: +A.rm }); }
   guarda(); $('knom').blur(); pintaFig(); pintaCorr(); pintaRelevo(); avisa(c ? 'Nombre cambiado.' : `${n} ya está guardado.`);
 };
 $('kborra').onclick = e => dosToques(e.currentTarget, () => { D.corr = D.corr.filter(x => x.id !== A.rc); A.rc = ''; guarda(); pintaFig(); pintaCorr(); pintaRelevo(); });
@@ -569,8 +570,8 @@ segm('rresp', Object.entries(RRESP).map(([k, v]) => [k, v[0]]), A.rresp, v => { 
 segm('rsens', [['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']], A.rsens, v => { A.rsens = v; arr.u = RSENS[v]; });
 segm('rn', [[5, '5'], [10, '10'], [15, '15']], A.rn, v => A.rn = +v);
 for (const [i, k] of [['rdesc', 'rdesc'], ['rvoz', 'rvoz']]) { $(i).value = A[k]; $(i).onchange = () => { A[k] = $(i).value; guarda(); }; }
-const ponV = n => { if (isFinite(n)) A.rv = Math.round(Math.max(4, Math.min(13, n)) * 100) / 100; else avisa('Escribe un número, por ejemplo 9,5.'); guarda(); pintaRelevo(); };
-const ponM = n => { if (isFinite(n)) A.rm = Math.round(Math.max(3, Math.min(30, n)) * 100) / 100; else avisa('Escribe un número, por ejemplo 7,5.'); guarda(); pintaRelevo(); };
+const ponV = n => { if (isFinite(n)) A.rv = Math.round(Math.max(4, Math.min(13, n)) * 100) / 100; else avisa('Escribe un número, por ejemplo 9,5.'); sincCorr(); guarda(); pintaRelevo(); };
+const ponM = n => { if (isFinite(n)) A.rm = Math.round(Math.max(3, Math.min(30, n)) * 100) / 100; else avisa('Escribe un número, por ejemplo 7,5.'); sincCorr(); guarda(); pintaRelevo(); };
 const leeN = i => { const x = $(i).value.trim().replace(',', '.'); return x === '' ? NaN : +x; };
 $('rv').onchange = () => ponV(leeN('rv')); $('rt').onchange = () => { const t = leeN('rt'); ponV(t > 0 ? 10 / t : NaN); }; $('rm').onchange = () => ponM(leeN('rm'));
 $('jrel').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v) ponV(Math.round((A.rv + .1 * b.dataset.v) * 10) / 10); if (b.dataset.m) ponM(A.rm + .25 * b.dataset.m); });
