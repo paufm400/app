@@ -1,5 +1,5 @@
 // Sonidos hechos aquí mismo: disparo, apoyos, viento, respiración, público y la voz de salida.
-let A = null, ruido, sal, llave, viento, publico, ajustes = { mudo: 0, fondo: 'todo', pasos: 1, voz: 1, aire: 1 };
+let A = null, ruido, sal, llave, viento, publico, soplo, ajustes = { mudo: 0, fondo: 'todo', pasos: 1, voz: 1, aire: 1 };
 export const cfgSonido = o => { Object.assign(ajustes, o); if (!A) return; llave.gain.setTargetAtTime(ajustes.mudo ? 0 : 1, A.currentTime, .02); if (!conViento()) viento.g.gain.setTargetAtTime(0, A.currentTime, .1); if (!conPublico()) publico.g.gain.setTargetAtTime(0, A.currentTime, .1); if (!ajustes.aire) quitaAire(.1); if (ajustes.mudo || !ajustes.voz) try { speechSynthesis.cancel(); } catch {} };
 const conViento = () => ajustes.fondo === 'viento' || ajustes.fondo === 'todo', conPublico = () => ajustes.fondo === 'publico' || ajustes.fondo === 'todo';
 export function despierta() {
@@ -8,7 +8,7 @@ export function despierta() {
   const n = A.sampleRate * 2, b = ruido = A.createBuffer(1, n, A.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
   sal = A.createDynamicsCompressor(); llave = A.createGain(); llave.gain.value = ajustes.mudo ? 0 : 1; sal.connect(llave).connect(A.destination);   // todo lo de la carrera pasa por esta llave: cerrada, no suena nada
   const lazo = (tipo, f, q) => { const s = A.createBufferSource(), x = A.createBiquadFilter(), g = A.createGain(); s.buffer = b; s.loop = true; x.type = tipo; x.frequency.value = f; x.Q.value = q; g.gain.value = 0; s.connect(x).connect(g).connect(sal); s.start(); return { x, g }; };
-  viento = lazo('bandpass', 420, .5); publico = lazo('bandpass', 900, .35);
+  viento = lazo('bandpass', 420, .5); publico = lazo('bandpass', 900, .35); soplo = lazo('lowpass', 20000, .7);   // en el móvil el altavoz se duerme en silencio y se come el disparo: durante la carrera hay un soplo que no se oye
 }
 function golpe(f, dur, vol, tipo = 'lowpass', q = .7, pan = 0, luego = 0) { if (!A) return; const t = A.currentTime + luego, s = A.createBufferSource(), x = A.createBiquadFilter(), g = A.createGain(); s.buffer = ruido; x.type = tipo; x.frequency.value = f; x.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + dur); let z = s.connect(x).connect(g); if (A.createStereoPanner) { const p = A.createStereoPanner(); p.pan.value = pan; z = z.connect(p); } z.connect(sal); s.start(t, Math.random()); s.stop(t + dur + .02); }
 // el disparo: chasquido seco, cuerpo y el eco que vuelve de la grada
@@ -31,7 +31,7 @@ function pon(k, vol) { if (lazoK === k) return; quitaAire(.05); lazoR = toca(buf
 export function quitaAire(seg = .25) { if (!lazoR) return; const { s, g } = lazoR, t = A.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, seg / 3); s.stop(t + seg + .05); lazoR = null; lazoK = ''; }
 // una respiración cada cuatro apoyos: dos para coger aire y dos para soltarlo. f: parte de la carrera que llevas. dur: segundos por apoyo
 export function respiraPaso(n, dur, f) { if (!A || !ajustes.aire) return; const vol = .16 + .42 * f; if (GR.has('resp|carrera')) { pon('resp|carrera', vol * 1.5); lazoR.g.gain.setTargetAtTime(.25 + .75 * f, A.currentTime, .4); lazoR.s.playbackRate.setTargetAtTime(.95 + .2 * f, A.currentTime, .4); return; } if (n % 2 === 0) aire(n % 4 === 0, Math.min(.75, dur * 1.85), vol * (n % 4 === 0 ? .8 : 1)); }
-export function ambiente(v, emocion) { if (!A) return; const t = A.currentTime; viento.g.gain.setTargetAtTime(conViento() ? Math.min(.2, v * v * .0021) : 0, t, .15); viento.x.frequency.setTargetAtTime(260 + v * 62, t, .2); publico.g.gain.setTargetAtTime(conPublico() ? emocion * .13 : 0, t, .5); }
-export function calla() { if (A) { viento.g.gain.setTargetAtTime(0, A.currentTime, .2); publico.g.gain.setTargetAtTime(0, A.currentTime, .4); } lazoR = null; lazoK = ''; for (const s of sueltos) try { s.stop(); } catch {} sueltos = []; try { speechSynthesis.cancel(); } catch {} }
+export function ambiente(v, emocion) { if (!A) return; const t = A.currentTime; soplo.g.gain.value = .0012; viento.g.gain.setTargetAtTime(conViento() ? Math.min(.2, v * v * .0021) : 0, t, .15); viento.x.frequency.setTargetAtTime(260 + v * 62, t, .2); publico.g.gain.setTargetAtTime(conPublico() ? emocion * .13 : 0, t, .5); }
+export function calla() { if (A) { soplo.g.gain.setTargetAtTime(0, A.currentTime, .2); viento.g.gain.setTargetAtTime(0, A.currentTime, .2); publico.g.gain.setTargetAtTime(0, A.currentTime, .4); } lazoR = null; lazoK = ''; for (const s of sueltos) try { s.stop(); } catch {} sueltos = []; try { speechSynthesis.cancel(); } catch {} }
 // si la palabra está grabada, sale con esa voz
 export function di(texto, siempre, k) { if (ajustes.mudo || (!siempre && !ajustes.voz)) return; if (A && k && GR.has(k)) { toca(buf(k), 1.25); return; } try { const u = new SpeechSynthesisUtterance(texto); u.lang = 'es-ES'; const v = speechSynthesis.getVoices().find(x => x.lang?.startsWith('es')); if (v) u.voice = v; u.rate = 1.05; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch {} }

@@ -1,12 +1,12 @@
 // Los demás atletas: cada uno corre su propia carrera, con su marca y su estrategia. En el 800, además, se buscan sitio sin chocar.
+import { EQUIPOS, eqRival } from './rasgos.js';
 import { repartePasos, suma } from './patron.js';
 import { PRUEBAS, acumulados, carrera, puntos, ritmoVallas, REC, RI } from './carrera.js';
 export const NIVELES = [['gano', 'Llegas delante'], ['igual', 'Igualada'], ['fuerte', 'Te exigen'], ['mios', 'A mi medida'], ['no', 'Pista vacía']];
 export const ESTR = [['rapida', 'Sale fuerte'], ['media', 'Equilibrada'], ['final', 'Buen final']];
 // cuánto más lento (+) o más rápido (−) es cada rival que tú, en tanto por uno
 const K = { gano: [.0065, .021, .012, .03, .0085, .042, .016], igual: [-.006, .014, .003, .024, -.002, .009, .018], fuerte: [-.021, .006, -.012, .016, -.004, -.03, -.008] };
-const COL = ['#e8503a', '#ffffff', '#23a57f', '#ff9a3c', '#1d2338', '#f07fb0', '#8a4fd0', '#6ec3ff'];
-export const colorRival = (c, mio) => COL[c - 1].toLowerCase() === String(mio).toLowerCase() ? '#ffd23f' : COL[c - 1];
+export const colorRival = (c, mio) => EQUIPOS[eqRival(c, mio)].cam;   // el color de su camiseta. mio: tu camiseta
 const r2 = x => Math.round(x * 100) / 100, suave = u => (u = Math.max(0, Math.min(1, u)), u * u * (3 - 2 * u));
 
 // lista de siete rivales, uno por calle libre: {c calle, m marca, e estrategia, n nombre, si corre}

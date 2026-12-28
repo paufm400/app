@@ -1,4 +1,4 @@
-// El cuerpo realista: una malla con piel, ropa, zapatillas y pelo que se mueve con los mismos huesos y la misma carrera que el muñeco.
+// El cuerpo realista: una malla con piel, ropa, zapatillas y pelo que se mueve con los mismos huesos y la misma carrera que el dibujo.
 import * as T from './three.module.min.js';
 import { Atleta } from './atleta.js';
 const F = {}, I = new T.Quaternion();   // cuerpos ya cargados, por sexo
@@ -38,22 +38,27 @@ function material(sx, o, med) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vZ; varying vec3 vR; uniform vec3 uPiel, uColor, uCorto, uZapas, uPelo, uO1, uO2; uniform vec2 uPc; uniform float uCab, uCue, uOr, uSue; float vBri;').replace('#include <color_fragment>', '#include <color_fragment>\n' + PINTA(sx)).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vBri;'); };
   m.customProgramCacheKey = () => 'cuerpo' + sx; return m;
 }
-export class Figura extends Atleta {
-  constructor(o, fina) {
-    super(o, F[o.sx].med); const f = F[o.sx], med = f.med, g = this.g, cad = this.cad, tr = this.tr, N = this.N = { cad: new T.Group(), trm: new T.Group(), tr, cam: new T.Group(), cab: this.cab };
+// los huesos que mueven una malla: los nodos del cuerpo y medio giro en cada articulación, para que la piel no se aplaste
+export class Huesos extends Atleta {
+  constructor(o, med) {
+    super(o, med); const cad = this.cad, tr = this.tr, N = this.N = { cad: new T.Group(), trm: new T.Group(), tr, cam: new T.Group(), cab: this.cab };
     N.cad.position.y = -.02; N.trm.position.y = .06; cad.add(N.cad, N.trm); N.cam.position.copy(this.cab.position); tr.add(N.cam);
     for (const k of ['D', 'I']) { const B = this.B[k], P = this.P[k], me = (p, h) => { const n = new T.Group(); n.position.copy(h.position); p.add(n); return n; }; N['h' + k] = B.h; N['c' + k] = B.c; N['H' + k] = P.h; N['R' + k] = P.r; N['P' + k] = P.p; N['hm' + k] = me(tr, B.h); N['cm' + k] = me(B.h, B.c); N['Hm' + k] = me(cad, P.h); N['Rm' + k] = me(P.h, P.r); N['Pm' + k] = me(P.r, P.p); }
-    this.mat = material(o.sx, o, med); const s = this.piel = new T.SkinnedMesh(f.geo[fina ? 'a' : 'b'], this.mat); s.castShadow = s.receiveShadow = true; s.frustumCulled = false; g.add(s); cad.position.y = 0;   // la malla está medida desde el centro de la cadera
-    g.updateMatrixWorld(true); s.bind(new T.Skeleton(f.huesos.map(h => N[h])));
+    cad.position.y = 0; this.g.updateMatrixWorld(true);   // las mallas están medidas desde el centro de la cadera
+  }
+  // medio giro en cada articulación, para que la piel no se aplaste
+  medios() { const N = this.N, m = (n, a, b) => N[n].quaternion.slerpQuaternions(a, b, .5); N.cad.rotation.set(0, 0, -this.pelvis); m('trm', N.cad.quaternion, N.tr.quaternion); N.trm.position.copy(N.tr.position); m('cam', I, N.cab.quaternion);
+    for (const k of ['D', 'I']) { m('hm' + k, I, N['h' + k].quaternion); m('cm' + k, I, N['c' + k].quaternion); m('Hm' + k, N.cad.quaternion, N['H' + k].quaternion); m('Rm' + k, I, N['R' + k].quaternion); m('Pm' + k, I, N['P' + k].quaternion); } }
+}
+export class Figura extends Huesos {
+  constructor(o, fina) {
+    super(o, F[o.sx].med); const f = F[o.sx], med = f.med, g = this.g, N = this.N;
+    this.mat = material(o.sx, o, med); const s = this.piel = new T.SkinnedMesh(f.geo[fina ? 'a' : 'b'], this.mat); s.castShadow = s.receiveShadow = true; s.frustumCulled = false; g.add(s); s.bind(new T.Skeleton(f.huesos.map(h => N[h])));
     if (o.coleta) { const c = this.col = new T.Group(), L = new T.CatmullRomCurve3([[0, 0], [-.035, .012], [-.062, -.03], [-.07, -.10], [-.062, -.17], [-.05, -.225]].map(p => new T.Vector3(...p, 0))), t = new T.TubeGeometry(L, 14, 1, 9), p = t.attributes.position, R = [.013, .02, .027, .029, .024, .006], C = L.getPointsAt ? null : 0;
       for (let i = 0; i <= 14; i++) { const q = L.getPointAt(i / 14), z = i / 14 * 5, a = Math.min(4, Math.floor(z)), r = R[a] + (R[a + 1] - R[a]) * (z - a); for (let j = 0; j <= 9; j++) { const n = i * 10 + j, on = 1 + .12 * Math.sin(j * 2.8); p.setXYZ(n, q.x + (p.getX(n) - q.x) * r * on, q.y + (p.getY(n) - q.y) * r * on, (p.getZ(n)) * r * on * .85); } } t.computeVertexNormals();
       this.mPelo = new T.MeshStandardMaterial({ color: o.pelo, roughness: .5 }); const me = new T.Mesh(t, this.mPelo); me.castShadow = true; c.add(me); const go = new T.Mesh(new T.TorusGeometry(.0165, .006, 6, 12), new T.MeshLambertMaterial({ color: o.color })); go.rotation.y = Math.PI / 2; go.position.x = -.008; c.add(go); this.mGoma = go.material; c.position.set(med.ojo[0] - .192, med.alto - med.cab[1] - .075, 0); this.cab.add(c); }
     this.ojo = [med.ojo[0] + .01, med.ojo[1], 0]; this.medios();
   }
-  viste(o) { const u = this.mat.userData.u; u.uPiel.value.set(o.piel); u.uColor.value.set(o.color); u.uPelo.value.set(o.pelo); if (this.col) { this.col.visible = !!o.coleta; this.mPelo.color.set(o.pelo); this.mGoma.color.set(o.color); } }
   verCab(si) { this.cab.visible = si; this.mat.userData.u.uCab.value = si ? 1 : 0; }
-  // medio giro en cada articulación, para que la piel no se aplaste
-  medios() { const N = this.N, m = (n, a, b) => N[n].quaternion.slerpQuaternions(a, b, .5); N.cad.rotation.set(0, 0, -this.pelvis); m('trm', N.cad.quaternion, N.tr.quaternion); N.trm.position.copy(N.tr.position); m('cam', I, N.cab.quaternion);
-    for (const k of ['D', 'I']) { m('hm' + k, I, N['h' + k].quaternion); m('cm' + k, I, N['c' + k].quaternion); m('Hm' + k, N.cad.quaternion, N['H' + k].quaternion); m('Rm' + k, I, N['R' + k].quaternion); m('Pm' + k, I, N['P' + k].quaternion); } }
   tira() { this.piel.skeleton.dispose(); this.mat.dispose(); }
 }

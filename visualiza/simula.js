@@ -1,12 +1,14 @@
 // Junta la carrera, el estadio y los cuerpos, y pinta cada instante por los ojos del atleta, desde fuera o las dos cosas.
 import * as T from './three.module.min.js';
 import { PRUEBAS, REAC, carrera, lugar } from './carrera.js';
-import { campo, colorRival, liebre, sitios } from './rivales.js';
+import { campo, liebre, sitios } from './rivales.js';
 import { creaMundo } from './mundo.js';
-import { Atleta, entre } from './atleta.js';
+import { entre } from './atleta.js';
 import { Figura, cargaFigura, hayFigura } from './figura.js';
+import { Dibujo } from './dibujo.js';
+import { colores, eqRival, rasgosRival } from './rasgos.js';
 const suave = u => (u = Math.max(0, Math.min(1, u)), u * u * (3 - 2 * u));
-const PIELES = ['#8a5636', '#f0c9a8', '#5a3825', '#d9a57c'], PELOS = ['#1b1512', '#5b3b22', '#1b1512', '#c79a55'];
+const SRGB = Array.from({ length: 256 }, (_, i) => { const v = i / 255; return Math.round(255 * (v < .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055)); });
 const ZAPAS = ['#f4f4f4', '#ff5a36', '#39d98a', '#ffe04a', '#e83e8c'];
 export const CAMARAS = [['detras', 'Desde atrás'], ['lado', 'De lado'], ['grada', 'Desde la grada'], ['dron', 'Desde arriba']];
 
@@ -23,22 +25,29 @@ export function prepara(o, tacos, re = 0) {   // o: {s, seg (hasta «Listos» o 
 export class Simula {
   constructor(lienzo) {
     this.R = new T.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' }); this.R.shadowMap.enabled = true; this.R.shadowMap.type = T.PCFShadowMap; this.R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); this.R.setScissorTest(true); this.R.autoClear = true;
-    this.lib = {}; this.E = creaMundo(this.lib); this.cO = new T.PerspectiveCamera(72, 1, .07, 5000); this.cF = new T.PerspectiveCamera(42, 1, .3, 5000); this.mira = [0, 0]; this.riv = []; this.cam = 'detras'; this.fig = 'real';
+    this.lib = {}; this.E = creaMundo(this.lib); this.cO = new T.PerspectiveCamera(72, 1, .07, 5000); this.cF = new T.PerspectiveCamera(42, 1, .3, 5000); this.mira = [0, 0]; this.riv = []; this.cam = 'detras'; this.fig = 'dibujo';
   }
-  // el cuerpo que toca: el realista si se quiere y ya está cargado; si no, el muñeco
-  cuerpo(o, fina) { return this.fig === 'real' && hayFigura(o.sx) ? new Figura(o, fina) : new Atleta(o); }
+  // la figura que toca: la realista si se quiere y ya está cargada; si no, el dibujo. o: {sx, eq, fg, zapas}
+  cuerpo(o, fina) { return this.fig === 'real' && hayFigura(o.sx) ? new Figura({ ...o, ...colores(o.fg, o.eq) }, fina) : new Dibujo(o, fina); }
   // o: {p, sx, ac, pasos, pie, calle, est, liebre, rivales, nivel, rl, look}
   monta(o) {
-    this.o = o; if (this.fig === 'real' && !hayFigura(o.sx)) cargaFigura(o.sx).then(() => { if (this.o.sx === o.sx) this.monta(this.o); }).catch(() => { this.fig = 'muneco'; }); const Q = PRUEBAS[o.p], cu = o.sx + (this.fig === 'real' && hayFigura(o.sx)); this.C = o.C || carrera(o); this.recta = !!Q.recta;
-    if (!this.yo || this.cu !== cu) { if (this.yo) this.quita(this.yo); this.yo = this.cuerpo({ ...o.look, sx: o.sx, coleta: 1 }, true); this.E.add(this.yo.g); this.cu = cu; } this.yo.viste(o.look);
+    this.o = o; if (this.fig === 'real' && !hayFigura(o.sx)) cargaFigura(o.sx).then(() => { if (this.o.sx === o.sx) this.monta(this.o); }).catch(() => { this.fig = 'dibujo'; }); const Q = PRUEBAS[o.p], cu = o.sx + (this.fig === 'real' && hayFigura(o.sx)) + JSON.stringify(o.look); this.C = o.C || carrera(o); this.recta = !!Q.recta;
+    if (!this.yo || this.cu !== cu) { if (this.yo) this.quita(this.yo); this.yo = this.cuerpo({ ...o.look, sx: o.sx }, true); this.E.add(this.yo.g); this.cu = cu; }
     this.riv.forEach(r => this.quita(r.a)); if (this.lie) this.quita(this.lie.a);
-    const F = o.campo || campo(o), nuevo = c => { const i = c - 1, a = this.cuerpo({ sx: o.sx, coleta: o.sx === 'M' && i % 3 !== 2, color: colorRival(c, o.look.color), piel: PIELES[i % 4], pelo: PELOS[(i * 3 + 1) % 4], zapas: ZAPAS[i % 5] }); this.E.add(a.g); return a; };
+    const F = o.campo || campo(o), nuevo = c => { const i = c - 1, a = this.cuerpo({ sx: o.sx, eq: eqRival(c, o.look.eq), fg: rasgosRival(c, o.sx), zapas: ZAPAS[i % 5] }); this.E.add(a.g); return a; };
     this.riv = F.map(r => ({ a: nuevo(r.c), c: r.c, C: r.C })); this.sit = null; this.lie = null;
     if (o.p === '800 m') { if (o.est === 'liebre') { const c = [1, 2, 3, 4, 5, 6, 7, 8].find(q => q !== o.calle && !F.some(r => r.c === q)); this.lie = { a: nuevo(c), c, L: o.liebre || 500, z: o.sx === 'H' ? 2.1 : 1.9 }; }
       this.sit = sitios([this.C, ...this.riv.map(r => r.C)], [o.calle, ...this.riv.map(r => r.c)], this.lie); }
     this.lib.monta(o.p, o.sx, o.calle, !o.rivales, c => (c === o.calle ? o.pie : c % 2 ? 'D' : 'I') === 'D' ? -1 : 1); this.suY = null; this.cs = null;
   }
-  quita(a) { this.E.remove(a.g); a.tira(); a.g.traverse(q => { if (!q.geometry?.userData.comun) q.geometry?.dispose(); q.material?.dispose(); }); }
+  quita(a) { this.E.remove(a.g); a.tira(); a.g.traverse(q => { if (!q.geometry?.userData.comun) q.geometry?.dispose(); if (!q.material?.userData.comun) q.material?.dispose(); }); }
+  // la figura de cerca, en otro lienzo: de cuerpo entero o la cara
+  retrato(c, cara) {
+    const W = Math.round(c.clientWidth * 2), H = Math.round(c.clientHeight * 2); if (!W || !this.o) return; c.width = W; c.height = H;
+    const E = new T.Scene(), a = this.cuerpo({ ...this.o.look, sx: this.o.sx }, true), k = new T.PerspectiveCamera(cara ? 17 : 24, W / H, .1, 20), L = new T.DirectionalLight(0xfff2e0, 2), D = new T.WebGLRenderTarget(W, H, { samples: 4 }), d = new Uint8Array(W * H * 4), R = this.R; E.background = new T.Color('#d5e6ee'); E.add(new T.HemisphereLight(0xffffff, 0x9098b0, 2.3), L, a.g); L.position.set(3, 5, -4);
+    a.pon({ fase: 10.02, pie: 'D', v: cara ? 0 : 8.5, quieto: cara ? ['recto', 'recto', 0] : null }); a.g.updateMatrixWorld(true); const m = cara ? a.cab.localToWorld(new T.Vector3(a.ojo[0] - .07, a.ojo[1] - .02, 0)) : new T.Vector3(0, .9, 0); k.position.copy(m).add(cara ? new T.Vector3(1.5, .06, -.85) : new T.Vector3(3.9, .35, -2.9)); k.lookAt(m);
+    const s = R.getScissorTest(); R.setScissorTest(false); R.setRenderTarget(D); R.render(E, k); R.readRenderTargetPixels(D, 0, 0, W, H, d); R.setRenderTarget(null); R.setScissorTest(s); this.w = 0; const g = c.getContext('2d'), I = g.createImageData(W, H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = ((H - 1 - y) * W + x) * 4, q = (y * W + x) * 4; I.data[q] = SRGB[d[p]]; I.data[q + 1] = SRGB[d[p + 1]]; I.data[q + 2] = SRGB[d[p + 2]]; I.data[q + 3] = 255; } g.putImageData(I, 0, 0); E.remove(a.g); this.E.add(a.g); this.quita(a); D.dispose();
+  }
   // dónde está el atleta y cómo, a los t segundos (antes de 0: en los tacos o de pie)
   estado(t) { const [d, v] = this.C.en(Math.max(0, t)); return { t, d, v, fase: this.C.fase(t), valla: this.C.valla(t) }; }
   lado(t, i = 0) { return this.sit ? this.sit(i, t) : 0; }   // metros hacia fuera: 0 tú, 1… los rivales

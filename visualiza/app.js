@@ -1,22 +1,27 @@
 // Visualiza tu carrera · la pantalla
 import { PRUEBAS, ESTRATEGIAS, puntos, nombreTramo, acumulados, ritmoVallas, carrera } from './carrera.js';
+import { DE_SALIDA, EQUIPOS, RASGOS, figura } from './rasgos.js';
 import { NIVELES, ESTR, propuesta, campo, colorRival, puestos, llegada } from './rivales.js';
 import { repartePasos, frecuencias, leeCarreras, patron, suma } from './patron.js';
 import { Simula, CAMARAS } from './simula.js';
 import { Video } from './video.js';
 import * as S from './sonido.js';
 import * as Voz from './voces.js';
-const VER = '0.5', $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';'), n = (x, d = 0) => x.toFixed(d).replace('.', ',');
+const VER = '0.6', $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';'), n = (x, d = 0) => x.toFixed(d).replace('.', ',');
 const fT = s => { s = Math.round(s * 100) / 100; const m = Math.floor(s / 60), r = s - m * 60; return m ? m + ':' + (r < 10 ? '0' : '') + n(r, 2) : n(s, 2); };
 const leeT = x => { const q = String(x).trim().replace(',', '.').match(/^(?:(\d+)[:'’ ])?\s*(\d+(?:\.\d+)?)\s*(?:s|")?$/); if (!q) return null; const m = +(q[1] || 0), s = +q[2]; return m && s >= 60 ? null : m * 60 + s; };
 const CL = { '100 m': [[0, 'Empuja'], [30, 'Arriba'], [60, 'Suelta'], [85, 'Hasta el final']], '200 m': [[0, 'Empuja'], [50, 'Curva'], [100, 'Sal lanzando'], [150, 'Suelta']], '400 m': [[0, 'Empuja'], [60, 'Suelta'], [200, 'Ritmo'], [250, 'Frecuencia'], [300, 'Brazos'], [350, 'Cadera alta']], '800 m': [[0, 'Sal con ritmo'], [115, 'Calle uno'], [200, 'Suelta'], [400, 'Sigo aquí'], [500, 'Cerca'], [600, 'Ahora'], [700, 'Brazos']], '400 m vallas': [[0, 'Empuja'], [35, 'Ataca la primera'], [120, 'Ritmo'], [220, 'Sigue atacando'], [300, 'Cadera alta'], [365, 'Todo']], '110 m vallas': [[0, 'Empuja'], [11, 'Ataca'], [45, 'Ritmo'], [97, 'Corre']] }; CL['100 m vallas'] = CL['110 m vallas'];
-const COL = { color: ['#ffd23f', '#e8503a', '#ffffff', '#23a57f', '#3d4fc4', '#1d2338', '#f07fb0'], piel: ['#f3d0b3', '#dba67c', '#b57a50', '#7d4d31', '#4e3122'], pelo: ['#1b1512', '#5b3b22', '#a8693a', '#dcb56a', '#b8b8bd'] }, NOMC = { color: ['Amarilla', 'Roja', 'Blanca', 'Verde', 'Azul', 'Negra', 'Rosa'], piel: ['Muy clara', 'Clara', 'Media', 'Oscura', 'Muy oscura'], pelo: ['Negro', 'Castaño', 'Cobrizo', 'Rubio', 'Gris'] };
 
 // ---------- lo que se guarda en este aparato ----------
 const lee = (k, d) => { try { return JSON.parse(localStorage.getItem('vc-' + k)) ?? d; } catch { return d; } }, pon = (k, v) => { try { localStorage.setItem('vc-' + k, JSON.stringify(v)); return true; } catch { return false; } };
 const de0 = (p, sx) => { sx = PRUEBAS[p].sexo || sx; return { p, sx, marca: PRUEBAS[p].obj[sx], calle: p === '800 m' ? 4 : 5, est: ESTRATEGIAS[p][0][0], liebre: 500, rivales: true, nivel: 'gano', rl: null, ac: null, pasos: null, pt: null, pat: null, pie: 'D', claves: CL[p].map(x => [...x]) }; };
 let P = lee('plan', null); if (!P || !PRUEBAS[P.p]) P = de0('400 m', 'M');
-let G = { color: '#ffd23f', piel: '#dba67c', pelo: '#5b3b22', coleta: true, sPasos: 1, sVoz: 1, sPublico: 1, sAire: 1, numeros: 1, vista: 'ojos', cam: 'detras', mudo: 0, fig: 'real', sal: 'todo', tP: 'normal', tL: 'var', ...lee('gustos', {}) }, memoria = lee('memoria', {}); G.fondo ??= G.sPublico ? 'todo' : 'viento';
+let G = { sPasos: 1, sVoz: 1, sPublico: 1, sAire: 1, numeros: 1, vista: 'ojos', cam: 'detras', mudo: 0, fig: 'dibujo', sal: 'todo', tP: 'normal', tL: 'var', ...lee('gustos', {}) }, memoria = lee('memoria', {}); G.fondo ??= G.sPublico ? 'todo' : 'viento';
+if (!G.fgM) {   // la primera vez: se aprovecha lo que hubiera elegido en versiones anteriores
+  const i = { '#f3d0b3': 'p1', '#b57a50': 'p3', '#7d4d31': 'p5', '#4e3122': 'p6' }[G.piel] || 'p2', c = { '#1b1512': 'negro', '#a8693a': 'claro', '#dcb56a': 'rubio', '#b8b8bd': 'gris' }[G.pelo] || 'castano', b = { ...DE_SALIDA, piel: i, color: c };
+  G.fgM = { ...b, cuerpo: 'm', pelo: G.coleta === false ? 'corto' : 'coleta' }; G.fgH = { ...b, cuerpo: 'h' }; G.eq = Object.keys(EQUIPOS).find(k => EQUIPOS[k].liso && EQUIPOS[k].cam === G.color && k !== 'C1') || 'ESP'; G.fig = 'dibujo'; for (const k of ['color', 'piel', 'pelo', 'coleta']) delete G[k];
+}
+const FG = () => G['fg' + P.sx], LOOK = () => ({ eq: G.eq, fg: FG() }); let deCerca = false, vistoSx = '';
 const guardaPlan = () => { pon('plan', P); memoria[P.p + P.sx] = P; pon('memoria', memoria); }, guardaG = () => pon('gustos', G);
 const autoAc = () => acumulados(P.p, P.sx, P.marca, P.est), autoPasos = () => PRUEBAS[P.p].v ? ritmoVallas(P.p, P.sx, P.marca) : PRUEBAS[P.p].pasos[P.sx], AC = () => P.ac || autoAc(), PA = () => PRUEBAS[P.p].v ? P.pasos || autoPasos() : P.pt || repartePasos(P.p, P.pasos || autoPasos(), AC());
 
@@ -25,7 +30,7 @@ let sim = null; try { sim = new Simula($('lienzo')); sim.cam = G.cam; sim.fig = 
 const V = { ojos: new Video($('vOjos'), 'ojos'), fuera: new Video($('vFuera'), 'fuera') };
 let C = null, R = [];
 const nivel = () => P.rivales === false ? 'no' : P.nivel || 'gano', ord = q => q + (P.sx === 'M' ? '.ª' : '.º');
-function monta() { const o = { ...P, nivel: nivel(), ac: AC(), pasos: PA(), look: G }; o.C = C = carrera(o); o.campo = R = campo(o); if (sim) sim.monta(o); }
+function monta() { const o = { ...P, nivel: nivel(), ac: AC(), pasos: PA(), look: LOOK() }; o.C = C = carrera(o); o.campo = R = campo(o); if (sim) sim.monta(o); if (vistoSx !== P.sx) { vistoSx = P.sx; pintaQuien(); } }
 
 // ---------- ajustes ----------
 const chips = (id, L, sel, f) => { $(id).innerHTML = L.map(([k, t]) => `<button type="button" data-k="${esc(k)}" aria-pressed="${String(k) === String(sel)}">${esc(t)}</button>`).join(''); $(id).onclick = e => { const b = e.target.closest('button'); if (b) f(b.dataset.k); }; };
@@ -78,12 +83,12 @@ function pintaRivales() {
   const N = nivel(), Q = PRUEBAS[P.p], o8 = P.p === '800 m';
   chips('cRiv', NIVELES.map(([k, t]) => [k, k === 'no' && o8 && P.est === 'liebre' ? 'Solo la liebre' : t]), N, k => cambia(k === 'no' ? { rivales: false } : { rivales: true, nivel: k, rl: k === 'mios' && !P.rl ? propuesta(N, P.calle, C.T) : P.rl }));
   $('notaRiv').textContent = N === 'no' ? '' : 'Cada rival corre su propia carrera, con su marca y su estrategia.' + (N === 'mios' ? ' Pon las de quienes corren contigo. Se guardan solo en este aparato.' : '') + (!o8 ? '' : P.est === 'grupo' ? ' Hasta el 600 vais en grupo. Después, cada cual hace su final.' : P.est === 'liebre' ? ' Van detrás de la liebre hasta que se aparta, y la liebre ocupa una calle.' : ' Quien es de tu nivel te sigue y, si puede, te pasa al final.');
-  $('rivales').innerHTML = N !== 'mios' ? '' : P.rl.map((r, i) => `<div class="riv${r.si ? '' : ' no'}"><label class="ca"><input type="checkbox" data-i="${i}" data-c="si" aria-label="Corre alguien por la calle ${r.c}"${r.si ? ' checked' : ''}>${punto(colorRival(r.c, G.color))}Calle ${r.c}</label><input data-i="${i}" data-c="n" value="${esc(r.n)}" maxlength="24" placeholder="Nombre" aria-label="Nombre, calle ${r.c}" autocomplete="off"><input data-i="${i}" data-c="m" value="${fT(r.m)}" aria-label="Marca, calle ${r.c}" autocomplete="off"><select data-i="${i}" data-c="e" aria-label="Estrategia, calle ${r.c}">${ESTR.map(([k, t]) => `<option value="${k}"${k === r.e ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`).join('') + '<p id="malaRiv" class="aviso" hidden></p>';
+  $('rivales').innerHTML = N !== 'mios' ? '' : P.rl.map((r, i) => `<div class="riv${r.si ? '' : ' no'}"><label class="ca"><input type="checkbox" data-i="${i}" data-c="si" aria-label="Corre alguien por la calle ${r.c}"${r.si ? ' checked' : ''}>${punto(colorRival(r.c, G.eq))}Calle ${r.c}</label><input data-i="${i}" data-c="n" value="${esc(r.n)}" maxlength="24" placeholder="Nombre" aria-label="Nombre, calle ${r.c}" autocomplete="off"><input data-i="${i}" data-c="m" value="${fT(r.m)}" aria-label="Marca, calle ${r.c}" autocomplete="off"><select data-i="${i}" data-c="e" aria-label="Estrategia, calle ${r.c}">${ESTR.map(([k, t]) => `<option value="${k}"${k === r.e ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`).join('') + '<p id="malaRiv" class="aviso" hidden></p>';
   $('opPaso').hidden = !R.length; if (!R.length) return; const X = [...puntos(P.p), Q.D];
   $('puestos').innerHTML = puestos(C.ac, R).map((q, i) => `<div><span>${i === X.length - 1 ? 'Meta' : Q.v ? 'Valla ' + (i + 1) : X[i] + ' m'}</span><b>${ord(q.pu)}</b><small>${Math.abs(q.dif) < .005 ? 'a la par' : q.dif > 0 ? 'a ' + n(q.dif, 2) + ' s' : n(-q.dif, 2) + ' s delante'}</small></div>`).join('');
   $('llegada').innerHTML = filas();
 }
-const filas = () => llegada(C, R, P.calle).map((r, i) => `<li${r.yo ? ' class="yo"' : ''}><b>${i + 1}</b><span>${punto(r.yo ? G.color : colorRival(r.c, G.color))}${corredor(r)}</span><span>${fT(r.T)}</span></li>`).join('');
+const filas = () => llegada(C, R, P.calle).map((r, i) => `<li${r.yo ? ' class="yo"' : ''}><b>${i + 1}</b><span>${punto(r.yo ? EQUIPOS[G.eq].cam : colorRival(r.c, G.eq))}${corredor(r)}</span><span>${fT(r.T)}</span></li>`).join('');
 $('rivales').onchange = e => { const { i, c } = e.target.dataset, rl = P.rl.map(r => ({ ...r })), r = rl[+i]; if (!r) return; let v = e.target.value.trim();
   if (c === 'si') v = e.target.checked ? 1 : 0; if (c === 'm') { v = leeT(v); const o = PRUEBAS[P.p].obj[P.sx]; if (!(v > o * .8 && v < o * 2)) { e.target.value = fT(r.m); $('malaRiv').hidden = false; $('malaRiv').textContent = `No parece una marca de ${P.p}. Escríbela como ${fT(o)}.`; return; } }
   r[c] = v; cambia({ rl }); };
@@ -120,10 +125,22 @@ $('claves').onclick = e => { const g = e.target.closest('[data-g]'); if (g) { co
 function pintaResp() { $('resp').innerHTML = Voz.RESP.map(([k, t], i) => { const h = S.hayGrabacion(k); return `<div class="it"><span><b>${t}</b><br><span class="nota">${h ? 'Con tu respiración' : 'Sonido de la app'}</span></span><button class="sec" data-r="${i}">${h ? 'Cambiar' : 'Grabar'}</button>${h ? `<button class="sec" data-b="${i}">Quitar</button>` : '<span></span>'}</div>`; }).join(''); }
 $('resp').onclick = async e => { const { r, b } = e.target.dataset; if (r != null) { const [k, t, x, m] = Voz.RESP[+r]; graba(k, 'Tu respiración: ' + t.toLowerCase(), x, m, pintaResp); } if (b != null) { await Voz.borra(Voz.RESP[+b][0]); S.calla(); pintaResp(); } };
 
+// ---------- quién corre ----------
+const FIGS = [['dibujo', 'Dibujo'], ['real', 'Realista']], DES = [['fPelo', 'pelo'], ['fCara', 'cara'], ['fNariz', 'nariz'], ['fBarba', 'barba'], ['fExtra', 'extra']], MUE = [['fPiel', 'piel', 'nPiel'], ['fColor', 'color', 'nColor'], ['fOjos', 'ojos', 'nOjos']];
+function pintaQuien() {
+  const Y = figura(FG()), op = (L, v) => L.map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${t}</option>`).join(''), E = Object.entries(EQUIPOS).map(([k, e]) => [k, e.n, e.liso]), dib = G.fig !== 'real';
+  chips('cFig', FIGS, G.fig, k => { G.fig = k; guardaG(); if (sim) sim.fig = k; monta(); pintaQuien(); }); chips('cVista', [[0, 'Cuerpo entero'], [1, 'Cara']], deCerca ? 1 : 0, k => { deCerca = !!+k; pintaQuien(); });
+  $('fEq').innerHTML = `<optgroup label="Selecciones">${op(E.filter(e => !e[2]), G.eq)}</optgroup><optgroup label="De un color">${op(E.filter(e => e[2]), G.eq)}</optgroup>`; for (const [id, k] of DES) $(id).innerHTML = op(Object.entries(RASGOS[k]), Y[k]);
+  for (const [id, k, no] of MUE) { $(id).innerHTML = Object.entries(RASGOS[k]).map(([v, [t, c]]) => `<button type="button" data-k="${v}" style="background:${c}" aria-label="${t}" aria-pressed="${v === Y[k]}"></button>`).join(''); $(no).textContent = RASGOS[k][Y[k]][0]; }
+  $('soloDib').hidden = !dib; $('notaReal').hidden = dib; $('lBarba').hidden = P.sx === 'M'; requestAnimationFrame(() => sim?.retrato($('retrato'), deCerca));
+}
+function ponRasgo(k, v) { G['fg' + P.sx] = { ...FG(), [k]: v }; if (['ojos', 'cara', 'nariz', 'barba'].includes(k)) deCerca = true; guardaG(); monta(); pintaQuien(); }
+for (const [id, k] of DES) $(id).onchange = e => ponRasgo(k, e.target.value);
+for (const [id, k] of MUE) $(id).onclick = e => { const v = e.target.dataset.k; if (v) { ponRasgo(k, v); $(id).querySelector(`[data-k=${v}]`)?.focus({ preventScroll: true }); } };
+$('fEq').onchange = e => { G.eq = e.target.value; guardaG(); monta(); pintaQuien(); pintaRivales(); };
+$('azar').onclick = () => { const f = Object.fromEntries(Object.entries(RASGOS).map(([k, L]) => { const c = Object.keys(L); return [k, c[Math.floor(Math.random() * c.length)]]; })); G['fg' + P.sx] = { ...f, cuerpo: P.sx === 'M' ? 'm' : 'h', barba: P.sx === 'M' ? 'no' : f.barba }; guardaG(); monta(); pintaQuien(); };
+
 function pintaGustos() {
-  for (const [id, k] of [['cColor', 'color'], ['cPiel', 'piel'], ['cPelo', 'pelo']]) { $(id).innerHTML = COL[k].map((c, i) => `<button type="button" data-k="${c}" style="background:${c}" aria-label="${NOMC[k][i]}" aria-pressed="${c === G[k]}"></button>`).join(''); $(id).onclick = e => { const b = e.target.closest('button'); if (b) { G[k] = b.dataset.k; guardaG(); pintaGustos(); sim?.yo.viste(G); if (k === 'color') { monta(); pintaRivales(); } } }; }
-  chips('cFig', [['real', 'Cuerpo realista'], ['muneco', 'Muñeco sencillo']], G.fig, k => { G.fig = k; guardaG(); pintaGustos(); if (sim) { sim.fig = k; monta(); } });
-  chips('cColeta', [[1, 'Con coleta'], [0, 'Pelo corto']], G.coleta ? 1 : 0, k => { G.coleta = k === '1'; guardaG(); pintaGustos(); sim?.yo.viste(G); });
   chips('cMudo', [[0, 'Con sonido'], [1, 'Silencio total']], G.mudo ? 1 : 0, k => { G.mudo = +k; guardaG(); pintaGustos(); });
   chips('cFondo', [['viento', 'Viento'], ['publico', 'Público'], ['todo', 'Viento y público'], ['nada', 'Nada']], G.fondo, k => { G.fondo = k; guardaG(); pintaGustos(); });
   $('opSon').hidden = !!G.mudo; $('notaSon').textContent = G.mudo ? 'No suena nada: ni la salida, ni los pasos, ni la voz. La salida se ve en pantalla. Con los ojos cerrados no sabrás cuándo sales: para eso, pon el sonido.' : '';
