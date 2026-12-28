@@ -1,5 +1,5 @@
 {
-const VERSION = '0.4.3';
+const VERSION = '0.5.0';
 const $ = i => document.getElementById(i), ahora = () => performance.now(), espera = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const seg = (ms, d = 3) => (ms / 1000).toFixed(d).replace('.', ','); // coma decimal
@@ -13,7 +13,7 @@ const CLAVE = 'salida-y-crono-1';
 const nuevo = () => ({ atletas: [], act: '', res: [], ent: [], aj: {} });
 let D = nuevo();
 try { D = { ...D, ...JSON.parse(localStorage.getItem(CLAVE) || '{}') }; } catch (e) {}
-const A = D.aj = { antes: '10', puestos: '15', espera: 'normal', sonido: 'pistola', nula: '100', sens: 'media', altavoz: {}, retardo: {}, msens: 'media', dist: 30, juego: 'limpia', resp: 'tocar', reps: 5, tam: 20, modo: 'tocar', seg: 30, rv: 10, rm: 8, rvista: 'sitio', rlado: 'izq', rresp: 'tocar', rsens: 'media', rdesc: '3', rvoz: 'si', rn: 5, ...D.aj };
+const A = D.aj = { antes: '10', puestos: '15', espera: 'normal', sonido: 'pistola', nula: '100', sens: 'media', altavoz: {}, retardo: {}, msens: 'media', dist: 30, juego: 'limpia', resp: 'tocar', reps: 5, tam: 20, modo: 'tocar', seg: 30, rv: 10, rm: 8, rvista: 'sitio', rlado: 'izq', req: 'ESP', rresp: 'tocar', rsens: 'media', rdesc: '3', rvoz: 'si', rn: 5, ...D.aj };
 const alDia = () => D.ent.forEach(e => { if (e.j === 'luces' && e.r === 'tocar') e.r = '30'; }); if (A.juego === 'baja') A.juego = 'limpia'; alDia(); // antes de la 0.3 siempre duraba 30 s
 const guarda = () => { try { localStorage.setItem(CLAVE, JSON.stringify(D)); } catch (e) { avisa('Este navegador no deja guardar los datos.'); } };
 const atleta = id => (D.atletas.find(a => a.id === id) || {}).n || 'Sin nombre';
@@ -524,6 +524,7 @@ const RVISTA = { sitio: ['Desde tu sitio', 'Le ves venir de frente, como cuando 
 const RSENS = { alta: 2.5, media: 4, baja: 6.5 };
 const coma = (n, d) => n.toFixed(d).replace('.', ','), cmTxt = n => Math.round(Math.abs(n)) + ' cm';
 segm('rvista', Object.entries(RVISTA).map(([k, v]) => [k, v[0]]), A.rvista, v => { A.rvista = v; pintaRelevo(); });
+$('req').innerHTML = Object.entries(Corredor.EQUIPOS).map(([k, e]) => `<option value="${k}">${e.n}</option>`).join(''); if (!Corredor.EQUIPOS[A.req]) A.req = 'ESP'; $('req').value = A.req; $('req').onchange = e => { A.req = e.target.value; guarda(); pintaRelevo(); };
 segm('rlado', [['izq', 'Izquierda'], ['der', 'Derecha']], A.rlado, v => { A.rlado = v; pintaRelevo(); });
 segm('rresp', Object.entries(RRESP).map(([k, v]) => [k, v[0]]), A.rresp, v => { A.rresp = v; if ((v === 'mover' || v === 'otro') && +A.rdesc < 10) $('rdesc').value = A.rdesc = '10'; pintaJuegos(); });
 segm('rsens', [['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']], A.rsens, v => { A.rsens = v; arr.u = RSENS[v]; });
@@ -539,7 +540,7 @@ function pintaRelevo() {
   const v = +A.rv; $('rv').value = coma(v, v * 10 % 1 ? 2 : 1); $('rt').value = coma(10 / v, 2); $('rm').value = coma(+A.rm, 2);
   $('rkm').textContent = `${coma(v * 3.6, 1)} km/h. Cada 0,01 s de error son ${Math.round(v)} cm.`; $('rkm2').textContent = `De 3 a 30 m.${+A.rm > 15 ? ' A más de 15 m es muy difícil acertar: unos centímetros casi no se notan en la pantalla.' : ''}`; $('rvt').textContent = RVISTA[A.rvista][1]; $('rrt').textContent = RRESP[A.rresp][1];
   $('rotro').hidden = A.rresp !== 'otro'; $('rsensc').hidden = A.rresp !== 'otro' && A.rresp !== 'mover';
-  if ($('rprev').clientWidth) Relevo.escena(...lienzo($('rprev')), { vista: A.rvista, lado: A.rlado, marca: +A.rm, v, s: -3, hay: true });
+  if ($('rprev').clientWidth) Relevo.escena(...lienzo($('rprev')), { vista: A.rvista, lado: A.rlado, marca: +A.rm, v, s: -3, hay: true, eq: A.req }), Relevo.escena(...lienzo($('reqv')), { vista: 'sitio', lado: 'izq', marca: 3.4, v: 10, s: 0, hay: true, eq: A.req });
 }
 
 /* El móvil que enseña al compañero espera al del cuerpo */
@@ -589,7 +590,7 @@ async function corre4x100() {
   J.hidden = false; J.className = 'pista'; $('jcent').innerHTML = '<canvas id="rlienzo"></canvas><div id="rres"></div>'; $('jfin').hidden = true; $('jpie').textContent = ''; $('jprog').textContent = '';
   const cv = $('rlienzo'), dice = (a = '', b = '') => $('rres').innerHTML = a || b ? `<div class="num">${a}</div>${b}` : '';
   const cuadro = () => new Promise(f => requestAnimationFrame(f)).then(t => { if (v !== jv) throw 0; return t; });
-  const pinta = (s, hay) => Relevo.escena(...lienzo(cv), { vista, lado, marca, v: vel, s, hay });
+  const pinta = (s, hay) => Relevo.escena(...lienzo(cv), { vista, lado, marca, v: vel, s, hay, eq: A.req });
   const hasta = async (fn, quieta = true) => { let W = 0; while (!fn()) { await cuadro(); if (quieta && W !== cv.clientWidth + cv.clientHeight) { W = cv.clientWidth + cv.clientHeight; pinta(-99, false); } } };
   const pausa = async (ms, q) => { const f = ahora() + ms; await hasta(() => ahora() > f, q); };
   let dedo = false, resp = null; alTocar = (el, t) => { dedo = true; if (r === 'tocar') resp ??= t; }; alSoltar = t => { if (dedo && r === 'soltar') resp ??= t; dedo = false; };
@@ -620,7 +621,7 @@ async function corre4x100() {
       if (!x || x.ms > PASA) { reps.push({ mal: 'no sales' }); pinta(-99, false); dice('No has salido', 'El compañero ya ha pasado.'); txt = 'No has salido'; }
       else if (x.ms < -PASA) { reps.push({ mal: 'antes' }); pinta(-99, false); dice('Muy pronto', `Le faltaban ${coma(-x.cm / 100, 1)} m para la marca.`); txt = 'Muy pronto'; }
       else {
-        const cm = Math.round(x.cm); reps.push({ ms: x.ms, cm: x.cm }); Relevo.foto(...lienzo(cv), { marca, v: vel, s: x.cm / 100, lado });
+        const cm = Math.round(x.cm); reps.push({ ms: x.ms, cm: x.cm }); Relevo.foto(...lienzo(cv), { marca, v: vel, s: x.cm / 100, lado, eq: A.req });
         dice(cm === 0 ? 'Clavada' : cmTxt(cm), cm === 0 ? 'Justo en la marca.' : cm > 0 ? `Tarde ${seg(x.ms)} s. El compañero se ha metido ${cmTxt(cm)}.` : `Pronto ${seg(-x.ms)} s. Le faltaban ${cmTxt(cm)} para la marca.`);
         txt = cm === 0 ? 'Clavada' : `${cm > 0 ? 'Tarde' : 'Pronto'}, ${Math.abs(cm)} centímetros`;
       }
