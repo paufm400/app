@@ -1,5 +1,5 @@
 {
-const VERSION = '0.8.0';
+const VERSION = '0.9.0';
 const $ = i => document.getElementById(i), ahora = () => performance.now(), espera = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const seg = (ms, d = 3) => (ms / 1000).toFixed(d).replace('.', ','); // coma decimal
@@ -674,7 +674,7 @@ async function corre4x100() {
 function fin4x100(r, vel, marca, reps) {
   const b = reps.filter(x => x.ms != null), ms = b.map(x => x.ms), cm = b.map(x => x.cm), sg = n => n > 0 ? 'Tarde' : 'Pronto';
   $('jfin').hidden = false; $('jft').textContent = `Salida del 4×100 · ${coma(vel, vel * 10 % 1 ? 2 : 1)}\u00a0m/s`; $('gjuego').style.display = '';
-  if (b.length) { D.ent.push({ id: nid(), a: D.act, f: Date.now(), j: 'relevo', r, ts: ms.map(Math.round), nulas: reps.length - b.length, pts: Math.round(medAbs(cm)), v: vel, m: marca }); guarda(); }
+  if (b.length) { D.ent.push({ id: nid(), a: D.act, f: Date.now(), j: 'relevo', r, ts: ms.map(Math.round), nulas: reps.length - b.length, pts: Math.round(medAbs(cm)), v: vel, m: marca, ...(corr() ? { c: corr().id, cn: corr().n } : {}) }); guarda(); } // c: quién traía el testigo; cn: su nombre, por si luego se borra
   const mc = Nucleo.media(cm), disp = Nucleo.desv(cm);
   $('jfn').innerHTML = (b.length ? [['Error medio', cmTxt(medAbs(cm))], ['En tiempo', seg(medAbs(ms)) + ' s'], ['Tendencia', Math.abs(mc) < 5 ? 'Centrado' : sg(mc) + ' ' + cmTxt(mc)], ['Regularidad', '± ' + cmTxt(disp)]] : []).concat([['Sin medir', reps.length - b.length]]).map(([a, c]) => `<div><small>${a}</small><b class="num" style="font-size:34px">${c}</b></div>`).join('');
   barrasSigno('gjuego', reps.map((x, i) => ({ x: i + 1, y: x.cm, mal: x.mal })));
@@ -690,7 +690,20 @@ function barrasSigno(id, pts) { // cero en medio: tarde arriba, pronto abajo
 /* ---------- Marcas ---------- */
 const dia = f => { const d = new Date(f); return d.getDate() + '/' + (d.getMonth() + 1); };
 $('mjuego').innerHTML = ['rea', 'con', 'rel'].map(ap => `<optgroup label="${APART[ap]}">` + JUEGOS.filter(j => apart(j.id) === ap).flatMap(j => j.c === 'relevo' ? Object.entries(RRESP).map(([k, v]) => `<option value="relevo|${k}">4×100, error medio · ${v[0].toLowerCase()}</option>`) : j.c === 'orden' ? [10, 20, 30].map(n => `<option value="${j.id}|${n}">${j.n} · ${n}</option>`) : j.c ? Object.keys(MODO).flatMap(m => [10, 20, 30].map(n => `<option value="${j.id}|${m}${n}">Stroop · ${MODO[m][0].toLowerCase()} · ${n}</option>`)) : j.id === 'luces' ? [10, 20, 30, 40, 50, 60].map(n => `<option value="luces|${n}">Caza luces · ${n === 60 ? '1 min' : n + ' s'}</option>`) : Object.entries(RESP).map(([k, v]) => `<option value="${j.id}|${k}">${j.n} · ${v[0].toLowerCase()}</option>`)).join('') + '</optgroup>').join(''); $('mjuego').onchange = pintaEnt;
-function pintaEnt() { const [j, r] = $('mjuego').value.split('|'); linea('gent', D.ent.filter(e => e.a === D.act && e.j === j && e.r === r).map(e => ({ x: dia(e.f), y: deConc(j) === 'orden' ? e.pts : j === 'relevo' ? medAbs(e.ts) : Nucleo.media(e.ts) })), deConc(j) === 'orden' ? v => seg(v, 1) : seg, 'Todavía no hay series de este juego.'); }
+let mCorr = null; // corredor elegido en Marcas: null, todos; '', sin nombre
+function porCorredor(es) { // junta las series del relevo por quién traía el testigo, de menor a mayor error
+  const g = new Map(); for (const e of es) { const k = e.c || ''; if (!g.has(k)) g.set(k, []); g.get(k).push(e); }
+  const cuenta = (id, L) => { const c = D.corr.find(x => x.id === id), ult = L[L.length - 1], ms = L.flatMap(e => e.ts), cm = L.flatMap(e => e.ts.map(t => t * e.v / 10)); return { id, n: id == null ? 'Todos' : !id ? 'Sin nombre' : c ? c.n : `${ult.cn || 'Corredor'} (borrado)`, sal: cm.length, err: medAbs(cm), ms: medAbs(ms), ten: Nucleo.media(cm) }; };
+  const F = [...g].map(([id, L]) => cuenta(id, L)).sort((a, b) => a.err - b.err); return F.length > 1 ? [cuenta(null, es), ...F] : F;
+}
+function pintaEnt() {
+  const [j, r] = $('mjuego').value.split('|'); let es = D.ent.filter(e => e.a === D.act && e.j === j && e.r === r); const F = j === 'relevo' && es.length ? porCorredor(es) : [];
+  if (!F.some(f => f.id === mCorr)) mCorr = F.length ? F[0].id : null;
+  $('mrel').hidden = !F.length; $('mrlis').innerHTML = F.map(f => `<button data-mc="${f.id == null ? '*' : esc(f.id)}" aria-pressed="${f.id === mCorr}"><span><b>${esc(f.n)}</b><small>${f.sal} ${f.sal === 1 ? 'salida' : 'salidas'}${f.sal < 10 ? ' · aún pocas' : ''}</small></span><span><b class="num">${cmTxt(f.err)}</b><small>${seg(f.ms)} s</small></span><span><b class="num">${Math.abs(f.ten) < 5 ? 'Centrado' : cmTxt(f.ten)}</b><small>${Math.abs(f.ten) < 5 ? 'menos de 5 cm' : f.ten > 0 ? 'tarde' : 'pronto'}</small></span></button>`).join('');
+  if (F.length) { $('mrgt').textContent = `Error medio de cada serie, en segundos: ${F.find(f => f.id === mCorr).n}`; if (mCorr != null) es = es.filter(e => (e.c || '') === mCorr); }
+  linea('gent', es.map(e => ({ x: dia(e.f), y: deConc(j) === 'orden' ? e.pts : j === 'relevo' ? medAbs(e.ts) : Nucleo.media(e.ts) })), deConc(j) === 'orden' ? v => seg(v, 1) : seg, 'Todavía no hay series de este juego.');
+}
+$('mrlis').onclick = e => { const b = e.target.closest('[data-mc]'); if (!b) return; const k = b.dataset.mc; mCorr = k === '*' ? null : k; pintaEnt(); $('mrlis').querySelector(`[data-mc="${k}"]`)?.focus({ preventScroll: true }); };
 function pintaMarcas() {
   const R = D.res.filter(r => r.a === D.act), b = R.filter(r => r.tipo === 'ok');
   const dat = b.length ? [['Mejor', seg(Math.min(...b.map(r => r.reac)))], ['Media de las 5 últimas', seg(Nucleo.media(b.slice(-5).map(r => r.reac)))], ['Nulas', `${R.filter(r => r.tipo === 'nula' || r.tipo === 'antes').length} de ${R.length}`]] : [];
@@ -717,10 +730,11 @@ $('copia').onclick = () => baja(`salida-y-crono-${hoy()}.json`, JSON.stringify(D
 $('trae').onclick = () => $('farch').click();
 $('farch').onchange = async e => {
   try {
-    const x = JSON.parse(await e.target.files[0].text()); if (!Array.isArray(x.res) || !Array.isArray(x.atletas)) throw 0; const n = v => typeof v === 'number' && isFinite(v);
+    const x = JSON.parse(await e.target.files[0].text()); if (!Array.isArray(x.res) || !Array.isArray(x.atletas)) throw 0; const n = v => typeof v === 'number' && isFinite(v), idOk = v => typeof v === 'string' && /^[a-z0-9]+$/i.test(v);
     const pon = (k, ok) => (x[k] || []).filter(ok).forEach(o => { if (!D[k].some(p => p.id === o.id)) D[k].push(o); D[k].sort((a, b) => (a.f || 0) - (b.f || 0)); });
-    pon('atletas', o => o.id && typeof o.n === 'string'); pon('res', o => o.id && n(o.f) && (o.reac == null || n(o.reac)) && Object.values(o.t || {}).every(n) && Object.keys(o.t || {}).every(d => DIST.includes(+d))); pon('ent', o => o.id && n(o.f) && n(o.pts ?? 0) && Array.isArray(o.ts) && o.ts.length && o.ts.every(n));
-    alDia(); guarda(); pintaAtletas(); pintaMarcas(); avisa('Copia recuperada.');
+    pon('atletas', o => o.id && typeof o.n === 'string'); pon('res', o => o.id && n(o.f) && (o.reac == null || n(o.reac)) && Object.values(o.t || {}).every(n) && Object.keys(o.t || {}).every(d => DIST.includes(+d))); pon('ent', o => o.id && n(o.f) && n(o.pts ?? 0) && Array.isArray(o.ts) && o.ts.length && o.ts.every(n) && (o.j !== 'relevo' || n(o.v)) && (o.c == null || idOk(o.c)));
+    pon('corr', o => idOk(o.id) && typeof o.n === 'string' && o.n.trim() && Corredor.EQUIPOS[o.eq] && (o.v == null || n(o.v)) && (o.m == null || n(o.m))); D.corr.forEach(c => { c.fig = Corredor.figura(c.fig); });
+    alDia(); guarda(); pintaAtletas(); pintaCorr(); pintaMarcas(); avisa('Copia recuperada.');
   } catch (z) { avisa('Ese archivo no es una copia de esta app.'); } e.target.value = '';
 };
 
