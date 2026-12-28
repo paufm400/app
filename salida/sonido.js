@@ -1,9 +1,10 @@
 // Sonidos hechos en el momento (sin archivos) y voz. dispara() dice a qué hora suena de verdad.
 const Sonido = (() => {
-  let ctx, bufs = {}, voz = null, mudo = null, vozLista = false, ultimo = null;
-  // iPhone en silencio: la web solo suena si la página cuenta como «reproducción». Un audio vacío en bucle lo asegura también en iOS antiguos.
+  let ctx, bufs = {}, voz = null, mudo = null, vozLista = false, ultimo = null, fondo = null, tFondo; const vivas = new Set();
+  // iPhone en silencio: la web solo suena si la página cuenta como «reproducción». En iOS antiguos hace falta además un audio vacío en bucle; en los nuevos no, y puede cortar el resto.
   function canal() {
     try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
+    if (navigator.audioSession || !/iPhone|iPad|iPod/.test(navigator.userAgent)) return;
     try {
       if (!mudo) {
         const n = 4000, u = new Uint8Array(44 + n).fill(128), d = new DataView(u.buffer), t = (o, s) => [...s].forEach((c, i) => u[o + i] = c.charCodeAt(0));
@@ -14,6 +15,11 @@ const Sonido = (() => {
       if (mudo.paused) mudo.play().catch(() => {});
     } catch (e) {}
   }
+  // El altavoz del móvil se duerme en silencio y al despertar se come sonidos cortos. Un soplo que no se oye lo mantiene despierto.
+  function despierto() {
+    if (!fondo || fondo.context !== ctx) { fondo = ctx.createBufferSource(); fondo.buffer = bufs.fondo; fondo.loop = true; fondo.connect(ctx.destination); fondo.start(); }
+    clearTimeout(tFondo); tFondo = setTimeout(() => { if (fondo) { try { fondo.stop(); } catch (e) {} fondo = null; } }, 60000);
+  }
   function abre() { // siempre desde un toque
     canal();
     if (!ctx) {
@@ -22,13 +28,16 @@ const Sonido = (() => {
       const r = () => Math.random() * 2 - 1;
       bufs.pistola = hace(.35, t => 1.6 * r() * Math.exp(-t * 28) + .9 * Math.sin(2 * Math.PI * 170 * t) * Math.exp(-t * 22));
       bufs.pitido = hace(.25, t => .9 * Math.sign(Math.sin(2 * Math.PI * 1000 * t)) * (t > .22 ? (.25 - t) / .03 : 1));
-      bufs.palmada = hace(.12, t => 1.3 * r() * Math.exp(-t * 70));
+      // Para los juegos: más largo y con más cuerpo que «pistola», para que se oiga aunque el altavoz se coma el principio
+      bufs.tiro = hace(.6, t => 1.8 * r() * Math.exp(-t * 20) + .7 * r() * Math.exp(-t * 7) + .7 * Math.sin(2 * Math.PI * 900 * t) * Math.exp(-t * 18));
+      bufs.palmada = hace(.3, t => 1.7 * r() * Math.exp(-t * 20) + .6 * Math.sin(2 * Math.PI * 1300 * t) * Math.exp(-t * 24));
+      bufs.fondo = hace(2, () => .0012 * r());
       bufs.silbato = hace(.4, t => .8 * Math.sin(2 * Math.PI * (2300 * t + 6 * Math.sin(2 * Math.PI * 28 * t) / 28)) * Math.min(1, t * 60) * (t > .35 ? (.4 - t) / .05 : 1));
       bufs.bocina = hace(.4, t => .7 * Math.sign(Math.sin(2 * Math.PI * 330 * t)) * (t > .36 ? (.4 - t) / .04 : 1));
       bufs.listos = hace(.16, t => .5 * Math.sin(2 * Math.PI * 620 * t) * Math.min(1, t * 100, (.16 - t) * 25));
     }
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
-    return ctx;
+    despierto(); return ctx;
   }
   // La voz del iPhone puede dejar el sonido parado («interrupted») o con el reloj congelado: se comprueba que avanza
   async function asegura(ms = 1500) {
@@ -49,8 +58,9 @@ const Sonido = (() => {
   }
   function suena(n = 'pistola', en = .06, vol = 1) {
     abre(); const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = vol; s.buffer = bufs[n]; s.connect(g).connect(ctx.destination);
-    const c = ctx.currentTime + en; s.start(c); const h = horaDe(c); ultimo = { ctx, c, h }; return h;
+    const c = ctx.currentTime + en; vivas.add(s); s.onended = () => vivas.delete(s); s.start(c); const h = horaDe(c); ultimo = { ctx, c, h }; return h;
   }
+  const datos = () => ctx ? `${ctx.state} · ${ctx.sampleRate} Hz · ${Math.round((ctx.outputLatency || ctx.baseLatency || 0) * 1000)} ms · ${navigator.audioSession ? navigator.audioSession.type + ' ' + (navigator.audioSession.state || '') : 'sin sesión'}` : 'sin abrir';
   const doble = () => { suena('pistola', .02); suena('pistola', .42); }; // salida nula
   function habla(txt, tope = 2200) {
     return new Promise(ok => {
@@ -64,5 +74,5 @@ const Sonido = (() => {
     });
   }
   const calla = () => { try { speechSynthesis.cancel(); } catch (e) {} };
-  return { abre, asegura, reabre, corre, haSonado, preparaVoz, suena, doble, habla, calla };
+  return { abre, asegura, reabre, corre, haSonado, preparaVoz, datos, suena, doble, habla, calla };
 })();

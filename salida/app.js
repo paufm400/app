@@ -1,5 +1,5 @@
 {
-const VERSION = '0.4.1';
+const VERSION = '0.4.2';
 const $ = i => document.getElementById(i), ahora = () => performance.now(), espera = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const seg = (ms, d = 3) => (ms / 1000).toFixed(d).replace('.', ','); // coma decimal
@@ -407,6 +407,7 @@ $('jugar').onclick = async () => {
     return;
   }
   try {
+    const tec = () => `v${VERSION} · ${Sonido.datos()}`; // para saber qué pasa si alguien manda una captura
     const conSonido = async () => { // no se sigue hasta que el sonido funcione de verdad
       while (oye) {
         const va = await Sonido.asegura(); if (v !== jv) throw 0; if (va) return;
@@ -414,7 +415,7 @@ $('jugar').onclick = async () => {
       }
     };
     await conSonido(); centro('Atento', j === 'luces' ? 'Toca la luz amarilla' : j === 'luz' ? 'Responde cuando la pantalla cambie de color' : RESP[r][1]); await sigue(oye ? 1500 : 1800);
-    if (oye) { centro('Así suena', '¿No oyes el disparo? Quita el modo silencio y sube el volumen.'); await sigue(300); Sonido.suena('pistola'); await sigue(2300); }
+    if (oye) { centro('Así suena', '¿No oyes el disparo? Quita el modo silencio y sube el volumen.'); await sigue(300); Sonido.suena('tiro'); await sigue(2300); }
     if (j === 'luces') {
       $('jcent').style.display = 'block'; $('jcent').innerHTML = '<div id="luces">' + '<i></i>'.repeat(9) + '</div>'; const is = [...$('luces').children]; let k = -1; toqueMal = 0; const ini = ahora(), fin = ini + dur * 1000;
       while (ahora() < fin) {
@@ -426,7 +427,7 @@ $('jugar').onclick = async () => {
     } else {
       let lista = Array(+A.reps).fill(1); if (j === 'pistola') { lista = [...lista, ...Array(Math.ceil(A.reps / 2)).fill(0)].sort(() => Math.random() - .5); }
       for (let i = 0; i < lista.length; i++) {
-        $('jprog').textContent = `${i + 1} de ${lista.length}`; await conSonido(); J.className = '';
+        $('jprog').textContent = `${i + 1} de ${lista.length}`; $('jpie').textContent = ''; await conSonido(); J.className = '';
         if (r === 'soltar' && !abajo) { centro('Apoya', 'Pon el dedo y no lo levantes'); await hasta(() => abajo); }
         let b = null; if (r === 'mover') { centro('Quieto', ''); await hasta(() => { const w = ult(450); if (w.length < 8) return false; const x = Nucleo.base(w); return x.ruido < .5 && (b = x); }); }
         J.className = 'toca'; tResp = null; centro('Listos'); if (oye) Sonido.suena('listos');
@@ -435,15 +436,15 @@ $('jugar').onclick = async () => {
         let txt, mal = '';
         if (pronto) mal = 'Antes'; else {
           let t0; if (j === 'luz') { t0 = await new Promise(f => requestAnimationFrame(f)) + 16; J.className = 'ya'; centro('¡Ya!'); }
-          else { const son = !lista[i] ? ['palmada', 'silbato', 'bocina'][Math.floor(Math.random() * 3)] : j === 'varias' ? ['pistola', 'pitido', 'palmada', 'silbato', 'bocina'][Math.floor(Math.random() * 5)] : 'pistola'; t0 = Sonido.suena(son, .03); }
+          else { const son = !lista[i] ? ['palmada', 'silbato', 'bocina'][Math.floor(Math.random() * 3)] : j === 'varias' ? ['tiro', 'pitido', 'palmada', 'silbato', 'bocina'][Math.floor(Math.random() * 5)] : 'tiro'; t0 = Sonido.suena(son, .03); }
           let t = null;
           if (r === 'mover') { await sigue(1100); const x = Nucleo.detectaSalida(mov, t0, { umbral: 2.5, altavoz: .8, max: 1000 }); t = x.reaccion ?? null; }
           else { const f = ahora() + 1200; while (tResp == null && ahora() < f) await sigue(8); t = tResp != null ? tResp - t0 : null; }
-          if (oye) { await sigue(Math.max(0, t0 + 220 - ahora())); if (!Sonido.haSonado()) { J.className = ''; centro('No ha sonado', 'Esta no cuenta. La repetimos.'); await sigue(1600); i--; continue; } }
+          if (oye) { await sigue(Math.max(0, t0 + 220 - ahora())); if (!Sonido.haSonado()) { J.className = ''; centro('No ha sonado', 'Esta no cuenta. La repetimos.'); $('jpie').textContent = tec(); await sigue(1600); i--; continue; } }
           if (!lista[i]) { if (t != null) mal = 'No era'; else txt = 'Bien'; }
           else if (t == null) mal = 'Tarde'; else if (t < 100) mal = 'Antes'; else { ts.push(t); txt = seg(t); reps.push({ y: t }); }
         }
-        if (mal) { nulas++; reps.push({ y: null, mal: mal === 'Antes' ? 'nula' : mal === 'Tarde' ? 'tarde' : 'no era' }); J.className = 'falla'; centro(mal, mal === 'Antes' ? 'Salida nula' : mal === 'No era' ? 'Solo vale la pistola' : oye ? 'No he visto respuesta. ¿Has oído el disparo?' : 'No he visto respuesta'); }
+        if (mal) { nulas++; reps.push({ y: null, mal: mal === 'Antes' ? 'nula' : mal === 'Tarde' ? 'tarde' : 'no era' }); if (oye && mal === 'Tarde') $('jpie').textContent = tec(); J.className = 'falla'; centro(mal, mal === 'Antes' ? 'Salida nula' : mal === 'No era' ? 'Solo vale la pistola' : oye ? 'No he visto respuesta. ¿Has oído el disparo?' : 'No he visto respuesta'); }
         else { J.className = 'ya'; centro(txt, txt === 'Bien' ? 'No era la pistola' : 'segundos'); }
         await sigue(1300);
       }
