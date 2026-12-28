@@ -14,16 +14,16 @@ const Relevo = (() => {
     return [1, 2, 3].map(k => { const ma = (b[k] - p[k]) / (b[0] - p[0]) * h, mb = (q[k] - a[k]) / (q[0] - a[0]) * h, t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * a[k] + (t3 - 2 * t2 + t) * ma + (3 * t2 - 2 * t3) * b[k] + (t3 - t2) * mb; });
   }
   // Articulaciones en [adelante, arriba, a su derecha], con el tronco en 0
-  function cuerpo(recorrido, v) {
-    const S = zancada(v), fase = x => ((x % 1) + 1) % 1, fD = fase(recorrido / S), giro = .2 * Math.cos(2 * Math.PI * (fD + .5 - .84)), o = { S, giro }; // giro: hombros, al revés que la cadera
+  function cuerpo(recorrido, v, hombro = .18) {
+    const S = zancada(v), fase = x => ((x % 1) + 1) % 1, fD = fase(recorrido / S), giro = .2 * Math.cos(2 * Math.PI * (fD + .5 - .84)), o = { S, giro, f: fD }; // giro: hombros, al revés que la cadera
     const cad = .9 + .02 * Math.cos(4 * Math.PI * fD + 1), inc = .1, tr = .46, L = .455; o.inc = inc; o.cadera = [0, cad, 0];
     for (const [n, f, l] of [['D', fD, 1], ['I', fase(fD + .5), -1]]) {
       const [ax, ay, pie] = tobillo(f, S), hx = 0, hy = cad, dx = ax - hx, dy = ay - hy, d = Math.min(Math.hypot(dx, dy), 2 * L - .004), g = Math.atan2(dy, dx), k = Math.acos(d / 2 / L);
       const kx = hx + L * Math.cos(g + k), ky = hy + L * Math.sin(g + k), tx = hx + d * Math.cos(g), ty = hy + d * Math.sin(g);
       o['cad' + n] = [hx, hy, .1 * l]; o['rod' + n] = [kx, ky, .09 * l]; o['tob' + n] = [tx, ty, .07 * l]; o['pun' + n] = [tx + .2 * Math.cos(pie), ty - .05 - .2 * Math.sin(pie) * .8, .08 * l];
-      const th = .12 + .82 * Math.cos(2 * Math.PI * (f + .5 - .84)), fl = 1.6 + .25 * Math.cos(2 * Math.PI * (f + .5 - .84)), hbx = Math.sin(inc) * tr + .18 * l * Math.sin(giro), hby = cad + Math.cos(inc) * tr;
+      const th = .12 + .82 * Math.cos(2 * Math.PI * (f + .5 - .84)), fl = 1.6 + .25 * Math.cos(2 * Math.PI * (f + .5 - .84)), hbx = Math.sin(inc) * tr + hombro * l * Math.sin(giro), hby = cad + Math.cos(inc) * tr;
       const cx = hbx + .29 * Math.sin(th), cy = hby - .29 * Math.cos(th);
-      o['hom' + n] = [hbx, hby, .18 * l]; o['cod' + n] = [cx, cy, .235 * l]; o['man' + n] = [cx + .27 * Math.sin(th + fl), cy - .27 * Math.cos(th + fl), .15 * l];
+      o['hom' + n] = [hbx, hby, hombro * l]; o['cod' + n] = [cx, cy, (hombro + .055) * l]; o['man' + n] = [cx + .27 * Math.sin(th + fl), cy - .27 * Math.cos(th + fl), .15 * l];
     }
     o.cue = [Math.sin(inc) * (tr + .08), cad + Math.cos(inc) * (tr + .08), 0]; o.cab = [Math.sin(inc) * (tr + .1) + .035, cad + tr + .235, 0];
     return o;
@@ -38,11 +38,12 @@ const Relevo = (() => {
   function vista(o, W, H) {
     const l = o.lado === 'der' ? -1 : 1, M = o.marca;
     if (o.vista === 'foto') { const f = o.ppm * 200; return { x: 200, y: 0, z: M - o.centro, yaw: -Math.PI / 2, pitch: 0, f, cx: W > H ? .68 : .5, cy: .77 }; }
+    if (o.vista === 'cara') { const f = Math.min(1.9 * H, 2.6 * W), x = -.62, z = M - 1.35; return { x, y: 1.62, z, yaw: Math.atan2(-x, 1.35), pitch: 0, f, cy: .5 }; }
     if (o.vista === 'lado') { const f = Math.min(.555 * W, .95 * H), a = Math.atan(.34 * W / f); return { x: 3.3 * l, y: 1.5, z: M, yaw: Math.atan2(-l * Math.cos(a), Math.sin(a)), pitch: -.12, f, cy: .45 }; }
     // Sin zoom: la misma lente para cualquier marca, así lo que está más lejos se ve más lejos
     const x = -.5 * l; return { x, y: 1.55, z: 0, yaw: Math.atan2(-x, M), pitch: 0, f: Math.min(2.2 * W, 1.15 * H), cy: .36 };
   }
-  // Dibuja la escena. o: {vista, lado, marca, v, s, hay (si se ve el compañero), eq (selección)}
+  // Dibuja la escena. o: {vista, lado, marca, v, s, hay (si se ve el compañero), eq (selección), fig (rasgos)}
   function escena(g, W, H, o) {
     const C = camara(vista(o, W, H), W, H), CERCA = .25, foto = o.vista === 'foto';
     const poli = (ps, col) => {
@@ -62,12 +63,12 @@ const Relevo = (() => {
       suelo(cal(0) + .03, cal(1) - .03, a, z, '#ffd43a');
     }
     if (!o.hay) return;
-    const B = cuerpo(o.s, o.v), P = ([a, u, d]) => [d, u, lin - a], V = vista(o, W, H);
+    const B = cuerpo(o.s, o.v, o.fig && o.fig.cuerpo === 'm' ? .158 : .18), P = ([a, u, d]) => [d, u, lin - a], V = vista(o, W, H);
     if (Math.min(...Object.values(B).filter(Array.isArray).map(p => C.ojo(P(p))[2])) < CERCA) return;
     if (!foto) { // sombra justo debajo del tronco: señala el punto que cuenta
       const c = []; for (let i = 0; i < 24; i++) { const t = i / 24 * 2 * Math.PI; c.push([.3 * Math.cos(t), .002, lin + .2 * Math.sin(t)]); } poli(c, 'rgba(31,21,18,.45)');
     }
-    (typeof Corredor !== 'undefined' ? Corredor : require('./corredor.js')).dibuja(g, B, P, C, [lin - V.z, V.y, V.x], o.eq, foto || o.vista === 'lado');
+    (typeof Corredor !== 'undefined' ? Corredor : require('./corredor.js')).dibuja(g, B, P, C, [lin - V.z, V.y, V.x], o.eq, foto || o.vista === 'lado', o.fig);
   }
   // Foto del momento en que arrancaste: compañero, marca y distancia
   function foto(g, W, H, o) {
