@@ -1,5 +1,5 @@
 {
-const VERSION = '0.6.0';
+const VERSION = '0.7.0';
 const $ = i => document.getElementById(i), ahora = () => performance.now(), espera = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const seg = (ms, d = 3) => (ms / 1000).toFixed(d).replace('.', ','); // coma decimal
@@ -524,22 +524,46 @@ const RVISTA = { sitio: ['Desde tu sitio', 'Le ves venir de frente, como cuando 
 const RSENS = { alta: 2.5, media: 4, baja: 6.5 };
 const coma = (n, d) => n.toFixed(d).replace('.', ','), cmTxt = n => Math.round(Math.abs(n)) + ' cm';
 segm('rvista', Object.entries(RVISTA).map(([k, v]) => [k, v[0]]), A.rvista, v => { A.rvista = v; pintaRelevo(); });
-$('req').innerHTML = Object.entries(Corredor.EQUIPOS).map(([k, e]) => `<option value="${k}">${e.n}</option>`).join(''); if (!Corredor.EQUIPOS[A.req]) A.req = 'ESP'; $('req').value = A.req; $('req').onchange = e => { A.req = e.target.value; guarda(); pintaRelevo(); };
+$('req').innerHTML = Object.entries(Corredor.EQUIPOS).map(([k, e]) => `<option value="${k}">${e.n}</option>`).join(''); if (!Corredor.EQUIPOS[A.req]) A.req = 'ESP'; $('req').value = A.req; $('req').onchange = e => { A.req = e.target.value; sincCorr(); guarda(); pintaRelevo(); };
 /* Personalizar al compañero */
 let verCara = false;
-const comp = () => A.rfig.cuerpo === 'm' ? 'compañera' : 'compañero', elComp = () => (A.rfig.cuerpo === 'm' ? 'La ' : 'El ') + comp();
+// Corredores guardados: { id, n, fig, eq }. Lo que se cambia se guarda en el elegido (A.rc); sin elegido, es uno sin nombre.
+if (!Array.isArray(D.corr)) D.corr = [];
+const corr = () => D.corr.find(c => c.id === A.rc);
+const sincCorr = () => { const c = corr(); if (c) { c.fig = A.rfig; c.eq = A.req; } };
+const quien = () => corr() ? corr().n : 'tu ' + comp();
+const comp = () => A.rfig.cuerpo === 'm' ? 'compañera' : 'compañero', elComp = (el = 'El ', la = 'La ') => corr() ? corr().n : (A.rfig.cuerpo === 'm' ? la : el) + comp();
 function pintaFig() {
   const R = Corredor.RASGOS; A.rfig = Corredor.figura(A.rfig);
   segm('fvista', [['no', 'Cuerpo entero'], ['si', 'Cara']], verCara ? 'si' : 'no', v => { verCara = v === 'si'; pintaRelevo(); });
   segm('fcuerpo', Object.entries(R.cuerpo), A.rfig.cuerpo, v => ponFig('cuerpo', v));
   for (const k of ['piel', 'color', 'ojos']) { const d = $('f' + k); d.innerHTML = Object.entries(R[k]).map(([v, [n, c]]) => `<button data-f="${k}" data-x="${v}" aria-label="${n}" title="${n}" aria-pressed="${A.rfig[k] === v}" style="--c:${c}"></button>`).join(''); $('fn' + k).textContent = R[k][A.rfig[k]][0]; }
   for (const k of ['pelo', 'cara', 'nariz', 'barba', 'extra']) { const d = $('f' + k); d.innerHTML = Object.entries(R[k]).map(([v, n]) => `<option value="${v}">${n}</option>`).join(''); d.value = A.rfig[k]; d.onchange = () => ponFig(k, d.value); }
-  $('reqc').textContent = `Camiseta de tu ${comp()}`; $('fazar').textContent = 'Al azar';
+  $('reqc').textContent = `Camiseta de ${quien()}`; $('fazar').textContent = 'Al azar';
 }
-function ponFig(k, v) { A.rfig = { ...A.rfig, [k]: v }; if (['ojos', 'cara', 'nariz', 'barba'].includes(k)) verCara = true; if (k === 'cuerpo') verCara = false; guarda(); const f = document.activeElement, q = f && f.dataset && f.dataset.f ? `[data-f=${f.dataset.f}][data-x=${f.dataset.x}]` : null; pintaFig(); if (q) $('jrel').querySelector(q)?.focus({ preventScroll: true }); pintaRelevo(); }
+function ponFig(k, v) { A.rfig = { ...A.rfig, [k]: v }; if (['ojos', 'cara', 'nariz', 'barba'].includes(k)) verCara = true; if (k === 'cuerpo') verCara = false; sincCorr(); guarda(); const f = document.activeElement, q = f && f.dataset && f.dataset.f ? `[data-f=${f.dataset.f}][data-x=${f.dataset.x}]` : null; pintaFig(); if (q) $('jrel').querySelector(q)?.focus({ preventScroll: true }); pintaRelevo(); }
 $('jrel').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) ponFig(b.dataset.f, b.dataset.x); });
-$('fazar').onclick = () => { const f = {}; for (const [k, o] of Object.entries(Corredor.RASGOS)) { const c = Object.keys(o); f[k] = c[Math.floor(Math.random() * c.length)]; } if (f.cuerpo === 'm') f.barba = 'no'; A.rfig = f; guarda(); pintaFig(); pintaRelevo(); };
-pintaFig();
+$('fazar').onclick = () => { const f = {}; for (const [k, o] of Object.entries(Corredor.RASGOS)) { const c = Object.keys(o); f[k] = c[Math.floor(Math.random() * c.length)]; } if (f.cuerpo === 'm') f.barba = 'no'; A.rfig = f; A.rc = ''; guarda(); pintaFig(); pintaCorr(); pintaRelevo(); }; // no toca los guardados
+function pintaCorr() {
+  const c = corr(); if (!c) A.rc = ''; delete $('kborra').dataset.s; $('kborra').textContent = 'Borrar corredor';
+  $('klista').innerHTML = D.corr.map(x => `<button data-c="${esc(x.id)}" aria-pressed="${x.id === A.rc}"><canvas></canvas><span>${esc(x.n)}</span></button>`).join('') + (D.corr.length ? `<button data-c="" aria-pressed="${!c}"><b aria-hidden="true">+</b><span>${c ? 'Nuevo' : 'Sin guardar'}</span></button>` : '');
+  $('knada').hidden = !!D.corr.length; $('kact').hidden = !c; $('knomt').textContent = c ? 'Nombre' : 'Guárdalo con un nombre'; $('knom').value = c ? c.n : ''; $('kok').textContent = c ? 'Cambiar nombre' : 'Guardar';
+  if (c) $('kauto').textContent = `Los cambios se guardan solos en ${c.n}.`; dibujaCorr();
+}
+function dibujaCorr() { for (const b of $('klista').querySelectorAll('button')) { const x = D.corr.find(c => c.id === b.dataset.c), k = b.querySelector('canvas'); if (x && k.clientWidth) Relevo.escena(...lienzo(k), { vista: 'cara', lado: 'izq', marca: 3.4, v: 10, s: 0, hay: true, eq: x.eq, fig: x.fig }); } }
+$('klista').onclick = e => {
+  const b = e.target.closest('[data-c]'); if (!b) return; A.rc = b.dataset.c; const c = corr();
+  if (c) { A.rfig = Corredor.figura(c.fig); A.req = Corredor.EQUIPOS[c.eq] ? c.eq : 'ESP'; $('req').value = A.req; }
+  guarda(); pintaFig(); pintaCorr(); pintaRelevo(); $('klista').querySelector(`[data-c="${A.rc}"]`)?.focus({ preventScroll: true }); if (!c) $('fig').scrollIntoView();
+};
+$('kform').onsubmit = e => {
+  e.preventDefault(); const n = $('knom').value.trim().replace(/\s+/g, ' '); if (!n) return avisa('Escribe un nombre.');
+  if (D.corr.some(x => x.id !== A.rc && x.n.toLocaleLowerCase('es') === n.toLocaleLowerCase('es'))) return avisa(`Ya hay un corredor que se llama ${n}.`);
+  const c = corr(); if (c) c.n = n; else { A.rc = nid(); D.corr.push({ id: A.rc, n, fig: A.rfig, eq: A.req }); }
+  guarda(); $('knom').blur(); pintaFig(); pintaCorr(); pintaRelevo(); avisa(c ? 'Nombre cambiado.' : `${n} ya está guardado.`);
+};
+$('kborra').onclick = e => dosToques(e.currentTarget, () => { D.corr = D.corr.filter(x => x.id !== A.rc); A.rc = ''; guarda(); pintaFig(); pintaCorr(); pintaRelevo(); });
+pintaFig(); pintaCorr();
 segm('rlado', [['izq', 'Izquierda'], ['der', 'Derecha']], A.rlado, v => { A.rlado = v; pintaRelevo(); });
 segm('rresp', Object.entries(RRESP).map(([k, v]) => [k, v[0]]), A.rresp, v => { A.rresp = v; if ((v === 'mover' || v === 'otro') && +A.rdesc < 10) $('rdesc').value = A.rdesc = '10'; pintaJuegos(); });
 segm('rsens', [['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']], A.rsens, v => { A.rsens = v; arr.u = RSENS[v]; });
@@ -555,7 +579,7 @@ function pintaRelevo() {
   const v = +A.rv; $('rv').value = coma(v, v * 10 % 1 ? 2 : 1); $('rt').value = coma(10 / v, 2); $('rm').value = coma(+A.rm, 2);
   $('rkm').textContent = `${coma(v * 3.6, 1)} km/h. Cada 0,01 s de error son ${Math.round(v)} cm.`; $('rkm2').textContent = `De 3 a 30 m.${+A.rm > 15 ? ' A más de 15 m es muy difícil acertar: unos centímetros casi no se notan en la pantalla.' : ''}`; $('rvt').textContent = RVISTA[A.rvista][1]; $('rrt').textContent = RRESP[A.rresp][1];
   $('rotro').hidden = A.rresp !== 'otro'; $('rsensc').hidden = A.rresp !== 'otro' && A.rresp !== 'mover';
-  if ($('rprev').clientWidth) Relevo.escena(...lienzo($('rprev')), { vista: A.rvista, lado: A.rlado, marca: +A.rm, v, s: -3, hay: true, eq: A.req, fig: A.rfig }), Relevo.escena(...lienzo($('reqv')), { vista: verCara ? 'cara' : 'sitio', lado: 'izq', marca: 3.4, v: 10, s: 0, hay: true, eq: A.req, fig: A.rfig });
+  dibujaCorr(); if ($('rprev').clientWidth) Relevo.escena(...lienzo($('rprev')), { vista: A.rvista, lado: A.rlado, marca: +A.rm, v, s: -3, hay: true, eq: A.req, fig: A.rfig }), Relevo.escena(...lienzo($('reqv')), { vista: verCara ? 'cara' : 'sitio', lado: 'izq', marca: 3.4, v: 10, s: 0, hay: true, eq: A.req, fig: A.rfig });
 }
 
 /* El móvil que enseña al compañero espera al del cuerpo */
@@ -618,7 +642,7 @@ async function corre4x100() {
       $('jprog').textContent = `${i + 1} de ${N}`; $('jpie').textContent = ''; dice();
       if (r === 'soltar' && !dedo) { dice('Apoya', 'Pon el dedo y no lo levantes.'); await hasta(() => dedo); }
       if (r === 'mover') { dice('Quieto', 'En posición, mirando la pantalla.'); await hasta(() => { lee(); return arr.quieto(ahora(), 900); }); }
-      if (r === 'otro') { dice('En posición', `Quédate quieto y viene tu ${comp()}.`); let q = 0; await hasta(() => { if (!hayCuerpo()) { q = 0; $('jpie').textContent = 'Sin señal del móvil del cuerpo'; } else { $('jpie').textContent = ''; if (!cuerpo.q || !cuerpo.on) q = 0; else q ||= ahora(); } return q && ahora() - q > 1000; }); if (A.rvoz === 'si') Sonido.habla('Preparado', 900); }
+      if (r === 'otro') { dice('En posición', `Quédate quieto y viene ${esc(quien())}.`); let q = 0; await hasta(() => { if (!hayCuerpo()) { q = 0; $('jpie').textContent = 'Sin señal del móvil del cuerpo'; } else { $('jpie').textContent = ''; if (!cuerpo.q || !cuerpo.on) q = 0; else q ||= ahora(); } return q && ahora() - q > 1000; }); if (A.rvoz === 'si') Sonido.habla('Preparado', 900); }
       resp = null; movs = []; dice(); await pausa(azar(700, 2200)); if (r !== 'mover') resp = null; else { lee(); resp = null; } if (r === 'soltar' && !dedo) { i--; continue; }
       // Cada vez aparece a una distancia distinta: así no vale contar desde que se le ve
       let t0 = await cuadro(), ant = t0, per = 16.7, saltos = 0; const tc = t0 + azar(2600, 3900), ini = ahora(); const cola = r === 'mover' || r === 'otro' ? 700 : 0;
@@ -633,11 +657,11 @@ async function corre4x100() {
       const x = resp != null ? Relevo.mide(resp, tc, vel) : null; let txt;
       if (r === 'otro' && !x && !hayCuerpo()) { dice('Repetimos', 'Se ha perdido la señal del móvil del cuerpo.'); await pausa(2500); i--; continue; }
       if (saltos && repes < 5) { repes++; dice('Repetimos', 'La pantalla se ha trabado y esta no vale.'); await pausa(2000); i--; continue; }
-      if (!x || x.ms > PASA) { reps.push({ mal: 'no sales' }); pinta(-99, false); dice('No has salido', `${elComp()} ya ha pasado.`); txt = 'No has salido'; }
+      if (!x || x.ms > PASA) { reps.push({ mal: 'no sales' }); pinta(-99, false); dice('No has salido', `${esc(elComp())} ya ha pasado.`); txt = 'No has salido'; }
       else if (x.ms < -PASA) { reps.push({ mal: 'antes' }); pinta(-99, false); dice('Muy pronto', `Le faltaban ${coma(-x.cm / 100, 1)} m para la marca.`); txt = 'Muy pronto'; }
       else {
         const cm = Math.round(x.cm); reps.push({ ms: x.ms, cm: x.cm }); Relevo.foto(...lienzo(cv), { marca, v: vel, s: x.cm / 100, lado, eq: A.req, fig: A.rfig });
-        dice(cm === 0 ? 'Clavada' : cmTxt(cm), cm === 0 ? 'Justo en la marca.' : cm > 0 ? `Tarde ${seg(x.ms)} s. ${elComp()} se ha metido ${cmTxt(cm)}.` : `Pronto ${seg(-x.ms)} s. Le faltaban ${cmTxt(cm)} para la marca.`);
+        dice(cm === 0 ? 'Clavada' : cmTxt(cm), cm === 0 ? 'Justo en la marca.' : cm > 0 ? `Tarde ${seg(x.ms)} s. ${esc(elComp())} se ha metido ${cmTxt(cm)}.` : `Pronto ${seg(-x.ms)} s. Le faltaban ${cmTxt(cm)} para la marca.`);
         txt = cm === 0 ? 'Clavada' : `${cm > 0 ? 'Tarde' : 'Pronto'}, ${Math.abs(cm)} centímetros`;
       }
       if (A.rvoz === 'si') Sonido.habla(txt, 2500);
@@ -653,7 +677,7 @@ function fin4x100(r, vel, marca, reps) {
   const mc = Nucleo.media(cm), disp = Nucleo.desv(cm);
   $('jfn').innerHTML = (b.length ? [['Error medio', cmTxt(medAbs(cm))], ['En tiempo', seg(medAbs(ms)) + ' s'], ['Tendencia', Math.abs(mc) < 5 ? 'Centrado' : sg(mc) + ' ' + cmTxt(mc)], ['Regularidad', '± ' + cmTxt(disp)]] : []).concat([['Sin medir', reps.length - b.length]]).map(([a, c]) => `<div><small>${a}</small><b class="num" style="font-size:34px">${c}</b></div>`).join('');
   barrasSigno('gjuego', reps.map((x, i) => ({ x: i + 1, y: x.cm, mal: x.mal })));
-  $('jfx').textContent = `En centímetros. Hacia arriba, sales tarde y ${elComp().toLowerCase()} se ha metido; hacia abajo, sales pronto y le faltaba para llegar. ` + (b.length > 2 ? Math.abs(mc) > disp ? `Fallas casi siempre hacia el mismo lado: ${mc > 0 ? 'intenta salir un poco antes' : 'espera un poco más'}. ` : 'Tus fallos van a los dos lados: busca primero repetir igual. ' : '') + `La pantalla y el sensor pueden variar unos 0,02 s, que aquí son ${Math.round(vel * 2)} cm.`;
+  $('jfx').textContent = `En centímetros. Hacia arriba, sales tarde y ${elComp('el ', 'la ')} se ha metido; hacia abajo, sales pronto y le faltaba para llegar. ` + (b.length > 2 ? Math.abs(mc) > disp ? `Fallas casi siempre hacia el mismo lado: ${mc > 0 ? 'intenta salir un poco antes' : 'espera un poco más'}. ` : 'Tus fallos van a los dos lados: busca primero repetir igual. ' : '') + `La pantalla y el sensor pueden variar unos 0,02 s, que aquí son ${Math.round(vel * 2)} cm.`;
   pintaJuegos(); $('jfin').scrollIntoView({ block: 'start' });
 }
 function barrasSigno(id, pts) { // cero en medio: tarde arriba, pronto abajo
