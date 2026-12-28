@@ -4,8 +4,10 @@ import { PRUEBAS, REAC, carrera, lugar } from './carrera.js';
 import { campo, colorRival, liebre, sitios } from './rivales.js';
 import { creaMundo } from './mundo.js';
 import { Atleta, entre } from './atleta.js';
+import { Figura, cargaFigura, hayFigura } from './figura.js';
 const suave = u => (u = Math.max(0, Math.min(1, u)), u * u * (3 - 2 * u));
 const PIELES = ['#8a5636', '#f0c9a8', '#5a3825', '#d9a57c'], PELOS = ['#1b1512', '#5b3b22', '#1b1512', '#c79a55'];
+const ZAPAS = ['#f4f4f4', '#ff5a36', '#39d98a', '#ffe04a', '#e83e8c'];
 export const CAMARAS = [['detras', 'Desde atrás'], ['lado', 'De lado'], ['grada', 'Desde la grada'], ['dron', 'Desde arriba']];
 
 // la salida, en segundos desde «A sus puestos»: se acerca, pasa por delante de los tacos, baja las manos, mete los pies y espera. re: lo que tarda de más cada atleta
@@ -21,20 +23,22 @@ export function prepara(o, tacos, re = 0) {   // o: {s, seg (hasta «Listos» o 
 export class Simula {
   constructor(lienzo) {
     this.R = new T.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' }); this.R.shadowMap.enabled = true; this.R.shadowMap.type = T.PCFShadowMap; this.R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); this.R.setScissorTest(true); this.R.autoClear = true;
-    this.lib = {}; this.E = creaMundo(this.lib); this.cO = new T.PerspectiveCamera(72, 1, .07, 5000); this.cF = new T.PerspectiveCamera(42, 1, .3, 5000); this.mira = [0, 0]; this.riv = []; this.cam = 'detras';
+    this.lib = {}; this.E = creaMundo(this.lib); this.cO = new T.PerspectiveCamera(72, 1, .07, 5000); this.cF = new T.PerspectiveCamera(42, 1, .3, 5000); this.mira = [0, 0]; this.riv = []; this.cam = 'detras'; this.fig = 'real';
   }
+  // el cuerpo que toca: el realista si se quiere y ya está cargado; si no, el muñeco
+  cuerpo(o, fina) { return this.fig === 'real' && hayFigura(o.sx) ? new Figura(o, fina) : new Atleta(o); }
   // o: {p, sx, ac, pasos, pie, calle, est, liebre, rivales, nivel, rl, look}
   monta(o) {
-    this.o = o; const Q = PRUEBAS[o.p]; this.C = o.C || carrera(o); this.recta = !!Q.recta;
-    if (!this.yo || this.sx !== o.sx) { if (this.yo) this.quita(this.yo); this.yo = new Atleta({ ...o.look, sx: o.sx, coleta: 1 }); this.E.add(this.yo.g); this.sx = o.sx; } this.yo.viste(o.look);
+    this.o = o; if (this.fig === 'real' && !hayFigura(o.sx)) cargaFigura(o.sx).then(() => { if (this.o.sx === o.sx) this.monta(this.o); }).catch(() => { this.fig = 'muneco'; }); const Q = PRUEBAS[o.p], cu = o.sx + (this.fig === 'real' && hayFigura(o.sx)); this.C = o.C || carrera(o); this.recta = !!Q.recta;
+    if (!this.yo || this.cu !== cu) { if (this.yo) this.quita(this.yo); this.yo = this.cuerpo({ ...o.look, sx: o.sx, coleta: 1 }, true); this.E.add(this.yo.g); this.cu = cu; } this.yo.viste(o.look);
     this.riv.forEach(r => this.quita(r.a)); if (this.lie) this.quita(this.lie.a);
-    const F = o.campo || campo(o), nuevo = c => { const i = c - 1, a = new Atleta({ sx: o.sx, coleta: o.sx === 'M' && i % 3 !== 2, color: colorRival(c, o.look.color), piel: PIELES[i % 4], pelo: PELOS[(i * 3 + 1) % 4] }); this.E.add(a.g); return a; };
+    const F = o.campo || campo(o), nuevo = c => { const i = c - 1, a = this.cuerpo({ sx: o.sx, coleta: o.sx === 'M' && i % 3 !== 2, color: colorRival(c, o.look.color), piel: PIELES[i % 4], pelo: PELOS[(i * 3 + 1) % 4], zapas: ZAPAS[i % 5] }); this.E.add(a.g); return a; };
     this.riv = F.map(r => ({ a: nuevo(r.c), c: r.c, C: r.C })); this.sit = null; this.lie = null;
     if (o.p === '800 m') { if (o.est === 'liebre') { const c = [1, 2, 3, 4, 5, 6, 7, 8].find(q => q !== o.calle && !F.some(r => r.c === q)); this.lie = { a: nuevo(c), c, L: o.liebre || 500, z: o.sx === 'H' ? 2.1 : 1.9 }; }
       this.sit = sitios([this.C, ...this.riv.map(r => r.C)], [o.calle, ...this.riv.map(r => r.c)], this.lie); }
     this.lib.monta(o.p, o.sx, o.calle, !o.rivales, c => (c === o.calle ? o.pie : c % 2 ? 'D' : 'I') === 'D' ? -1 : 1); this.suY = null; this.cs = null;
   }
-  quita(a) { this.E.remove(a.g); a.g.traverse(q => { q.geometry?.dispose(); q.material?.dispose(); }); }
+  quita(a) { this.E.remove(a.g); a.tira(); a.g.traverse(q => { if (!q.geometry?.userData.comun) q.geometry?.dispose(); q.material?.dispose(); }); }
   // dónde está el atleta y cómo, a los t segundos (antes de 0: en los tacos o de pie)
   estado(t) { const [d, v] = this.C.en(Math.max(0, t)); return { t, d, v, fase: this.C.fase(t), valla: this.C.valla(t) }; }
   lado(t, i = 0) { return this.sit ? this.sit(i, t) : 0; }   // metros hacia fuera: 0 tú, 1… los rivales
@@ -53,7 +57,7 @@ export class Simula {
   }
   camaras(dt) {
     const S = this.S, o = this.o, Q = PRUEBAS[o.p], g = this.yo.g, e = this.yo.esc, up = new T.Vector3(0, 1, 0), ade = new T.Vector3(Math.cos(S.s[2]), 0, -Math.sin(S.s[2])), der = new T.Vector3(-ade.z, 0, ade.x);
-    g.updateMatrixWorld(true); const ojo = this.yo.cab.localToWorld(new T.Vector3(.1, .19, 0)), qui = S.t < REAC;
+    g.updateMatrixWorld(true); const ojo = this.yo.cab.localToWorld(new T.Vector3(...this.yo.ojo)), qui = S.t < REAC;
     // ojos: la cabeza sube y baja menos que el cuerpo
     const base = g.position, h = ojo.y; this.suY = this.suY == null || dt > .2 || dt <= 0 ? h : this.suY + (h - this.suY) * Math.min(1, dt * (S.valla ? 26 : 7)); const c = this.cO, f = ojo.clone().sub(base).dot(ade); c.position.copy(base).addScaledVector(ade, f - .03); c.position.y = this.suY * .55 + h * .45;
     const bal = S.v > .5 && !S.valla ? Math.sin(S.fase * Math.PI) * .014 : 0; c.position.addScaledVector(der, bal);
@@ -69,11 +73,11 @@ export class Simula {
     k.position.copy(pos); k.up.copy(up); k.lookAt(mi); k.fov = fov; if (this.cam !== 'grada') { k.rotateY(this.mira[0]); k.rotateX(this.mira[1]); }
   }
   // por los ojos se ven las manos al subir: se levantan un poco solo en esa vista
-  brazos(k) { if (this.S.t < REAC) return; for (const l of ['D', 'I']) { const b = this.yo.B[l]; b.h.rotation.z += k * (this.S.valla ? -.5 : .56); b.c.rotation.z -= k * (this.S.valla ? 0 : .42); } this.yo.tr.position.x -= k * .05; }
+  brazos(k) { if (this.S.t < REAC) return; for (const l of ['D', 'I']) { const b = this.yo.B[l]; b.h.rotation.z += k * (this.S.valla ? -.5 : .56); b.c.rotation.z -= k * (this.S.valla ? 0 : .42); } this.yo.tr.position.x -= k * .05; this.yo.medios(); }
   // L: [['ojos'|'fuera', x, y, ancho, alto (px, desde arriba)]]
   pinta(L, w, h, dt) {
     const r = this.R; if (this.w !== w || this.h !== h) { this.w = w; this.h = h; r.setSize(w, h, false); } this.camaras(dt); this.lib.reloj(Math.max(0, Math.min(this.S.t, this.C.T)).toFixed(1).replace('.', ','));
-    for (const [q, x, y, a, b] of L) { const c = q === 'ojos' ? this.cO : this.cF, f0 = c.fov; c.aspect = a / b; if (a < b) c.fov = Math.min(100, 2 * Math.atan(Math.tan(f0 * Math.PI / 360) * (q === 'ojos' ? Math.min(1.42, b / a) : Math.min(1.35, b / a))) * 180 / Math.PI); c.updateProjectionMatrix(); this.yo.cab.visible = q !== 'ojos'; if (q === 'ojos') this.brazos(1); r.setViewport(x, h - y - b, a, b); r.setScissor(x, h - y - b, a, b); r.render(this.E, c); if (q === 'ojos') this.brazos(-1); c.fov = f0; }
-    this.yo.cab.visible = true;
+    for (const [q, x, y, a, b] of L) { const c = q === 'ojos' ? this.cO : this.cF, f0 = c.fov; c.aspect = a / b; if (a < b) c.fov = Math.min(100, 2 * Math.atan(Math.tan(f0 * Math.PI / 360) * (q === 'ojos' ? Math.min(1.42, b / a) : Math.min(1.35, b / a))) * 180 / Math.PI); c.updateProjectionMatrix(); this.yo.verCab(q !== 'ojos'); if (q === 'ojos') this.brazos(1); r.setViewport(x, h - y - b, a, b); r.setScissor(x, h - y - b, a, b); r.render(this.E, c); if (q === 'ojos') this.brazos(-1); c.fov = f0; }
+    this.yo.verCab(true);
   }
 }

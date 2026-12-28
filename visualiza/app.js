@@ -6,7 +6,7 @@ import { Simula, CAMARAS } from './simula.js';
 import { Video } from './video.js';
 import * as S from './sonido.js';
 import * as Voz from './voces.js';
-const VER = '0.4', $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';'), n = (x, d = 0) => x.toFixed(d).replace('.', ',');
+const VER = '0.5', $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';'), n = (x, d = 0) => x.toFixed(d).replace('.', ',');
 const fT = s => { s = Math.round(s * 100) / 100; const m = Math.floor(s / 60), r = s - m * 60; return m ? m + ':' + (r < 10 ? '0' : '') + n(r, 2) : n(s, 2); };
 const leeT = x => { const q = String(x).trim().replace(',', '.').match(/^(?:(\d+)[:'’ ])?\s*(\d+(?:\.\d+)?)\s*(?:s|")?$/); if (!q) return null; const m = +(q[1] || 0), s = +q[2]; return m && s >= 60 ? null : m * 60 + s; };
 const CL = { '100 m': [[0, 'Empuja'], [30, 'Arriba'], [60, 'Suelta'], [85, 'Hasta el final']], '200 m': [[0, 'Empuja'], [50, 'Curva'], [100, 'Sal lanzando'], [150, 'Suelta']], '400 m': [[0, 'Empuja'], [60, 'Suelta'], [200, 'Ritmo'], [250, 'Frecuencia'], [300, 'Brazos'], [350, 'Cadera alta']], '800 m': [[0, 'Sal con ritmo'], [115, 'Calle uno'], [200, 'Suelta'], [400, 'Sigo aquí'], [500, 'Cerca'], [600, 'Ahora'], [700, 'Brazos']], '400 m vallas': [[0, 'Empuja'], [35, 'Ataca la primera'], [120, 'Ritmo'], [220, 'Sigue atacando'], [300, 'Cadera alta'], [365, 'Todo']], '110 m vallas': [[0, 'Empuja'], [11, 'Ataca'], [45, 'Ritmo'], [97, 'Corre']] }; CL['100 m vallas'] = CL['110 m vallas'];
@@ -16,12 +16,12 @@ const COL = { color: ['#ffd23f', '#e8503a', '#ffffff', '#23a57f', '#3d4fc4', '#1
 const lee = (k, d) => { try { return JSON.parse(localStorage.getItem('vc-' + k)) ?? d; } catch { return d; } }, pon = (k, v) => { try { localStorage.setItem('vc-' + k, JSON.stringify(v)); return true; } catch { return false; } };
 const de0 = (p, sx) => { sx = PRUEBAS[p].sexo || sx; return { p, sx, marca: PRUEBAS[p].obj[sx], calle: p === '800 m' ? 4 : 5, est: ESTRATEGIAS[p][0][0], liebre: 500, rivales: true, nivel: 'gano', rl: null, ac: null, pasos: null, pt: null, pat: null, pie: 'D', claves: CL[p].map(x => [...x]) }; };
 let P = lee('plan', null); if (!P || !PRUEBAS[P.p]) P = de0('400 m', 'M');
-let G = { color: '#ffd23f', piel: '#dba67c', pelo: '#5b3b22', coleta: true, sPasos: 1, sVoz: 1, sPublico: 1, sAire: 1, numeros: 1, vista: 'ojos', cam: 'detras', mudo: 0, sal: 'todo', tP: 'normal', tL: 'var', ...lee('gustos', {}) }, memoria = lee('memoria', {}); G.fondo ??= G.sPublico ? 'todo' : 'viento';
+let G = { color: '#ffd23f', piel: '#dba67c', pelo: '#5b3b22', coleta: true, sPasos: 1, sVoz: 1, sPublico: 1, sAire: 1, numeros: 1, vista: 'ojos', cam: 'detras', mudo: 0, fig: 'real', sal: 'todo', tP: 'normal', tL: 'var', ...lee('gustos', {}) }, memoria = lee('memoria', {}); G.fondo ??= G.sPublico ? 'todo' : 'viento';
 const guardaPlan = () => { pon('plan', P); memoria[P.p + P.sx] = P; pon('memoria', memoria); }, guardaG = () => pon('gustos', G);
 const autoAc = () => acumulados(P.p, P.sx, P.marca, P.est), autoPasos = () => PRUEBAS[P.p].v ? ritmoVallas(P.p, P.sx, P.marca) : PRUEBAS[P.p].pasos[P.sx], AC = () => P.ac || autoAc(), PA = () => PRUEBAS[P.p].v ? P.pasos || autoPasos() : P.pt || repartePasos(P.p, P.pasos || autoPasos(), AC());
 
 // ---------- 3D ----------
-let sim = null; try { sim = new Simula($('lienzo')); sim.cam = G.cam; } catch (e) { console.error(e); $('lienzo').hidden = true; $('orden').style.fontSize = '20px'; $('orden').textContent = 'Este navegador no puede pintar en 3D. Los ojos cerrados y los vídeos sí funcionan.'; }
+let sim = null; try { sim = new Simula($('lienzo')); sim.cam = G.cam; sim.fig = G.fig; } catch (e) { console.error(e); $('lienzo').hidden = true; $('orden').style.fontSize = '20px'; $('orden').textContent = 'Este navegador no puede pintar en 3D. Los ojos cerrados y los vídeos sí funcionan.'; }
 const V = { ojos: new Video($('vOjos'), 'ojos'), fuera: new Video($('vFuera'), 'fuera') };
 let C = null, R = [];
 const nivel = () => P.rivales === false ? 'no' : P.nivel || 'gano', ord = q => q + (P.sx === 'M' ? '.ª' : '.º');
@@ -122,6 +122,7 @@ $('resp').onclick = async e => { const { r, b } = e.target.dataset; if (r != nul
 
 function pintaGustos() {
   for (const [id, k] of [['cColor', 'color'], ['cPiel', 'piel'], ['cPelo', 'pelo']]) { $(id).innerHTML = COL[k].map((c, i) => `<button type="button" data-k="${c}" style="background:${c}" aria-label="${NOMC[k][i]}" aria-pressed="${c === G[k]}"></button>`).join(''); $(id).onclick = e => { const b = e.target.closest('button'); if (b) { G[k] = b.dataset.k; guardaG(); pintaGustos(); sim?.yo.viste(G); if (k === 'color') { monta(); pintaRivales(); } } }; }
+  chips('cFig', [['real', 'Cuerpo realista'], ['muneco', 'Muñeco sencillo']], G.fig, k => { G.fig = k; guardaG(); pintaGustos(); if (sim) { sim.fig = k; monta(); } });
   chips('cColeta', [[1, 'Con coleta'], [0, 'Pelo corto']], G.coleta ? 1 : 0, k => { G.coleta = k === '1'; guardaG(); pintaGustos(); sim?.yo.viste(G); });
   chips('cMudo', [[0, 'Con sonido'], [1, 'Silencio total']], G.mudo ? 1 : 0, k => { G.mudo = +k; guardaG(); pintaGustos(); });
   chips('cFondo', [['viento', 'Viento'], ['publico', 'Público'], ['todo', 'Viento y público'], ['nada', 'Nada']], G.fondo, k => { G.fondo = k; guardaG(); pintaGustos(); });
