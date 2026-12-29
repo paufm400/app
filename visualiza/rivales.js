@@ -32,10 +32,10 @@ export function recoloca(p, ac, B, pide, fijo, gusto) {
     for (let j = J - 2; j >= 0; j--) { const [a, z] = I[j + 1], lo = a - L[j + 1], hi = z + L[j + 1], [x, y] = lim[i][j]; I[j] = x > hi ? [hi, hi] : y < lo ? [lo, lo] : [Math.max(lo, x), Math.min(hi, y)]; }
     let d = 0; return ac.map((t, j) => { const lo = d - L[j], hi = d + L[j]; d = Math.max(lo, Math.min(hi, Math.max(I[j][0], Math.min(I[j][1], dif[i][j])))); return t + d; }); });
 }
-// una carrera con sorpresas: sales de tu puesto previsto y te adelantan o adelantas por el camino. El de la meta es el previsto
-export function sortea(prev, n, az = Math.random) {
+// una carrera con sorpresas: sales de tu puesto previsto y te adelantan o adelantas por el camino. El de la meta es el previsto, salvo con meta = true
+export function sortea(prev, n, meta, az = Math.random) {
   const J = prev.length, mucho = J < 9 ? .6 : .4, tope = Math.min(n, 4); let w = 0, pu;
-  do { w = Math.round((az() - .5) * 4); pu = prev.map((b, j) => { if (j && az() < mucho) w += (az() < .5 ? -1 : 1) * (1 + Math.floor(az() * (J < 9 ? 3 : 2))); w = Math.max(-tope, Math.min(tope, w)); return j === J - 1 ? b : Math.max(1, Math.min(n + 1, b + w)); }); } while (n > 1 && pu.filter((q, j) => j && q !== pu[j - 1]).length < 2);
+  do { w = Math.round((az() - .5) * 4); pu = prev.map((b, j) => { if (j && az() < mucho) w += (az() < .5 ? -1 : 1) * (1 + Math.floor(az() * (J < 9 ? 3 : 2))); w = Math.max(-tope, Math.min(tope, w)); return j === J - 1 && !meta ? b : Math.max(1, Math.min(n + 1, b + w)); }); } while (n > 1 && pu.filter((q, j) => j && q !== pu[j - 1]).length < 2);
   return { pu, gusto: Array.from({ length: n }, () => az() - .5) };
 }
 export function campo(o) {
@@ -44,7 +44,7 @@ export function campo(o) {
   const V = { rapida: 0, media: 1, final: 2 }, O = [...L].sort((a, b) => (o.est === 'grupo' ? V[a.e] - V[b.e] : 0) || a.m - b.m);
   const tot = Q.v ? 0 : typeof o.pasos === 'number' ? o.pasos : suma(o.pasos);
   let B = L.map(r => pasosDe(o, r, O.indexOf(r)));
-  if (o.pu && o.pu.some(Boolean) && L.length) { const pr = puestos(o.ac, B.map(ac => ({ C: { ac } }))); B = recoloca(o.p, o.ac, B, pr.map((q, j) => o.pu[j] || q.pu), o.nivel === 'mios', o.gusto); }
+  if (o.pu && o.pu.some(Boolean) && L.length) { const pr = puestos(o.ac, B.map(ac => ({ C: { ac } }))); B = recoloca(o.p, o.ac, B, pr.map((q, j) => o.pu[j] || q.pu), o.nivel === 'mios' && !(o.azar && o.metaAzar), o.gusto); }
   return L.map((r, z) => { const i = r.c - 1, ac = B[z]; r = { ...r, m: ac[ac.length - 1] }; return { ...r, C: carrera({ ...o, ac, pasos: Q.v ? ritmoVallas(o.p, o.sx, r.m) : repartePasos(o.p, tot * (1 + (i % 3 - 1) * .02), ac), pie: i % 2 ? 'I' : 'D' }) }; });
 }
 
