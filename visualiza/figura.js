@@ -22,20 +22,23 @@ const PINTA = sx => `
     float cej = 1. - smoothstep(.0028, .0052, abs(c.x - .021 + 9. * c.y * c.y - .05 * c.y)); cej *= smoothstep(-.021, -.014, c.y) * (1. - smoothstep(.02, .03, c.y)) * del; col = mix(col, uPelo * .8, cej * .75);
     float lab = 1. - smoothstep(.7, 1.05, length(vec2((R.y - uO1.y + .0665) / .0085, R.z / .024))); col = mix(col, col * vec3(.86, .56, .54), lab * del * .75 * step(uO1.x - .012, R.x));
     float pie = smoothstep(.45, .55, zap);
-    ${sx === 'M' ? `float esc = min(length(vec2(az / .088, (R.y - .585) / (R.x > 0. ? .135 : .10))) - 1., .34 - brz); float top = min(min((R.y - .275) * 14., esc), .6 - brz); float cor = min(min(.055 - R.y, R.y + .20) * 14., .5 - brz);`
+    ${sx === 'M' ? `float esc = min(length(vec2(az / .088, (R.y - .585) / (R.x > 0. ? .135 : .10))) - 1., .34 - brz); float top = min(min((R.y - .275) * 14., esc), .6 - brz); float cor;
+    { float at = 1. - smoothstep(-.05, .02, R.x), ing = mix(-.105 + .175 * smoothstep(.02, .15, az), -.135 + .185 * smoothstep(.075, .175, az), at);   // la línea de la braga: por detrás baja más y tapa el glúteo
+      float bajo = uRopa.x > .5 ? (R.y - ing) * 14. : (R.y + .20) * 14.; cor = min(bajo, .5 - brz); if (uRopa.y < .5) cor = min(cor, (.115 - R.y) * 14.); else { top = min(min(bajo, esc), .6 - brz); cor = -1.; } }`
     : `float esc = min(length(vec2(az / .092, (R.y - .60) / (R.x > 0. ? .125 : .075))) - 1., .40 - brz); float top = min(min((R.y - .02) * 14., esc), .6 - brz); float cor = min(min(.02 - R.y, R.y + .30) * 14., .5 - brz);`}
-    if (top > 0. && R.y < .62) { col = uColor * (1. - .28 * (1. - smoothstep(0., .07, top))); bri = .8; }
-    if (cor > 0. && brz < .5) { col = uCorto * (1. - .3 * (1. - smoothstep(0., .07, cor))); float f = 1. - smoothstep(.007, .011, abs(R.x + .005)); col = mix(col, uColor, f * step(.12, az)); bri = .7; }
+    if (top > 0. && R.y < .62) { col = uColor * (1. - .28 * (1. - smoothstep(0., .07, top))); if (uRopa.y > .5) col = mix(col, uDet, (1. - smoothstep(.009, .013, abs(R.x + .005))) * step(.085, az) * step(R.y, .46)); bri = .8; }
+    if (cor > 0. && brz < .5) { col = uCorto * (1. - .3 * (1. - smoothstep(0., .07, cor))); float f = 1. - smoothstep(.007, .011, abs(R.x + .005)); col = mix(col, uDet, f * step(.12, az) * (1. - uRopa.x)); bri = .7; }
     if (pie > .5) { float s = R.y - uSue; col = s < .016 ? vec3(.93) : uZapas; if (s > .016 && s < .021) col = uZapas * .5; float ray = sin((R.x * .8 + R.y) * 230.); if (R.x > -.02 && R.x < .06 && s > .03 && s < .062) col = mix(col, vec3(.1), smoothstep(.55, .75, ray)); if (R.x > .0 && R.x < .1 && s > .05) col = mix(col, vec3(.96), .6 * smoothstep(.2, .6, sin(R.x * 420.))); bri = .5; }
     if (pel > .5) { float h = sin(atan(R.z, R.y - uPc.y) * 150.) * .5 + .5; col = uPelo * (.78 + .34 * h); bri = .5; } else if (pel > .1) col = mix(col, uPelo, smoothstep(.1, .5, pel) * .8);
   }
   diffuseColor.rgb = col; vBri = bri;`;
+const ROPA = { malla: [0, 0], braga: [1, 0], culote: [0, 1], body: [1, 1] };   // [con corte de braga, de una pieza]
 function material(sx, o, med) {
   const m = new T.MeshStandardMaterial({ roughness: .62, metalness: 0 }), c = v => ({ value: new T.Color(v) }), v3 = a => ({ value: new T.Vector3(...a) }), oc = med.oc;
-  const u = m.userData.u = { uPiel: c(o.piel), uColor: c(o.color), uCorto: c(o.corto || '#1b2140'), uZapas: c(o.zapas || '#ffe04a'), uPelo: c(o.pelo), uCab: { value: 1 }, uCue: { value: med.cab[1] - .012 }, uO1: v3(oc[0]), uO2: v3(oc[1]), uOr: { value: med.or }, uSue: { value: -.955 }, uPc: { value: new T.Vector2(...med.pel) } };
+  const u = m.userData.u = { uPiel: c(o.piel), uColor: c(o.color), uCorto: c(o.corto || '#1b2140'), uDet: c(o.det || o.color), uZapas: c(o.zapas || '#ffe04a'), uPelo: c(o.pelo), uCab: { value: 1 }, uRopa: { value: new T.Vector2(...ROPA[o.ropa] || ROPA.malla) }, uCue: { value: med.cab[1] - .012 }, uO1: v3(oc[0]), uO2: v3(oc[1]), uOr: { value: med.or }, uSue: { value: -.955 }, uPc: { value: new T.Vector2(...med.pel) } };
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 zona; varying vec4 vZ; varying vec3 vR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvZ = zona; vR = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vZ; varying vec3 vR; uniform vec3 uPiel, uColor, uCorto, uZapas, uPelo, uO1, uO2; uniform vec2 uPc; uniform float uCab, uCue, uOr, uSue; float vBri;').replace('#include <color_fragment>', '#include <color_fragment>\n' + PINTA(sx)).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vBri;'); };
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vZ; varying vec3 vR; uniform vec3 uPiel, uColor, uCorto, uDet, uZapas, uPelo, uO1, uO2; uniform vec2 uPc, uRopa; uniform float uCab, uCue, uOr, uSue; float vBri;').replace('#include <color_fragment>', '#include <color_fragment>\n' + PINTA(sx)).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vBri;'); };
   m.customProgramCacheKey = () => 'cuerpo' + sx; return m;
 }
 // los huesos que mueven una malla: los nodos del cuerpo y medio giro en cada articulación, para que la piel no se aplaste
