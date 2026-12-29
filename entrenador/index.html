@@ -150,6 +150,7 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 .dato b{flex:1;font-weight:600;overflow-wrap:anywhere}
 .btn:focus-visible,.pill:focus-visible,.lnk:focus-visible,.nm:focus-visible,.tabs button:focus-visible,.ibtn:focus-visible{outline:3px solid #93b4ff;outline-offset:2px}
 .fab{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:20;border:0;border-radius:999px;padding:12px 16px;background:var(--pri);color:#fff;font:inherit;font-weight:800;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;min-height:48px}
+.crf{border-top:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;gap:8px}.crl{display:flex;flex-direction:column;gap:3px}
 .fab:focus-visible{outline:3px solid #93b4ff;outline-offset:2px}
 .wrap{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
 .ia-h{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
@@ -178,12 +179,12 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 </head><body>
 <div id="app"><div class="wrap" style="padding-top:40vh;text-align:center"><div class="giro"></div></div></div>
 <div id="aviso" role="status" aria-live="polite"></div>
-<script src="tests.js?v=163"></script><script src="entrenos.js?v=163"></script><script src="diarios.js?v=163"></script><script src="carga.js?v=163"></script>
-<script src="antropo.js?v=163"></script><script src="lesion.js?v=163"></script><script src="salud.js?v=163"></script><script src="reloj.js?v=163"></script><script src="tiempo.js?v=163"></script><script src="camara.js?v=163"></script><script src="informe.js?v=163"></script>
+<script src="tests.js?v=164"></script><script src="entrenos.js?v=164"></script><script src="diarios.js?v=164"></script><script src="carga.js?v=164"></script>
+<script src="antropo.js?v=164"></script><script src="lesion.js?v=164"></script><script src="salud.js?v=164"></script><script src="reloj.js?v=164"></script><script src="tiempo.js?v=164"></script><script src="camara.js?v=164"></script><script src="informe.js?v=164"></script><script src="crono.js?v=164"></script>
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.72';
+const VERSION='Entrenador v1.73';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -549,7 +550,7 @@ function vHoy(){
  if(R.err==='red')o+='<div class="alarma">Sin conexión con tu Google: ves lo último que se cargó'+(R.t?' ('+hora(R.t)+')':'')+'.</div>';
  if(R.err==='accion')o+='<div class="alarma">Tu almacén de Google aún es el de antes: pega el código nuevo en Apps Script y haz «Nueva versión».</div>';
  if(esHoy&&R.verAlm&&R.verAlm<35&&!R.yo)o+='<div class="alarma" style="background:#fff4d6;color:#5c3d00">Pega el almacén 3.5 en Apps Script y haz «Nueva versión»: así tus atletas pueden mandarte notas de voz y fotos de su libreta.</div>';
- if(esHoy&&R.L&&!R.yo)o+=agBotones()+plHoyCard();
+ if(esHoy&&R.L&&!R.yo)o+=agBotones()+plHoyCard()+crCard();
  if(esHoy&&!R.yo&&R.perN&&R.perN.pide)o+='<button class="card dcbtn" data-act="vista" data-arg="pers" style="width:100%"><span style="font-size:20px" aria-hidden="true">👥</span><span class="sp"><b>'+R.perN.pide+(R.perN.pide===1?' atleta quiere dar acceso a su staff':' accesos pedidos por tus atletas')+'</b><br><span class="mut">Dar acceso y crear su enlace, o no</span></span></button>';
  if(esHoy){const vp=vidPideL();if(vp.length)o+='<button class="card dcbtn" data-act="vista" data-arg="fic" style="width:100%"><span style="font-size:20px" aria-hidden="true">📹</span><span class="sp"><b>'+(vp.length===1?esc(vp[0].nombre)+' pide subir vídeos a las fichas':vp.length+' atletas piden subir vídeos a las fichas')+'</b><br><span class="mut">Dar permiso o no, en Fichas de ejercicio</span></span></button>'}
  {const np=pendientes().length;if(np&&esHoy&&avOn('tests')&&(!R.yo||(R.L||[]).some(x=>pv(x,'testsE'))))o+='<button class="card" data-act="vista" data-arg="tests" style="border:0;text-align:left;cursor:pointer;color:inherit;font:inherit;flex-direction:row;align-items:center"><span style="font-size:22px" aria-hidden="true">🧪</span><span class="sp"><b>'+np+(np===1?' test pendiente':' tests pendientes')+' de revisar</b><br><span class="mut">Validar, corregir o rechazar</span></span><span aria-hidden="true">›</span></button>'}
@@ -2416,6 +2417,55 @@ function agBotones(){const esp=(R.L||[]).filter(x=>x.activo!==false&&x.firma&&!x
  return'<div class="add2"><button class="card dcbtn" data-act="vista" data-arg="cal"><span style="font-size:20px" aria-hidden="true">📅</span><span class="sp"><b>Calendario</b><br><span class="mut">Tú, el equipo y tus atletas</span></span></button>'
   +'<button class="card dcbtn" data-act="vista" data-arg="docs"><span style="font-size:20px" aria-hidden="true">📄</span><span class="sp"><b>Documentación</b><br><span class="mut">'+(esp?esp+(esp===1?' espera':' esperan')+' tu firma':fal?fal+(fal===1?' con algo pendiente':' con algo pendiente'):'Contratos, IA, licencias')+'</span></span></button></div>'}
 
+// ---------- temporizador para el grupo (v1.73; crono.js): una pantalla grande, a la vista de todos, con las fases de hoy. Las llevas tú ----------
+// Las fases salen de lo que tiene hoy el turno, o las escribes tú. Se quedan solo en este aparato, y en la pantalla grande no sale ningún nombre.
+const LS_CRN='ent-crono-fases',CRN_CN={carrera:'Carrera',arrastre:'Aceleraciones y arrastres',saltos:'Saltos',lanzamientos:'Lanzamientos',fuerza:'Fuerza',complementario:'Complementario',rehab:'Rehabilitación',tecnica:'Técnica'};
+const CRN={ini:false,L:[],seg:false,tn:null};
+function crIni(){if(CRN.ini)return;CRN.ini=true;const s=leer(LS_CRN);if(s&&Array.isArray(s.L)){CRN.L=s.L.filter(f=>f&&typeof f==='object').slice(0,40);CRN.seg=!!s.seg}}
+const crGuarda=()=>escr(LS_CRN,{L:CRN.L,seg:CRN.seg});
+const crNom=b=>b.fn||CRN_CN[b.canal]||b.tit||'Parte',crN=v=>String(Math.round(num(v)*10)/10).replace('.',',');
+// lo que se escribe (minutos, o rondas y cada cuánto) → filas para crono.js; null si falta algo
+function crFila(f){if(f.r){const n=Math.round(num(f.n)),s=CR.lee(f.c),p=String(f.p||'').trim()?CR.lee(f.p):0;return n>=1&&n<=60&&s&&p!=null?{t:f.t||'Rondas',n,s,tx:f.tx||'',p,auto:f.auto?1:0}:null}
+ const m=num(f.m);return m>0&&m<=240?{t:f.t||'Fase',s:Math.round(m*60)}:null}
+function crDeBloque(b){const C=CR.cirDe(b),t=crNom(b);if(C.length)return C.map((c,i)=>({t,r:1,n:String(c.n),c:CR.dur(c.s),tx:c.tx||'',p:i<C.length-1&&c.p?CR.dur(c.p):'',auto:i<C.length-1?1:0}));
+ return[{t,m:num(b.min)>0?crN(b.min):''}]}
+// las sesiones distintas de hoy en ese turno: iguales si tienen las mismas partes (los minutos de carrera cambian con sus ritmos: se coge el más largo)
+function crSes(tn){const d=hoyLocal(),G={};let falta=0,cam=0;(tn==='x'?plAct():plEsperados(d,tn)).forEach(x=>{const B=diaAj(x.id,d);if(B===undefined){falta++;return}if(!Array.isArray(B)||!B.length)return;
+  const ad=adaAt(x.id,d);if(ad&&['menos','suave','otro'].includes(ad.op)){cam++;return}
+  const k=JSON.stringify(B.map(b=>[crNom(b),b.tit,CR.cirDe(b),b.canal==='carrera'||b.canal==='arrastre'?0:num(b.min)]));if(!G[k])G[k]={B:B.map(b=>Object.assign({},b)),A:[]};G[k].A.push(x.id);B.forEach((b,i)=>{const y=G[k].B[i];if(num(b.min)>num(y.min))y.min=b.min})});
+ return{L:Object.values(G).sort((a,b)=>b.A.length-a.A.length),falta,cam}}
+// el turno de ahora; «todos» si en ese turno no hay nadie (sin horario puesto, o un día de «no viene»)
+const crTnDef=d=>{const t=plTnDef(d);return plEsperados(d,t).length?t:'x'};
+function crCard(){return'<button class="card dcbtn" data-act="crnAbre" style="width:100%"><span style="font-size:20px" aria-hidden="true">⏱</span><span class="sp"><b>Temporizador para el grupo</b><br><span class="mut">Las fases de hoy en grande, a la vista de todos</span></span></button>'}
+const crTot=()=>{const F=CRN.L.map(crFila);return{F,mal:F.filter(f=>!f).length,s:CR.total(CR.pasos(F.filter(Boolean),CRN.seg))}};
+const crTotTxt=()=>{const T=crTot();return(T.s?'En total, <b>'+Math.round(T.s/60)+' min</b>':'')+(T.mal?(T.s?' · ':'')+'<span class="err">'+(T.mal===1?'A una fase le falta el tiempo':'A '+T.mal+' fases les falta el tiempo')+' o no se entiende</span>':'')};
+function vCrono(){crIni();const d=hoyLocal(),tn=CRN.tn||crTnDef(d),act=CR.activo();
+ let o=cab('Entrenador · '+fMed(d),'Temporizador')+'<main class="wrap"><button class="lnk" data-act="vista" data-arg="hoy" style="text-align:left">‹ Volver a la revisión</button>';
+ if(act)o+='<div class="card"><b>Hay uno en marcha</b><button class="btn" data-cr="grande">Abrir el temporizador</button></div>';
+ if(!PL.cfgOk)plCfgCarga();
+ if(R.L){const S=crSes(tn);o+='<div class="card"><h2>Lo que toca hoy</h2><div class="pills" role="group" aria-label="Turno">'+['m','t'].map(k=>'<button class="pill" data-act="crnTn" data-arg="'+k+'" aria-pressed="'+(tn===k)+'">'+PL_TN[k]+' · '+plIniDe(d,k)+'</button>').join('')+'<button class="pill" data-act="crnTn" data-arg="x" aria-pressed="'+(tn==='x')+'">Todos</button></div>'
+  +(S.L.length?S.L.map((g,i)=>'<div class="fl"><span class="tx"><b>'+g.B.map(b=>esc(crNom(b))+(num(b.min)>0?' '+crN(b.min)+"'":'')).join(' · ')+'</b><span class="mut">'+g.A.length+(g.A.length===1?' atleta: ':' atletas: ')+g.A.map(id=>esc(plNom(id))).join(', ')+'</span></span><button class="btn sec peq" data-act="crnUsa" data-arg="'+i+'">Usar</button></div>').join(''):'<p class="mut">'+(S.falta?'Cargando los planes…':''+(tn==='x'?'Hoy nadie tiene sesión.':'Nadie tiene sesión en este turno.')+' Puedes escribir las fases abajo.')+'</p>')
+  +(S.cam?'<p class="mut">'+S.cam+(S.cam===1?' atleta tiene':' atletas tienen')+' hoy la sesión cambiada por ti: no se cuenta'+(S.cam===1?'':'n')+' aquí.</p>':'')+'</div>'}
+ o+='<div class="card"><h2>Fases</h2>'+(CRN.L.length?'':'<p class="mut">Elige una sesión de arriba o añade las fases a mano.</p>')+CRN.L.map((f,i)=>{const I=(k,l,w,ph,im)=>'<label class="crl" style="'+w+'"><span class="mut">'+l+'</span><input class="inp" data-crn="'+i+'|'+k+'" value="'+esc(f[k]==null?'':f[k])+'" placeholder="'+esc(ph||'')+'"'+(im?' inputmode="'+im+'"':'')+' autocomplete="off"></label>';
+   return'<div class="crf"><div class="fila" style="align-items:flex-end;flex-wrap:nowrap">'+I('t','Fase '+(i+1),'flex:1','Calentamiento')+(f.r?'':I('m','Minutos','width:86px','25','decimal'))+'<button class="ibtn" data-act="crnSube" data-arg="'+i+'" aria-label="Subir la fase '+(i+1)+'"'+(i?'':' disabled')+'>↑</button><button class="ibtn" data-act="crnQuita" data-arg="'+i+'" aria-label="Quitar la fase '+(i+1)+'">✕</button></div>'
+   +(f.r?'<div class="fila" style="align-items:flex-end;flex-wrap:nowrap">'+I('n','Rondas','flex:1','5','numeric')+I('c','Una cada','flex:1',"3'")+I('p','Pausa al acabar','flex:1.3',"2'")+'</div>'+I('tx','Qué se hace en cada ronda','','Sentadilla × 3 + salto × 4'):'')+'</div>'}).join('')
+  +'<div class="add2"><button class="btn sec" data-act="crnMas" data-arg="m">+ Fase</button><button class="btn sec" data-act="crnMas" data-arg="r">+ Rondas</button></div>'
+  +(CRN.L.length?'<button class="opc" role="checkbox" aria-checked="'+CRN.seg+'" data-act="crnSeg"><span class="cb">'+(CRN.seg?'✓':'')+'</span><span>Pasar sola a la fase siguiente (si no, espera a que toques «Siguiente»)</span></button><p id="crn-tot">'+crTotTxt()+'</p><button class="btn" id="crn-ya" data-act="crnYa"'+(crTot().mal?' disabled':'')+'>Abrir en grande</button><button class="lnk" data-act="crnVacia">Vaciar las fases</button>':'')+'</div>';
+ return o+'<p class="mut" style="text-align:center;padding:0 10px">Déjalo en una tablet o un móvil a la vista, con el volumen alto. Con la pantalla bloqueada puede no sonar.</p></main>'}
+function crAccion(a,g){crIni();const i=+g;
+ if(a==='crnAbre'){CRN.tn=null;R.vista='crono';pintar();return true}
+ if(a==='crnTn')CRN.tn=g;
+ else if(a==='crnUsa'){const s=crSes(CRN.tn||crTnDef(hoyLocal())).L[i];if(!s)return true;if(CRN.L.length&&!confirm('¿Cambiar las fases que hay por las de esta sesión?'))return true;CRN.L=s.B.flatMap(crDeBloque);aviso('Fases puestas: cámbialas si quieres')}
+ else if(a==='crnMas')CRN.L.push(g==='r'?{t:'Fuerza',r:1,n:'5',c:"3'",tx:'',p:''}:{t:'',m:''});
+ else if(a==='crnQuita')CRN.L.splice(i,1);
+ else if(a==='crnSube'){if(i>0)CRN.L.splice(i-1,0,CRN.L.splice(i,1)[0])}
+ else if(a==='crnSeg')CRN.seg=!CRN.seg;
+ else if(a==='crnVacia'){if(!confirm('¿Quitar todas las fases?'))return true;CRN.L=[]}
+ else if(a==='crnYa'){const T=crTot();if(T.mal||!T.F.length)return true;if(CR.abre({id:'grupo',nuevo:true,tit:'Sesión de hoy',filas:T.F,seguido:CRN.seg}))crGuarda();return true}
+ else return false;
+ crGuarda();pintar();return true}
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.crn;if(!k)return;const[i,f]=k.split('|');if(!CRN.L[+i])return;CRN.L[+i][f]=e.target.value.slice(0,200);crGuarda();const T=$('crn-tot'),B=$('crn-ya');if(T)T.innerHTML=crTotTxt();if(B)B.disabled=!!crTot().mal});
+
 // ---------- asistencia (v1.44): pasar lista. «Ha llegado» apunta la hora y los minutos tarde desde la hora de empezar de su turno;
 // «No viene» con los motivos de tu hoja; dictado (lo entiende el móvil: nada sale de él); y las gráficas por mes y por temporada.
 // Solo tú: documentos «grupo/asis/AAAA-MM» (la lista de cada mes) y «grupo/asisCfg» (horas y turnos) en tu Google.
@@ -2452,7 +2502,7 @@ function plSobre(s,P){const o={v:1,d:JSON.parse(JSON.stringify((s&&s.d)||{}))};
  if(P)for(const d in P)for(const id in P[d]){const e=P[d][id],v=(o.d[d]||{})[id];if(v&&(v.ts||0)>(e.ts||0))continue;
   if(e.del){if(o.d[d]){delete o.d[d][id];if(!Object.keys(o.d[d]).length)delete o.d[d]}}else(o.d[d]=o.d[d]||{})[id]=e}
  return o}
-function plRepinta(){if((R.vista==='lista'||R.vista==='lhor'||R.vista==='hoy')&&!tecleando())pintar()}
+function plRepinta(){if((R.vista==='lista'||R.vista==='crono'||R.vista==='lhor'||R.vista==='hoy')&&!tecleando())pintar()}
 async function plCarga(m,fuerza){plIni();if(PL.carg[m]==='pid'||(PL.carg[m]==='ok'&&!fuerza))return;PL.carg[m]='pid';
  try{const r=await api('db.get',{id:'grupo/asis/'+m},45000);PL.M[m]=plSobre(r&&r.exists&&r.data?r.data:null,PL.pend[m]);PL.carg[m]='ok';plLocal()}
  catch(e){PL.carg[m]='err'}
@@ -3243,7 +3293,7 @@ document.addEventListener('input',e=>{if(e.target.id==='ficQ'){R.ficQ=e.target.v
 function vista(){if(!R.cfg)return vClave();
  if(R.vista==='tform'&&R.tf)return vTForm();
  if(R.vista==='aform'&&R.af)return vAForm();
- const v=R.vista==='informe'&&R.inf?vInforme():R.vista==='carr'&&R.carF?vCarr():R.vista==='base'?vBase():R.vista==='carimp'&&R.imp?vCarImp():R.vista==='pista'&&R.pisF&&!R.yo?vPista():R.vista==='lista'&&!R.yo?vLista():R.vista==='lhor'&&!R.yo?vLHor():R.vista==='asis'?vAsis():R.vista==='refs'?vRefs():R.vista==='fic'?vFic():R.vista==='pers'&&!R.yo?vPers():R.vista==='cal'?vCal():R.vista==='docs'?vDocs():R.vista==='gantro'?vGAntro():R.vista==='grupo'?vGrupoT():R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+fab()+tabs()}
+ const v=R.vista==='informe'&&R.inf?vInforme():R.vista==='carr'&&R.carF?vCarr():R.vista==='base'?vBase():R.vista==='carimp'&&R.imp?vCarImp():R.vista==='pista'&&R.pisF&&!R.yo?vPista():R.vista==='lista'&&!R.yo?vLista():R.vista==='crono'&&!R.yo?vCrono():R.vista==='lhor'&&!R.yo?vLHor():R.vista==='asis'?vAsis():R.vista==='refs'?vRefs():R.vista==='fic'?vFic():R.vista==='pers'&&!R.yo?vPers():R.vista==='cal'?vCal():R.vista==='docs'?vDocs():R.vista==='gantro'?vGAntro():R.vista==='grupo'?vGrupoT():R.vista==='ficha'?vFicha():R.vista==='ftests'?vFTests():R.vista==='fantro'?vFAntro():R.vista==='tests'?vTests():R.vista==='atletas'?vAtletas():R.vista==='ajustes'?vAjustes():vHoy();return v+fab()+tabs()}
 let ultVista='';
 function pintar(){const app=$('app'),cl=R.vista+'|'+R.sel+(R.vista==='ficha'?R.ft+(R.sf?'sf'+R.sf.k:''):'')+(R.vista==='ftests'?TS.clave(R.tv):'')+(R.vista==='tests'?R.tsg.ver+R.tsg.filtro:'')+(R.vista==='fantro'?JSON.stringify(R.av):'')+(R.vista==='tform'&&R.tf?R.tf.tipo:'')+(R.vista==='cal'?R.cv.pest+(R.cv.f?'f':'')+(R.cv.sf?'s':'')+(R.cv.stf?'t':''):'')+(R.vista==='fic'&&R.ff?'ff'+(R.ff.k||R.ff.id||'n'):'')+(R.vista==='lista'?PL.ver:''),y=window.scrollY,fila=()=>app.querySelector('[aria-label="Su perfil"]'),f0=fila(),fx=f0?f0.scrollLeft:0;app.innerHTML=vista();window.scrollTo(0,cl===ultVista?y:0);
  const f=fila();if(f){f.scrollLeft=fx;const p=f.querySelector('[aria-pressed=true]');if(p&&cl!==ultVista){const a=f.getBoundingClientRect(),b=p.getBoundingClientRect();if(b.left<a.left||b.right>a.right)f.scrollLeft+=b.left-a.left-(a.width-b.width)/2}}   // la pestaña elegida, siempre a la vista
@@ -3374,7 +3424,7 @@ async function iaPropon(id){if(IA.propPid)return;IA.propPid=id;pintar();
  try{const r=await api('g.ia',{tarea:'charla',txt:'Mira solo al atleta del contexto. Propón qué hago hoy con su sesión (mantenerla, bajar el volumen, hacerla suave, pasarla a otro día o descanso) y por qué, en dos frases. Si conviene escribirle, prepara un mensaje corto.',hist:[],ctx:iaCtx(id)},120000);
   IA.prop[id]={t:r.respuesta||'',msj:r.msj||[]};if(r.bz)IA.bz=r.bz}
  catch(e){IA.prop[id]={err:iaErr(e)}}finally{IA.propPid=null;pintar()}}
-const fab=()=>!R.cfg||R.yo||R.vista==='asis'||R.vista==='tform'||R.vista==='aform'?'':'<button class="fab" data-act="vista" data-arg="asis" aria-label="Asistente"><span aria-hidden="true">✦</span> Asistente</button>';
+const fab=()=>!R.cfg||R.yo||R.vista==='asis'||R.vista==='tform'||R.vista==='aform'||R.vista==='crono'?'':'<button class="fab" data-act="vista" data-arg="asis" aria-label="Asistente"><span aria-hidden="true">✦</span> Asistente</button>';
 function iaBorLoc(g){const[i,j]=String(g).split('|');const L=i==='r'?(IA.res[R.hoy]||{}).msj:i.indexOf('p')===0?(IA.prop[i.slice(1)]||{}).msj:(IA.h[+i]||{}).msj;return(L||[])[+j]}
 async function bzOp(a,x,ok){try{IA.bz=await api(a,x,30000);if(ok)aviso(ok)}catch(e){aviso(iaErr(e))}pintar()}
 async function iaAcc(a,g){
@@ -3960,6 +4010,7 @@ async function nuevoAntro(id){if(R.an[id]===undefined||R.anErr[id]){aviso('Carga
  R.sel=id;R.av={};R.ft='antro';R.af=AN.nuevo(R.an[id]||[],R.hoy,'mano');R.afAt=id;R.vista='aform';pintar()}
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]');if(!t||t.disabled)return;const a=t.dataset.act,g=t.dataset.arg||'';
  if(a.slice(0,2)==='pl'&&!R.yo&&plAccion(a,g))return;
+ if(a.slice(0,3)==='crn'&&!R.yo&&crAccion(a,g))return;
  if(a==='entrar'){const v=($('cl')||{}).value,p=codPer(v);if(p){escr(LS_PER,{clave:p});R.cfg={url:ALMACEN,clave:p,per:true};R.err='';pintar();cargar();return}const k=claveDe(v);if(!k){R.err='clave';pintar();return}R.cfg={url:ALMACEN,clave:k};escr(LS_CFG,R.cfg);R.err='';pintar();cargar();return}
  if(a==='recargar'){cargar();return}
  if(a==='ivSync'){cargarIv(true);return}
@@ -4091,6 +4142,7 @@ window.addEventListener('online',()=>{if(flJobVivo())flJobBusca()});
  const ca=leer(cacheK());
  if(R.cfg&&ca&&ca.L){R.yo=ca.yo||null;R.perN=ca.perN||null;R.hoy=ca.hoy;R.L=ca.L;R.regs=ca.regs||{};R.rev=normRev(ca.rev);R.miFirma=ca.miFirma;R.t=ca.t||0;R.dia=ca.hoy;R.tests=ca.tests||null;R.les=ca.les||null;R.sal=ca.sal||null;R.cal=ca.cal||null;if(ca.eq)R.eq=normEq(ca.eq);if(ca.ag)R.ag=agNorm(ca.ag);R.agvis=ca.agvis||{};R.doc=ca.doc||null;R.notas=ca.notas||null;R.iv=ca.iv||{};revSucio=!!ca.revS;eqSucio=!!ca.eqS;R.filtroPuesto=true;R.filtro=R.rev.abre}
  if(R.cfg&&!R.cfg.per)flJobCarga();
+ CR.monta({clave:'ent-crono',grupo:true,fin:'Acabar',alFin:(id,min)=>{pintar();aviso('Sesión acabada: '+min+' min')}});
  pintar();if(R.cfg)cargar();
 })();
 })();
