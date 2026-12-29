@@ -184,7 +184,7 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.73';
+const VERSION='Entrenador v1.74';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -1006,7 +1006,7 @@ function vInfCar(){const F=R.inf,C=infCarC();if(!C){R.inf=null;R.vista='tests';r
   +'<div class="fila" style="margin-top:10px">'+(lc?'<img class="inflogo" src="'+esc(lc.d)+'" alt="Logo de la competición"><button class="btn sec peq" data-act="infLogoCX" data-arg="'+esc(lk)+'">Quitar</button>':'')+'<label class="btn sec peq inffile">'+(lc?'Cambiar el logo':'Logo de la competición (si quieres)')+'<input type="file" accept="image/*" id="inf-logoc" data-lk="'+esc(lk)+'"></label></div>'
   +(F.err?'<div class="alarma">'+esc(F.err)+'</div>':'')+'<button class="btn" data-act="infCrea"'+(F.ocup?' disabled':'')+'>'+(F.ocup?'Creando el PDF…':'Crear el PDF')+'</button><p class="mut">Con esto basta. Lo de abajo ya está puesto: cámbialo si quieres, y se queda para el siguiente.</p></div>';
  o+='<div class="card"><h2>Qué lleva</h2>'+infPills([['comp','Completo'],['corto','Corto'],['mio','A mi gusto']],'infModo',c.modo)
-  +(c.modo==='mio'?INF.SECC.filter(([k])=>H[k]===1&&(k!=='ref'||RF.length)).map(([k,t])=>infChk('s|'+k,t,c.secs[k]!==false)).join(''):'<p class="mut">'+(c.modo==='corto'?'Resultado, posiciones, tiempos de paso y velocidad, con las medias.':'Todo lo que se puede sacar de estos datos: tiempos, velocidad'+(H.fas===1?INF.esCorta(C.prueba)?', reacción, salida y ritmo entre vallas':', reacción, fases y velocidad máxima':'')+(H.prf===1?', perfil valla a valla':'')+(H.mej===1?', mejor y peor parcial':'')+(H.pas===1?', pasos':'')+(H.apo===1?INF.esCorta(C.prueba)?', el paso de la valla':', contacto y vuelo':'')+(H.per===1?', pérdida de velocidad':'')+' y una hoja por atleta.')+'</p>')
+  +(c.modo==='mio'?INF.SECC.filter(([k])=>H[k]===1&&(k!=='ref'||RF.length)).map(([k,t])=>infChk('s|'+k,t,c.secs[k]!==false)).join(''):'<p class="mut">'+(c.modo==='corto'?'Resultado, posiciones, tiempos de paso y velocidad, con las medias.':'Todo lo que se puede sacar de estos datos: tiempos, velocidad'+(H.fas===1?INF.esCorta(C.prueba)?', reacción, salida y ritmo entre vallas':INF.esSprint(C.P,TS.esVallas(C.prueba))?', reacción, fases y velocidad máxima':', reacción':'')+(H.cor===1?', la R de los parciales':'')+(H.prf===1?', perfil valla a valla':'')+(H.mej===1?', mejor y peor parcial':'')+(H.pas===1?', pasos':'')+(H.apo===1?INF.esCorta(C.prueba)?', el paso de la valla':', contacto y vuelo':'')+(H.per===1?', pérdida de velocidad':'')+' y una hoja por atleta.')+'</p>')
   +(fal.length?'<p class="mut">Para que salga más, faltan: '+esc(fal.join(', '))+'.</p>':'')+'<button class="lnk" data-act="carEd" data-arg="'+esc(F.gid)+'">Añadir pasos, contacto, mejores marcas, calle… ›</button></div>';
  // comparar: medias de la base
  const Nv=RF.filter(z=>z.niv),Gr=RF.filter(z=>(z.g||z.af)&&!z.niv),Un=RF.filter(z=>!z.g&&!z.af),sel=F.refs.filter(k=>RF.some(z=>z.k===k));
