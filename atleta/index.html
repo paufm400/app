@@ -41,7 +41,7 @@ button.sec{background:transparent;color:var(--acc);border:1px solid var(--line)}
    Todo va dentro de una función: la app se escribe en esta misma página y no debe chocar con estos nombres. */
 (function(){
 var ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
-var LS_CFG='atl-almacen',LS_APP='atl-app-html',FRESCA=10*60*1000;
+var LS_CFG='atl-almacen',LS_APP='atl-app-html';
 var ALF='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
 function leer(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
@@ -91,7 +91,9 @@ function arrancar(forzar){
  if(!cfg||!cfg.cod){pedirCodigo();return}
  if(cfg.url!==ALMACEN){cfg.url=ALMACEN;escr(LS_CFG,cfg)}
  var cache=leer(LS_APP);
- if(!forzar&&cache&&cache.html&&Date.now()-(cache.t||0)<FRESCA){abrir(cache.html);return}
+ // si ya la tiene, se abre al momento: a los 5 s la propia app mira si hay una más nueva, la guarda y avisa.
+ // Con t=0 no se fía de la guardada (no cupo la nueva, o el almacén ya no acepta la clave o el código) y pregunta antes.
+ if(!forzar&&cache&&cache.html&&cache.t>0){abrir(cache.html);return}
  cargando(cache?'Buscando novedades…':'Descargando la app…');
  // una sola apertura por arranque; si tu Google tarda, a los 6 s se puede abrir ya la versión guardada
  var ya=false;function abrirUna(h){if(ya)return;ya=true;abrir(h)}

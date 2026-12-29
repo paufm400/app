@@ -7,7 +7,7 @@ import { Simula, CAMARAS } from './simula.js';
 import { Video } from './video.js';
 import * as S from './sonido.js';
 import * as Voz from './voces.js';
-const VER = '0.6', $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';'), n = (x, d = 0) => x.toFixed(d).replace('.', ',');
+const VER = '0.6.1', $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';'), n = (x, d = 0) => x.toFixed(d).replace('.', ',');
 const fT = s => { s = Math.round(s * 100) / 100; const m = Math.floor(s / 60), r = s - m * 60; return m ? m + ':' + (r < 10 ? '0' : '') + n(r, 2) : n(s, 2); };
 const leeT = x => { const q = String(x).trim().replace(',', '.').match(/^(?:(\d+)[:'’ ])?\s*(\d+(?:\.\d+)?)\s*(?:s|")?$/); if (!q) return null; const m = +(q[1] || 0), s = +q[2]; return m && s >= 60 ? null : m * 60 + s; };
 const CL = { '100 m': [[0, 'Empuja'], [30, 'Arriba'], [60, 'Suelta'], [85, 'Hasta el final']], '200 m': [[0, 'Empuja'], [50, 'Curva'], [100, 'Sal lanzando'], [150, 'Suelta']], '400 m': [[0, 'Empuja'], [60, 'Suelta'], [200, 'Ritmo'], [250, 'Frecuencia'], [300, 'Brazos'], [350, 'Cadera alta']], '800 m': [[0, 'Sal con ritmo'], [115, 'Calle uno'], [200, 'Suelta'], [400, 'Sigo aquí'], [500, 'Cerca'], [600, 'Ahora'], [700, 'Brazos']], '400 m vallas': [[0, 'Empuja'], [35, 'Ataca la primera'], [120, 'Ritmo'], [220, 'Sigue atacando'], [300, 'Cadera alta'], [365, 'Todo']], '110 m vallas': [[0, 'Empuja'], [11, 'Ataca'], [45, 'Ritmo'], [97, 'Corre']] }; CL['100 m vallas'] = CL['110 m vallas'];
@@ -127,12 +127,15 @@ $('resp').onclick = async e => { const { r, b } = e.target.dataset; if (r != nul
 
 // ---------- quién corre ----------
 const FIGS = [['dibujo', 'Dibujo'], ['real', 'Realista']], DES = [['fPelo', 'pelo'], ['fCara', 'cara'], ['fNariz', 'nariz'], ['fBarba', 'barba'], ['fExtra', 'extra']], MUE = [['fPiel', 'piel', 'nPiel'], ['fColor', 'color', 'nColor'], ['fOjos', 'ojos', 'nOjos']];
+// el retrato está muy abajo: al abrir se espera a que se vaya a ver
+let reVisto = false; const retrata = () => requestAnimationFrame(() => sim?.retrato($('retrato'), deCerca)), veRetrato = () => { if (!reVisto) { reVisto = true; retrata(); } };
+new IntersectionObserver((L, o) => { if (L.some(e => e.isIntersecting)) { o.disconnect(); veRetrato(); } }, { rootMargin: '500px' }).observe($('retrato')); $('quien').addEventListener('click', () => { reVisto = true; }, true);
 function pintaQuien() {
   const Y = figura(FG()), op = (L, v) => L.map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${t}</option>`).join(''), E = Object.entries(EQUIPOS).map(([k, e]) => [k, e.n, e.liso]), dib = G.fig !== 'real';
   chips('cFig', FIGS, G.fig, k => { G.fig = k; guardaG(); if (sim) sim.fig = k; monta(); pintaQuien(); }); chips('cVista', [[0, 'Cuerpo entero'], [1, 'Cara']], deCerca ? 1 : 0, k => { deCerca = !!+k; pintaQuien(); });
   $('fEq').innerHTML = `<optgroup label="Selecciones">${op(E.filter(e => !e[2]), G.eq)}</optgroup><optgroup label="De un color">${op(E.filter(e => e[2]), G.eq)}</optgroup>`; for (const [id, k] of DES) $(id).innerHTML = op(Object.entries(RASGOS[k]), Y[k]);
   for (const [id, k, no] of MUE) { $(id).innerHTML = Object.entries(RASGOS[k]).map(([v, [t, c]]) => `<button type="button" data-k="${v}" style="background:${c}" aria-label="${t}" aria-pressed="${v === Y[k]}"></button>`).join(''); $(no).textContent = RASGOS[k][Y[k]][0]; }
-  $('soloDib').hidden = !dib; $('notaReal').hidden = dib; $('lBarba').hidden = P.sx === 'M'; requestAnimationFrame(() => sim?.retrato($('retrato'), deCerca));
+  $('soloDib').hidden = !dib; $('notaReal').hidden = dib; $('lBarba').hidden = P.sx === 'M'; if (reVisto) retrata();
 }
 function ponRasgo(k, v) { G['fg' + P.sx] = { ...FG(), [k]: v }; if (['ojos', 'cara', 'nariz', 'barba'].includes(k)) deCerca = true; guardaG(); monta(); pintaQuien(); }
 for (const [id, k] of DES) $(id).onchange = e => ponRasgo(k, e.target.value);

@@ -62,7 +62,7 @@ const LAR = (() => {
   }
   // ---------- 4. los conos, solos ----------
   // L: varios fotogramas en color { data } de w × h repartidos por el vídeo → el fondo quieto, sin quien salta (la mitad de cada punto)
-  function fondo(L, w, h) { const O = new Uint8Array(w * h * 3), q = new Array(L.length); for (let i = 0; i < w * h; i++) for (let k = 0; k < 3; k++) { for (let j = 0; j < L.length; j++) q[j] = L[j][i * 4 + k]; q.sort((a, b) => a - b); O[i * 3 + k] = q[q.length >> 1]; } return O; }
+  function fondo(L, w, h) { const n = L.length, O = new Uint8Array(w * h * 3), q = new Uint8Array(n); for (let i = 0; i < w * h; i++) for (let k = 0; k < 3; k++) { for (let j = 0; j < n; j++) { const v = L[j][i * 4 + k]; let z = j; while (z > 0 && q[z - 1] > v) { q[z] = q[z - 1]; z--; } q[z] = v; } O[i * 3 + k] = q[n >> 1]; } return O; }
   // manchas pequeñas de un color que no tiene el suelo de alrededor. o: { x, y: el talón, alto: el cuerpo, dir, m: [metros, metros] }, en estos píxeles
   // → { p: los puntos en el orden de regla(), duda } o null
   function conos(B, w, h, o) {

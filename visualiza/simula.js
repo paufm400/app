@@ -33,11 +33,13 @@ export class Simula {
   monta(o) {
     this.o = o; if (this.fig === 'real' && !hayFigura(o.sx)) cargaFigura(o.sx).then(() => { if (this.o.sx === o.sx) this.monta(this.o); }).catch(() => { this.fig = 'dibujo'; }); const Q = PRUEBAS[o.p], cu = o.sx + (this.fig === 'real' && hayFigura(o.sx)) + JSON.stringify(o.look); this.C = o.C || carrera(o); this.recta = !!Q.recta;
     if (!this.yo || this.cu !== cu) { if (this.yo) this.quita(this.yo); this.yo = this.cuerpo({ ...o.look, sx: o.sx }, true); this.E.add(this.yo.g); this.cu = cu; }
-    this.riv.forEach(r => this.quita(r.a)); if (this.lie) this.quita(this.lie.a);
-    const F = o.campo || campo(o), nuevo = c => { const i = c - 1, a = this.cuerpo({ sx: o.sx, eq: eqRival(c, o.look.eq), fg: rasgosRival(c, o.sx), zapas: ZAPAS[i % 5] }); this.E.add(a.g); return a; };
+    // hacer un cuerpo es lo que más cuesta: los que ya hay y visten igual se aprovechan, empezando de cero su postura
+    const hay = new Map(); for (const r of [...this.riv, ...(this.lie ? [this.lie] : [])]) hay.set(r.a.traje, r.a);
+    const real = this.fig === 'real' && hayFigura(o.sx), F = o.campo || campo(o), nuevo = c => { const m = { sx: o.sx, eq: eqRival(c, o.look.eq), fg: rasgosRival(c, o.sx), zapas: ZAPAS[(c - 1) % 5] }, k = c + '|' + real + JSON.stringify(m); let a = hay.get(k); if (a) { hay.delete(k); a.ult = null; a.yS = 0; } else { a = this.cuerpo(m); a.traje = k; this.E.add(a.g); } return a; };
     this.riv = F.map(r => ({ a: nuevo(r.c), c: r.c, C: r.C })); this.sit = null; this.lie = null;
     if (o.p === '800 m') { if (o.est === 'liebre') { const c = [1, 2, 3, 4, 5, 6, 7, 8].find(q => q !== o.calle && !F.some(r => r.c === q)); this.lie = { a: nuevo(c), c, L: o.liebre || 500, z: o.sx === 'H' ? 2.1 : 1.9 }; }
       this.sit = sitios([this.C, ...this.riv.map(r => r.C)], [o.calle, ...this.riv.map(r => r.c)], this.lie); }
+    hay.forEach(a => this.quita(a));
     this.lib.monta(o.p, o.sx, o.calle, !o.rivales, c => (c === o.calle ? o.pie : c % 2 ? 'D' : 'I') === 'D' ? -1 : 1); this.suY = null; this.cs = null;
   }
   quita(a) { this.E.remove(a.g); a.tira(); a.g.traverse(q => { if (!q.geometry?.userData.comun) q.geometry?.dispose(); if (!q.material?.userData.comun) q.material?.dispose(); }); }

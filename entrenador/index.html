@@ -183,7 +183,7 @@ table.cmpg tr.med td{border-top:2px solid var(--line);background:var(--bg2,trans
 <script>
 (function(){
 'use strict';
-const VERSION='Entrenador v1.70';
+const VERSION='Entrenador v1.71';
 const ALMACEN='https://script.google.com/macros/s/AKfycbxClix_Z-XeyAABo-Vq7omyUdorZ5rlsJeCWr1bhlkjWhv8MUQHgDA1qMHT0CDx4aZn/exec';
 const LS_CFG='uc-almacen',LS_CACHE='ent-cache';   // la clave es la misma del Cuantificador (mismo sitio)
 const LS_PER='ent-persona',LS_CACHE_P='ent-cache-p';   // equipo técnico y staff (paso N): su enlace (#p=) y su copia, aparte de las tuyas
@@ -258,9 +258,21 @@ function normRev(d){d=d||{};return{off:obj_(d.off),foff:obj_(d.foff),abre:d.abre
 function guardaCache(){const lim=addDays(R.hoy||hoyLocal(),-43),rg={};for(const id in R.regs){const m={};for(const d in R.regs[id])if(d>=lim)m[d]=R.regs[id][d];rg[id]=m}
  const c={yo:R.yo||null,perN:R.perN||null,hoy:R.hoy,L:R.L,regs:rg,rev:R.rev,eq:R.eq,miFirma:R.miFirma,t:R.t,tests:R.tests,les:R.les,sal:R.sal,cal:R.cal,ag:R.ag,agvis:R.agvis,doc:R.doc,notas:R.notas,iv:ivCache()};if(revSucio)c.revS=1;if(eqSucio)c.eqS=1;if(!escr(cacheK(),c)){try{localStorage.removeItem(cacheK())}catch(e){}}}
 
+// Los planes publicados se guardan en este dispositivo y solo se vuelve a pedir el que se haya publicado otra vez.
+// Cada plan va con la fecha de publicación que decía la lista al pedirlo (lp) y la suya (pub). «de» separa lo tuyo de lo de cada enlace del equipo técnico.
+const PLG={de:'',m:null,db:null,p:null};
+function plgDb(){return PLG.db||(PLG.db=new Promise((ok,ko)=>{const r=indexedDB.open('ent-planes',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>ok(r.result);r.onerror=r.onblocked=()=>ko(r.error)}))}
+async function plgHaz(modo,fn){const db=await plgDb();return new Promise((ok,ko)=>{const t=db.transaction('p',modo),q=fn(t.objectStore('p'));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>ko(t.error)})}
+const plgDe=()=>R.cfg?(R.cfg.per?'p:'+R.cfg.clave.slice(0,6):'yo'):'';
+async function plgLee(){const de=plgDe();if(PLG.m&&PLG.de===de)return PLG.m;PLG.de=de;PLG.m={};
+ try{const g=await plgHaz('readonly',s=>s.get('planes'));if(g&&g.de===de)PLG.m=g.m||{};else if(g)await plgBorra()}catch(e){}return PLG.m}
+async function plgGuarda(){try{await plgHaz('readwrite',s=>{s.put({de:PLG.de,m:PLG.m},'planes')})}catch(e){}}
+async function plgBorra(){try{await plgHaz('readwrite',s=>{s.clear()})}catch(e){}}
+
 async function cargar(){
  if(R.cargando)return;R.cargando=true;pintar();const revN0=revN,eqN0=eqN;
  try{
+  const h0=hoyLocal(),regs=h=>api('g.registros',{desde:addDays(h,-49),hasta:addDays(h,1)},90000),pg=regs(h0).then(r=>({r}),e=>({e}));   // a la vez que lo demás
   const [l,rev,ts,eq,ls,sl,cc,ag,av,ap,dc,ho,nt]=await Promise.all([api('g.lista'),api('db.get',{id:'grupo/revision'}).catch(()=>null),api('g.col',{col:'tests'},90000).catch(e=>({err:e&&e.code})),api('db.get',{id:'grupo/equipo'}).catch(()=>null),api('g.col',{col:'lesion'},90000).catch(e=>({err:e&&e.code})),api('g.col',{col:'salud'},90000).catch(e=>({err:e&&e.code})),api('g.col',{col:'cal'},90000).catch(e=>({err:e&&e.code})),
    api('db.get',{id:'grupo/agenda'}).catch(e=>({err:(e&&e.code)||'red'})),api('db.get',{id:'grupo/agvis'}).catch(()=>null),api('db.get',{id:'grupo/agpub'}).catch(()=>null),
    api('g.col',{col:'doc'},90000).catch(e=>({err:e&&e.code})),api('hola').catch(()=>null),api('g.col',{col:'notas'},90000).catch(e=>({err:e&&e.code}))]);
@@ -275,7 +287,7 @@ async function cargar(){
   if(nt&&nt.at){R.notas=nt.at;R.notasErr=''}else R.notasErr=nt&&(nt.err==='accion'||nt.err==='invalid_argument')?'accion':'red';
   if(cc&&cc.at){R.cal=cc.at;R.calErr=''}else R.calErr=cc&&cc.err==='accion'?'accion':'red';
   if(ts&&ts.at){R.tests=ts.at;R.testsErr=''}else R.testsErr=ts&&ts.err==='accion'?'accion':'red';
-  const g=await api('g.registros',{desde:addDays(l.hoy||hoyLocal(),-49),hasta:addDays(l.hoy||hoyLocal(),1)},90000);
+  let g;if(l.hoy&&l.hoy!==h0)g=await regs(l.hoy);else{const z=await pg;if(z.e)throw z.e;g=z.r}
   const hoyAnt=R.hoy;R.hoy=l.hoy||hoyLocal();if(hoyAnt&&hoyAnt!==R.hoy&&R.dia===hoyAnt)R.dia=R.hoy;R.L=l.atletas||[];R.miFirma=!!l.miFirma;R.yo=l.yo||null;R.perN=l.per||null;
   if(rev&&rev.exists&&rev.data&&!revSucio&&revN===revN0)R.rev=normRev(rev.data);
   if(!R.filtroPuesto){R.filtroPuesto=true;R.filtro=R.rev.abre}
@@ -290,7 +302,7 @@ async function cargar(){
   cargarIv(false);
   if(R.ag&&!R.agErr&&!R.calErr&&R.verAlm>=34&&!R.yo)agPublicar(false);
  }catch(e){R.err=e.code==='clave'?'clave':e.code==='accion'?'accion':'red';
-  if(R.err==='clave'){const per=R.cfg&&R.cfg.per;try{if(per){localStorage.removeItem(LS_PER);localStorage.removeItem(LS_CACHE_P)}else{localStorage.removeItem(LS_CFG);localStorage.removeItem(LS_CACHE)}}catch(_){};R.cfg=null;R.yo=null;if(per)R.err='perClave'}}
+  if(R.err==='clave'){const per=R.cfg&&R.cfg.per;try{if(per){localStorage.removeItem(LS_PER);localStorage.removeItem(LS_CACHE_P)}else{localStorage.removeItem(LS_CFG);localStorage.removeItem(LS_CACHE)}}catch(_){};R.cfg=null;R.yo=null;R.planes={};PLG.m=null;plgBorra();if(per)R.err='perClave'}}
  finally{R.cargando=false;pintar()}}
 
 // v1.70 (almacén 6.3): de quien está de baja no queda nada tampoco en este móvil
@@ -298,13 +310,15 @@ function quitaBajas(){const B=(R.L||[]).filter(x=>x.activo===false).map(x=>x.id)
  B.forEach(id=>['regs','tests','les','sal','cal','doc','notas','iv','planes'].forEach(k=>{if(R[k])delete R[k][id]}));
  plIni();let cam=false;[PL.M,PL.pend].forEach((Z,i)=>{for(const m in Z){const D=i?Z[m]:(Z[m]||{}).d||{};for(const d in D)B.forEach(id=>{if(D[d][id]){delete D[d][id];cam=true}})}});if(cam)plLocal();
  const C=carD(),de=f=>B.indexOf(f.id)>=0;if(C&&C.L.some(c=>(c.filas||[]).some(de))){C.L.forEach(c=>{if(c.filas)c.filas=c.filas.filter(f=>!de(f))});escr(LS_CAR,C)}}
-// planes publicados: hacen falta para «sesión sin marcar» y para ver qué tiene hoy; se piden de 4 en 4
+// planes publicados: hacen falta para «sesión sin marcar» y para ver qué tiene hoy; salen los guardados y se piden, de 8 en 8, los que falten o se hayan publicado de nuevo
 let cargandoPlanes=false;
 async function cargarPlanes(){if(cargandoPlanes)return;cargandoPlanes=true;
- const cola=(R.L||[]).filter(x=>x.activo!==false&&x.pub).map(x=>x.id);let tp=null;
+ const con=(R.L||[]).filter(x=>x.activo!==false&&x.pub),M=await plgLee(),pubs={};let tp=null,cam=false;con.forEach(x=>{pubs[x.id]=x.pub});
+ for(const id in M)if(!pubs[id]){delete M[id];cam=true}   // de baja, o ya no le dejan ver su plan
+ const cola=con.filter(x=>{const g=M[x.id];if(!g||(g.lp!==x.pub&&(g.d||{}).pub!==x.pub))return true;R.planes[x.id]=g.d;return false}).map(x=>x.id);
  const repinta=()=>{clearTimeout(tp);tp=setTimeout(()=>{if(!tecleando())pintar()},250)};
- async function uno(){while(cola.length){const id=cola.shift();try{const r=await api('db.get',{id:'grupo/plan/'+id},60000);R.planes[id]=r&&r.exists?r.data:null;repinta()}catch(e){}}}
- await Promise.all([uno(),uno(),uno(),uno()]);cargandoPlanes=false;repinta()}
+ async function uno(){while(cola.length){const id=cola.shift();try{const r=await api('db.get',{id:'grupo/plan/'+id},60000);R.planes[id]=r&&r.exists?r.data:null;if(M===PLG.m&&R.planes[id]){M[id]={lp:pubs[id],d:R.planes[id]};cam=true}repinta()}catch(e){}}}
+ repinta();await Promise.all([1,2,3,4,5,6,7,8].map(uno));cargandoPlanes=false;repinta();if(cam&&M===PLG.m)plgGuarda()}
 const tecleando=()=>{const a=document.activeElement;return a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')};
 // días de antes de las 6 semanas: se piden solo al ir hacia atrás (su semana, el grupo en 8 semanas)
 let pidRegs=null;
@@ -1966,7 +1980,7 @@ async function accN(a,g){
   const it={id:(F.k==='com'?'cm':'sb')+Date.now().toString(36)+Math.random().toString(36).slice(2,6).padEnd(4,'0'),dia:dd,k:F.k==='com'?'com':'sob',txt:tx.slice(0,600)};if(F.k==='sem')it.sem=true;
   R.ocup=true;try{const r=await api('g.item',{col:'notas',id:F.at,it},60000);(R.notas||(R.notas={}))[F.at]=r.items||[];R.cm=null;guardaCache();aviso('Le sale en su app')}catch(e){aviso(e.code==='permiso'?'Ya no tienes permiso para esto':'No se ha podido guardar. Prueba otra vez.')}finally{R.ocup=false}pintar();return true}
  if(a==='cmQuitar'){if(!confirm('¿Quitarlo? Ya no le saldrá.'))return true;try{const r=await api('g.itemDel',{col:'notas',id:R.sel,iid:g},60000);(R.notas||(R.notas={}))[R.sel]=r.items||[];guardaCache();aviso('Quitado')}catch(e){aviso('No se ha podido quitar')}pintar();return true}
- if(a==='perSalir'){if(!confirm('¿Salir en este dispositivo? Para volver a entrar necesitarás tu enlace.'))return true;try{localStorage.removeItem(LS_PER);localStorage.removeItem(LS_CACHE_P)}catch(_){}location.reload();return true}
+ if(a==='perSalir'){if(!confirm('¿Salir en este dispositivo? Para volver a entrar necesitarás tu enlace.'))return true;try{localStorage.removeItem(LS_PER);localStorage.removeItem(LS_CACHE_P)}catch(_){}Promise.race([plgBorra(),new Promise(z=>setTimeout(z,1500))]).then(()=>location.reload());return true}
  if(R.yo)return false;
  if(a==='perNuevo'){R.pf={nom:'',tipo:'Entrenador',lleva:{g:[],h:[]},perm:{plan:true,tests:true},activo:true};pintar();return true}
  if(a==='perEd'){const p=((R.pers||{}).L||[]).find(z=>z.id===g);if(!p)return true;R.pf={id:p.id,nom:p.nom,tipo:p.tipo,lleva:{g:((p.lleva||{}).g||[]).slice(),h:((p.lleva||{}).h||[]).slice()},perm:Object.assign({},p.perm||{}),activo:p.activo!==false};pintar();return true}

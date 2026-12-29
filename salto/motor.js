@@ -9,17 +9,27 @@ const SAL = (() => {
   function ruido(F) { const D = [], paso = Math.max(1, Math.floor(F.length / 25)), n = F[0].length; for (let i = 1; i < F.length; i += paso) for (let p = 7; p < n; p += 211) D.push(Math.abs(F[i][p] - F[i - 1][p])); D.sort((a, b) => a - b); return D.length ? D[Math.floor(D.length * .6)] * 1.3 : 2; }
   // la fila más baja donde A y B son distintas en un trozo seguido de «r» puntos → { y, x } o null
   // con «s», lo que se compara es el borde (lo que cambia de s filas arriba a s filas abajo): la suela tiene un borde marcado y la sombra del suelo, no
-  function bajo(A, B, w, h, um, r, s) {
-    if (s) { const k = s * w; for (let y = h - 1 - s; y >= s; y--) { const o = y * w; let c = 0; for (let x = 0; x < w; x++) { const q = o + x, d = A[q + k] - A[q - k] - B[q + k] + B[q - k]; if (d > um || d < -um) { if (++c >= r) { let e = x; while (e + 1 < w && Math.abs(A[o + e + 1 + k] - A[o + e + 1 - k] - B[o + e + 1 + k] + B[o + e + 1 - k]) > um) e++; return { y, x: (x - r + 1 + e) / 2 }; } } else c = 0; } } return null; }
-    for (let y = h - 1; y >= 0; y--) { const o = y * w; let c = 0; for (let x = 0; x < w; x++) { const d = A[o + x] - B[o + x]; if (d > um || d < -um) { if (++c >= r) { let e = x; while (e + 1 < w && Math.abs(A[o + e + 1] - B[o + e + 1]) > um) e++; return { y, x: (x - r + 1 + e) / 2 }; } } else c = 0; } } return null;
+  // «de»: por qué fila empezar, si ya se sabe que más abajo no hay nada. Un trozo de r seguidos toca por fuerza uno de cada r puntos: se miran esos, y solo donde cambia algo se mira alrededor
+  function bajo(A, B, w, h, um, r, s, de) {
+    const k = s ? s * w : 0, y0 = s ? h - 1 - s : h - 1, fin = s || 0;
+    for (let y = de == null || de > y0 ? y0 : de; y >= fin; y--) {
+      const o = y * w, z = o + w; let q = o + r - 1, tope = o;   // tope: a la izquierda de ahí ya está mirado
+      while (q < z) {
+        let d = s ? A[q + k] - A[q - k] - B[q + k] + B[q - k] : A[q] - B[q]; if (d <= um && d >= -um) { tope = q + 1; q += r; continue; }
+        let a = q, e = q; while (a > tope) { d = s ? A[a - 1 + k] - A[a - 1 - k] - B[a - 1 + k] + B[a - 1 - k] : A[a - 1] - B[a - 1]; if (d <= um && d >= -um) break; a--; }
+        while (e + 1 < z) { d = s ? A[e + 1 + k] - A[e + 1 - k] - B[e + 1 + k] + B[e + 1 - k] : A[e + 1] - B[e + 1]; if (d <= um && d >= -um) break; e++; }
+        if (e - a + 1 >= r) return { y, x: (a + e) / 2 - o }; tope = e + 2; q = e + 1 + r;
+      }
+    } return null;
   }
 
   // ---------- 1. los vuelos, en pequeño ----------
   // F: fotogramas en gris de w × h; T: su hora en segundos de verdad → [{ m, des, cae, toca, g, H, q }] con índices de F
   function vuelos(F, w, h, T, o) {
-    o = o || {}; const N = F.length; if (N < 12) return []; const ru = ruido(F), CO = [[0, 13], [0, 28], [1, 16], [1, 30], [1, 50]].map(([s, u]) => [s, sujeta(ru * 4 + 8, u, Math.max(u, 60))]), r = Math.max(3, Math.round(w * .012)), dt = (T[N - 1] - T[0]) / (N - 1), tol = Math.max(1.5, h * .007), S = [], pc = Math.max(1, Math.round(.016 / dt)), lim = Math.round(.56 / dt), qu = Math.max(2, Math.round(.03 / dt));
+    o = o || {}; const N = F.length; if (N < 12) return []; const ru = ruido(F), CO = [[0, 13], [0, 28], [1, 16], [1, 30], [1, 50]].map(([s, u]) => [s, sujeta(ru * 4 + 8, u, Math.max(u, 60))]), r = Math.max(3, Math.round(w * .012)), dt = (T[N - 1] - T[0]) / (N - 1), tol = Math.max(1.5, h * .007), S = [], pc = Math.max(1, Math.round(.016 / dt)), VE = new Map(), lim = Math.round(.56 / dt), qu = Math.max(2, Math.round(.03 / dt));
     for (const [bo, um] of CO) for (let c = 2; c < N - 2; c += pc) {
-      const B = new Map(), en = t => { if (!B.has(t)) B.set(t, bajo(F[t], F[c], w, h, um, r, bo)); return B.get(t); };
+      // con un corte más exigente no puede salir nada por debajo de lo que salió con el anterior (van de menos a más): se empieza por esa fila
+      const cl = bo * N + c, AN = VE.get(cl), B = new Map(), en = t => { let v = B.get(t); if (v !== undefined) return v; const a = AN && AN.get(t); v = a === null ? null : bajo(F[t], F[c], w, h, um, r, bo, a ? a.y : undefined); B.set(t, v); return v; }; VE.set(cl, B);
       // antes de mirarlo entero: a 60 ms el pie está más abajo a los dos lados que a 30 ms
       const p1 = Math.max(1, Math.round(.03 / dt)), p2 = Math.max(p1 + 1, Math.round(.06 / dt)); if (c - p2 < 0 || c + p2 >= N) continue; const a2 = en(c - p2), b2 = en(c + p2); if (!a2 || !b2) continue; const a1 = en(c - p1), b1 = en(c + p1); if ((a1 && a1.y > a2.y + tol) || (b1 && b1.y > b2.y + tol)) continue;
       const lado = s => { let mx = -1; const L = []; for (let k = p1; k <= lim; k++) { const t = c + s * k; if (t < 0 || t >= N) break; const v = en(t); L.push([t, v ? v.y : -1, v ? v.x : 0]); if (v && v.y > mx) mx = v.y; } if (mx < 0) return null; const j = L.findIndex((v, i) => v[1] >= mx - tol && L.slice(i, i + qu).every(u => u[1] >= mx - tol * 1.8)); return j < 0 ? null : { t: L[j][0], x: L[j][2], mx, L: L.slice(0, j) }; };
