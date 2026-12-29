@@ -1,13 +1,13 @@
 // Visualiza tu carrera · la pantalla
 import { PRUEBAS, ESTRATEGIAS, puntos, nombreTramo, acumulados, ritmoVallas, carrera } from './carrera.js';
 import { DE_SALIDA, EQUIPOS, RASGOS, ROPA, figura } from './rasgos.js';
-import { NIVELES, ESTR, propuesta, campo, colorRival, puestos, llegada } from './rivales.js';
+import { NIVELES, ESTR, propuesta, campo, colorRival, puestos, llegada, sortea } from './rivales.js';
 import { repartePasos, frecuencias, leeCarreras, patron, suma } from './patron.js';
 import { Simula, CAMARAS } from './simula.js';
 import { Video } from './video.js';
 import * as S from './sonido.js';
 import * as Voz from './voces.js';
-const VER = '0.7.1', $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';'), n = (x, d = 0) => x.toFixed(d).replace('.', ',');
+const VER = '0.8.0', $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';'), n = (x, d = 0) => x.toFixed(d).replace('.', ',');
 const fT = s => { s = Math.round(s * 100) / 100; const m = Math.floor(s / 60), r = s - m * 60; return m ? m + ':' + (r < 10 ? '0' : '') + n(r, 2) : n(s, 2); };
 const leeT = x => { const q = String(x).trim().replace(',', '.').match(/^(?:(\d+)[:'’ ])?\s*(\d+(?:\.\d+)?)\s*(?:s|")?$/); if (!q) return null; const m = +(q[1] || 0), s = +q[2]; return m && s >= 60 ? null : m * 60 + s; };
 const CL = { '100 m': [[0, 'Empuja'], [30, 'Arriba'], [60, 'Suelta'], [85, 'Hasta el final']], '200 m': [[0, 'Empuja'], [50, 'Curva'], [100, 'Sal lanzando'], [150, 'Suelta']], '400 m': [[0, 'Empuja'], [60, 'Suelta'], [200, 'Ritmo'], [250, 'Frecuencia'], [300, 'Brazos'], [350, 'Cadera alta']], '800 m': [[0, 'Sal con ritmo'], [115, 'Calle uno'], [200, 'Suelta'], [400, 'Sigo aquí'], [500, 'Cerca'], [600, 'Ahora'], [700, 'Brazos']], '400 m vallas': [[0, 'Empuja'], [35, 'Ataca la primera'], [120, 'Ritmo'], [220, 'Sigue atacando'], [300, 'Cadera alta'], [365, 'Todo']], '110 m vallas': [[0, 'Empuja'], [11, 'Ataca'], [45, 'Ritmo'], [97, 'Corre']] }; CL['100 m vallas'] = CL['110 m vallas'];
@@ -30,14 +30,15 @@ let sim = null; try { sim = new Simula($('lienzo')); sim.cam = G.cam; sim.fig = 
 const V = { ojos: new Video($('vOjos'), 'ojos'), fuera: new Video($('vFuera'), 'fuera') };
 let C = null, R = [];
 const nivel = () => P.rivales === false ? 'no' : P.nivel || 'gano', ord = q => q + (P.sx === 'M' ? '.ª' : '.º');
-function monta() { const o = { ...P, nivel: nivel(), ac: AC(), pasos: PA(), look: LOOK() }; o.C = C = carrera(o); o.campo = R = campo(o); if (sim) sim.monta(o); if (vistoSx !== P.sx) { vistoSx = P.sx; pintaQuien(); } }
+let sorteo = null;   // la carrera sorpresa que toca: se sortea al dar la salida
+function monta() { const o = { ...P, nivel: nivel(), ac: AC(), pasos: PA(), look: LOOK(), pu: P.azar ? sorteo?.pu : P.pu, gusto: sorteo?.gusto }; o.C = C = carrera(o); o.campo = R = campo(o); if (sim) sim.monta(o); if (vistoSx !== P.sx) { vistoSx = P.sx; pintaQuien(); } }
 
 // ---------- ajustes ----------
 const chips = (id, L, sel, f) => { $(id).innerHTML = L.map(([k, t]) => `<button type="button" data-k="${esc(k)}" aria-pressed="${String(k) === String(sel)}">${esc(t)}</button>`).join(''); $(id).onclick = e => { const b = e.target.closest('button'); if (b) f(b.dataset.k); }; };
 function cambia(o, auto) { Object.assign(P, o); if (auto) { P.ac = P.pat = null; if (auto > 1) P.pasos = P.pt = null; } guardaPlan(); pintaTodo(); }
 function otraPrueba(p, sx) { sx = PRUEBAS[p].sexo || sx; P = memoria[p + sx] || de0(p, sx); guardaPlan(); pintaTodo(); cargaVideos(); }
 function pintaTodo() {
-  const Q = PRUEBAS[P.p]; monta();
+  const Q = PRUEBAS[P.p]; sorteo = null; monta();
   chips('cPrueba', Object.keys(PRUEBAS).map(k => [k, k]), P.p, k => otraPrueba(k, P.sx)); chips('cSexo', Q.sexo ? [[Q.sexo, Q.sexo === 'H' ? 'Hombres' : 'Mujeres']] : [['M', 'Mujeres'], ['H', 'Hombres']], P.sx, k => k !== P.sx && otraPrueba(P.p, k));
   $('marca').value = fT(P.marca); $('malaMarca').hidden = true; $('calle').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map(c => `<option${c === P.calle ? ' selected' : ''}>${c}</option>`).join('');
   $('cEst').innerHTML = ESTRATEGIAS[P.p].map(([k, t, d]) => `<button type="button" data-k="${k}" aria-pressed="${k === P.est}"><b>${t}</b>${d}</button>`).join('');
@@ -85,10 +86,15 @@ function pintaRivales() {
   $('notaRiv').textContent = N === 'no' ? '' : 'Cada rival corre su propia carrera, con su marca y su estrategia.' + (N === 'mios' ? ' Pon las de quienes corren contigo. Se guardan solo en este aparato.' : '') + (!o8 ? '' : P.est === 'grupo' ? ' Hasta el 600 vais en grupo. Después, cada cual hace su final.' : P.est === 'liebre' ? ' Van detrás de la liebre hasta que se aparta, y la liebre ocupa una calle.' : ' Quien es de tu nivel te sigue y, si puede, te pasa al final.');
   $('rivales').innerHTML = N !== 'mios' ? '' : P.rl.map((r, i) => `<div class="riv${r.si ? '' : ' no'}"><label class="ca"><input type="checkbox" data-i="${i}" data-c="si" aria-label="Corre alguien por la calle ${r.c}"${r.si ? ' checked' : ''}>${punto(colorRival(r.c, G.eq))}Calle ${r.c}</label><input data-i="${i}" data-c="n" value="${esc(r.n)}" maxlength="24" placeholder="Nombre" aria-label="Nombre, calle ${r.c}" autocomplete="off"><input data-i="${i}" data-c="m" value="${fT(r.m)}" aria-label="Marca, calle ${r.c}" autocomplete="off"><select data-i="${i}" data-c="e" aria-label="Estrategia, calle ${r.c}">${ESTR.map(([k, t]) => `<option value="${k}"${k === r.e ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`).join('') + '<p id="malaRiv" class="aviso" hidden></p>';
   $('opPaso').hidden = !R.length; if (!R.length) return; const X = [...puntos(P.p), Q.D];
-  $('puestos').innerHTML = puestos(C.ac, R).map((q, i) => `<div><span>${i === X.length - 1 ? 'Meta' : Q.v ? 'Valla ' + (i + 1) : X[i] + ' m'}</span><b>${ord(q.pu)}</b><small>${Math.abs(q.dif) < .005 ? 'a la par' : q.dif > 0 ? 'a ' + n(q.dif, 2) + ' s' : n(-q.dif, 2) + ' s delante'}</small></div>`).join('');
+  chips('cAzar', [[0, 'La preparo yo'], [1, 'Sorpresa']], P.azar ? 1 : 0, k => cambia({ azar: +k })); $('puestos').hidden = !!P.azar; const ps = puestos(C.ac, R), donde = i => i === X.length - 1 ? 'Meta' : Q.v ? 'Valla ' + (i + 1) : X[i] + ' m', no = P.azar || !P.pu ? [] : ps.map((q, i) => P.pu[i] && Math.min(P.pu[i], R.length + 1) !== q.pu ? i : -1).filter(i => i >= 0);
+  $('notaPu').textContent = P.azar ? 'Cada vez que das la salida, los demás hacen otra carrera: te adelantan, se te ponen delante o se quedan. Tú mantienes tu ritmo. No sabes qué va a pasar, y al terminar ves en qué puesto ibas en cada paso. El de la meta es el previsto.' : 'Cambia el puesto en el paso que quieras. Tu ritmo no cambia: son los demás quienes se adelantan o se quedan.' + (N === 'mios' ? ' El de la meta sale de las marcas que has puesto.' : '');
+  $('malPu').hidden = !no.length; $('malPu').textContent = no.length ? `No da tiempo a tanto cambio: ${no.map(i => `en ${i === X.length - 1 ? 'meta' : Q.v ? 'la valla ' + (i + 1) : 'el ' + X[i]} vas ${ord(ps[i].pu)}, no ${ord(Math.min(P.pu[i], R.length + 1))}`).join('; ')}. Repártelo en más pasos.` : ''; $('autoPu').hidden = !!P.azar || !(P.pu && P.pu.some(Boolean));
+  $('puestos').innerHTML = ps.map((q, i) => `<div><span>${donde(i)}</span>${N === 'mios' && i === X.length - 1 ? `<b>${ord(q.pu)}</b>` : `<select data-i="${i}" aria-label="Puesto, ${donde(i)}">${Array.from({ length: R.length + 1 }, (_, k) => `<option value="${k + 1}"${k + 1 === q.pu ? ' selected' : ''}>${ord(k + 1)}</option>`).join('')}</select>`}<small>${Math.abs(q.dif) < .005 ? 'a la par' : q.dif > 0 ? 'a ' + n(q.dif, 2) + ' s' : n(-q.dif, 2) + ' s delante'}</small></div>`).join('');
   $('llegada').innerHTML = filas();
 }
 const filas = () => llegada(C, R, P.calle).map((r, i) => `<li${r.yo ? ' class="yo"' : ''}><b>${i + 1}</b><span>${punto(r.yo ? EQUIPOS[G.eq].cam : colorRival(r.c, G.eq))}${corredor(r)}</span><span>${fT(r.T)}</span></li>`).join('');
+$('puestos').onchange = e => { const i = +e.target.dataset.i, pu = Array.from({ length: C.ac.length }, (_, j) => P.pu?.[j] || null); pu[i] = +e.target.value; cambia({ pu }); $('puestos').querySelector(`[data-i="${i}"]`)?.focus({ preventScroll: true }); };
+$('autoPu').onclick = () => cambia({ pu: null });
 $('rivales').onchange = e => { const { i, c } = e.target.dataset, rl = P.rl.map(r => ({ ...r })), r = rl[+i]; if (!r) return; let v = e.target.value.trim();
   if (c === 'si') v = e.target.checked ? 1 : 0; if (c === 'm') { v = leeT(v); const o = PRUEBAS[P.p].obj[P.sx]; if (!(v > o * .8 && v < o * 2)) { e.target.value = fT(r.m); $('malaRiv').hidden = false; $('malaRiv').textContent = `No parece una marca de ${P.p}. Escríbela como ${fT(o)}.`; return; } }
   r[c] = v; cambia({ rl }); };
@@ -181,7 +187,7 @@ const VEL = [[1, 'Tiempo real'], [.5, 'A la mitad'], [.25, 'Muy lento']]; $('len
 $('pausa').onclick = () => { X.pausa = !X.pausa; $('pausa').textContent = X.pausa ? 'Seguir' : 'Pausa'; if (X.pausa) S.calla(); };
 let relojes = []; const luego = (f, ms) => relojes.push(setTimeout(f, ms));
 async function sal(ciego) {
-  relojes.forEach(clearTimeout); relojes = []; monta(); S.despierta(); Object.assign(X, { sal: null, modo: 'orden', t: -1, orden: null, ciego, pausa: false, ap: 0, kl: 0, pa: 0, fin: false }); if (ciego) X.vel = 1; V.ojos.vel = V.fuera.vel = X.vel; $('lenta').textContent = VEL.find(v => v[0] === X.vel)[1]; $('pausa').textContent = 'Pausa';
+  relojes.forEach(clearTimeout); relojes = []; sorteo = null; monta(); if (P.azar && R.length) { sorteo = sortea(puestos(C.ac, R).map(q => q.pu), R.length); monta(); } S.despierta(); Object.assign(X, { sal: null, modo: 'orden', t: -1, orden: null, ciego, pausa: false, ap: 0, kl: 0, pa: 0, fin: false }); if (ciego) X.vel = 1; V.ojos.vel = V.fuera.vel = X.vel; $('lenta').textContent = VEL.find(v => v[0] === X.vel)[1]; $('pausa').textContent = 'Pausa';
   document.body.classList.add('corre'); $('fin').hidden = true; $('negro').hidden = !ciego; $('mandos').hidden = $('mudo').hidden = ciego; $('parcial').textContent = ''; $('palabra').classList.remove('on'); $('crono').textContent = '0,0'; $('metros').textContent = ''; $('hud').hidden = ciego; toca(); try { candado = await navigator.wakeLock?.request('screen'); } catch {}
   if (X.modo !== 'orden') return; const tacos = PRUEBAS[P.p].tacos, todo = G.sal === 'todo', ah = performance.now(), dice = t => { $('orden').textContent = t; S.di(t, 1, Voz.llave(t)); luego(() => { if ($('orden').textContent === t) $('orden').textContent = ''; }, 2600); };
   // instantes: «A sus puestos», «Listos» y disparo. Con los ojos cerrados se deja algo más para cerrarlos
@@ -218,7 +224,7 @@ function cuadro(ms) {
   else if (X.modo === 'corre' && !X.pausa) { const a = X.t; X.t = a + Math.min(1, real) * X.vel; d2 = X.t - a;   // con el reloj de verdad, aunque el móvil vaya justo
     sucesos(a, X.t); const [, v] = C.en(X.t), f = X.t / C.T; X.ciego && Grupo.dentro ? S.ambiente(5, .3) : S.ambiente(v, Math.max(.25 + .75 * f * f, .85 * Math.exp(-X.t / 1.8))); $('crono').textContent = n(Math.min(X.t, C.T), X.t >= C.T ? 2 : 1); const mio = C.en(X.t)[0], pu = 1 + R.filter(r => X.t >= C.T ? r.C.T < C.T - .0049 : r.C.en(X.t)[0] > mio + .01).length; $('metros').textContent = Math.min(D(), Math.floor(mio)) + ' m' + (R.length && mio > 15 ? ' · ' + ord(pu) : '');
     if (X.t >= C.T) $('crono').textContent = fT(C.T); else if (X.t >= 60) $('crono').textContent = fT(X.t).slice(0, -1);
-    if (!X.ciego && !X.fin && X.t > C.T + 3.4) { X.fin = true; S.calla(); const m = puntos(P.p), i = { '400 m': 3, '800 m': 3, '200 m': 1, '100 m': 4 }[P.p]; acaba(`<h2>Meta${R.length ? ': ' + ord(1 + llegada(C, R, P.calle).findIndex(r => r.yo)) : ''}</h2><div class="gr">${fT(C.T)}</div>${R.length ? `<ol class="lista">${filas()}</ol>` : ''}<p>${i != null ? `Paso por el ${m[i]} en ${fT(C.ac[i])} y segunda mitad en ${fT(C.T - C.ac[i])}.` : `Primera valla en ${fT(C.ac[0])} y décima en ${fT(C.ac[9])}.`}</p><p>¿Cómo lo has notado? Repítela con los ojos cerrados y mira si clavas el tiempo.</p>`); }
+    if (!X.ciego && !X.fin && X.t > C.T + 3.4) { X.fin = true; S.calla(); const m = puntos(P.p), i = { '400 m': 3, '800 m': 3, '200 m': 1, '100 m': 4 }[P.p]; acaba(`<h2>Meta${R.length ? ': ' + ord(1 + llegada(C, R, P.calle).findIndex(r => r.yo)) : ''}</h2><div class="gr">${fT(C.T)}</div>${R.length ? `<ol class="lista">${filas()}</ol>${P.azar || P.pu ? `<p>Tu puesto en cada paso: ${puestos(C.ac, R).map((q, j) => `${j === C.ac.length - 1 ? 'meta' : PRUEBAS[P.p].v ? 'V' + (j + 1) : m[j]} <b>${ord(q.pu)}</b>`).join(' · ')}</p>` : ''}` : ''}<p>${i != null ? `Paso por el ${m[i]} en ${fT(C.ac[i])} y segunda mitad en ${fT(C.T - C.ac[i])}.` : `Primera valla en ${fT(C.ac[0])} y décima en ${fT(C.ac[9])}.`}</p><p>¿Cómo lo has notado? Repítela con los ojos cerrados y mira si clavas el tiempo.</p>`); }
     if (X.ciego && X.t > C.T * 1.6 + 5) meta(X.t); }
   else if (X.pausa) d2 = 0;
   if (X.modo !== 'muestra' && ms > ido) $('mandos').classList.toggle('ido', !X.pausa && $('fin').hidden); else $('mandos').classList.remove('ido');

@@ -20,12 +20,32 @@ function pasosDe(o, r, i) {
   // con liebre o contigo delante: quien es de tu nivel te sigue y no te pasa hasta el final; quien es bastante mejor, sí
   const li = o.est === 'liebre', de = Math.min(0, dif + (li ? 1.5 : .8)); return ac.map((t, j) => j < 7 && X[j] <= (li ? o.liebre : 600) ? Math.max(t, o.ac[j] + .36 + i * .29 + de * X[j] / 800) : t);
 }
+// ---------- el puesto en cada paso ----------
+// Los demás se adelantan o se retrasan lo justo para que vayas en el puesto que pides en cada paso. Tu ritmo no cambia.
+// ac: tus tiempos. B: los de cada rival, [rival][paso]. pide: puesto en cada paso. fijo: sus marcas no se tocan. gusto: quién se adelanta antes (sorteo)
+const HUECO = { '800 m': .28, '400 m': .1, '400 m vallas': .1, '200 m': .06 };
+export function recoloca(p, ac, B, pide, fijo, gusto) {
+  const n = B.length, J = ac.length, g = HUECO[p] || .035, paso = p === '800 m' ? .8 : .35, seg = ac.map((t, j) => t - (j ? ac[j - 1] : 0)), dif = B.map(b => b.map((t, j) => t - ac[j])), lim = B.map(() => []); let antes = new Set();
+  for (let j = 0; j < J; j++) { const real = fijo && j === J - 1, nota = i => dif[i][j] + (real ? 0 : (gusto ? gusto[i] * g * 8 : 0) - (antes.has(i) ? g * 5 : 0)), O = B.map((_, i) => i).sort((a, b) => nota(a) - nota(b)), k = Math.max(0, Math.min(n, pide[j] - 1));
+    O.forEach((i, q) => { lim[i][j] = real ? [dif[i][j], dif[i][j]] : q < k ? [-1e9, -g * (1 + paso * (k - 1 - q))] : [g * (1 + paso * (q - k)), 1e9]; }); antes = new Set(O.slice(0, k)); }
+  return B.map((b, i) => { const L = seg.map((s, j) => (p === '800 m' ? .12 : .07) * s + Math.abs(dif[i][j] - (j ? dif[i][j - 1] : 0))), I = []; I[J - 1] = lim[i][J - 1];   // L: lo que se puede ganar o perder en un tramo sin correr de forma rara
+    for (let j = J - 2; j >= 0; j--) { const [a, z] = I[j + 1], lo = a - L[j + 1], hi = z + L[j + 1], [x, y] = lim[i][j]; I[j] = x > hi ? [hi, hi] : y < lo ? [lo, lo] : [Math.max(lo, x), Math.min(hi, y)]; }
+    let d = 0; return ac.map((t, j) => { const lo = d - L[j], hi = d + L[j]; d = Math.max(lo, Math.min(hi, Math.max(I[j][0], Math.min(I[j][1], dif[i][j])))); return t + d; }); });
+}
+// una carrera con sorpresas: sales de tu puesto previsto y te adelantan o adelantas por el camino. El de la meta es el previsto
+export function sortea(prev, n, az = Math.random) {
+  const J = prev.length, mucho = J < 9 ? .6 : .4, tope = Math.min(n, 4); let w = 0, pu;
+  do { w = Math.round((az() - .5) * 4); pu = prev.map((b, j) => { if (j && az() < mucho) w += (az() < .5 ? -1 : 1) * (1 + Math.floor(az() * (J < 9 ? 3 : 2))); w = Math.max(-tope, Math.min(tope, w)); return j === J - 1 ? b : Math.max(1, Math.min(n + 1, b + w)); }); } while (n > 1 && pu.filter((q, j) => j && q !== pu[j - 1]).length < 2);
+  return { pu, gusto: Array.from({ length: n }, () => az() - .5) };
+}
 export function campo(o) {
   if (!o.rivales) return []; const T = o.ac[o.ac.length - 1], Q = PRUEBAS[o.p], L = o.nivel === 'mios' && o.rl ? o.rl.filter(r => r.si && r.c !== o.calle) : propuesta(o.nivel, o.calle, T);
   if (o.p === '800 m' && o.est === 'liebre' && L.length === 7) L.pop();   // la liebre necesita una calle
   const V = { rapida: 0, media: 1, final: 2 }, O = [...L].sort((a, b) => (o.est === 'grupo' ? V[a.e] - V[b.e] : 0) || a.m - b.m);
   const tot = Q.v ? 0 : typeof o.pasos === 'number' ? o.pasos : suma(o.pasos);
-  return L.map(r => { const i = r.c - 1, ac = pasosDe(o, r, O.indexOf(r)); return { ...r, C: carrera({ ...o, ac, pasos: Q.v ? ritmoVallas(o.p, o.sx, r.m) : repartePasos(o.p, tot * (1 + (i % 3 - 1) * .02), ac), pie: i % 2 ? 'I' : 'D' }) }; });
+  let B = L.map(r => pasosDe(o, r, O.indexOf(r)));
+  if (o.pu && o.pu.some(Boolean) && L.length) { const pr = puestos(o.ac, B.map(ac => ({ C: { ac } }))); B = recoloca(o.p, o.ac, B, pr.map((q, j) => o.pu[j] || q.pu), o.nivel === 'mios', o.gusto); }
+  return L.map((r, z) => { const i = r.c - 1, ac = B[z]; r = { ...r, m: ac[ac.length - 1] }; return { ...r, C: carrera({ ...o, ac, pasos: Q.v ? ritmoVallas(o.p, o.sx, r.m) : repartePasos(o.p, tot * (1 + (i % 3 - 1) * .02), ac), pie: i % 2 ? 'I' : 'D' }) }; });
 }
 
 // la liebre va atada a tu ritmo: metros que te saca y metros hacia fuera, según los que llevas
