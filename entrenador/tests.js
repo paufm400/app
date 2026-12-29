@@ -660,6 +660,13 @@ function lvGrupo(porAt, nombre, V) {
 const chipEst = it => it.est === 'pend' ? '<span class="ts-chip ts-p">Pendiente</span>' : it.est === 'rech' ? '<span class="ts-chip ts-r">Rechazado</span>' : it.val && it.val.corr ? '<span class="ts-chip ts-ok">Corregido</span>' : '';
 const kpi = (L) => '<div class="ts-kpis">' + L.filter(Boolean).map(([t, v, s]) => '<div><span>' + esc(t) + '</span><b>' + v + '</b>' + (s ? '<small>' + esc(s) + '</small>' : '') + '</div>').join('') + '</div>';
 const nota = t => '<p class="ts-nota">' + t + '</p>';
+// lo que manda la app «Altura de salto» con el test: vuelo, rodilla y talón al despegar y al caer. rod en grados (180 = estirada), tal en cm, hc = altura corregida, ve = 0 vale · 1 dudosa · 2 no vale
+function vidSalto(v) {
+  if (!v || typeof v !== 'object') return ''; const N = x => typeof x === 'number' && isFinite(x) ? x : null, par = a => Array.isArray(a) && N(a[0]) != null && N(a[1]) != null ? a : null, r = par(v.rod), t = par(v.tal), hc = N(v.hc), b = N(v.baja);
+  let o = '<div class="ts-sub">Análisis con vídeo</div>' + kpi([N(v.tv) != null ? ['Tiempo de vuelo', n(v.tv) + ' ms', N(v.fps) ? 'vídeo a ' + n(v.fps) + ' fotogramas/s' : ''] : null, r ? ['Rodilla al despegar', n(r[0]) + '°', '180° = estirada'] : null, r ? ['Rodilla al caer', n(r[1]) + '°', Math.abs(r[0] - r[1]) < 1 ? 'igual' : n(Math.abs(r[0] - r[1])) + '° ' + (r[1] < r[0] ? 'más doblada' : 'más estirada')] : null, t ? ['Talón al despegar', n(t[0], 1) + ' cm', 'sobre el suelo'] : null, t ? ['Talón al caer', n(t[1], 1) + ' cm', 'sobre el suelo'] : null, hc != null && v.ve ? ['Altura corregida', n(hc, 1) + ' cm', 'sin lo ganado al caer'] : null]);
+  if (b != null) o += nota(v.ve === 2 ? '<b>La altura sale inflada.</b> Cae ' + n(b, 1) + ' cm más abajo de como despega, por doblar las rodillas o por caer con el pie plano: eso alarga el vuelo. Cuenta la corregida y repite cayendo de puntas y con la pierna estirada.' : v.ve === 1 ? '<b>Un poco inflada.</b> Cae ' + n(b, 1) + ' cm más abajo de como despega. Fíjate en la corregida.' : 'Cae casi como despega: la altura vale.');
+  return o;
+}
 // ---------- tiempo: viento, presión y temperatura del día y la hora del test (it.meteo) ----------
 // Lo pide la app del entrenador a Open-Meteo (open-meteo.com, CC BY 4.0) y se guarda en el registro; la app del atleta solo lo enseña.
 // it.meteo = {v, dir, r, p, pm, t, hr, ele, lat, lon, h, lug, rum, fav, cub, pre, ts}: viento medio y racha (m/s, a 10 m), de dónde viene (°),
@@ -773,6 +780,7 @@ function informe(it, items, corto) {
     if (R.rsi) o += semBloque('RSI del drop jump', R.rsi, ZRSI, { lo: 0.5, hi: 3, ref: 'Propuesta: no hay cortes publicados que valgan para todos. Referencia: velocistas universitarios entrenados, RSI de 1,3 a 1,8 desde 20–40 cm (Li y cols. 2026).' });
     if (R.tc) o += semBloque('Tiempo de contacto', R.tc, ZTC, { lo: 140, hi: 340, fmt: x => n(x) + ' ms', ref: 'Por debajo de 250 ms es un ciclo estiramiento-acortamiento rápido, el de los apoyos del sprint (criterio de la bibliografía de pliometría).' });
     if (R.met) o += nota('Medido con: ' + esc(R.met) + '.');
+    o += vidSalto(d.vid);
     const pl = d.pl || {}, PL = [['vd', 'Vel. despegue', 'm/s'], ['rsim', 'RSI-mod', ''], ['pot', 'Potencia pico', 'W/kg'], ['imp', 'Impulso conc.', 'N·s/kg'], ['asim', 'Asim. impulso', '%'], ['fe', 'Frenado exc.', 'N/s']].filter(([k]) => num(pl[k]) != null);
     if (PL.length) o += kpi(PL.map(([k, t, u]) => [t, n(num(pl[k]), 2), u]));
   } else if (tipo === 'horiz') {
@@ -1784,7 +1792,8 @@ function valida(F) {   // null si se puede guardar; si no, qué falta
   if (!R.ms.length && F.tipo !== 'compe' && !(F.tipo === 'umb' && R.Z.some(z => z.fc))) return F.tipo === 'iso' ? 'Pon al menos la fuerza pico de una pierna.' : F.tipo === 'pesas' ? 'Pon al menos una carga.' : F.tipo === 'x1080' ? 'Pon el perfil del 1080 o al menos una carga con su velocidad.' : F.tipo === 'lact' ? 'Pon al menos un lactato después del esfuerzo.' : F.tipo === 'umb' ? 'Pon el ritmo de al menos un umbral o una zona.' : F.tipo === 'smo2' ? 'Pon el SmO2 basal y el mínimo.' : F.tipo === 'vam' ? 'Pon la duración y la distancia.' : 'Faltan los tiempos o las marcas.';
   if (F.tipo === 'compe' && !R.final && !R.T.length) return 'Pon la marca o los parciales.';
   if (F.tipo === 'compe' && String(F.d.mobj || '').trim() && !tiempo(F.d.mobj)) return 'La marca objetivo no se entiende: escríbela como 54,50.';
-  if (String(F.d.vid || '').trim() && !/^https:\/\/[^\s"'<>]+$/.test(String(F.d.vid).trim())) return 'El enlace del vídeo tiene que empezar por https:// y no llevar espacios.';
+  // en un salto, d.vid no es un enlace: son los datos que manda «Altura de salto»
+  if (typeof F.d.vid !== 'object' && String(F.d.vid || '').trim() && !/^https:\/\/[^\s"'<>]+$/.test(String(F.d.vid).trim())) return 'El enlace del vídeo tiene que empezar por https:// y no llevar espacios.';
   if (F.tipo === 'iso' && !num(F.d.peso)) return 'Pon tu peso: sin él no sale tu fuerza relativa.';
   return null;
 }
