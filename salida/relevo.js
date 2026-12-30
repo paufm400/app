@@ -51,6 +51,20 @@ const Relevo = (() => {
     const antes = az(0, 1) < .5 ? 0 : 1; return calles.map((c, i) => ({ c, v: o.v * az(.95, 1.05), m: Math.max(2.5, o.marca + az(-.8, .8)), dt: (i % 2 === antes ? -1 : 1) * az(.12, .7) }));
   }
 
+  /* La pista de verdad: rectas de 84,39 m, calles de 1,22 m y radio 36,5 m. Tú vas por la calle 5. Se mide hacia atrás desde donde esperas, 20 m antes del centro de la zona.
+     x: metros a tu derecha (hacia fuera de la pista); e: metros hacia atrás, medidos en tu calle. Los cambios 1 y 3 son en curva; el 2, en recta */
+  const RECTA = 84.39, R0 = 36.5 + 1.22 * 4.5, r1 = c => 36.8 + 1.22 * (4 + c); // r1: radio con el que se mide cada calle
+  const pista = cambio => {
+    const largo = cambio === 1 ? (2 * Math.PI * 4.88 + 80) / r1(0) * R0 : cambio === 3 ? Math.PI * R0 - 35.61 / r1(0) * R0 : 80, k = cambio === 2 ? 0 : 1; // lo que queda por detrás hasta que acaba la curva (o la recta)
+    const giro = e => k ? Math.min(e, largo) / R0 : Math.max(0, e - largo) / R0;
+    const punto = (x, e) => { const g = giro(e), r = R0 + x, s = k ? Math.max(0, e - largo) : Math.min(e, largo), z0 = k ? 0 : s, q = k ? s : 0; return [-R0 + r * Math.cos(g) - q * Math.sin(g), z0 + r * Math.sin(g) + q * Math.cos(g)]; };
+    // Dónde espera cada calle respecto a la tuya: las de fuera, más adelante
+    const w = c => 1.22 * (4 + c), an = c => cambio === 1 ? (2 * Math.PI * w(c) + 80) / r1(c) : -35.61 / r1(c), sitio = c => k ? (an(0) - an(c)) * R0 : -Math.PI * 1.22 * c;
+    return { curva: k, largo, giro, punto, sitio, en: (c, u) => sitio(c) + (k ? u * R0 / (R0 + 1.22 * c) : u) }; // en: a u metros por detrás de quien espera en la calle c
+  };
+  const LLANO = { curva: 0, giro: () => 0, punto: (x, e) => [x, e], sitio: () => 0, en: (c, u) => u }, PISTAS = { 1: pista(1), 2: pista(2), 3: pista(3) };
+  const deCambio = o => o.vista === 'foto' || o.vista === 'cara' ? LLANO : PISTAS[o.cambio] || PISTAS[2];
+
   function camara(c, W, H) {
     const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
     const F = [sy * cp, sp, cy * cp], R = [-cy, 0, sy], U = [-sy * sp, cp, -cy * sp], k = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -58,48 +72,53 @@ const Relevo = (() => {
   }
   // «sitio»: lo que ves al girarte. «lado»: de pie junto a la marca. «foto»: de lado y sin perspectiva, para el resultado.
   function vista(o, W, H) {
-    const l = o.lado === 'der' ? -1 : 1, M = o.marca;
+    const l = o.lado === 'der' ? -1 : 1, M = o.marca, T = deCambio(o), hacia = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
+    const abre = (p, f) => T.curva ? Math.min(.55 * Math.atan(W / 2 / f), Math.max(0, hacia(p, T.punto(0, M)) - hacia(p, T.punto(0, M + 32))) / 2) : 0; // en curva se mira algo hacia dentro, por donde llega
     if (o.vista === 'foto') { const f = o.ppm * 200; return { x: 200, y: 0, z: M - o.centro, yaw: -Math.PI / 2, pitch: 0, f, cx: W > H ? .68 : .5, cy: .77 }; }
     if (o.vista === 'cara') { const f = Math.min(1.9 * H, 2.6 * W), x = -.62, z = M - 1.35; return { x, y: 1.62, z, yaw: Math.atan2(-x, 1.35), pitch: 0, f, cy: .5 }; }
-    if (o.vista === 'lado') { const f = Math.min(.555 * W, .95 * H), a = Math.atan(.34 * W / f); return { x: 3.3 * l, y: 1.5, z: M, yaw: Math.atan2(-l * Math.cos(a), Math.sin(a)), pitch: -.12, f, cy: .45 }; }
-    if (o.vista === 'fuera') { const f = Math.min(1.2 * W, .8 * H), x = -.75 * l, y = 3.5, z = -3.7; return { x, y, z, yaw: Math.atan2(-x, M - z), pitch: -Math.atan2(y - .7, 4.4 + .55 * M), f, cy: .5 }; }
+    if (o.vista === 'lado') { const f = Math.min(.555 * W, .95 * H), a = Math.atan(.34 * W / f), p = T.punto(3.3 * l, M); return { x: p[0], y: 1.5, z: p[1], yaw: Math.atan2(-l * Math.cos(a), Math.sin(a)) - T.giro(M), pitch: -.12, f, cy: .45 }; }
+    if (o.vista === 'fuera') { const ad = -T.sitio(1), at = 3.4 + .9 * ad, f = Math.min((1.18 + .08 * ad) * W, .85 * H), y = 3.4 + .22 * ad, p = T.punto(-.75 * l, -at); return { x: p[0], y, z: p[1], yaw: T.curva ? hacia(p, [0, 0]) - .6 * Math.atan(W / 2 / f) : hacia(p, T.punto(0, M)), pitch: -Math.atan2(y - .7, at + .7 + .55 * M), f, cy: .5 }; } // ad: lo que se adelanta la calle de fuera; la cámara se aparta para que quepa
     // Sin zoom: la misma lente para cualquier marca, así lo que está más lejos se ve más lejos
-    const x = -.5 * l; return { x, y: 1.55, z: 0, yaw: Math.atan2(-x, M), pitch: 0, f: Math.min(2.2 * W, 1.15 * H), cy: .36 };
+    const p = [-.5 * l, 0], f = Math.min(2.2 * W, 1.15 * H); return { x: p[0], y: 1.55, z: 0, yaw: hacia(p, T.punto(0, M)) - abre(p, f), pitch: 0, f, cy: .36 };
   }
-  // Dibuja la escena. o: {vista, lado, marca, v, s, hay (si se ve el compañero), eq (selección), fig (rasgos), otros (los demás equipos: {c: calle, v, m: su marca, s, eq, fig, fig2})}
+  // Dibuja la escena. o: {vista, cambio (1, 2 o 3), lado, marca, v, s, hay (si se ve el compañero), eq (selección), fig (rasgos), otros (los demás equipos: {c: calle, v, m: su marca, s, eq, fig, fig2})}
   function escena(g, W, H, o) {
-    const V = vista(o, W, H), C = camara(V, W, H), CERCA = .25, foto = o.vista === 'foto', fuera = o.vista === 'fuera', otros = foto || o.vista === 'cara' ? [] : o.otros || [];
+    const T = deCambio(o), V = vista(o, W, H), C = camara(V, W, H), CERCA = .25, foto = o.vista === 'foto', fuera = o.vista === 'fuera', otros = foto || o.vista === 'cara' ? [] : o.otros || [];
     const poli = (ps, col) => {
       let q = ps.map(C.ojo); const r = []; q.forEach((a, i) => { const b = q[(i + 1) % q.length]; if (a[2] >= CERCA) r.push(a); if ((a[2] >= CERCA) !== (b[2] >= CERCA)) { const t = (CERCA - a[2]) / (b[2] - a[2]); r.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), CERCA]); } });
       if (r.length < 3) return; g.fillStyle = col; g.beginPath(); r.map(C.pon).forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.fill();
     };
-    const suelo = (x0, x1, z0, z1, col) => poli([[x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1]], col);
+    const suelo = (x0, x1, z0, z1, col) => { // sigue la curva a trozos, más cortos cerca
+      const E = [z0]; if (T !== LLANO) for (let e = z0; e < z1 - 1;) { e += Math.max(1, Math.min(8, Math.abs(e) / 9)); if (e < z1) E.push(e); } E.push(z1);
+      const l = x => E.map(e => { const p = T.punto(x, e); return [p[0], 0, p[1]]; }); poli([...l(x0), ...l(x1).reverse()], col);
+    };
     g.fillStyle = '#d5e6ee'; g.fillRect(0, 0, W, H);
     const m = o.marca, lin = m - o.s, cal = i => -.61 + 1.22 * i;
     if (foto) { const y = C.pon(C.ojo([0, 0, m]))[1]; g.fillStyle = '#a93a26'; g.fillRect(0, y, W, H); g.fillStyle = '#fff'; g.fillRect(0, y + 26, W, 3); g.fillStyle = '#ffd43a'; const p = C.pon(C.ojo([0, 0, m])); const an = Math.max(5, .05 * o.ppm); g.fillRect(p[0] - an / 2, y, an, 26); }
     else {
-      const far = 400, hz = o.vista === 'lado' ? C.pon(C.ojo([0, 1.5, m + far]))[1] : C.pon(C.ojo([V.x, V.y, far]))[1], b = .045 * C.f;
+      const far = 400, hz = C.pon(C.ojo([V.x + far * Math.sin(V.yaw), V.y, V.z + far * Math.cos(V.yaw)]))[1], b = .045 * C.f;
       g.fillStyle = '#6f8b97'; g.fillRect(0, hz - b, W, b + 1); g.fillStyle = '#5c7681'; for (let x = 0; x < W; x += b * 1.6) g.fillRect(x, hz - b * 1.25, b * .9, b * .3); g.fillStyle = '#5f8f4e'; g.fillRect(0, hz, W, H - hz);
       suelo(cal(-4), cal(5), -20, 180, '#a93a26'); suelo(cal(0), cal(1), -20, 180, '#b5452f');
       for (let i = -4; i <= 5; i++) suelo(cal(i) - .025, cal(i) + .025, -20, 180, '#fff');
-      const cinta = (i, m, col) => { if (o.vista === 'lado') return suelo(cal(i) + .03, cal(i + 1) - .03, m - .08, m + .08, col); const D = m - V.z, g2 = Math.max(.08, 1.75 * D * D / (C.f * V.y)); suelo(cal(i) + .03, cal(i + 1) - .03, V.z + 1 / (1 / D + g2 / D / D), V.z + 1 / (1 / D - g2 / D / D), col); };
+      const cinta = (i, m, col) => { const e = T.en(i, m); if (o.vista === 'lado') return suelo(cal(i) + .03, cal(i + 1) - .03, e - .08, e + .08, col); const p = T.punto(i * 1.22, e), D = Math.hypot(p[0] - V.x, p[1] - V.z), g2 = Math.max(.08, 1.75 * D * D / (C.f * V.y)); suelo(cal(i) + .03, cal(i + 1) - .03, e - D + 1 / (1 / D + g2 / D / D), e - D + 1 / (1 / D - g2 / D / D), col); };
       for (const r of otros) cinta(r.c, r.m, '#e9e4df'); // las de los demás, blancas: la tuya es la única amarilla. La marca: cinta de 16 cm; de lejos, algo más ancha para que se vea (al menos 3,5 puntos)
       cinta(0, m, '#ffd43a');
     }
     const D = typeof Corredor !== 'undefined' ? Corredor : require('./corredor.js'), hom = fig => fig && fig.cuerpo === 'm' ? .158 : .18, L = [];
-    const mete = (B, x, z, eq, fig) => L.push({ B, x, z, eq, fig, d: Math.hypot(x - V.x, z - V.z) });
-    if (o.hay) mete(cuerpo(o.s, o.v, hom(o.fig)), 0, lin, o.eq, o.fig);
-    if (o.hay) for (const r of otros) mete(cuerpo(r.s, r.v, hom(r.fig)), r.c * 1.22, r.m - r.s, r.eq, r.fig);
-    if (fuera) { mete(espera(hom(o.yo)), 0, 0, o.eq, o.yo); for (const r of otros) { const [B, x] = arranque(o.hay ? r.s / r.v : 0, hom(r.fig2)); mete(B, r.c * 1.22, -x, r.eq, r.fig2); } } // tú y quienes esperan al lado
+    const mete = (B, c, u, eq, fig, v = 0) => { const e = T.en(c, u), [x, z] = T.punto(c * 1.22, e), g = T.giro(e); L.push({ B, x, z, g, eq, fig, inc: g ? .0014 * v * v : 0, d: Math.hypot(x - V.x, z - V.z) }); }; // u: metros que le faltan hasta donde esperan; inc: se inclina hacia dentro en la curva
+    if (o.hay) mete(cuerpo(o.s, o.v, hom(o.fig)), 0, lin, o.eq, o.fig, o.v);
+    if (o.hay) for (const r of otros) mete(cuerpo(r.s, r.v, hom(r.fig)), r.c, r.m - r.s, r.eq, r.fig, r.v);
+    if (fuera) { mete(espera(hom(o.yo)), 0, 0, o.eq, o.yo); for (const r of otros) { const [B, x] = arranque(o.hay ? r.s / r.v : 0, hom(r.fig2)); mete(B, r.c, -x, r.eq, r.fig2, x > 1 ? 6 : 0); } } // tú y quienes esperan al lado
     L.sort((a, b) => b.d - a.d); for (const q of L) uno(q);
     function uno(q) {
-    const B = q.B, P = ([a, u, d]) => [q.x + d, u, q.z - a];
+    const B = q.B, cg = Math.cos(q.g), sg = Math.sin(q.g), ci = Math.cos(q.inc), si = Math.sin(q.inc), P = ([a, u, d]) => { const f = d * ci - u * si, h = u * ci + d * si; return [q.x + f * cg + a * sg, h, q.z + f * sg - a * cg]; };
+    const vx = V.x - q.x, vz = V.z - q.z, cf = vx * cg + vz * sg, cam = [vx * sg - vz * cg, V.y * ci - cf * si, cf * ci + V.y * si]; // la cámara vista desde el cuerpo
     if (Math.min(...Object.values(B).filter(Array.isArray).map(p => C.ojo(P(p))[2])) < CERCA) return;
     const e = C.ojo([q.x, 1, q.z]), an = C.f / e[2], px = C.pon(e)[0]; if (px < -an || px > W + an) return; // no cabe en la pantalla
     if (!foto) { // sombra justo debajo del tronco: señala el punto que cuenta
       const c = []; for (let i = 0; i < 24; i++) { const t = i / 24 * 2 * Math.PI; c.push([q.x + .3 * Math.cos(t), .002, q.z + .2 * Math.sin(t)]); } poli(c, 'rgba(31,21,18,.45)');
     }
-    D.dibuja(g, B, P, C, [q.z - V.z, V.y, V.x - q.x], q.eq, foto || o.vista === 'lado', q.fig);
+    D.dibuja(g, B, P, C, cam, q.eq, foto || o.vista === 'lado', q.fig);
     }
   }
   // Foto del momento en que arrancaste: compañero, marca y distancia
@@ -112,6 +131,6 @@ const Relevo = (() => {
     g.font = '600 20px Barlow,system-ui,sans-serif'; g.textAlign = 'center'; const t = Math.round(Math.abs(s) * 100) + ' cm', w = g.measureText(t).width; g.fillText(t, Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, (xm + xa) / 2)), y + 28);
     return { xm, xa, ppm };
   }
-  return { mide, zancada, tobillo, cuerpo, espera, arranque, rivales, camara, vista, escena, foto, APOYO };
+  return { mide, zancada, tobillo, cuerpo, espera, arranque, rivales, pista: PISTAS, camara, vista, escena, foto, APOYO };
 })();
 if (typeof module !== 'undefined') module.exports = Relevo;
