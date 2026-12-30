@@ -148,7 +148,7 @@ ol{padding-left:22px;margin:0 0 10px}li{margin-bottom:6px}
   <div class="sec" id="jresp"><h2>Cómo respondes</h2><div class="seg" id="jr"></div><p id="jrt" class="sua" style="margin-top:10px"></p><h3 style="margin:14px 0 8px">Repeticiones</h3><div class="seg" id="jn"></div></div>
   <div id="jrel" hidden>
     <div class="sec"><canvas id="rprev" role="img" aria-label="Lo que verás: el compañero a tres metros de la marca"></canvas>
-      <h2>Desde dónde miras</h2><div class="seg" id="rvista"></div><p id="rvt" class="sua" style="margin:10px 0 14px"></p><h3 style="margin-bottom:8px">El compañero viene por tu</h3><div class="seg" id="rlado"></div></div>
+      <h2>Desde dónde miras</h2><div class="seg" id="rvista"></div><p id="rvt" class="sua" style="margin:10px 0 14px"></p><h3 style="margin-bottom:8px">El compañero viene por tu</h3><div class="seg" id="rlado"></div><h3 style="margin:18px 0 8px">Equipos en la pista</h3><div class="seg" id="requi"></div><p id="rnt" class="sua" style="margin:10px 0 0"></p></div>
     <div class="sec"><h2>Quién te trae el testigo</h2><p class="sua" id="knada">Aquí saldrán los corredores que guardes. Personaliza uno aquí abajo y ponle nombre.</p><div id="klista"></div></div>
     <div class="sec" id="fig"><h2>Personaliza el corredor</h2>
       <div class="fijo"><canvas id="reqv" role="img" aria-label="El corredor de cerca, con lo que has elegido"></canvas><div class="seg" id="fvista"></div></div>
@@ -173,13 +173,14 @@ ol{padding-left:22px;margin:0 0 10px}li{margin-bottom:6px}
   </div>
   <div class="sec" id="jdur" hidden><h2>Cuántos segundos</h2><div class="seg" id="jseg"></div></div>
   <div class="sec" id="jconc" hidden><h2>Cuántos</h2><div class="seg" id="jtam"></div><div id="jvoz"><h3 style="margin:14px 0 8px">Cómo respondes</h3><div class="seg" id="jmodo"></div><p id="jmt" class="sua" style="margin-top:10px"></p></div></div>
-  <div class="sec" id="jfin" hidden><h2 id="jft"></h2><div class="res" id="jfn"></div><svg class="g" id="gjuego" role="img" aria-label="Tiempo de cada repetición"></svg><p id="jfx" class="sua"></p></div>
+  <div class="sec" id="jfin" hidden><h2 id="jft"></h2><div class="res" id="jfn"></div><svg class="g" id="gjuego" role="img" aria-label="Tiempo de cada repetición"></svg><p id="jfx" class="sua"></p><p id="jfr" role="status" style="font-weight:600"></p></div>
   <div class="sec"><p class="sua">Compara cada juego consigo mismo. En las salidas, la pantalla táctil y la luz añaden su propio retraso, así que estos tiempos no son los de los tacos.</p>
     <details id="biblio"><summary>Qué dicen los estudios y bibliografía</summary><p>Jugar mejora, sobre todo, lo que practicas en el propio juego. Una revisión amplia encontró pocas pruebas de que ese progreso pase a tareas distintas, y otra sobre deporte vio pocos estudios que lo comprobaran en la práctica. Una revisión de 2026 es más optimista con programas que mezclan varios ejercicios visuales y se miden en tareas del propio deporte.</p><p>Por eso, usa los juegos como complemento: para mejorar la salida, lo principal sigue siendo hacer salidas de tacos.</p><ul class="lista" id="blista"></ul><p class="sua" style="margin-top:10px">Referencias consultadas en PubMed.</p></details></div>
 </section>
 
 <section id="p-marcas" hidden>
   <div class="cab"><h1>Marcas</h1><div style="margin-top:12px;color:var(--ink)"><select id="atl2" aria-label="Atleta"></select></div></div>
+  <div class="sec" id="ranking" hidden></div>
   <div class="sec"><h2>Reacción en los tacos</h2><div class="res" id="mreac"></div><svg class="g" id="greac" role="img" aria-label="Reacción de las últimas salidas"></svg></div>
   <div class="sec"><h2>Mejor tiempo por distancia</h2><div class="res" id="mdist"></div></div>
   <div class="sec"><h2>Entrenamiento</h2><select id="mjuego" aria-label="Juego"></select>
@@ -193,5 +194,5 @@ ol{padding-left:22px;margin:0 0 10px}li{margin-bottom:6px}
 <div id="juego" hidden><div class="fila" style="justify-content:space-between"><b id="jprog"></b><button id="jsal">Salir</button></div><div id="jcent"></div><div id="jpie" style="text-align:center;min-height:30px"></div></div>
 <div id="cuerpo" hidden><h1>Móvil del cuerpo</h1><p id="cest" role="status"></p><button id="cact" class="pral">Activar el movimiento</button><p id="ctxt">Después sujétalo bien apretado en la cintura, con la pantalla encendida y hacia fuera. Si se apaga, deja de medir.</p><div id="cnum" class="num"></div><button id="csal">Salir</button></div>
 <div id="destello" hidden></div><div id="aviso" role="status" hidden></div>
-<script src="peerjs.min.js"></script><script src="qrcode.js"></script><script src="nucleo.js"></script><script src="enlace.js"></script><script src="sonido.js"></script><script src="corredor.js"></script><script src="relevo.js"></script><script src="fichas.js"></script><script src="app.js"></script>
+<script src="peerjs.min.js"></script><script src="qrcode.js"></script><script src="nucleo.js"></script><script src="enlace.js"></script><script src="sonido.js"></script><script src="grupo.js"></script><script src="corredor.js"></script><script src="relevo.js"></script><script src="fichas.js"></script><script src="app.js"></script>
 </body></html>

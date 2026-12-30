@@ -91,7 +91,7 @@ const Corredor = (() => {
       mete(hz(hom, cod), () => tramo(hom, cod, BRAZO, piel));
       mete(hz(cod, man), () => {
         tramo(cod, man, ANTE, piel); const w = [man[0] - cod[0], man[1] - cod[1], man[2] - cod[2]].map(v => v / .27), m = suma(man, w.map(v => v * .035));
-        if (n === 'D') cono(suma(m, [-.055, -.05, 0]), suma(m, [.15, .135, 0]), .019, .019, '#ffe14d'); // testigo
+        if (n === 'D' && !B.sin) cono(suma(m, [-.055, -.05, 0]), suma(m, [.15, .135, 0]), .019, .019, '#ffe14d'); // testigo
         cono(man, m, .03, .037, piel); if (fino && !contorno) for (let i = 0; i < 4; i++) { const t = (i - 1.5) * .017; cono(suma(m, [.012 + t * .7, .02 + t, .01]), suma(m, [.03 + t * .7, .004 + t, .01]), .0095, .009, i % 2 ? oscuro(piel, .9) : piel); }
       });
     }

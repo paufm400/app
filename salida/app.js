@@ -1,5 +1,5 @@
 {
-const VERSION = '0.9.0';
+const VERSION = '0.11.0';
 const $ = i => document.getElementById(i), ahora = () => performance.now(), espera = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const seg = (ms, d = 3) => (ms / 1000).toFixed(d).replace('.', ','); // coma decimal
@@ -13,7 +13,7 @@ const CLAVE = 'salida-y-crono-1';
 const nuevo = () => ({ atletas: [], act: '', res: [], ent: [], aj: {} });
 let D = nuevo();
 try { D = { ...D, ...JSON.parse(localStorage.getItem(CLAVE) || '{}') }; } catch (e) {}
-const A = D.aj = { antes: '10', puestos: '15', espera: 'normal', sonido: 'pistola', nula: '100', sens: 'media', altavoz: {}, retardo: {}, msens: 'media', dist: 30, juego: 'limpia', resp: 'tocar', reps: 5, tam: 20, modo: 'tocar', seg: 30, rv: 10, rm: 8, rvista: 'sitio', rlado: 'izq', req: 'ESP', rresp: 'tocar', rsens: 'media', rdesc: '3', rvoz: 'si', rn: 5, ...D.aj };
+const A = D.aj = { antes: '10', puestos: '15', espera: 'normal', sonido: 'pistola', nula: '100', sens: 'media', altavoz: {}, retardo: {}, msens: 'media', dist: 30, juego: 'limpia', resp: 'tocar', reps: 5, tam: 20, modo: 'tocar', seg: 30, rv: 10, rm: 8, rvista: 'sitio', rnum: '3', rlado: 'izq', req: 'ESP', rresp: 'tocar', rsens: 'media', rdesc: '3', rvoz: 'si', rn: 5, ...D.aj };
 const alDia = () => D.ent.forEach(e => { if (e.j === 'luces' && e.r === 'tocar') e.r = '30'; }); if (A.juego === 'baja') A.juego = 'limpia'; alDia(); // antes de la 0.3 siempre duraba 30 s
 const guarda = () => { try { localStorage.setItem(CLAVE, JSON.stringify(D)); } catch (e) { avisa('Este navegador no deja guardar los datos.'); } };
 const atleta = id => (D.atletas.find(a => a.id === id) || {}).n || 'Sin nombre';
@@ -62,7 +62,7 @@ function segm(id, ops, val, fn) {
 }
 function pintaAtletas() {
   const h = '<option value="">Sin nombre</option>' + D.atletas.map(a => `<option value="${esc(a.id)}">${esc(a.n)}</option>`).join('');
-  for (const i of ['atl', 'atl2']) { $(i).innerHTML = h; $(i).value = D.act; }
+  for (const i of ['atl', 'atl2']) { $(i).innerHTML = h; $(i).value = D.act; } Grupo.pinta();
 }
 for (const i of ['atl', 'atl2']) $(i).onchange = e => { D.act = e.target.value; guarda(); pintaAtletas(); if (i === 'atl2') pintaMarcas(); };
 $('atlmas').onclick = () => { $('atlform').hidden = !$('atlform').hidden; if (!$('atlform').hidden) $('atlnom').focus(); };
@@ -486,10 +486,17 @@ async function stroop(hasta) {
   }
   return { ts, fallos, igual, dist, pts: igual.length && dist.length ? Math.round(Nucleo.media(dist) - Nucleo.media(igual)) : 0 };
 }
+/* Ranking de grupo: una serie cuenta si está completa y limpia */
+function aRanking(j, r, v, vale, falta) {
+  const el = $('jfr'); el.textContent = ''; if (!Grupo.dentro || (j === 'stroop' && !r.startsWith('tocar'))) return; // en voz alta lo juzga otra persona: no cuenta
+  if (!vale) { el.textContent = 'Esta serie no cuenta para el ranking' + (falta ? `: solo ${falta}.` : '.'); return; }
+  Grupo.marca(`s|${j}|${r}`, v, el);
+}
 function finConc(j, r, x) {
   const orden = deConc(j) === 'orden', s = v => v.length ? seg(Nucleo.media(v)) : '—', caj = [];
   $('jfin').hidden = false; $('jft').textContent = JUEGOS.find(q => q.id === j).n; $('gjuego').style.display = '';
   if (x.ts.length) { D.ent.push({ id: nid(), a: D.act, f: Date.now(), j, r, ts: x.ts.map(Math.round), nulas: x.fallos, pts: x.pts }); guarda(); }
+  aRanking(j, r, orden ? x.pts : Nucleo.media(x.ts), x.ts.length >= 10 && (orden || x.fallos <= x.ts.length * .1), 'con un 10 % de fallos como mucho');
   if (orden) {
     caj.push(['Tiempo total', seg(x.pts, 1) + ' s'], ['Media por toque', s(x.ts)], ['Toque más lento', seg(Math.max(...x.ts))], ['Fallos', x.fallos]);
     const g = []; for (let i = 0; i < x.ts.length; i += 5) g.push({ x: `${i + 1} a ${i + 5}`, y: x.ts.slice(i, i + 5).reduce((a, b) => a + b, 0) });
@@ -504,6 +511,7 @@ function finLuces(dur, ts, fuera, pts, toques) {
   const x = Nucleo.atencion(toques, dur), hay = x.inicio != null, dif = hay ? Math.round(x.final - x.inicio) : 0;
   $('jfin').hidden = false; $('jft').textContent = 'Caza luces · ' + (dur === 60 ? '1 min' : dur + ' s');
   if (ts.length) { D.ent.push({ id: nid(), a: D.act, f: Date.now(), j: 'luces', r: String(dur), ts: ts.map(Math.round), nulas: fuera, pts }); guarda(); }
+  aRanking('luces', String(dur), pts - fuera, pts > fuera, '');
   $('jfn').innerHTML = [['Al principio', hay ? seg(x.inicio) : '—'], ['Al final', hay ? seg(x.final) : '—'], ['Media', ts.length ? seg(Nucleo.media(ts)) : '—'], ['Luces', pts], ['Toques fuera', fuera]].map(([a, b]) => `<div><small>${a}</small><b class="num">${b}</b></div>`).join('');
   const g = x.tramos.filter(t => t.r != null), i = g.findIndex(t => t.de === x.baja); $('gjuego').style.display = '';
   linea('gjuego', g.map(t => ({ x: t.a + ' s', y: t.r })), seg, 'Sin toques que enseñar.', hay ? { y: x.inicio, i: x.baja != null ? i : -1 } : null);
@@ -513,6 +521,7 @@ function finLuces(dur, ts, fuera, pts, toques) {
 function finJuego(j, r, ts, nulas, pts, reps) {
   const n = JUEGOS.find(x => x.id === j).n; $('jfin').hidden = false; $('jft').textContent = n;
   if (ts.length) { D.ent.push({ id: nid(), a: D.act, f: Date.now(), j, r, ts: ts.map(Math.round), nulas, pts }); guarda(); }
+  aRanking(j, r, Nucleo.media(ts), ts.length >= 5 && !nulas, 'sin fallos');
   $('jfn').innerHTML = (ts.length ? [['Media', seg(Nucleo.media(ts))], ['Mejor', seg(Math.min(...ts))]] : []).concat([['Entre la mejor y la peor', ts.length ? seg(Math.max(...ts) - Math.min(...ts)) : '—'], ['Fallos', nulas]]).map(([a, b]) => `<div><small>${a}</small><b class="num">${b}</b></div>`).join('');
   $('gjuego').style.display = ''; barras('gjuego', reps.slice(-15).map((p, i) => ({ ...p, x: Math.max(0, reps.length - 15) + i + 1 })), y => y >= 0 && reps.length > 8 && innerWidth < 600 ? Math.round(y) : seg(y));
   $('jfx').textContent = reps.length > 8 && innerWidth < 600 ? 'En milésimas de segundo.' : 'En segundos.'; pintaJuegos(); $('jfin').scrollIntoView({ block: 'start' });
@@ -520,7 +529,8 @@ function finJuego(j, r, ts, nulas, pts, reps) {
 
 /* ---------- Relevo 4×100 ---------- */
 const RRESP = { tocar: ['Tocar', 'Toca la pantalla cuando el compañero esté justo encima de la marca.'], soltar: ['Soltar', 'Deja el dedo apoyado y levántalo cuando esté justo encima de la marca.'], mover: ['Mover este móvil', 'Con el móvil en la mano, mira la pantalla y arranca de verdad cuando esté encima de la marca.'], otro: ['Con otro móvil', 'Arranca de verdad mirando una pantalla fija, con el otro móvil en la cintura.'] };
-const RVISTA = { sitio: ['Desde tu sitio', 'Le ves venir de frente, como cuando esperas en la zona. La marca está en tu calle.'], lado: ['Desde la marca', 'Le ves pasar de lado, como si estuvieras de pie junto a la marca. Es más fácil: va bien para empezar. Aquí los metros hasta la marca no cambian lo que ves.'] };
+const RVISTA = { sitio: ['Desde tu sitio', 'Le ves venir de frente, como cuando esperas en la zona. La marca está en tu calle.'], lado: ['Desde la marca', 'Le ves pasar de lado, como si estuvieras de pie junto a la marca. Es más fácil: va bien para empezar. Aquí los metros hasta la marca no cambian lo que ves.'], fuera: ['Desde fuera', 'Te ves a ti, en tu calle, y a tu compañero llegando por detrás. La cámara está en alto, delante de ti.'] };
+const RNUM = { 1: ['Solo el tuyo', 'Solo corre tu compañero.'], 3: ['3 equipos', 'Dos equipos más, para despistarte.'], 5: ['5 equipos', 'Cuatro equipos más. Es lo más parecido a una final.'] };
 const RSENS = { alta: 2.5, media: 4, baja: 6.5 };
 const coma = (n, d) => n.toFixed(d).replace('.', ','), cmTxt = n => Math.round(Math.abs(n)) + ' cm';
 segm('rvista', Object.entries(RVISTA).map(([k, v]) => [k, v[0]]), A.rvista, v => { A.rvista = v; pintaRelevo(); });
@@ -565,6 +575,12 @@ $('kform').onsubmit = e => {
 };
 $('kborra').onclick = e => dosToques(e.currentTarget, () => { D.corr = D.corr.filter(x => x.id !== A.rc); A.rc = ''; guarda(); pintaFig(); pintaCorr(); pintaRelevo(); });
 pintaFig(); pintaCorr();
+segm('requi', Object.entries(RNUM).map(([k, v]) => [k, v[0]]), A.rnum, v => { A.rnum = v; pintaRelevo(); });
+/* Los demás equipos: selección y rasgos al azar, distintos del tuyo */
+function rasgosAzar(cuerpo) { const f = {}; for (const [k, o] of Object.entries(Corredor.RASGOS)) { const c = Object.keys(o); f[k] = c[Math.floor(Math.random() * c.length)]; } f.cuerpo = cuerpo; if (cuerpo === 'm') f.barba = 'no'; return f; }
+function equipos() { const L = Object.keys(Corredor.EQUIPOS).filter(k => k !== A.req), c = Corredor.figura(A.rfig).cuerpo; return Array.from({ length: +A.rnum - 1 }, () => ({ eq: L.splice(Math.floor(Math.random() * L.length), 1)[0], fig: rasgosAzar(c), fig2: rasgosAzar(c) })); }
+const YO = () => ({ ...Corredor.DE_SALIDA, cuerpo: Corredor.figura(A.rfig).cuerpo, pelo: Corredor.figura(A.rfig).cuerpo === 'm' ? 'coleta' : 'corto' });
+let muestra = [], muestraDe = '';
 segm('rlado', [['izq', 'Izquierda'], ['der', 'Derecha']], A.rlado, v => { A.rlado = v; pintaRelevo(); });
 segm('rresp', Object.entries(RRESP).map(([k, v]) => [k, v[0]]), A.rresp, v => { A.rresp = v; if ((v === 'mover' || v === 'otro') && +A.rdesc < 10) $('rdesc').value = A.rdesc = '10'; pintaJuegos(); });
 segm('rsens', [['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']], A.rsens, v => { A.rsens = v; arr.u = RSENS[v]; });
@@ -580,7 +596,10 @@ function pintaRelevo() {
   const v = +A.rv; $('rv').value = coma(v, v * 10 % 1 ? 2 : 1); $('rt').value = coma(10 / v, 2); $('rm').value = coma(+A.rm, 2);
   $('rkm').textContent = `${coma(v * 3.6, 1)} km/h. Cada 0,01 s de error son ${Math.round(v)} cm.`; $('rkm2').textContent = `De 3 a 30 m.${+A.rm > 15 ? ' A más de 15 m es muy difícil acertar: unos centímetros casi no se notan en la pantalla.' : ''}`; $('rvt').textContent = RVISTA[A.rvista][1]; $('rrt').textContent = RRESP[A.rresp][1];
   $('rotro').hidden = A.rresp !== 'otro'; $('rsensc').hidden = A.rresp !== 'otro' && A.rresp !== 'mover';
-  dibujaCorr(); if ($('rprev').clientWidth) Relevo.escena(...lienzo($('rprev')), { vista: A.rvista, lado: A.rlado, marca: +A.rm, v, s: -3, hay: true, eq: A.req, fig: A.rfig }), Relevo.escena(...lienzo($('reqv')), { vista: verCara ? 'cara' : 'sitio', lado: 'izq', marca: 3.4, v: 10, s: 0, hay: true, eq: A.req, fig: A.rfig });
+  const total = +A.rnum; $('rnt').textContent = RNUM[A.rnum][1] + (total > 1 ? ` Unos pasan antes que el tuyo y otros después: mira solo tu raya, la amarilla.${A.rvista === 'lado' ? ' En esta vista corren todos al otro lado, para que no te tapen.' : ''}` : '');
+  const de = [A.rnum, A.req, Corredor.figura(A.rfig).cuerpo].join(); if (de !== muestraDe) { muestraDe = de; muestra = equipos(); }
+  const otros = Relevo.rivales(total, { v, marca: +A.rm, vista: A.rvista, lado: A.rlado }, (a, b) => (a + b) / 2).map((r, i) => ({ ...r, ...muestra[i], s: [-4.2, -1.6, -5.4, -2.4][i] }));
+  dibujaCorr(); if ($('rprev').clientWidth) Relevo.escena(...lienzo($('rprev')), { vista: A.rvista, lado: A.rlado, marca: +A.rm, v, s: -3, hay: true, eq: A.req, fig: A.rfig, yo: YO(), otros }), Relevo.escena(...lienzo($('reqv')), { vista: verCara ? 'cara' : 'sitio', lado: 'izq', marca: 3.4, v: 10, s: 0, hay: true, eq: A.req, fig: A.rfig });
 }
 
 /* El móvil que enseña al compañero espera al del cuerpo */
@@ -630,7 +649,9 @@ async function corre4x100() {
   J.hidden = false; J.className = 'pista'; $('jcent').innerHTML = '<canvas id="rlienzo"></canvas><div id="rres"></div>'; $('jfin').hidden = true; $('jpie').textContent = ''; $('jprog').textContent = '';
   const cv = $('rlienzo'), dice = (a = '', b = '') => $('rres').innerHTML = a || b ? `<div class="num">${a}</div>${b}` : '';
   const cuadro = () => new Promise(f => requestAnimationFrame(f)).then(t => { if (v !== jv) throw 0; return t; });
-  const pinta = (s, hay) => Relevo.escena(...lienzo(cv), { vista, lado, marca, v: vel, s, hay, eq: A.req, fig: A.rfig });
+  const eqs = equipos(), yo = YO(); let otros = [];
+  const sortea = () => { otros = Relevo.rivales(+A.rnum, { v: vel, marca, vista, lado }, azar).map((r, i) => ({ ...r, ...eqs[i] })); }; sortea();
+  const pinta = (s, hay) => { for (const r of otros) r.s = (s / vel - r.dt) * r.v; Relevo.escena(...lienzo(cv), { vista, lado, marca, v: vel, s, hay, eq: A.req, fig: A.rfig, yo, otros }); };
   const hasta = async (fn, quieta = true) => { let W = 0; while (!fn()) { await cuadro(); if (quieta && W !== cv.clientWidth + cv.clientHeight) { W = cv.clientWidth + cv.clientHeight; pinta(-99, false); } } };
   const pausa = async (ms, q) => { const f = ahora() + ms; await hasta(() => ahora() > f, q); };
   let dedo = false, resp = null; alTocar = (el, t) => { dedo = true; if (r === 'tocar') resp ??= t; }; alSoltar = t => { if (dedo && r === 'soltar') resp ??= t; dedo = false; };
@@ -644,7 +665,7 @@ async function corre4x100() {
       if (r === 'soltar' && !dedo) { dice('Apoya', 'Pon el dedo y no lo levantes.'); await hasta(() => dedo); }
       if (r === 'mover') { dice('Quieto', 'En posición, mirando la pantalla.'); await hasta(() => { lee(); return arr.quieto(ahora(), 900); }); }
       if (r === 'otro') { dice('En posición', `Quédate quieto y viene ${esc(quien())}.`); let q = 0; await hasta(() => { if (!hayCuerpo()) { q = 0; $('jpie').textContent = 'Sin señal del móvil del cuerpo'; } else { $('jpie').textContent = ''; if (!cuerpo.q || !cuerpo.on) q = 0; else q ||= ahora(); } return q && ahora() - q > 1000; }); if (A.rvoz === 'si') Sonido.habla('Preparado', 900); }
-      resp = null; movs = []; dice(); await pausa(azar(700, 2200)); if (r !== 'mover') resp = null; else { lee(); resp = null; } if (r === 'soltar' && !dedo) { i--; continue; }
+      resp = null; movs = []; dice(); sortea(); pinta(-99, false); await pausa(azar(700, 2200)); if (r !== 'mover') resp = null; else { lee(); resp = null; } if (r === 'soltar' && !dedo) { i--; continue; }
       // Cada vez aparece a una distancia distinta: así no vale contar desde que se le ve
       let t0 = await cuadro(), ant = t0, per = 16.7, saltos = 0; const tc = t0 + azar(2600, 3900), ini = ahora(); const cola = r === 'mover' || r === 'otro' ? 700 : 0;
       while (true) {
@@ -674,7 +695,8 @@ async function corre4x100() {
 function fin4x100(r, vel, marca, reps) {
   const b = reps.filter(x => x.ms != null), ms = b.map(x => x.ms), cm = b.map(x => x.cm), sg = n => n > 0 ? 'Tarde' : 'Pronto';
   $('jfin').hidden = false; $('jft').textContent = `Salida del 4×100 · ${coma(vel, vel * 10 % 1 ? 2 : 1)}\u00a0m/s`; $('gjuego').style.display = '';
-  if (b.length) { D.ent.push({ id: nid(), a: D.act, f: Date.now(), j: 'relevo', r, ts: ms.map(Math.round), nulas: reps.length - b.length, pts: Math.round(medAbs(cm)), v: vel, m: marca, ...(corr() ? { c: corr().id, cn: corr().n } : {}) }); guarda(); } // c: quién traía el testigo; cn: su nombre, por si luego se borra
+  if (b.length) { D.ent.push({ id: nid(), a: D.act, f: Date.now(), j: 'relevo', r, ts: ms.map(Math.round), nulas: reps.length - b.length, pts: Math.round(medAbs(cm)), v: vel, m: marca, eqs: +A.rnum, vi: A.rvista, ...(corr() ? { c: corr().id, cn: corr().n } : {}) }); guarda(); } // c: quién traía el testigo; cn: su nombre, por si luego se borra
+  aRanking('relevo', r, medAbs(ms), b.length >= 5 && b.length === reps.length, 'saliendo en todas las repeticiones');
   const mc = Nucleo.media(cm), disp = Nucleo.desv(cm);
   $('jfn').innerHTML = (b.length ? [['Error medio', cmTxt(medAbs(cm))], ['En tiempo', seg(medAbs(ms)) + ' s'], ['Tendencia', Math.abs(mc) < 5 ? 'Centrado' : sg(mc) + ' ' + cmTxt(mc)], ['Regularidad', '± ' + cmTxt(disp)]] : []).concat([['Sin medir', reps.length - b.length]]).map(([a, c]) => `<div><small>${a}</small><b class="num" style="font-size:34px">${c}</b></div>`).join('');
   barrasSigno('gjuego', reps.map((x, i) => ({ x: i + 1, y: x.cm, mal: x.mal })));
@@ -740,6 +762,10 @@ $('farch').onchange = async e => {
 
 /* ---------- Arranque ---------- */
 pintaAtletas(); pintaJuegos(); pestana('salida');
+Grupo.monta({ el: $('ranking'), app: 's', perfil: () => D.act, nombre: () => D.act ? atleta(D.act) : '', ve: () => pestana('marcas'),
+  que: 'Cada juego tiene su ranking, y la salida del 4×100 también.', cuenta: 'Cuenta tu mejor serie de cada juego, si es completa y sin fallos. En Caza luces, cada toque fuera resta una luz.',
+  pruebas: () => [...$('mjuego').querySelectorAll('option')].filter(x => !/^stroop\|voz/.test(x.value)).map(x => ({ k: 's|' + x.value, n: x.textContent, de: x.parentElement.label })), ahora: () => `s|${A.juego}|${claveR(A.juego)}`,
+  f: (k, v) => { const [, j] = k.split('|'); return j === 'luces' ? v + (v === 1 ? ' luz' : ' luces') : deConc(j) === 'orden' ? seg(v, 1) + ' s' : j === 'relevo' ? `± ${seg(v)} s` : seg(v) + ' s'; } });
 let anc = innerWidth; addEventListener('resize', () => { if (innerWidth === anc) return; anc = innerWidth; if (!$('p-marcas').hidden) pintaMarcas(); if (!$('p-salida').hidden) pintaResultado(); if (!$('p-entrenar').hidden && A.juego === 'relevo') pintaRelevo(); });
 const cu = /^#cuerpo-(\d{6})$/.exec(location.hash); if (cu && !Enlace.enClaude) abreCuerpo(cu[1]);
 const s = /^#sala-(\d{6})$/.exec(location.hash); if (s) { pestana('meta'); if (!Enlace.enClaude) conecta(s[1]); }
