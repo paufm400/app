@@ -69,6 +69,7 @@ export class Simula {
     const S = this.S = this.estado(t), o = this.o; S.s = this.coloca(this.yo, this.C, o.calle, t, S.d, S.v, S.la = this.lado(t), S.fase, orden); S.mir = this.mir;
     this.riv.forEach((r, i) => { const [d, v] = r.C.en(Math.max(0, t)); r.d = d; this.coloca(r.a, r.C, r.c, t, d, v, this.lado(t, i + 1), r.C.fase(t), orden, .15 + ((r.c * 37) % 10) * .1); });
     const L = this.lie; if (L) { const q = liebre(L.L, S.d); L.a.g.visible = q.hay; this.coloca(L.a, null, L.c, t, q.d, S.v, this.lado(t, this.riv.length + 1), t < REAC ? 0 : q.d / L.z + .37, orden, .3); }
+    this.lib.tacos.visible = PRUEBAS[o.p].D < 400 || S.d < 60;   // se vuelve a pasar por la salida: los jueces los quitan en cuanto te vas
     this.lib.sigue(S.s[0], S.s[1]); this.lib.pasa(performance.now() / 1000); return S;
   }
   camaras(dt) {

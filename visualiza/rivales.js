@@ -1,7 +1,7 @@
 // Los demás atletas: cada uno corre su propia carrera, con su marca y su estrategia. En el 800, además, se buscan sitio sin chocar.
 import { EQUIPOS, eqRival } from './rasgos.js';
 import { repartePasos, suma } from './patron.js';
-import { PRUEBAS, acumulados, carrera, puntos, ritmoVallas, REC, ANC, nCalles, finCalle, cubierta } from './carrera.js';
+import { PRUEBAS, acumulados, carrera, puntos, ritmoVallas, REC, ANC, nCalles, calles, finCalle, cubierta } from './carrera.js';
 export const NIVELES = [['gano', 'Llegas delante'], ['igual', 'Igualada'], ['fuerte', 'Te exigen'], ['mios', 'A mi medida'], ['no', 'Pista vacía']];
 export const ESTR = [['rapida', 'Sale fuerte'], ['media', 'Equilibrada'], ['final', 'Buen final']];
 // cuánto más lento (+) o más rápido (−) es cada rival que tú, en tanto por uno
@@ -10,7 +10,7 @@ export const colorRival = (c, mio) => EQUIPOS[eqRival(c, mio)].cam;   // el colo
 const r2 = x => Math.round(x * 100) / 100, suave = u => (u = Math.max(0, Math.min(1, u)), u * u * (3 - 2 * u));
 
 // lista de siete rivales, uno por calle libre: {c calle, m marca, e estrategia, n nombre, si corre}
-export function propuesta(nivel, calle, T, N = 8) { return Array.from({ length: N }, (_, i) => i + 1).filter(c => c !== calle).map((c, i) => ({ c, m: r2(T * (1 + (K[nivel] || K.gano)[i])), e: ['rapida', 'media', 'rapida', 'final', 'media', 'rapida', 'final'][i], n: '', si: 1 })); }
+export function propuesta(nivel, calle, T, L = [1, 2, 3, 4, 5, 6, 7, 8]) { return L.filter(c => c !== calle).map((c, i) => ({ c, m: r2(T * (1 + (K[nivel] || K.gano)[i])), e: ['rapida', 'media', 'rapida', 'final', 'media', 'rapida', 'final'][i], n: '', si: 1 })); }
 
 // tiempos de paso de un rival. En el 800 depende de cómo va la carrera: con liebre o en grupo van juntos y se separan después
 function pasosDe(o, r, i) {
@@ -38,12 +38,19 @@ export function sortea(prev, n, meta, az = Math.random) {
   do { w = Math.round((az() - .5) * 4); pu = prev.map((b, j) => { if (j && az() < mucho) w += (az() < .5 ? -1 : 1) * (1 + Math.floor(az() * (J < 9 ? 3 : 2))); w = Math.max(-tope, Math.min(tope, w)); return j === J - 1 && !meta ? b : Math.max(1, Math.min(n + 1, b + w)); }); } while (n > 1 && pu.filter((q, j) => j && q !== pu[j - 1]).length < 2);
   return { pu, gusto: Array.from({ length: n }, () => az() - .5) };
 }
+// 400 en pista cubierta: cada rival cambia de ritmo sin plan, distinto en cada salida. El de la calle más baja, del todo al azar: también su marca, salvo que la hayas puesto tú
+export const hayVaiven = p => p === '400 m' && cubierta, sorteaRitmos = (n, J, az = Math.random) => Array.from({ length: n }, () => ({ f: Array.from({ length: J }, () => az() * 2 - 1), m: az() }));
+const LIBRE = { gano: [.003, .035], igual: [-.018, .022], fuerte: [-.03, .015] };
+function cambiaRitmo(ac, v, T, nivel) {
+  const w = nivel ? .06 : .035, R = nivel && LIBRE[nivel], fin = R ? r2(T * (1 + R[0] + (R[1] - R[0]) * v.m)) : ac[ac.length - 1];
+  const S = ac.map((t, j) => (t - (j ? ac[j - 1] : 0)) * (1 + v.f[j] * w * (j > 1 ? 1 : j ? .4 : .2))), k = fin / suma(S); let t = 0; return S.map((s, j) => (t += s * k, j === S.length - 1 ? fin : t));
+}
 export function campo(o) {
-  if (!o.rivales) return []; const T = o.ac[o.ac.length - 1], Q = PRUEBAS[o.p], L = o.nivel === 'mios' && o.rl ? o.rl.filter(r => r.si && r.c !== o.calle && r.c <= nCalles(o.p)) : propuesta(o.nivel, o.calle, T, nCalles(o.p));
+  if (!o.rivales) return []; const T = o.ac[o.ac.length - 1], Q = PRUEBAS[o.p], L = o.nivel === 'mios' && o.rl ? o.rl.filter(r => r.si && r.c !== o.calle && calles(o.p).includes(r.c)) : propuesta(o.nivel, o.calle, T, calles(o.p));
   if (o.p === '800 m' && o.est === 'liebre' && L.length === nCalles(o.p) - 1) L.pop();   // la liebre necesita una calle
   const V = { rapida: 0, media: 1, final: 2 }, O = [...L].sort((a, b) => (o.est === 'grupo' ? V[a.e] - V[b.e] : 0) || a.m - b.m);
   const tot = Q.v ? 0 : typeof o.pasos === 'number' ? o.pasos : suma(o.pasos);
-  let B = L.map(r => pasosDe(o, r, O.indexOf(r)));
+  let B = L.map(r => pasosDe(o, r, O.indexOf(r))); if (o.vaiven) B = B.map((ac, i) => o.vaiven[i] ? cambiaRitmo(ac, o.vaiven[i], T, i ? null : o.nivel) : ac);
   if (o.pu && o.pu.some(Boolean) && L.length) { const pr = puestos(o.ac, B.map(ac => ({ C: { ac } }))); B = recoloca(o.p, o.ac, B, pr.map((q, j) => o.pu[j] || q.pu), o.nivel === 'mios' && !(o.azar && o.metaAzar), o.gusto); }
   return L.map((r, z) => { const i = r.c - 1, ac = B[z]; r = { ...r, m: ac[ac.length - 1] }; return { ...r, C: carrera({ ...o, ac, pasos: Q.v ? ritmoVallas(o.p, o.sx, r.m) : repartePasos(o.p, tot * (1 + (i % 3 - 1) * .02), ac), pie: i % 2 ? 'I' : 'D' }) }; });
 }

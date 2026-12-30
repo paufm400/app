@@ -1,7 +1,7 @@
 // El estadio: la pista con sus medidas, sus líneas, las salidas, los tacos, las vallas, el crono, la luz y el cielo. Lo de alrededor lo pone cada sede.
 import * as T from './three.module.min.js';
 import { lienzo, suelta, cielo as creaCielo, fachadas, SOL, REFLEJO } from './entorno.js';
-import { PRUEBAS, OVALOS, RI, REC, ANC, META, NCAL, PEL, RECTA60, cubierta, alto, centroCalle, nCalles, usaPista, sitio, lugar } from './carrera.js';
+import { PRUEBAS, OVALOS, RI, REC, ANC, META, NCAL, PEL, RECTA60, cubierta, alto, centroCalle, calles, usaPista, sitio, lugar } from './carrera.js';
 import * as marbella from './marbella.js';
 import * as valencia from './valencia.js';
 import * as vallehermoso from './vallehermoso.js';
@@ -76,9 +76,9 @@ export function creaMundo(lib, id = 'marbella') {
   const mBlanca = new T.MeshLambertMaterial({ color: '#fff' }), mNegra = new T.MeshLambertMaterial({ color: '#20243a' }), mTaco = new T.MeshLambertMaterial({ color: '#e8503a' });
   lib.monta = (p, sx, miCalle, solo, lado = () => 1) => {
     pinta.traverse(o => o.geometry && o.geometry.dispose()); pinta.clear(); const Q = PRUEBAS[p], L = [], N = [], V = [];
-    const raya = (r0, r1, x, y, a, w) => { const g = new T.PlaneGeometry(w, r1 - r0); g.rotateZ(a); g.rotateX(-Math.PI / 2); g.translate(x, 0, -y); return posa(g); }, [k, ancho] = centroCalle(p), N0 = nCalles(p);
-    for (let c = 1; c <= N0; c++) { const s = lugar(p, c, 0), q = lugar(p, c, 0, k), n = lugar(p, c, 2.2, k); L.push(raya(0, ancho, q[0], q[1], q[2], .05)); N.push(cifra(c, n[0], n[1], n[2]));
-      if (Q.tacos && (!solo || c === miCalle)) { const g = new T.Group(); for (const [x, z] of [[-.55, .1], [-.8, -.1]]) { const b = new T.Mesh(new T.BoxGeometry(.13, .14, .11), mTaco); b.position.set(x - .1, .08, z * lado(c)); b.rotation.z = -.6; g.add(b); } const r = new T.Mesh(new T.BoxGeometry(.8, .04, .06), mNegra); r.position.set(-.62, .03, 0); g.add(r); g.position.copy(v3(s[0], s[1], alto(s[0], s[1]))); g.rotation.y = s[2]; pinta.add(g); }
+    const raya = (r0, r1, x, y, a, w) => { const g = new T.PlaneGeometry(w, r1 - r0); g.rotateZ(a); g.rotateX(-Math.PI / 2); g.translate(x, 0, -y); return posa(g); }, [k, ancho] = centroCalle(p), G = lib.tacos = new T.Group(); pinta.add(G);
+    for (const c of calles(p)) { const s = lugar(p, c, 0), q = lugar(p, c, 0, k), n = lugar(p, c, 2.2, k); L.push(raya(0, ancho, q[0], q[1], q[2], .05)); N.push(cifra(c, n[0], n[1], n[2]));
+      if (Q.tacos && (!solo || c === miCalle)) { const g = new T.Group(); for (const [x, z] of [[-.55, .1], [-.8, -.1]]) { const b = new T.Mesh(new T.BoxGeometry(.13, .14, .11), mTaco); b.position.set(x - .1, .08, z * lado(c)); b.rotation.z = -.6; g.add(b); } const r = new T.Mesh(new T.BoxGeometry(.8, .04, .06), mNegra); r.position.set(-.62, .03, 0); g.add(r); g.position.copy(v3(s[0], s[1], alto(s[0], s[1]))); g.rotation.y = s[2]; G.add(g); }
       if (Q.v) for (let i = 0; i < 10; i++) { const h = lugar(p, c, Q.v.d1 + i * Q.v.dv, k); V.push([h, i]); } }
     const a = new T.Mesh(une(L), mBl); a.renderOrder = cSal; const b = new T.Mesh(une(N), mNum); b.renderOrder = cSal; pinta.add(a, b);
     if (V.length) { const h = Q.v.h[sx], n = V.length, q = new T.Matrix4(), r = new T.Quaternion(), Y = new T.Vector3(0, 1, 0), e = new T.Vector3(1, 1, 1), po = new T.Vector3(), pone = (g, m, L) => { const I = new T.InstancedMesh(g, m, n * L.length); let k = 0; V.forEach(([s]) => L.forEach(l => { r.setFromAxisAngle(Y, s[2]); po.set(l[0], l[1], l[2]).applyQuaternion(r).add(v3(s[0], s[1])); q.compose(po, r, e); I.setMatrixAt(k++, q); })); I.castShadow = true; I.frustumCulled = false; pinta.add(I); };

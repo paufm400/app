@@ -93,6 +93,8 @@ export const OVALOS = { 400: { RI: 36.5, REC: 84.39, ANC: 1.22, N: 8, pel: 0 }, 
 export let RI = 36.5, REC = 84.39, ANC = 1.22, META = REC / 2, NCAL = 8, PEL = 0, cubierta = false;
 export function usaPista(k) { const O = OVALOS[k]; RI = O.RI; REC = O.REC; ANC = O.ANC; META = REC / 2; NCAL = O.N; PEL = O.pel; cubierta = +k === 200; }
 export const RECTA60 = { x: 27, anc: 1.22 };   // la recta de 60 m, por el centro de la pista cubierta: x de la meta
+// por qué calles se corre: en el 400 de pista cubierta, de la 3 a la 6
+export const calles = p => Array.from({ length: nCalles(p) }, (_, i) => i + 1).filter(c => c > 2 || !(p === '400 m' && cubierta)), aCalle = (p, c) => { const L = calles(p); return Math.max(L[0], Math.min(L[L.length - 1], c)); };
 export const nCalles = p => cubierta && !PRUEBAS[p].recta ? NCAL : 8, enCubierta = q => ['60 m', '200 m', '400 m', '800 m'].includes(q);
 // curvas que se corren por la calle propia antes de ir a la cuerda (0: toda la carrera por su calle)
 export const curvasCalle = p => p === '800 m' ? 1 : p === '400 m' && cubierta ? 2 : 0, finCalle = nb => nb * Math.PI * (RI + .3) + (nb - 1) * REC;
