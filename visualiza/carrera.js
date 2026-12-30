@@ -3,6 +3,7 @@ import { BASE } from './base.js';
 import { repartePasos } from './patron.js';
 
 export const PRUEBAS = {
+  '60 m': { D: 60, recta: 1, tacos: 1, cub: 1, obj: { H: 7, M: 7.8 }, pasos: { H: 30, M: 32.5 } },
   '100 m': { D: 100, recta: 1, tacos: 1, obj: { H: 11, M: 12.2 }, pasos: { H: 47, M: 51 } },
   '200 m': { D: 200, tacos: 1, obj: { H: 22, M: 24.8 }, pasos: { H: 92, M: 100 } },
   '400 m': { D: 400, tacos: 1, obj: { H: 48.5, M: 55 }, pasos: { H: 190, M: 206 } },
@@ -18,7 +19,7 @@ export const ESTRATEGIAS = {
   '400 m vallas': [['media', 'Equilibrada', 'El reparto medio de tu franja de marca.'], ['rapida', 'Perfil de velocidad', 'Más rápido hasta la mitad y más caída al final.'], ['final', 'Perfil de resistencia', 'Más calma al principio y mejor final.']],
   '800 m': [['liebre', 'Con liebre', 'Vas justo detrás hasta que se aparta. Después, a mantener.'], ['delante', 'Delante, a tu ritmo', 'Sin liebre: marcas tú el paso desde la calle 1.'], ['grupo', 'Detrás del grupo', 'Carrera lenta: esperas y cambias en los últimos 200 m.']],
 };
-ESTRATEGIAS['200 m'] = ESTRATEGIAS['100 m']; ESTRATEGIAS['110 m vallas'] = ESTRATEGIAS['100 m vallas'] = ESTRATEGIAS['100 m'];
+ESTRATEGIAS['200 m'] = ESTRATEGIAS['100 m']; ESTRATEGIAS['60 m'] = ESTRATEGIAS['110 m vallas'] = ESTRATEGIAS['100 m vallas'] = ESTRATEGIAS['100 m'];
 
 // 800 m: no hay parciales en la base de datos. Reparto propuesto por cada 100 m (% de la marca), para que lo ajuste el entrenador:
 // con liebre y delante, el primer 200 es el más rápido y se va cayendo; en grupo, al revés.
@@ -87,8 +88,17 @@ export function carrera(o) {
 }
 
 // ---------- la pista: 8 calles, radio interior de 36,5 m y rectas de 84,39 m. x a lo largo de la recta de meta, y hacia el centro ----------
-export const RI = 36.5, REC = 84.39, ANC = 1.22, META = REC / 2;
-const rMed = n => RI + (n === 1 ? .3 : ANC * (n - 1) + .2), rVe = n => RI + ANC * (n - 1) + .52;
+// Dos pistas: la de 400 m al aire libre y la de 200 m cubierta, con las curvas en cuesta. usaPista cambia estas medidas para toda la app
+export const OVALOS = { 400: { RI: 36.5, REC: 84.39, ANC: 1.22, N: 8, pel: 0 }, 200: { RI: 17.2, REC: 100 - Math.PI * 17.5, ANC: 1, N: 6, pel: Math.tan(10 * Math.PI / 180) } };
+export let RI = 36.5, REC = 84.39, ANC = 1.22, META = REC / 2, NCAL = 8, PEL = 0, cubierta = false;
+export function usaPista(k) { const O = OVALOS[k]; RI = O.RI; REC = O.REC; ANC = O.ANC; META = REC / 2; NCAL = O.N; PEL = O.pel; cubierta = +k === 200; }
+export const RECTA60 = { x: 27, anc: 1.22 };   // la recta de 60 m, por el centro de la pista cubierta: x de la meta
+export const nCalles = p => cubierta && !PRUEBAS[p].recta ? NCAL : 8, enCubierta = q => ['60 m', '200 m', '400 m', '800 m'].includes(q);
+// curvas que se corren por la calle propia antes de ir a la cuerda (0: toda la carrera por su calle)
+export const curvasCalle = p => p === '800 m' ? 1 : p === '400 m' && cubierta ? 2 : 0, finCalle = nb => nb * Math.PI * (RI + .3) + (nb - 1) * REC;
+const rMed = n => RI + (n === 1 ? .3 : ANC * (n - 1) + .2), rVe = n => RI + ANC * (n - 1) + ANC * .426;
+// altura del suelo de la pista: 0 al aire libre; en la cubierta, la cuesta de las curvas
+export function alto(x, y) { if (!PEL) return 0; const e = Math.max(0, Math.abs(x) - META), r = Math.hypot(e, y) - RI, u = Math.max(0, Math.min(1, (Math.abs(x) - META + 13) / 16)); return PEL * Math.max(0, Math.min(NCAL * ANC + .3, r)) * u * u * (3 - 2 * u); }
 export function sitio(d, rm, r) {   // d metros por delante de la meta, por una cuerda de radio rm; se dibuja con radio r
   const C = Math.PI * rm, W = 2 * C + 2 * REC; d = ((d % W) + W) % W;
   if (d < C) { const a = -Math.PI / 2 + d / rm; return [META + r * Math.cos(a), r * Math.sin(a), a + Math.PI / 2, 1]; }
@@ -96,13 +106,15 @@ export function sitio(d, rm, r) {   // d metros por delante de la meta, por una 
   d -= REC; if (d < C) { const a = Math.PI / 2 + d / rm; return [-META + r * Math.cos(a), r * Math.sin(a), a + Math.PI / 2, 1]; }
   return [-META + d - C, -r, 2 * Math.PI, 0];
 }
+// del borde de dentro de la calle al centro, contado desde donde va el atleta; y ancho de la calle
+export const centroCalle = p => PRUEBAS[p].recta && cubierta ? [0, RECTA60.anc] : [ANC / 2 - ANC * .426, ANC];
 export function lugar(p, calle, s, lado = 0) {   // [x, y, rumbo, curva] del atleta que lleva s metros. lado: metros hacia fuera
-  const Q = PRUEBAS[p], rm = rMed(calle), r = rVe(calle) + lado;
-  if (Q.recta) return [META - Q.D + s, -r, 0, 0];
-  if (p !== '800 m') return sitio(2 * Math.PI * rm + 2 * REC - (Q.D - s), rm, r);
-  const comp = Math.PI * (rm - rMed(1)), C1 = Math.PI * rMed(1);   // compensación: una curva por su calle
+  const Q = PRUEBAS[p], rm = rMed(calle), r = rVe(calle) + lado, nb = curvasCalle(p);
+  if (Q.recta) return cubierta ? [RECTA60.x - Q.D + s, (4.5 - calle) * RECTA60.anc - lado, 0, 0] : [META - Q.D + s, -r, 0, 0];
+  if (!nb) return sitio(2 * Math.PI * rm + 2 * REC - (Q.D - s), rm, r);
+  const comp = nb * Math.PI * (rm - rMed(1)), C1 = finCalle(nb), sg = nb === 1 ? 1 : -1;   // compensación: sus curvas por la calle
   if (s < C1) return sitio(s + comp, rm, r);
   const u = Math.min(1, (s - C1) / REC), g = u * u * (3 - 2 * u), q = sitio(s, rMed(1), rVe(1) + lado);
-  if (u < 1) { q[1] += (rVe(calle) - rVe(1)) * (1 - g); q[2] += Math.atan((rVe(calle) - rVe(1)) * 6 * u * (1 - u) / REC); }
+  if (u < 1) { q[1] += sg * (rVe(calle) - rVe(1)) * (1 - g); q[2] += Math.atan((rVe(calle) - rVe(1)) * 6 * u * (1 - u) / REC); }
   return q;
 }

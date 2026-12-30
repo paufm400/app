@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Visualiza tu carrera</title>
-<meta name="claude:search" content="App de visualización para atletas de 100, 200, 400, 800 y vallas. Se elige marca y estrategia, se da la salida y la carrera se ve en 3D a tiempo real, por los ojos del atleta o desde fuera, en una pista azul junto al mar. Admite vídeos propios que se ajustan a la velocidad y una prueba con los ojos cerrados. Simulador de carrera, imaginería deportiva.">
+<meta name="claude:search" content="App de visualización para atletas de 60, 100, 200, 400, 800 y vallas. Se elige marca y estrategia, se da la salida y la carrera se ve en 3D a tiempo real, por los ojos del atleta o desde fuera, en una de seis pistas: la Mar Bella, Valencia cubierta, Vallehermoso, Pekín, Los Ángeles y Hayward Field. Admite vídeos propios que se ajustan a la velocidad y una prueba con los ojos cerrados. Simulador de carrera, imaginería deportiva.">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#4a5bd0"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-180.png"><meta name="apple-mobile-web-app-title" content="Visualiza">
 <link rel="stylesheet" href="estilo.css">
 </head>
@@ -24,6 +24,7 @@
   <div id="portada"><button id="salida">Dar la salida</button><button id="cerrados">Con los ojos cerrados</button></div>
 </section>
 <main id="ajustes">
+  <section class="ancha"><h2>Dónde corres</h2><div class="sedes" id="cSede" role="group" aria-label="Pista"></div><p id="notaSede" class="nota" role="status"></p></section>
   <section><h2>Tu carrera</h2><div class="chips" id="cPrueba" role="group" aria-label="Prueba"></div><div class="chips" id="cSexo" role="group" aria-label="Categoría"></div>
     <div class="dos"><label>Marca objetivo<input id="marca" inputmode="text" autocomplete="off"></label><label>Calle<select id="calle"></select></label></div><p id="malaMarca" class="aviso" hidden></p></section>
   <section><h2>Tu estrategia</h2><div id="cEst" class="ests" role="group" aria-label="Estrategia"></div><div id="opLiebre" hidden><p class="lab">La liebre se aparta a los</p><div class="chips" id="cLiebre" role="group" aria-label="Dónde se aparta la liebre"></div></div><p id="notaEst" class="nota"></p></section>
@@ -48,7 +49,7 @@
   <section class="ancha" id="ranking" hidden></section>
   <section class="ancha"><h2>Carreras guardadas</h2><div class="dos"><label>Nombre<input id="nombre" placeholder="Final de julio" autocomplete="off"></label><button id="guarda">Guardar esta carrera</button></div><div id="guardadas"></div></section>
   <section class="ancha" id="instala" hidden><h2>Ponla en tu móvil</h2><p>En iPhone: ábrela en Safari, toca Compartir y luego «Añadir a pantalla de inicio». En Android: menú de Chrome e «Instalar aplicación». Se abre como una app y funciona sin conexión.</p><p class="nota">Instálala antes de grabar tu voz o de poner vídeos: en el iPhone, lo que guardes en Safari no pasa a la app instalada.</p><button id="bInstala" class="sec" hidden>Instalar</button></section>
-  <footer><p>Versión <span id="ver"></span>. La pista, los edificios y los árboles salen de datos de © colaboradores de OpenStreetMap, por Overture Maps.</p></footer>
+  <footer><p>Versión <span id="ver"></span>. Las pistas son una recreación, no planos exactos. Los estadios, los edificios y los árboles salen en parte de datos de © colaboradores de OpenStreetMap, por Overture Maps.</p></footer>
 </main>
 <dialog id="grabador"><h2 id="gT"></h2><p id="gX"></p><div class="fila"><button id="gEmp">Grabar</button><button id="gOir" class="sec">Escuchar</button><button id="gOk">Guardar</button></div><p id="gE" role="status"></p><div class="fila"><label class="sec arch">Elegir un archivo<input type="file" id="gF" accept="audio/*,video/*"></label><button id="gNo" class="sec">Cancelar</button></div><p class="nota">La grabación se queda en este aparato. No se envía a ningún sitio.</p></dialog>
 <dialog id="marcador"><h2 id="mT"></h2><video id="mV" playsinline muted controls></video><input type="range" id="mR" min="0" step="0.01" aria-label="Momento del vídeo"><div class="fila"><button data-s="-1" class="sec">−1 s</button><button data-s="-.0334" class="sec">−1 foto</button><b id="mS"></b><button data-s=".0334" class="sec">+1 foto</button><button data-s="1" class="sec">+1 s</button></div><div id="mP"></div><p id="mE" class="aviso"></p><div class="fila"><button id="mOk">Guardar marcas</button><button id="mNo" class="sec">Cancelar</button></div></dialog>

@@ -3,7 +3,7 @@ import { PRUEBAS, puntos, acumulados } from './carrera.js';
 
 // frecuencia de cada tramo frente a la media de la carrera. Propuesta: sube del 1.er al 2.º o 3.er tramo y luego cae.
 // En el 400, un 7,7 % de la más alta a la última: en 350 m con atletas de élite bajó un 7,69 % (doi 10.5114/jhk/185155)
-const CAD = { '100 m': [.86, 1, 1.04, 1.045, 1.04, 1.03, 1.02, 1.01, .995, .975], '200 m': [.98, 1.04, 1.01, .97], '400 m': [.985, 1.045, 1.04, 1.02, 1, .985, .975, .965], '800 m': [1.02, 1.015, 1, .99, .985, .985, .995, 1.01] };
+const CAD = { '60 m': [.87, 1, 1.035, 1.04, 1.035, 1.025], '100 m': [.86, 1, 1.04, 1.045, 1.04, 1.03, 1.02, 1.01, .995, .975], '200 m': [.98, 1.04, 1.01, .97], '400 m': [.985, 1.045, 1.04, 1.02, 1, .985, .975, .965], '800 m': [1.02, 1.015, 1, .99, .985, .985, .995, 1.01] };
 export const suma = L => L.reduce((a, b) => a + b, 0);
 const tramo = (ac, i) => ac[i] - (i ? ac[i - 1] : 0);
 export function repartePasos(p, total, ac) {   // pasos de cada tramo que suman el total
