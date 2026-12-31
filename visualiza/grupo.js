@@ -1,6 +1,6 @@
 // Ranking de grupo. El mismo archivo en «Salida y crono» y en «Visualiza tu carrera»: se edita en app-ranking/ y se copia con copia.sh.
 window.Grupo = (() => {
-  const DIRECCION = ''; // dirección /exec de Ranking.gs; vacía, el ranking no se ve
+  const DIRECCION = 'https://script.google.com/macros/s/AKfycbyK7QD0d9TjI3ft6fXY7qop6MtZOdeoNaHGc_OMF6JmltqdWMLIh2B-HePgVD7Q7dLvuA/exec'; // dirección /exec de Ranking.gs; vacía, el ranking no se ve
   const LL = 'ranking-grupo', esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const T = { grupo: 'Ese código no existe.', nombre: 'Pon un nombre o apodo de 2 a 20 letras.', pin: 'El PIN son 4 números.', otro: 'Ese nombre ya está en el grupo y el PIN no coincide. Si eres tú, prueba otra vez; si no, pon otro nombre.', espera: 'Demasiados intentos. Espera un cuarto de hora.', cerrado: 'El grupo está cerrado: pide a quien lo lleva que lo abra.', lleno: 'El grupo está lleno.', red: 'No hay conexión con el ranking. Tus marcas se guardan y se envían después.', ocupado: 'Hay mucha gente a la vez. Prueba otra vez.' };
   let S; try { S = JSON.parse(localStorage.getItem(LL)) || {}; } catch (e) { S = {}; } // por perfil del aparato: { g, id, k, n, cola }
