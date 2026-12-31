@@ -54,17 +54,19 @@ const PV = (() => {
     if (!P || M.length < 2 || !M[0].k) return null; M.forEach(m => { m.t = (m.d + m.c - P.mt) / P.ts + P.vacio; }); return { cfg, M, gi, W, H, n0 };
   }
 
-  // V: { W, H: tamaño de trabajo (nunca más de 1280 de ancho); q: cuántas veces más fino es el vídeo; pts: la hora de cada fotograma; recorre(I, fn): da por orden los fotogramas I, cada uno como { im, q }, listo para dibujar }
+  // V: { W, H: tamaño de trabajo (nunca más de 1280 de ancho); q: cuántas veces más fino es el vídeo; pts: la hora de cada fotograma; recorre(I, fn, ch): da por orden los fotogramas I, cada uno como { im, q }, listo para dibujar. Con ch = { w, h } y lectura directa llegan ya a ese tamaño, con su lienzo en x: mucho más rápido si solo se quieren pequeños }
   const ANCHO = 1280, medida = (w, h) => { const s = Math.min(1, ANCHO / Math.max(w, h)); return { W: Math.round(w * s), H: Math.round(h * s) }; };
   function descodifica(file, X, R, nota) {
     const orden = X.M.map((m, i) => i).filter(i => X.M[i].t > -R.dt / 2).sort((a, b) => X.M[a].t - X.M[b].t), sale = new Map(orden.map((i, n) => [i, n])), gir = X.gi % 2, w = gir ? X.H : X.W, h = gir ? X.W : X.H, V = Object.assign(medida(w, h), { N: orden.length, pts: orden.map(i => X.M[i].t), modo: 'directo', cierra() { V.fin = 1; } }); V.q = w / V.W;
     let lz = null, bl = null; const lee = async m => { if (!bl || m.o < bl.a || m.o + m.n > bl.b) { const a = m.o, b = Math.min(file.size, a + Math.max(m.n, 6 << 20)); bl = { a, b, u: new Uint8Array(await file.slice(a, b).arrayBuffer()) }; } return bl.u.subarray(m.o - bl.a, m.o - bl.a + m.n); };
     // siempre pasa por un lienzo, y ahí se endereza si el móvil grabó girado. Safari no hace caso del recorte al dibujar un VideoFrame (da la imagen entera aplastada), y del lienzo sí
     const pon = f => { const e = Math.min(1, 1920 / Math.max(w, h)); if (!lz) { lz = document.createElement('canvas'); lz.width = Math.round(w * e); lz.height = Math.round(h * e); } const c = lz.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.translate(lz.width / 2, lz.height / 2); c.rotate(X.gi * Math.PI / 2); c.drawImage(f, -(gir ? lz.height : lz.width) / 2, -(gir ? lz.width : lz.height) / 2, gir ? lz.height : lz.width, gir ? lz.width : lz.height); return { im: lz, q: lz.width / V.W }; };
-    const directo = async (I, fn) => {
+    // en el iPhone se pasa antes por el lienzo grande, para que encoja igual que siempre; lo que se ahorra es sacar de la gráfica la imagen entera
+    let lc = null; const encoge = (f, ch) => { if (!lc || lc.width !== ch.w || lc.height !== ch.h) { lc = document.createElement('canvas'); lc.width = ch.w; lc.height = ch.h; } const c = lc.getContext('2d'), a = gir ? ch.h : ch.w, b = gir ? ch.w : ch.h; c.imageSmoothingQuality = 'high'; c.setTransform(1, 0, 0, 1, 0, 0); if (typeof esIOS !== 'undefined' && esIOS) { const g = pon(f); c.drawImage(g.im, 0, 0, ch.w, ch.h); return { im: lc, q: ch.w / V.W, x: c }; } c.translate(ch.w / 2, ch.h / 2); c.rotate(X.gi * Math.PI / 2); c.drawImage(f, -a / 2, -b / 2, a, b); return { im: lc, q: ch.w / V.W, x: c }; };
+    const directo = async (I, fn, ch) => {
       if (!I.length) return true; const quiere = new Set(I), Q = [], de = new Map(); let err = null, des = null, sigue = true, vive = Date.now(); const muerto = () => Date.now() - vive > 8000, avisa = () => { vive = Date.now(); if (des) { const d = des; des = null; d(); } }, duerme = ms => new Promise(s => { const to = setTimeout(() => { const d = des; des = null; if (d) d(); }, ms); des = () => { clearTimeout(to); s(); }; });   // sin quitar el reloj, los de antes despertaban a destiempo y un vídeo lento parecía parado
       const dec = new VideoDecoder({ output: f => { const n = de.get(f.timestamp); if (n != null && quiere.has(n)) Q.push([n, f]); else f.close(); avisa(); }, error: e => { err = e; avisa(); } }); dec.configure(Object.assign({ optimizeForLatency: false }, X.cfg)); dec.ondequeue = avisa;
-      const saca = async () => { while (Q.length && sigue) { const [n, f] = Q.shift(); try { if (await fn(n, pon(f)) === false) sigue = false; } finally { f.close(); vive = Date.now(); } } };
+      const saca = async () => { while (Q.length && sigue) { const [n, f] = Q.shift(); try { if (await fn(n, ch ? encoge(f, ch) : pon(f)) === false) sigue = false; } finally { f.close(); vive = Date.now(); } } };
       try {
         // por dónde empezar: el fotograma suelto anterior al primero que se quiere. Si hay un hueco grande, se salta al siguiente suelto
         const L = I.map(n => orden[n]).sort((a, b) => a - b); let i = -1; const atras = x => { while (x > 0 && !X.M[x].k) x--; return x; };
@@ -78,10 +80,10 @@ const PV = (() => {
     };
     // si el descodificador se para a medias (pasa en algún iPhone), se abre otro y se sigue por donde iba; si no avanza, se lee con el reproductor, más despacio
     let otro = null; const lento = () => otro || (otro = buscando(file, R)), cierra0 = V.cierra; V.cierra = () => { cierra0(); if (otro) otro.then(o => o.cierra(), () => {}); };
-    V.recorre = async (I, fn) => {
+    V.recorre = async (I, fn, ch) => {
       let ult = -1, suyo = null, queda = I; const f2 = async (n, z) => { let r; try { r = await fn(n, z); } catch (e) { suyo = e; throw e; } ult = n; return r; };
       for (let k = 0; k < 5 && V.modo === 'directo' && !V.fin; k++) {
-        const antes = ult; try { const r = await directo(queda, f2); queda = I.filter(n => n > ult); if (r === false || !queda.length) return r; throw new Error('faltan fotogramas'); }
+        const antes = ult; try { const r = await directo(queda, f2, ch); queda = I.filter(n => n > ult); if (r === false || !queda.length) return r; throw new Error('faltan fotogramas'); }
         catch (e) { if (suyo) throw e; V.fallo = (e && (e.message || e.name)) || 'sin motivo'; nota('se para en ' + ult + ' (' + V.fallo + ')'); queda = I.filter(n => n > ult); if (!queda.length) return true; if (ult === antes) break; }
       }
       if (V.fin) return false; if (!otro) nota('leo despacio'); let o; try { o = await lento(); } catch (e) { nota('despacio tampoco (' + (e && (e.message || e.name)) + ')'); otro = null; throw e; } if (V.modo === 'directo') { V.modo = 'buscando'; if (V.alLento) V.alLento(); }

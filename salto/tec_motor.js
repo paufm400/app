@@ -8,7 +8,7 @@ const TC = (() => {
   // al(que): 'foto' cuando hay un fotograma nuevo en pantalla, 'anda' y 'para'
   async function lector(file, caja, al) {
     const v = document.createElement('video'), url = URL.createObjectURL(file); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.disablePictureInPicture = true; v.tabIndex = -1; v.setAttribute('aria-hidden', 'true'); caja.appendChild(v);
-    const L = { v, url, i: 0, off: 0, hasta: null, vivo: true, R: null }; let quiere = null, yendo = false, rv = 0, visto = null, sordo = 0, turno = 0;   // visto: la hora del último fotograma que ha salido de verdad
+    const L = { v, url, file, i: 0, off: 0, hasta: null, vivo: true, R: null }; let quiere = null, yendo = false, rv = 0, visto = null, sordo = 0, turno = 0;   // visto: la hora del último fotograma que ha salido de verdad
     L.cierra = () => { L.vivo = false; clearInterval(rv); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { /* ya estaba */ } v.remove(); URL.revokeObjectURL(url); };
     const pon = (t, seguro) => new Promise(ok => {
       let mt = null, vis = !seguro || !conRV, ido = false, hecho = false;

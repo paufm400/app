@@ -13,7 +13,7 @@ button,select,input,textarea,.bt{font:inherit;color:inherit;min-height:44px;bord
 button,.bt{border:1.5px solid var(--raya);background:var(--bg);padding:8px 14px;font-weight:600;cursor:pointer;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;text-align:center}
 :is(button,select,input,textarea,summary,a):focus-visible,.bt:focus-within{outline:3px solid var(--nar);outline-offset:2px}button:disabled{opacity:.5;cursor:default}
 .pral{background:var(--nar);border-color:var(--nar);color:light-dark(#fff,#1a0d06);width:100%;min-height:58px;font-size:20px}.azul{background:var(--lin);border-color:var(--lin);color:light-dark(#fff,#0c1126)}
-#vids{position:fixed;left:0;bottom:0;pointer-events:none;opacity:0;width:1px;height:1px;min-height:0}
+#vids,#vidA{position:fixed;left:0;bottom:0;pointer-events:none;opacity:0;width:1px;height:1px;min-height:0}
 select,input,textarea{width:100%;border:1.5px solid var(--raya);background:var(--bg);padding:8px 12px;font-size:16px}textarea{min-height:120px;resize:vertical;line-height:1.5}
 label{display:block;font-weight:600}label>select,label>input,label>textarea{margin-top:4px;font-weight:400}
 .fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.fila>*{flex:1 1 150px}.fila>.no{flex:0 0 auto}
