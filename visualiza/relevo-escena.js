@@ -26,13 +26,16 @@ export class Escena {
   // L: renglones [texto, tamaño, color]
   escribe(L) { const k = JSON.stringify(L); if (k === this.dicho) return; this.dicho = k; const { c, t } = this.carteles0, g = c.getContext('2d'); g.clearRect(0, 0, 1024, 512); g.fillStyle = 'rgba(17,21,44,.9)'; g.beginPath(); g.roundRect(0, 0, 1024, 512, 40); g.fill(); g.textAlign = 'center'; g.textBaseline = 'middle'; const al = L.reduce((a, l) => a + l[1] * 1.22, 0); let y = 256 - al / 2; for (const [x, z, col] of L) { let q = z; g.font = `700 ${q}px "Barlow Condensed",Barlow,sans-serif`; while (g.measureText(x).width > 950 && q > 20) { q -= 2; g.font = `700 ${q}px "Barlow Condensed",Barlow,sans-serif`; } g.fillStyle = col || '#fff'; g.fillText(x, 512, y + z * .61); y += z * 1.22; } t.needsUpdate = true; }
 
+  // un trozo de cinta pegado en el suelo de una calle
+  pinta1(G, calle, s, lado, an, la, color) { const q = punto(calle, s, lado), m = new T.Mesh(new T.PlaneGeometry(an, la), new T.MeshLambertMaterial({ color, depthWrite: false })); m.geometry.rotateZ(q[2]); m.geometry.rotateX(-Math.PI / 2); m.position.copy(V(q)); m.renderOrder = 30; m.receiveShadow = true; G.add(m); return m; }
+
   // o: {cambio, calle, marca (m), cinta: 'ancha'|'real', sx, eq, fg}
   async monta(o) {
     this.o = o; if (o.fig === 'real' && !hayFigura(o.sx)) await cargaFigura(o.sx); if (this.o !== o) return; this.lib.publico.visible = o.publico !== false; const k = o.sx + o.fig + o.eq + CAMBIO[o.cambio].mano + JSON.stringify(o.fg);
     if (this.traje !== k) { if (this.el) { this.E.remove(this.el.g); this.el.tira(); this.el.g.traverse(q => { if (!q.geometry?.userData.comun) q.geometry?.dispose(); if (!q.material?.userData.comun) q.material?.dispose(); }); } const a = this.el = o.fig === 'real' ? new Figura({ sx: o.sx, ...colores(o.fg, o.eq), zapas: '#ffe04a' }, true) : new Dibujo({ sx: o.sx, eq: o.eq, fg: o.fg, zapas: '#ffe04a' }, true); this.E.add(a.g); this.traje = k;
       const t = this.testigo = new T.Mesh(new T.CylinderGeometry(.019, .019, .29, 14), new T.MeshStandardMaterial({ color: '#e8402a', roughness: .35 })); t.rotation.z = Math.PI / 2; t.position.set(.07, -.33, 0); t.castShadow = true; a.N['c' + CAMBIO[o.cambio].mano].add(t); }
     const s0 = this.s0 = entrada(o.cambio), sm = this.sm = s0 - o.marca, C = CAMBIO[o.cambio], G = this.marcas; G.traverse(q => q.geometry?.dispose()); G.clear();
-    const pinta = (s, lado, an, la, color) => { const q = punto(o.calle, s, lado), m = new T.Mesh(new T.PlaneGeometry(an, la), new T.MeshLambertMaterial({ color, depthWrite: false })); m.geometry.rotateZ(q[2]); m.geometry.rotateX(-Math.PI / 2); m.position.copy(V(q)); m.renderOrder = 30; m.receiveShadow = true; G.add(m); return m; };
+    const pinta = (...x) => this.pinta1(G, o.calle, ...x);
     for (const [s, d] of [[s0, 1], [s0 + 30, -1]]) for (const l of [-1, 1]) { pinta(s, l * .46, .05, .24, '#f2cf45'); pinta(s + d * .16, l * .56, .32, .05, '#f2cf45'); }   // dónde empieza y acaba la zona
     o.cinta === 'real' ? pinta(sm, 0, .05, .4, AMARILLO) : pinta(sm, 0, .16, 1.1, AMARILLO);
     this.tira = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ color: NARANJA, depthWrite: false, side: T.DoubleSide })); this.tira.renderOrder = 31; this.tira.visible = false; this.tira.frustumCulled = false; G.add(this.tira);
@@ -53,7 +56,7 @@ export class Escena {
   error(m) { const t = this.tira; t.visible = m != null && Math.abs(m) > .03; if (!t.visible) return; const p = [], ix = [], n = 24; for (let i = 0; i <= n; i++) { for (const l of [-.09, .09]) { const q = V(punto(this.o.calle, this.sm + m * i / n, l + CAMBIO[this.o.cambio].trae), .002); p.push(q.x, q.y, q.z); } if (i) { const k = i * 2; ix.push(k - 2, k - 1, k, k - 1, k + 1, k); } } t.geometry.dispose(); t.geometry = new T.BufferGeometry(); t.geometry.setAttribute('position', new T.Float32BufferAttribute(p, 3)); t.geometry.setIndex(ix); }
   // ---------- en la pantalla ----------
   camara(w, h) {
-    const c = this.cam, o = this.o, C = CAMBIO[o.cambio], W = new T.Vector3(); this.sala.updateMatrixWorld(true);
+    if (this.otra) return this.otra(w, h); const c = this.cam, o = this.o, C = CAMBIO[o.cambio], W = new T.Vector3(); this.sala.updateMatrixWorld(true);
     if (this.vista === 'espera') { const ve = V(punto(o.calle, this.sm - 6, C.trae), 1); W.copy(this.sitio).y += OJOS[o.sx]; this.mirando(W, ve); c.rotation.y += this.mira[0]; c.rotation.x = Math.max(-1.2, Math.min(1, c.rotation.x + this.mira[1])); c.fov = w < h ? 74 : 56; }
     else { const m = this.foto || 0, q = punto(o.calle, this.sm + m / 2), n = punto(o.calle, this.sm + m / 2, 6), d = Math.max(4.4, Math.abs(m) * 1.1 + 2.6) * (w < h ? 1.5 : 1), a = V(q), u = V(n).sub(a).normalize(); W.copy(a).addScaledVector(u, d).y += 1.5; this.mirando(W, a.setY(a.y + (w < h ? .2 : .75))); c.fov = 46; }
     c.aspect = w / h; c.updateProjectionMatrix();
@@ -63,5 +66,7 @@ export class Escena {
   // ver la sala de verdad: se esconde la pista y quedan el cartel y el sitio
   real(si) { if (this.esReal === si) return; this.esReal = si; if (si) { this.tapado = this.E.children.filter(q => q !== this.sala && q.visible); this.tapado.forEach(q => { q.visible = false; }); } else this.tapado?.forEach(q => { q.visible = true; }); }
   ponCartel(i, si, en, mira) { const m = this.carteles[i].m; m.visible = si; if (si && en) { m.position.copy(en); m.parent.updateMatrixWorld(true); const q = mira.clone(); m.lookAt(q); } }
-  pinta(w, h) { const R = this.R; this.lib.pasa(performance.now() / 1000); if (!R.xr.isPresenting) { if (this.an !== w || this.al !== h) { this.an = w; this.al = h; R.setSize(w, h, false); } this.camara(w, h); } R.render(this.E, this.cam); }
+  // si el móvil va justo, se baja la nitidez un escalón
+  ritmo() { const ya = performance.now(), d = ya - (this.ya || 0), R = this.R; this.ya = ya; if (d > 250) { this.nG = this.sG = 0; return; } this.nG++; this.sG += d; if (this.nG === 45) { const p = R.getPixelRatio(); if (this.sG / 45 > 27 && p > 1) { R.setPixelRatio(Math.max(1, p * .8)); this.an = 0; } this.nG = this.sG = 0; } }
+  pinta(w, h) { const R = this.R; this.lib.pasa(performance.now() / 1000); if (!R.xr.isPresenting) { if (this.an !== w || this.al !== h) { this.an = w; this.al = h; R.setSize(w, h, false); } this.camara(w, h); this.ritmo(); } R.render(this.E, this.cam); }
 }
