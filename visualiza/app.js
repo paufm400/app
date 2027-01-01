@@ -8,7 +8,7 @@ import { SEDES } from './mundo.js';
 import { Video } from './video.js';
 import * as S from './sonido.js';
 import * as Voz from './voces.js';
-const VER = '1.2.0', $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';'), n = (x, d = 0) => x.toFixed(d).replace('.', ',');
+const VER = '1.3.0', $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';'), n = (x, d = 0) => x.toFixed(d).replace('.', ',');
 const fT = s => { s = Math.round(s * 100) / 100; const m = Math.floor(s / 60), r = s - m * 60; return m ? m + ':' + (r < 10 ? '0' : '') + n(r, 2) : n(s, 2); };
 const leeT = x => { const q = String(x).trim().replace(',', '.').match(/^(?:(\d+)[:'’ ])?\s*(\d+(?:\.\d+)?)\s*(?:s|")?$/); if (!q) return null; const m = +(q[1] || 0), s = +q[2]; return m && s >= 60 ? null : m * 60 + s; };
 const CL = { '60 m': [[0, 'Empuja'], [20, 'Arriba'], [45, 'Hasta el final']], '100 m': [[0, 'Empuja'], [30, 'Arriba'], [60, 'Suelta'], [85, 'Hasta el final']], '200 m': [[0, 'Empuja'], [50, 'Curva'], [100, 'Sal lanzando'], [150, 'Suelta']], '400 m': [[0, 'Empuja'], [60, 'Suelta'], [200, 'Ritmo'], [250, 'Frecuencia'], [300, 'Brazos'], [350, 'Cadera alta']], '800 m': [[0, 'Sal con ritmo'], [115, 'Calle uno'], [200, 'Suelta'], [400, 'Sigo aquí'], [500, 'Cerca'], [600, 'Ahora'], [700, 'Brazos']], '400 m vallas': [[0, 'Empuja'], [35, 'Ataca la primera'], [120, 'Ritmo'], [220, 'Sigue atacando'], [300, 'Cadera alta'], [365, 'Todo']], '110 m vallas': [[0, 'Empuja'], [11, 'Ataca'], [45, 'Ritmo'], [97, 'Corre']] }; CL['100 m vallas'] = CL['110 m vallas'];
@@ -17,7 +17,7 @@ const CL = { '60 m': [[0, 'Empuja'], [20, 'Arriba'], [45, 'Hasta el final']], '1
 const lee = (k, d) => { try { return JSON.parse(localStorage.getItem('vc-' + k)) ?? d; } catch { return d; } }, pon = (k, v) => { try { localStorage.setItem('vc-' + k, JSON.stringify(v)); return true; } catch { return false; } };
 const de0 = (p, sx) => { sx = PRUEBAS[p].sexo || sx; return { p, sx, marca: PRUEBAS[p].obj[sx], calle: p === '800 m' ? 4 : 5, est: ESTRATEGIAS[p][0][0], liebre: 500, rivales: true, nivel: 'gano', rl: null, ac: null, pasos: null, pt: null, pat: null, pie: 'D', claves: CL[p].map(x => [...x]) }; };
 let P = lee('plan', null); if (!P || !PRUEBAS[P.p]) P = de0('400 m', 'M');
-let G = { sPasos: 1, sVoz: 1, sPublico: 1, sAire: 1, numeros: 1, vista: 'ojos', cam: 'detras', mudo: 0, fig: 'dibujo', sal: 'todo', tP: 'normal', tL: 'var', ...lee('gustos', {}) }, memoria = lee('memoria', {}); G.fondo ??= G.sPublico ? 'todo' : 'viento'; if (!SEDES[G.sede]) G.sede = 'marbella'; usaPista(SEDES[G.sede].cfg.ovalo);
+let G = { sPasos: 1, sVoz: 1, sPublico: 1, sAire: 1, numeros: 1, vista: 'ojos', cam: 'detras', mudo: 0, xr: 'grada', borde: 1, fig: 'dibujo', sal: 'todo', tP: 'normal', tL: 'var', ...lee('gustos', {}) }, memoria = lee('memoria', {}); G.fondo ??= G.sPublico ? 'todo' : 'viento'; if (!SEDES[G.sede]) G.sede = 'marbella'; usaPista(SEDES[G.sede].cfg.ovalo);
 // qué pruebas se corren en cada pista, y la más parecida cuando la elegida no se puede
 const cabe = p => cubierta ? enCubierta(p) : p !== '60 m', OTRA = { '100 m': '60 m', '100 m vallas': '60 m', '110 m vallas': '60 m', '400 m vallas': '400 m', '60 m': '100 m' }; if (!cabe(P.p)) { G.sede = P.p === '60 m' ? 'valencia' : 'marbella'; usaPista(SEDES[G.sede].cfg.ovalo); }
 if (!G.fgM) {   // la primera vez: se aprovecha lo que hubiera elegido en versiones anteriores
@@ -219,7 +219,7 @@ const toca = () => { ido = performance.now() + 3200; $('mandos').classList.remov
 let dedo = null; $('escena').addEventListener('pointerdown', e => { if (!document.body.classList.contains('corre') || e.target.closest('button,#fin')) return toca(); if (X.ciego && X.modo === 'corre') return meta((performance.now() - X.t0) / 1000); toca(); dedo = [e.clientX, e.clientY]; });
 addEventListener('pointermove', e => { if (!dedo || !sim) return; sim.mira[0] = Math.max(-2.4, Math.min(2.4, sim.mira[0] + (e.clientX - dedo[0]) * .005)); sim.mira[1] = Math.max(-.7, Math.min(.7, sim.mira[1] + (e.clientY - dedo[1]) * .004)); dedo = [e.clientX, e.clientY]; }); for (const q of ['pointerup', 'pointercancel']) addEventListener(q, () => dedo = null);
 addEventListener('keydown', e => { if (!document.body.classList.contains('corre') || $('marcador').open) return; if (e.key === 'Escape') deja(); else if (e.key === ' ') { e.preventDefault(); if (X.ciego) { if (X.modo === 'corre') meta((performance.now() - X.t0) / 1000); } else $('pausa').click(); } });
-document.addEventListener('visibilitychange', () => { if (document.hidden && X.modo === 'corre') { if (X.ciego) deja(); else if (!X.pausa) $('pausa').click(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && X.modo === 'corre' && !sim?.xr) { if (X.ciego) deja(); else if (!X.pausa) $('pausa').click(); } });
 function meta(t) { X.modo = 'fin'; S.calla(); const I = lee('intentos', []), d = t - C.T; I.unshift({ f: Date.now(), p: P.p, m: C.T, t, ...(Grupo.dentro ? { r: 1 } : {}) }); pon('intentos', I.slice(0, 60)); pintaIntentos(); const pc = Math.abs(d) / C.T * 100;
   acaba(`<h2>En tu cabeza has tardado</h2><div class="gr">${fT(t)}</div><p><b>${n(Math.abs(d), 2)} s ${d > 0 ? 'más' : 'menos'}</b> que tu ${fT(C.T)} (${n(pc, 1)} %).</p><p>${pc <= 2 ? 'Clavado: el ritmo que imaginas es el de tu carrera.' : d < 0 ? 'Vas más deprisa en la cabeza que en la pista. Prueba a notar cada apoyo, sobre todo en la parte final.' : 'Vas más despacio en la cabeza que en la pista. Mira antes la carrera a tiempo real y repite.'}</p><p id="finR" role="status"></p>`); aRanking(I); }
 // Cuenta la media de tres intentos seguidos de la misma prueba, para que no gane un acierto de suerte
@@ -235,7 +235,10 @@ function sucesos(t0, t1) { if (X.ciego && Grupo.dentro) return; // con ranking, 
   while (X.pa < C.ac.length - 1 && C.ac[X.pa] <= t1) { const i = X.pa++, x = puntos(P.p)[i]; if ((P.p === '100 m' && x % 50) || (P.p === '60 m' && x !== 30)) continue; $('parcial').textContent = `${PRUEBAS[P.p].v ? 'V' + (i + 1) : x + ' m'}  ${fT(C.ac[i])}`; }
 }
 function cuadro(ms) {
-  requestAnimationFrame(cuadro); const real = (ms - ant) / 1000, dt = Math.min(.1, real); if (X.modo === 'muestra' && (!visible || dt < .03 || $('marcador').open)) return; ant = ms; let d2 = dt;
+  requestAnimationFrame(cuadro); if (!sim?.xr) imagen(ms);
+}
+function imagen(ms) {
+  const gaf = sim?.xr, real = (ms - ant) / 1000, dt = Math.min(.1, real); if (!gaf && X.modo === 'muestra' && (!visible || dt < .03 || $('marcador').open)) return; ant = ms; let d2 = dt;
   if (X.modo === 'muestra') { if (!quieta) X.t += dt; if (X.t > C.T * .985 || X.t < 1) X.t = 4.2; if (quieta) X.t = 6; }
   else if (X.modo === 'corre' && !X.pausa) { const a = X.t; X.t = a + Math.min(1, real) * X.vel; d2 = X.t - a;   // con el reloj de verdad, aunque el móvil vaya justo
     sucesos(a, X.t); const [, v] = C.en(X.t), f = X.t / C.T; X.ciego && Grupo.dentro ? S.ambiente(5, .3) : S.ambiente(v, Math.max(.25 + .75 * f * f, .85 * Math.exp(-X.t / 1.8))); $('crono').textContent = n(Math.min(X.t, C.T), X.t >= C.T ? 2 : 1); const mio = C.en(X.t)[0], pu = 1 + R.filter(r => X.t >= C.T ? r.C.T < C.T - .0049 : r.C.en(X.t)[0] > mio + .01).length; $('metros').textContent = Math.min(D(), Math.floor(mio)) + ' m' + (R.length && mio > 15 ? ' · ' + ord(pu) : '');
@@ -245,6 +248,7 @@ function cuadro(ms) {
   else if (X.pausa) d2 = 0;
   if (X.modo !== 'muestra' && ms > ido) $('mandos').classList.toggle('ido', !X.pausa && $('fin').hidden); else $('mandos').classList.remove('ido');
   if (!dedo && sim) { sim.mira[0] *= .93; sim.mira[1] *= .93; }
+  if (gaf) { const q = X.modo === 'muestra'; sim.pon(q || X.modo === 'orden' ? -1 : X.t, q ? { s: 0, seg: 9, li: null } : X.modo === 'orden' ? orden() : null); sim.gafas.pinta(dt, G.xr, G.borde, letreroXR(ms)); return; }
   const w = $('escena').clientWidth, h = $('escena').clientHeight; if (!w || (X.ciego && X.modo !== 'muestra')) return;
   const vis = X.modo === 'muestra' ? 'fuera' : G.vista, ap = vis === 'dos' && w > h * 1.15, L = vis === 'dos' ? (ap ? [['ojos', 0, 0, w / 2 - 1, h], ['fuera', w / 2 + 1, 0, w / 2 - 1, h]] : [['ojos', 0, 0, w, h / 2 - 1], ['fuera', 0, h / 2 + 1, w, h / 2 - 1]]) : [[vis, 0, 0, w, h]];
   const [d, v] = C.en(Math.max(0, X.t)), Q = []; for (const k of ['ojos', 'fuera']) { const q = L.find(l => l[0] === k), z = V[k], si = X.modo !== 'muestra' && q && bien(z); if (z.el.hidden === !!si) z.el.hidden = !si; if (si) { const s = z.el.style; s.left = q[1] + 'px'; s.top = q[2] + 'px'; s.width = q[3] + 'px'; s.height = q[4] + 'px'; z.mueve(d, v, D(), X.modo === 'corre' && !X.pausa); } else { if (!z.el.paused) z.el.pause(); if (q) Q.push(q); } }
@@ -259,4 +263,20 @@ $('guardadas').onclick = e => { const { a, q } = e.target.dataset, L = lee('guar
 Grupo.monta({ el: $('ranking'), app: 'v', que: 'Gana quien, con los ojos cerrados, tarda más parecido a su marca.', cuenta: 'Cuenta tu mejor media de tres intentos seguidos con los ojos cerrados, en la misma prueba. Es el tanto por ciento que te vas de tu marca, así que se puede comparar con marcas distintas. En el grupo, estos intentos van sin pasos ni respiración, porque dirían cuándo llega la meta.',
   pruebas: () => Object.keys(PRUEBAS).map(p => ({ k: claveG(p), n: p })), ahora: () => claveG(P.p), f: (k, v) => n(v, 2) + ' %' });
 $('ver').textContent = VER; pintaSedes(); notaSede(); S.cfgSonido({ dentro: cubierta }); pintaGustos(); pintaTodo(); pintaVistas(); pintaIntentos(); pintaGuardadas(); pintaVideos(); pintaResp(); cargaVideos(); Voz.cargaTodas().then(() => { pintaSalida(); pintaClaves(); pintaResp(); }); requestAnimationFrame(cuadro);
+
+// ---------- con las gafas ----------
+const VXR = [['grada', 'Desde la grada'], ['ojos', 'Por mis ojos']];
+function pintaXR() { chips('cXR', VXR, G.xr, k => { G.xr = k; guardaG(); pintaXR(); }); $('notaXR').textContent = G.xr === 'ojos' ? 'Vas dentro de la carrera, a la velocidad de verdad. Como tu cuerpo no se mueve, puede marear, sobre todo en la curva.' : 'Te quedas en la grada y giras la cabeza para seguir la carrera. Es la que menos marea.'; $('interX').hidden = G.xr !== 'ojos'; $('interX').innerHTML = `<label><input type="checkbox" id="g-borde"${G.borde ? ' checked' : ''}>Oscurecer los bordes al correr, para marear menos</label>`; $('g-borde').onchange = e => { G.borde = e.target.checked ? 1 : 0; guardaG(); }; }
+async function miraXR() { let hay = false; try { hay = !!sim && !!navigator.xr && await navigator.xr.isSessionSupported('immersive-vr'); } catch {} $('gafas').hidden = !hay; $('hayGafas').textContent = hay ? 'Gafas encontradas. Toca «Entrar con las gafas», arriba, en la pista.' : 'Aquí no hay gafas. Abre esta misma página en el navegador de unas Meta Quest y saldrá el botón para entrar.'; }
+let parc = ['', 0];
+function letreroXR(ms) {   // lo que se lee dentro: renglones [texto, tamaño, color]
+  const A1 = '#ffe14a', o = $('orden').textContent, p = $('palabra'), q = $('parcial').textContent; if (X.modo === 'muestra') return [[`${P.p}, ${fT(C.T)}`, 110], ['Mira hacia delante', 64], ['y aprieta el gatillo para salir', 64, A1]];
+  if (!$('fin').hidden) return [[$('fin').querySelector('h2')?.textContent || 'Meta', 90], [$('fin').querySelector('.gr')?.textContent || '', 170, A1], ['Gatillo: otra vez', 54]]; if (o) return [[o, 150]]; if (X.modo !== 'corre') return null;
+  if (q !== parc[0]) parc = [q, ms]; if (p.classList.contains('on')) return [[p.textContent, 130]]; return G.numeros && q && ms - parc[1] < 2000 ? [[q, 110, A1]] : null;
+}
+$('gafas').onclick = async () => {
+  S.despierta(); deja(); let ses; try { ses = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'] }); await sim.gafas.entra(ses, ms => { if (!sim.xr) return; if (Math.abs(ms - ant) > 1000) ant = ms; imagen(ms); }); } catch (e) { ses?.end().catch(() => {}); $('hayGafas').textContent = 'No se ha podido entrar en las gafas: ' + e.message; $('hayGafas').scrollIntoView({ block: 'center' }); return; }
+  X.vel = 1; ses.addEventListener('select', () => { if (X.modo === 'muestra' || !$('fin').hidden) { if (X.modo === 'muestra') sim.gafas.recoloca(); sal(false); } }); ses.addEventListener('squeeze', () => { if (X.modo !== 'muestra') deja(); }); ses.addEventListener('end', () => { deja(); ant = performance.now(); });
+};
+pintaXR(); miraXR(); navigator.xr?.addEventListener?.('devicechange', miraXR);
 window.VC = { X, sim, V, S, get C() { return C; }, get P() { return P; }, get R() { return R; }, sal, deja };   // para las pruebas

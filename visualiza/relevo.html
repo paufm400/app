@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Visualiza tu carrera: el relevo</title>
+<meta name="claude:search" content="Simulador en 3D de la salida del relevo 4×100: un compañero llega corriendo por la pista y hay que arrancar cuando pisa la marca del suelo. Da el error en milisegundos y centímetros. Funciona en la pantalla y con gafas de realidad virtual. Entrenamiento de atletismo, cambio de testigo.">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#4a5bd0"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-180.png"><meta name="apple-mobile-web-app-title" content="Visualiza">
+<link rel="stylesheet" href="relevo.css">
+</head>
+<body>
+<header><h1>Visualiza tu carrera</h1><nav class="partes" aria-label="Partes de la app"><a href="index.html">Carrera</a><a href="relevo.html" aria-current="page">Relevo 4×100</a></nav></header>
+<div id="escena">
+  <canvas id="lienzo" aria-label="La pista desde el sitio donde esperas el testigo"></canvas>
+  <div id="arriba"><p id="estado">Montando la pista…</p></div>
+  <p id="grande" aria-live="polite"></p>
+  <div id="abajo">
+    <button id="bEmpieza" class="prin" disabled>Empezar</button>
+    <button id="bGafas" class="prin" hidden>Entrar con las gafas</button>
+  </div>
+  <button id="bSal" class="prin" hidden>¡Sal!</button>
+  <button id="bDeja" hidden>Dejarlo</button>
+</div>
+<main>
+  <section id="resul" hidden>
+    <h2>La última serie</h2>
+    <p id="rGrande"></p><p id="rTexto"></p>
+    <ol id="rLista"></ol>
+  </section>
+  <section>
+    <h2>El cambio</h2>
+    <div class="lab">Pista</div><div class="seg" id="cSede"></div>
+    <p class="nota">En la pista cubierta de Valencia no se corre el 4×100.</p>
+    <div class="lab">Cuál</div><div class="seg" id="cCambio"></div>
+    <label class="lab" for="calle">Calle</label><select id="calle"></select>
+    <label class="caja"><input type="checkbox" id="publico"> Ver público en la grada</label>
+    <label class="caja"><input type="checkbox" id="son"> Con sonido</label>
+  </section>
+  <section>
+    <h2>Quién llega</h2>
+    <div class="seg" id="cSx"></div>
+    <div class="lab">Figura</div><div class="seg" id="cFig"></div>
+    <label class="lab" for="eq">Camiseta</label><select id="eq"></select>
+    <div class="tres"><div><label class="lab" for="l-piel">Piel</label><select id="l-piel"></select></div><div><label class="lab" for="l-pelo">Pelo</label><select id="l-pelo"></select></div><div><label class="lab" for="l-color">Color</label><select id="l-color"></select></div></div>
+    <p class="nota" id="notaFig">En la figura realista el pelo solo puede ser corto o con coleta.</p>
+    <button type="button" id="comoYo" class="sec">Ponerle mi aspecto de Carrera</button>
+  </section>
+  <section>
+    <h2>Velocidad y marca</h2>
+    <label class="lab" for="v">A qué velocidad llega <output id="oV"></output></label><input type="range" id="v" min="6" max="12" step="0.1">
+    <label class="lab" for="marca">Marca, desde el inicio de la zona <output id="oM"></output></label><input type="range" id="marca" min="4" max="12" step="0.1">
+    <div class="lab">Su velocidad</div><div class="seg" id="cVar"></div>
+    <div class="lab">Cinta del suelo</div><div class="seg" id="cCinta"></div>
+    <div class="lab">Salidas por serie</div><div class="seg" id="cN"></div>
+  </section>
+  <section id="sGafas">
+    <h2>Con las gafas</h2>
+    <p id="hayGafas"></p>
+    <div class="lab">Cómo se mide tu salida</div><div class="seg" id="cModo"></div>
+    <p class="nota" id="nModo"></p>
+    <label class="lab" for="ajuste">Ajuste de la salida <output id="oA"></output></label><input type="range" id="ajuste" min="-200" max="200" step="10">
+    <p class="nota">Si al compararlo con un vídeo a 240 las gafas marcan tarde, baja este número.</p>
+    <label class="caja"><input type="checkbox" id="sala"> Ver la sala de verdad al salir, para frenar con seguridad</label>
+  </section>
+  <section>
+    <h2>Antes de ponértelas</h2>
+    <ul>
+      <li>Deja al menos 8 m libres por delante, sin gente ni paredes, y frena en 3 o 4 apoyos.</li>
+      <li>Que haya siempre una persona al lado mirando.</li>
+      <li>Bajo techo o a la sombra: el sol directo estropea las lentes.</li>
+      <li>Si te mareas, quítatelas y para.</li>
+    </ul>
+    <p class="nota">Sales cuando la cadera del compañero pasa por encima de la marca. Hasta 50 ms antes o después se da por bueno.</p>
+  </section>
+</main>
+<script type="module" src="relevo.js"></script>
+</body>
+</html>

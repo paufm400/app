@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Visualiza tu carrera</title>
-<meta name="claude:search" content="App de visualización para atletas de 60, 100, 200, 400, 800 y vallas. Se elige marca y estrategia, se da la salida y la carrera se ve en 3D a tiempo real, por los ojos del atleta o desde fuera, en una de seis pistas: la Mar Bella, Valencia cubierta, Vallehermoso, Pekín, Los Ángeles y Hayward Field. Admite vídeos propios que se ajustan a la velocidad y una prueba con los ojos cerrados. Simulador de carrera, imaginería deportiva.">
+<meta name="claude:search" content="App de visualización para atletas de 60, 100, 200, 400, 800 y vallas. Se elige marca y estrategia, se da la salida y la carrera se ve en 3D a tiempo real, por los ojos del atleta o desde fuera, en una de seis pistas: la Mar Bella, Valencia cubierta, Vallehermoso, Pekín, Los Ángeles y Hayward Field. Admite vídeos propios que se ajustan a la velocidad y una prueba con los ojos cerrados. También con gafas de realidad virtual, y con la salida del relevo 4×100. Simulador de carrera, imaginería deportiva.">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#4a5bd0"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-180.png"><meta name="apple-mobile-web-app-title" content="Visualiza">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<header><h1>Visualiza tu carrera</h1><p id="resumen">Preparando la pista…</p></header>
+<header><h1>Visualiza tu carrera</h1><nav class="partes" aria-label="Partes de la app"><a href="index.html" aria-current="page">Carrera</a><a href="relevo.html">Relevo 4×100</a></nav><p id="resumen">Preparando la pista…</p></header>
 <div id="nueva" hidden><span>Hay una versión nueva.</span><button id="bNueva">Actualizar</button></div>
 <section id="escena" aria-label="La carrera">
   <canvas id="lienzo"></canvas>
@@ -21,7 +21,7 @@
   <button id="mudo" class="red"></button>
   <button id="cierra" class="red" aria-label="Salir de la carrera">Salir</button>
   <div id="mandos"><div class="seg" id="vistas" role="group" aria-label="Vista"></div><div class="fila"><button id="pausa" class="red">Pausa</button><button id="camara" class="red">Cámara</button><button id="lenta" class="red">Tiempo real</button></div></div>
-  <div id="portada"><button id="salida">Dar la salida</button><button id="cerrados">Con los ojos cerrados</button></div>
+  <div id="portada"><button id="salida">Dar la salida</button><button id="cerrados">Con los ojos cerrados</button><button id="gafas" hidden>Entrar con las gafas</button></div>
 </section>
 <main id="ajustes">
   <section class="ancha"><h2>Dónde corres</h2><div class="sedes" id="cSede" role="group" aria-label="Pista"></div><p id="notaSede" class="nota" role="status"></p></section>
@@ -45,6 +45,8 @@
   <section><h2>Sonido</h2><div class="chips" id="cMudo" role="group" aria-label="Con sonido o en silencio"></div><div id="opSon"><p class="lab">De fondo</p><div class="chips" id="cFondo" role="group" aria-label="Sonido de fondo"></div><p class="lab">Además</p><div id="inter"></div></div><p id="notaSon" class="nota"></p><h2 class="otro">Pantalla</h2><div id="interP"></div></section>
   <section class="ancha"><h2>Tus vídeos</h2><p>Pon un vídeo grabado con las gafas y sustituye a la vista «Por mis ojos». Uno grabado desde fuera sustituye a la otra. Marcas dónde está la salida, la meta y los pasos intermedios, y la app lo acelera o lo frena para que vaya a tu ritmo.</p><div id="videos"></div><p class="nota">Los vídeos se quedan en este aparato. No se envían a ningún sitio.</p>
     <details><summary>Cómo grabar con las gafas</summary><ul><li>Graba en Full HD a 60 fotos por segundo, si tus gafas lo permiten. Así aguanta mejor cuando el vídeo se frena.</li><li>Corre entero por la calle de la carrera. Mejor a un 80–90 % del ritmo que a trote: el movimiento de la cabeza se parece más.</li><li>Empieza en los tacos, espera cinco segundos quieto y sigue veinte metros después de la meta.</li><li>Di «cien», «doscientos» y «trescientos» al pasar por cada marca. Luego se encuentran enseguida para marcarlas.</li><li>En vallas, grábala con las vallas puestas y con el ritmo de pasos de la carrera.</li><li>En un 800 vale con una vuelta por la calle 1: la app la repite.</li><li>Hazlo en un entrenamiento, con la pista libre y avisando a quien salga en la imagen.</li></ul></details></section>
+  <section class="ancha" id="sGafas"><h2>Con las gafas de realidad virtual</h2><p id="hayGafas"></p><p class="lab">Desde dónde la ves</p><div class="chips" id="cXR" role="group" aria-label="Desde dónde se ve con las gafas"></div><p class="nota" id="notaXR"></p><div id="interX"></div>
+    <details><summary>Antes de ponértelas</summary><ul><li>Siéntate o quédate de pie en el sitio: aquí no se corre, te lleva la app.</li><li>Empieza desde la grada. Después prueba por tus ojos con una carrera corta.</li><li>Si te mareas, quítatelas y para. No sigas ese día.</li><li>Gatillo: dar la salida. Botón lateral del mando: parar la carrera.</li></ul></details></section>
   <section class="ancha"><h2>Con los ojos cerrados</h2><p>Das la salida, cierras los ojos, corres la carrera en la cabeza y tocas la pantalla al cruzar la meta. Cuanto más cerca de tu marca, mejor tienes el ritmo.</p><div id="intentos"></div></section>
   <section class="ancha" id="ranking" hidden></section>
   <section class="ancha"><h2>Carreras guardadas</h2><div class="dos"><label>Nombre<input id="nombre" placeholder="Final de julio" autocomplete="off"></label><button id="guarda">Guardar esta carrera</button></div><div id="guardadas"></div></section>

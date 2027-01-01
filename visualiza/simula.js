@@ -2,7 +2,8 @@
 import * as T from './three.module.min.js';
 import { PRUEBAS, REAC, RI, alto, carrera, curvasCalle, lugar, nCalles } from './carrera.js';
 import { campo, liebre, sitios } from './rivales.js';
-import { creaMundo } from './mundo.js';
+import { creaMundo, sueltaMundo } from './mundo.js';
+import { Gafas } from './gafas.js';
 import { entre } from './atleta.js';
 import { Figura, cargaFigura, hayFigura } from './figura.js';
 import { Dibujo } from './dibujo.js';
@@ -29,8 +30,7 @@ export class Simula {
   }
   // cambia de pista: se monta la nueva y se suelta todo lo de la anterior. Hay que llamar después a monta()
   sede(id) {
-    if (id === this.id) return; const cu = [this.yo, ...this.riv.map(r => r.a), ...(this.lie ? [this.lie.a] : [])].filter(Boolean), V = this.E, L = new Set(); cu.forEach(a => V.remove(a.g)); this.lib.sol.shadow.map?.dispose(); this.lib.sol.shadow.map = null;
-    V.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material].flat()) if (m) { L.add(m.map); L.add(m.emissiveMap); m.dispose(); } }); L.forEach(t => t?.dispose()); this.id = id; this.lib = {}; this.E = creaMundo(this.lib, id); cu.forEach(a => this.E.add(a.g));
+    if (id === this.id) return; const cu = [this.yo, ...this.riv.map(r => r.a), ...(this.lie ? [this.lie.a] : [])].filter(Boolean), V = this.E; cu.forEach(a => V.remove(a.g)); sueltaMundo(V, this.lib); this.id = id; this.lib = {}; this.E = creaMundo(this.lib, id); cu.forEach(a => this.E.add(a.g));
   }
   // la figura que toca: la realista si se quiere y ya está cargada; si no, el dibujo. o: {sx, eq, fg, zapas}
   cuerpo(o, fina) { return this.fig === 'real' && hayFigura(o.sx) ? new Figura({ ...o, ...colores(o.fg, o.eq) }, fina) : new Dibujo(o, fina); }
@@ -89,6 +89,8 @@ export class Simula {
     if (this.cs && this.cs.n === this.cam && dt > 0 && dt < .2 && this.cam !== 'grada') { const w = Math.min(1, dt * 14); this.cs.a += Math.atan2(Math.sin(S.s[2] - this.cs.a), Math.cos(S.s[2] - this.cs.a)) * Math.min(1, dt * 5); const A = new T.Vector3(Math.cos(this.cs.a), 0, -Math.sin(this.cs.a)), D = new T.Vector3(-A.z, 0, A.x), r = pos.clone().sub(p), x = r.dot(ade), z = r.dot(der); pos = p.clone().addScaledVector(A, x).addScaledVector(D, z).setY(pos.y); } else this.cs = { n: this.cam, a: S.s[2] };
     k.position.copy(pos); k.up.copy(up); k.lookAt(mi); k.fov = fov; if (this.cam !== 'grada') { k.rotateY(this.mira[0]); k.rotateX(this.mira[1]); }
   }
+  get xr() { return this.R.xr.isPresenting; }
+  get gafas() { return this._g ??= new Gafas(this); }
   // por los ojos se ven las manos al subir: se levantan un poco solo en esa vista
   brazos(k) { if (this.S.t < REAC) return; for (const l of ['D', 'I']) { const b = this.yo.B[l]; b.h.rotation.z += k * (this.S.valla ? -.5 : .56); b.c.rotation.z -= k * (this.S.valla ? 0 : .42); } this.yo.tr.position.x -= k * .05; this.yo.medios(); }
   // L: [['ojos'|'fuera', x, y, ancho, alto (px, desde arriba)]]

@@ -16,6 +16,8 @@ let az = 7; const alea = () => (az = (az * 16807) % 2147483647) / 2147483647;
 const grano = (n, a, z = 1) => lienzo(512, 512, (g, w) => { g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, w, w); for (let i = 0; i < n; i++) { const t = z * (1 + alea() * 1.8); g.fillStyle = `rgba(${alea() < .6 ? '0,0,30' : '255,255,255'},${alea() * a})`; g.fillRect(alea() * w, alea() * w, t, t); } });
 const hierba = () => lienzo(512, 512, (g, w) => { g.fillStyle = '#c9cfc0'; g.fillRect(0, 0, w, w); for (let i = 0; i < 15000; i++) { const x = alea() * w, y = alea() * w, k = alea(); g.strokeStyle = k < .45 ? `rgba(20,45,10,${.12 + alea() * .3})` : k < .9 ? `rgba(245,255,215,${.1 + alea() * .32})` : `rgba(215,195,120,${alea() * .35})`; g.lineWidth = 1 + alea(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + alea() * 8 - 4, y - 5 - alea() * 9); g.stroke(); } });
 
+// suelta de la memoria todo lo de una pista
+export function sueltaMundo(E, lib) { const L = new Set(); lib.sol.shadow.map?.dispose(); lib.sol.shadow.map = null; E.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material].flat()) if (m) { L.add(m.map); L.add(m.emissiveMap); m.dispose(); } }); L.forEach(t => t?.dispose()); }
 export function creaMundo(lib, id = 'marbella') {
   const S = SEDES[id] || marbella, K = S.cfg, L = K.luz || {}; usaPista(K.ovalo); const RE = RI + (K.calles || NCAL) * ANC, NL = K.calles || NCAL, C = { linea: '#ffffff', ...K.col };
   const P0 = L.sol || [-70, 95, -110]; SOL.set(...P0).normalize(); REFLEJO.set(...(L.reflejo || [.8, .89, .96]));   // lo usan el cielo, las sombras de los árboles y el brillo del suelo
@@ -53,9 +55,9 @@ export function creaMundo(lib, id = 'marbella') {
   suelo(une(Array.from({ length: NL >> 1 }, (_, i) => i * 2 + 1).filter(i => i < NL).flatMap(i => [cinta(RI + i * ANC, RI + (i + 1) * ANC), ...(al ? [escUV(rect(XS, -RI - (i + 1) * ANC, -META, -RI - i * ANC), 1.3)] : [])])), C.pista2, op);
   suelo(une(Array.from({ length: NL + 1 }, (_, i) => [cinta(RI + i * ANC - .025, RI + i * ANC + .025), ...(al ? [rect(XS, -RI - i * ANC - .025, -META, -RI - i * ANC + .025)] : [])]).flat()), C.linea);
   suelo(une(al ? [rect(META - .05, -RE, META, -RI), rect(META - 100.05, -RE, META - 100, -RI), rect(META - 110.05, -RE, META - 110, -RI)] : [rect(META - .05, -RE, META, -RI)]), C.linea);
-  // marcas fijas de cada calle: zonas de relevo (amarillo) y sitio de las vallas de 400 (verde), 110 (azul) y 100 (amarillo)
+  // marcas fijas de cada calle: zonas de relevo del 4×100, de 30 m (amarillo) y sitio de las vallas de 400 (verde), 110 (azul) y 100 (amarillo)
   if (al) { const M = (pr, S, w, a) => une(S.flatMap(q => Array.from({ length: 8 }, (_, i) => [-1, 1].map(l => { const c = i + 1, h = lugar(pr, c, q, RI + (c - .5) * ANC - (RI + ANC * (c - 1) + .52) + l * (ANC / 2 - .025 - a / 2)), g = new T.PlaneGeometry(w, a); g.rotateZ(h[2]); g.rotateX(-Math.PI / 2); g.translate(h[0], 0, -h[1]); return g; })).flat())), dz = (a, b) => Array.from({ length: 10 }, (_, i) => a + i * b);
-    suelo(M('400 m', [90, 110, 190, 210, 290, 310], .06, .28), '#f2cf45'); suelo(M('400 m', dz(45, 35), .1, .12), '#3f8f5a'); suelo(M('110 m vallas', dz(13.72, 9.14), .06, .1), '#2747b8'); suelo(M('100 m vallas', dz(13, 8.5), .06, .1), '#f2cf45'); }
+    suelo(M('400 m', [80, 110, 180, 210, 280, 310], .06, .28), '#f2cf45'); suelo(M('400 m', dz(45, 35), .1, .12), '#3f8f5a'); suelo(M('110 m vallas', dz(13.72, 9.14), .06, .1), '#2747b8'); suelo(M('100 m vallas', dz(13, 8.5), .06, .1), '#f2cf45'); }
   // cuadros de meta
   suelo(une(Array.from({ length: NL }, (_, i) => rect(META + .15, -RI - (i + .5) * ANC - .3, META + .75, -RI - (i + .5) * ANC + .3))), C.cuadro || '#f3f4ff');
   const nums = lienzo(1024, 128, (g) => { g.fillStyle = '#fff'; g.font = '900 120px Barlow, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i < 8; i++) g.fillText(i + 1, 64 + i * 128, 70); }); nums.wrapS = nums.wrapT = T.ClampToEdgeWrapping;
@@ -84,6 +86,6 @@ export function creaMundo(lib, id = 'marbella') {
     if (V.length) { const h = Q.v.h[sx], n = V.length, q = new T.Matrix4(), r = new T.Quaternion(), Y = new T.Vector3(0, 1, 0), e = new T.Vector3(1, 1, 1), po = new T.Vector3(), pone = (g, m, L) => { const I = new T.InstancedMesh(g, m, n * L.length); let k = 0; V.forEach(([s]) => L.forEach(l => { r.setFromAxisAngle(Y, s[2]); po.set(l[0], l[1], l[2]).applyQuaternion(r).add(v3(s[0], s[1])); q.compose(po, r, e); I.setMatrixAt(k++, q); })); I.castShadow = true; I.frustumCulled = false; pinta.add(I); };
       pone(new T.BoxGeometry(.025, .07, 1.18), mBlanca, [[0, h - .035, 0]]); pone(new T.BoxGeometry(.03, .072, .2), mNegra, [[0, h - .035, .49], [0, h - .035, 0], [0, h - .035, -.49]]); pone(new T.BoxGeometry(.03, h, .03), mBlanca, [[0, h / 2, .55], [0, h / 2, -.55]]); pone(new T.BoxGeometry(.7, .035, .045), mNegra, [[-.33, .02, .55], [-.33, .02, -.55]]); }
   };
-  const otro = lib.pasa; lib.sigue = (x, y) => { sol.target.position.set(x, 0, -y); sol.position.set(x + P0[0], P0[1], -y + P0[2]); }; lib.pasa = t => { if (cie) cie.material.uniforms.t.value = t; otro?.(t); }; lib.grada = K.grada; lib.dron = K.dron || 13;
+  const otro = lib.pasa; lib.sigue = (x, y) => { sol.target.position.set(x, 0, -y); sol.position.set(x + P0[0], P0[1], -y + P0[2]); }; lib.pasa = t => { if (cie) cie.material.uniforms.t.value = t; otro?.(t); }; lib.grada = K.grada; lib.asiento = K.asiento || K.grada; lib.dron = K.dron || 13;
   lib.sol = sol; return E;
 }
