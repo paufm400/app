@@ -1,6 +1,7 @@
 // La pista a tamaño real, el compañero que llega, la marca y el sitio donde se espera. La misma escena para la pantalla y para las gafas.
 import * as T from './three.module.min.js';
 import { creaMundo, sueltaMundo } from './mundo.js';
+import { aplica } from './calidad.js';
 import { junta } from './junta.js';
 import { alto } from './carrera.js';
 import { Figura, cargaFigura, hayFigura } from './figura.js';
@@ -20,7 +21,8 @@ export class Escena {
     this.carteles = [this.cartel(), this.cartel(true)]; this.sala.add(this.carteles[0].m); this.E.add(this.carteles[1].m);
   }
   // la pista sola, con lo que no se mueve unido en pocas mallas
-  pista(id) { this.id = id; this.lib = {}; this.E = creaMundo(this.lib, id); this.lib.monta(P, 'H', 5, true); this.lib.tacos.visible = false; this.E.updateMatrixWorld(true); junta(this.E, [this.lib.publico, this.lib.tacos]); }
+  pista(id) { this.id = id; this.lib = {}; this.E = creaMundo(this.lib, id); this.lib.monta(P, 'H', 5, true); this.lib.tacos.visible = false; this.E.updateMatrixWorld(true); junta(this.E, [this.lib.publico, this.lib.tacos, ...this.lib.tartanes]); if (this.calidad) aplica(this, this.calidad); }
+  ponCalidad(k) { if (!this.R.xr.isPresenting) aplica(this, k); }   // la misma calidad que la pestaña de la carrera
   sede(id) { if (id === this.id) return; const V = this.E, mio = [this.sala, this.marcas, this.carteles[1].m, this.el?.g].filter(Boolean); mio.forEach(q => V.remove(q)); sueltaMundo(V, this.lib); this.pista(id); mio.forEach(q => this.E.add(q)); }
   cartel(otro) { const c = otro ? this.carteles0.c : document.createElement('canvas'); if (!otro) { c.width = 1024; c.height = 512; } const t = otro ? this.carteles0.t : new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const m = new T.Mesh(new T.PlaneGeometry(1.5, .75), new T.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, fog: false })); m.renderOrder = 60; m.visible = false; const q = { c, t, m }; if (!otro) this.carteles0 = q; return q; }
   // L: renglones [texto, tamaño, color]

@@ -16,13 +16,17 @@ let az = 7; const alea = () => (az = (az * 16807) % 2147483647) / 2147483647;
 const grano = (n, a, z = 1) => lienzo(512, 512, (g, w) => { g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, w, w); for (let i = 0; i < n; i++) { const t = z * (1 + alea() * 1.8); g.fillStyle = `rgba(${alea() < .6 ? '0,0,30' : '255,255,255'},${alea() * a})`; g.fillRect(alea() * w, alea() * w, t, t); } });
 const hierba = () => lienzo(512, 512, (g, w) => { g.fillStyle = '#c9cfc0'; g.fillRect(0, 0, w, w); for (let i = 0; i < 15000; i++) { const x = alea() * w, y = alea() * w, k = alea(); g.strokeStyle = k < .45 ? `rgba(20,45,10,${.12 + alea() * .3})` : k < .9 ? `rgba(245,255,215,${.1 + alea() * .32})` : `rgba(215,195,120,${alea() * .35})`; g.lineWidth = 1 + alea(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + alea() * 8 - 4, y - 5 - alea() * 9); g.stroke(); } });
 
+// el tartán de cerca: granos de caucho de 2 a 4 mm, unos encima de otros, con su altura
+const relieve = { get color() { return this._c ??= granos(true); }, get alto() { return this._a ??= granos(false); } };
+function granos(col) { let s = 77; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; const t = lienzo(1024, 1024, (g, w) => { g.fillStyle = col ? '#cfcfd4' : '#3a3a3a'; g.fillRect(0, 0, w, w); for (let i = 0; i < 90000; i++) { const x = r() * w, y = r() * w, a = .8 + r() * 1.3, h = r(), c = Math.round(col ? 186 + h * 69 : 70 + h * 185); g.fillStyle = `rgb(${c},${c},${c})`; for (const [u, v] of [[0, 0], [x < 5 ? w : x > w - 5 ? -w : 0, y < 5 ? w : y > w - 5 ? -w : 0]]) { g.beginPath(); g.ellipse(x + u, y + v, a, a * (.6 + .4 * r()), h * 3, 0, 6.3); g.fill(); } } }, col); t.userData.comun = true; return t; }
+
 // suelta de la memoria todo lo de una pista
-export function sueltaMundo(E, lib) { const L = new Set(); lib.sol.shadow.map?.dispose(); lib.sol.shadow.map = null; E.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material].flat()) if (m) { L.add(m.map); L.add(m.emissiveMap); m.dispose(); } }); L.forEach(t => t?.dispose()); }
+export function sueltaMundo(E, lib) { const L = new Set(); lib.sol.shadow.map?.dispose(); lib.sol.shadow.map = null; E.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material].flat()) if (m) { L.add(m.map); L.add(m.emissiveMap); m.dispose(); } }); L.forEach(t => !t?.userData?.comun && t?.dispose()); lib.tartan(false); lib.env?.dispose(); }
 export function creaMundo(lib, id = 'marbella') {
   const S = SEDES[id] || marbella, K = S.cfg, L = K.luz || {}; usaPista(K.ovalo); const RE = RI + (K.calles || NCAL) * ANC, NL = K.calles || NCAL, C = { linea: '#ffffff', ...K.col };
   const P0 = L.sol || [-70, 95, -110]; SOL.set(...P0).normalize(); REFLEJO.set(...(L.reflejo || [.8, .89, .96]));   // lo usan el cielo, las sombras de los árboles y el brillo del suelo
   const E = new T.Scene(); if (K.niebla !== null) E.fog = new T.Fog(...(K.niebla || ['#c9dae5', 220, 2100])); if (K.fondo) E.background = new T.Color(K.fondo);
-  E.add(new T.HemisphereLight(...(L.hemi || ['#e6f1ff', '#b8a58a', 1.75])));
+  const he = L.hemi || ['#e6f1ff', '#b8a58a', 1.75]; lib.hemi = new T.HemisphereLight(...he); E.add(lib.hemi); lib.luz = { hemi: he, fuerza: L.fuerza ?? 2.7, pista: K.col.pista, expo: L.expo };
   const sol = new T.DirectionalLight(L.color || '#fff0d2', L.fuerza ?? 2.7); sol.position.set(...P0); E.add(sol, sol.target); sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024); Object.assign(sol.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 10, far: 330 }); sol.shadow.bias = -.0012; sol.shadow.normalBias = .02;
   const cie = K.cielo === null ? null : creaCielo(K.cielo); if (cie) E.add(cie);
 
@@ -50,9 +54,11 @@ export function creaMundo(lib, id = 'marbella') {
   suelo(cinta(0, RI), C.fondo, { map: tex, r: [.2, .2, .2] }); S.campo?.(X);
   // la recta de 100 y 110 m sale por detrás de la curva
   const XS = META - (K.chute || 118), br = K.brillo ?? .34, op = { map: tex, sombra: 1, r: [.2, .17, br] }, al = !cubierta;
-  if (al) suelo(escUV(rect(XS, -RE - .3, -META, -RI + .3), 1.3), C.pista, op);
-  suelo(cinta(RI, RE), C.pista, op);
-  suelo(une(Array.from({ length: NL >> 1 }, (_, i) => i * 2 + 1).filter(i => i < NL).flatMap(i => [cinta(RI + i * ANC, RI + (i + 1) * ANC), ...(al ? [escUV(rect(XS, -RI - (i + 1) * ANC, -META, -RI - i * ANC), 1.3)] : [])])), C.pista2, op);
+  const TA = [], tar = (g, c) => { const m = suelo(g, c, op); TA.push([m, m.material]); };   // el tartán: liso o, en las calidades altas, con relieve
+  if (al) tar(escUV(rect(XS, -RE - .3, -META, -RI + .3), 1.3), C.pista);
+  tar(cinta(RI, RE), C.pista);
+  tar(une(Array.from({ length: NL >> 1 }, (_, i) => i * 2 + 1).filter(i => i < NL).flatMap(i => [cinta(RI + i * ANC, RI + (i + 1) * ANC), ...(al ? [escUV(rect(XS, -RI - (i + 1) * ANC, -META, -RI - i * ANC), 1.3)] : [])])), C.pista2);
+  lib.tartanes = TA.map(q => q[0]); lib.tartan = (fino, ani) => TA.forEach(q => { if (fino && !q[2]) { q[2] = suelta(new T.MeshStandardMaterial({ color: q[1].color, map: relieve.color, bumpMap: relieve.alto, bumpScale: 1.1, roughness: .86, metalness: 0, depthWrite: false, side: T.DoubleSide }), ...op.r); } if (q[2]) relieve.color.anisotropy = relieve.alto.anisotropy = ani; q[0].material = fino ? q[2] : q[1]; });
   suelo(une(Array.from({ length: NL + 1 }, (_, i) => [cinta(RI + i * ANC - .025, RI + i * ANC + .025), ...(al ? [rect(XS, -RI - i * ANC - .025, -META, -RI - i * ANC + .025)] : [])]).flat()), C.linea);
   suelo(une(al ? [rect(META - .05, -RE, META, -RI), rect(META - 100.05, -RE, META - 100, -RI), rect(META - 110.05, -RE, META - 110, -RI)] : [rect(META - .05, -RE, META, -RI)]), C.linea);
   // marcas fijas de cada calle: zonas de relevo del 4×100, de 30 m (amarillo) y sitio de las vallas de 400 (verde), 110 (azul) y 100 (amarillo)

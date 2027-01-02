@@ -17,7 +17,7 @@ export function suelta(m, gran, med, brillo) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=(modelMatrix*vec4(transformed,1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;uniform sampler2D nR;uniform vec3 kR,cR;').replace('#include <map_fragment>', '#include <map_fragment>\nfloat nA=texture2D(nR,vP.xz*.011).r-.5,nB=texture2D(nR,vP.zx*.083).r-.5;diffuseColor.rgb*=1.+kR.x*nA+kR.y*nB;')
       .replace('#include <fog_fragment>', `vec3 vV=normalize(cameraPosition-vP);float fB=pow(1.-clamp(vV.y,0.,1.),6.)*kR.z*(1.+1.2*pow(max(0.,dot(-normalize(vV.xz+1e-5),normalize(vec2(${SOL.x.toFixed(3)},${SOL.z.toFixed(3)})))),6.));gl_FragColor.rgb=mix(gl_FragColor.rgb,cR,clamp(fB,0.,.6));\n#include <fog_fragment>`); };
-  m.customProgramCacheKey = () => 'suelo' + SOL.x.toFixed(3) + SOL.z.toFixed(3); return m;
+  m.customProgramCacheKey = () => 'suelo' + m.type + SOL.x.toFixed(3) + SOL.z.toFixed(3); return m;
 }
 
 // cielo: azul arriba, bruma abajo, sol y nubes finas

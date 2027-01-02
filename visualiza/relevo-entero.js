@@ -9,6 +9,7 @@ import { Figura, cargaFigura, hayFigura } from './figura.js';
 import { Dibujo } from './dibujo.js';
 import { colores, eqRival, rasgosRival } from './rasgos.js';
 import * as S2 from './sonido.js';
+import { inclina } from './mirada.js';
 const hora = (t, d, coma) => t < 60 ? coma(t, d) : Math.floor(t / 60) + ':' + coma(t % 60, d).padStart(d + 3, '0');   // 3:07,69
 const suave = u => (u = Math.max(0, Math.min(1, u)), u * u * (3 - 2 * u)), V3 = (x, y, z) => new T.Vector3(x, y, z), W = V3(), F = V3();
 const ORD = ['', '1.ª', '2.ª', '3.ª', '4.ª'];
@@ -116,21 +117,21 @@ export class Entero {
 
   // ---------- las cámaras de la pantalla ----------
   camara(w, h) {
-    const E = this.E, c = E.cam, s = this.sim, t = Math.max(0, this.t), es = this.toca, al = w < h, ver = (x, l = 0, y = 0) => { const q = this.m.eje(this, x, l, t); return V3(q[0], alto(q[0], q[1]) + y, -q[1]); }; let fov = 50; const yo = this.eq[0]; yo?.a.forEach(a => a.verCab(true)); E.sala.updateMatrixWorld(true);
+    const E = this.E, c = E.cam, s = this.sim, t = Math.max(0, this.t), es = this.toca, al = w < h, ver = (x, l = 0, y = 0) => { const q = this.m.eje(this, x, l, t); return V3(q[0], alto(q[0], q[1]) + y, -q[1]); }; let fov = 50, inc = null; const yo = this.eq[0]; yo?.a.forEach(a => a.verCab(true)); E.sala.updateMatrixWorld(true);
     if (es) { const pt = (q, y) => V3(q[0], alto(q[0], q[1]) + y, -q[1]), de = pt(this.m.sitio(this, es), this.G.sx === 'M' ? 1.56 : 1.66); yo.a[es].g.visible = false; this.tapado = yo.a[es]; E.mirando(de, pt(this.m.trae(this, es, this.M[es - 1] + 6), 1)); c.rotation.y += E.mira[0]; c.rotation.x = Math.max(-1.2, Math.min(1, c.rotation.x + E.mira[1])); fov = al ? 74 : 56; this.corte = true; }
     else {
       if (this.tapado) { this.tapado.g.visible = true; this.tapado = null; }
       // se sigue al testigo; al cambiar de manos no da un salto
       const k = s.lleva(t), x0 = s.testigo(t)[0]; if (this.ulK !== k && this.ulX != null && Math.abs(x0 - this.ulX) < 4) this.off = (this.off || 0) + this.ulX - x0; this.ulK = k; this.ulX = x0; this.off = (this.off || 0) * Math.exp(-this.dt * 4); const x = x0 + this.off, l0 = this.m.lado(k, s.en(k, t)[2]), on = k < 3 ? s.sale(k + 1) : null, ca = (on != null && t > on && this.fase !== 'muestra' && this.nota[k]) || (k && this.nota[k - 1] && t < s.C[k - 1].tp + .8); const v = ca ? 'cambio' : this.G.vis; let de, a;
       if (v === 'cambio') { const o = k < 3 && on != null && t > on ? s.en(k + 1, t)[0] : x, m = (x + Math.max(x, Math.min(o, x + 9))) / 2 + .6; de = ver(m + 1.6, al ? -6.2 : -4.8, 1.5); a = ver(m, 0, .95); fov = al ? 60 : 46; }
-      else if (v === 'ojos') { const at = yo.a[k], g = at.g; at.verCab(false); g.updateMatrixWorld(true); const o = at.cab.localToWorld(V3(...at.ojo)); this.ey = this.ey == null || Math.abs(this.ey - o.y) > .5 ? o.y : this.ey + (o.y - this.ey) * Math.min(1, this.dt * 7); de = o.setY(this.ey * .6 + o.y * .4); a = ver(x0 + 3 + 20 * suave(x0 / 25), l0, .2 + 1 * suave(x0 / 25)); fov = al ? 88 : 72; }
+      else if (v === 'ojos') { const at = yo.a[k], g = at.g; at.verCab(false); g.updateMatrixWorld(true); const o = at.cab.localToWorld(V3(...at.ojo)); this.ey = this.ey == null || Math.abs(this.ey - o.y) > .5 ? o.y : this.ey + (o.y - this.ey) * Math.min(1, this.dt * 7); de = o.setY(this.ey * .6 + o.y * .4); a = ver(x0 + 8, l0, 1); const q = Math.max(-1.75, inclina({ d: k ? 40 : x0, tacos: !k, quieto: !k && t < .17 ? 1 : null, ojo: 1.5 })); inc = this.inc == null ? q : this.inc + (q - this.inc) * Math.min(1, this.dt * 7); fov = al ? 88 : 72 + 8 * suave((-inc - 1.1) / .5); }
       else if (v === 'lado') { de = ver(x + 2.4, -7, 1.5); a = ver(x + .3, 0, 1); fov = al ? 56 : 42; }
       else if (v === 'dron') { de = ver(x - 13, 0, 11); a = ver(x + 7, 0, 0); fov = al ? 62 : 48; }
       else if (v === 'grada') { de = V3(...E.lib.grada); a = ver(x, 0, 1); fov = Math.max(6, Math.min(46, 2 * Math.atan(4.6 / de.distanceTo(a)) * 57.3 * (al ? 1.7 : 1.1))); }
       else { de = ver(x - 5.2, .7, 2.2); a = ver(x + 3, 0, 1); fov = al ? 64 : 52; }
-      E.mirando(de, a); if (v !== 'grada' && v !== 'cambio') { c.rotation.y += E.mira[0]; c.rotation.x = Math.max(-1.3, Math.min(1, c.rotation.x + E.mira[1])); }
+      E.mirando(de, a); if (v !== 'grada' && v !== 'cambio') { c.rotation.y += E.mira[0]; c.rotation.x = Math.max(inc == null ? -1.3 : -1.76, Math.min(1, (inc ?? c.rotation.x) + E.mira[1])); }
     }
-    c.fov = fov; c.aspect = w / h; c.updateProjectionMatrix();
+    this.inc = inc; c.fov = fov; c.aspect = w / h; c.updateProjectionMatrix();
   }
 
   // ---------- con las gafas ----------

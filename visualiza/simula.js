@@ -7,6 +7,8 @@ import { Gafas } from './gafas.js';
 import { atrasTacos, entre } from './atleta.js';
 import { Figura, cargaFigura, hayFigura } from './figura.js';
 import { Dibujo } from './dibujo.js';
+import { arranca, cansa, inclina, llega } from './mirada.js';
+import { Lente, aplica } from './calidad.js';
 import { colores, eqRival, rasgosRival } from './rasgos.js';
 const suave = u => (u = Math.max(0, Math.min(1, u)), u * u * (3 - 2 * u));
 const SRGB = Array.from({ length: 256 }, (_, i) => { const v = i / 255; return Math.round(255 * (v < .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055)); });
@@ -30,7 +32,7 @@ export class Simula {
   }
   // cambia de pista: se monta la nueva y se suelta todo lo de la anterior. Hay que llamar después a monta()
   sede(id) {
-    if (id === this.id) return; const cu = [this.yo, ...this.riv.map(r => r.a), ...(this.lie ? [this.lie.a] : [])].filter(Boolean), V = this.E; cu.forEach(a => V.remove(a.g)); sueltaMundo(V, this.lib); this.id = id; this.lib = {}; this.E = creaMundo(this.lib, id); cu.forEach(a => this.E.add(a.g));
+    if (id === this.id) return; const cu = [this.yo, ...this.riv.map(r => r.a), ...(this.lie ? [this.lie.a] : [])].filter(Boolean), V = this.E; cu.forEach(a => V.remove(a.g)); sueltaMundo(V, this.lib); this.id = id; this.lib = {}; this.E = creaMundo(this.lib, id); cu.forEach(a => this.E.add(a.g)); if (this.calidad) aplica(this, this.calidad);
   }
   // la figura que toca: la realista si se quiere y ya está cargada; si no, el dibujo. o: {sx, eq, fg, zapas}
   cuerpo(o, fina) { return this.fig === 'real' && hayFigura(o.sx) ? new Figura({ ...o, ...colores(o.fg, o.eq) }, fina) : new Dibujo(o, fina); }
@@ -57,17 +59,20 @@ export class Simula {
   }
   // dónde está el atleta y cómo, a los t segundos (antes de 0: en los tacos o de pie)
   estado(t) { const [d, v] = this.C.en(Math.max(0, t)); return { t, d, v, fase: this.C.fase(t), valla: this.C.valla(t) }; }
+  ponCalidad(k) { aplica(this, k); }
+  // dónde suena algo visto desde la cabeza: metros a la derecha y hacia delante. p: un punto o el número de rival
+  oye(p) { const g = this.yo.g.position, a = this.S.s[2] + (this.mira[0] || 0), q = typeof p === 'number' ? this.riv[p].a.g.position : p, x = q.x - g.x, z = q.z - g.z; return [Math.sin(a) * x + Math.cos(a) * z, Math.cos(a) * x - Math.sin(a) * z]; }
   lado(t, i = 0) { return this.sit ? this.sit(i, t) : 0; }   // metros hacia fuera: 0 tú, 1… los rivales
-  coloca(a, C, calle, t, d, v, lado, fase, orden, re = 0) {
+  coloca(a, C, calle, t, d, v, lado, fase, orden, re = 0) {   // orden: la salida, mientras no se corre
     const s = lugar(this.o.p, calle, d, lado), Q = PRUEBAS[this.o.p], pie0 = this.o.pie, n = Math.floor(fase), p = t < REAC ? prepara(t >= 0 || !orden ? { li: 9 } : orden, Q.tacos, re) : null, bl = t < (Q.tacos ? REAC : .7) ? 1 - Math.exp(-this.dtp / (t < REAC ? .09 : .045)) : 1; if (p && p.v) { fase = p.n; v = p.v; }
     const ot = pie0 === 'D' ? 'I' : 'D', pie = p && p.v ? (Math.floor(p.n) % 2 ? pie0 : ot) : C && n > 0 ? C.apoyos[Math.min(n, C.apoyos.length) - 1].pie : n % 2 ? pie0 : ot, va = C && t >= REAC ? C.vuelo(fase) : null, x = p ? p.x : Q.tacos ? atrasTacos(d) : 0, erg = p ? 1 : Q.tacos ? suave((d + 2) / 30) : suave((d + 9) / 16);
-    a.pon({ fase, pie, v, va, erg, altura: Q.v ? Q.v.h[this.o.sx] : 0, L: p ? .6 : C ? C.largo(n) : null, taco: !p && Q.tacos && n < 1 ? x + d : null, quieto: p && p.q, blando: this.salta ? 1 : bl });
+    a.pon({ fase, pie, v, va, erg, altura: Q.v ? Q.v.h[this.o.sx] : 0, L: p ? .6 : C ? C.largo(n) : null, taco: !p && Q.tacos && n < 1 ? x + d : null, quieto: p && p.q, can: C && !p ? cansa(C, t) : 0, mete: C && !p ? llega(C, t) : 0, blando: this.salta ? 1 : bl });
     a.g.position.set(s[0], alto(s[0], s[1]), -s[1]); a.g.rotation.order = 'YXZ'; a.g.rotation.y = s[2]; a.g.rotation.x = s[3] ? -Math.min(RI < 30 ? .24 : .13, v * v / (RI + 1.5) / 9.8 * .62) : 0; if (x) { a.g.position.x += Math.cos(s[2]) * x; a.g.position.z -= Math.sin(s[2]) * x; } if (x) a.g.position.y = alto(a.g.position.x, -a.g.position.z); if (p) this.mir = p.m; return s;
   }
   pon(t, orden) {
     const ah = performance.now(); this.salta = !this.tu || ah - this.tu > 400 || (orden && orden.ini); this.dtp = Math.min(.1, (ah - (this.tu || ah)) / 1000); this.tu = ah;
     const S = this.S = this.estado(t), o = this.o; S.s = this.coloca(this.yo, this.C, o.calle, t, S.d, S.v, S.la = this.lado(t), S.fase, orden); S.mir = this.mir;
-    this.riv.forEach((r, i) => { const [d, v] = r.C.en(Math.max(0, t)); r.d = d; this.coloca(r.a, r.C, r.c, t, d, v, this.lado(t, i + 1), r.C.fase(t), orden, .15 + ((r.c * 37) % 10) * .1); });
+    this.riv.forEach((r, i) => { const s = arranca(r.c, t, REAC), [d, v] = r.C.en(Math.max(0, s)); r.d = d; this.coloca(r.a, r.C, r.c, s, d, v, this.lado(t, i + 1), r.C.fase(s), orden, .15 + ((r.c * 37) % 10) * .1); });
     const L = this.lie; if (L) { const q = liebre(L.L, S.d); L.a.g.visible = q.hay; this.coloca(L.a, null, L.c, t, q.d, S.v, this.lado(t, this.riv.length + 1), t < REAC ? 0 : q.d / L.z + .37, orden, .3); }
     this.lib.tacos.visible = PRUEBAS[o.p].D < 400 || S.d < 60;   // se vuelve a pasar por la salida: los jueces los quitan en cuanto te vas
     this.lib.sigue(S.s[0], S.s[1]); this.lib.pasa(performance.now() / 1000); return S;
@@ -75,11 +80,12 @@ export class Simula {
   camaras(dt) {
     const S = this.S, o = this.o, Q = PRUEBAS[o.p], g = this.yo.g, e = this.yo.esc, up = new T.Vector3(0, 1, 0), ade = new T.Vector3(Math.cos(S.s[2]), 0, -Math.sin(S.s[2])), der = new T.Vector3(-ade.z, 0, ade.x);
     g.updateMatrixWorld(true); const ojo = this.yo.cab.localToWorld(new T.Vector3(...this.yo.ojo)), qui = S.t < REAC;
-    // ojos: la cabeza sube y baja menos que el cuerpo
-    const base = g.position, h = ojo.y; this.suY = this.suY == null || dt > .2 || dt <= 0 ? h : this.suY + (h - this.suY) * Math.min(1, dt * (S.valla ? 26 : 7)); const c = this.cO, f = ojo.clone().sub(base).dot(ade); c.position.copy(base).addScaledVector(ade, f - .03); c.position.y = this.suY * .55 + h * .45;
-    const bal = S.v > .5 && !S.valla ? Math.sin(S.fase * Math.PI) * .014 : 0; c.position.addScaledVector(der, bal);
-    const lev = Q.tacos ? suave(S.d / 32) : 1, mi0 = qui ? 1 - (Q.tacos ? S.mir : 0) : 0, le = qui ? 1.5 + 15 * mi0 : 1.5 + 24 * lev, m = lugar(o.p, o.calle, S.d + le + .8, S.la), pt = new T.Vector3(m[0], (qui ? 1.2 * mi0 : .15 + lev * 1.05) + alto(m[0], m[1]), -m[1]); c.up.copy(up); c.lookAt(pt);
-    c.rotateY(this.mira[0]); c.rotateX(this.mira[1]); if (S.s[3]) c.rotateZ(Math.min(RI < 30 ? .13 : .075, S.v * S.v / (RI + 1.5) / 9.8 * .36)); c.fov = 66 + Math.min(9, S.v) * 1.2;
+    // ojos: la mirada va al suelo en los tacos y se levanta con el cuerpo; en vallas, al listón. La cabeza bota menos que la cadera, y casi nada con «Cámara tranquila»
+    const nat = this.tranquila ? 0 : 1, ya = dt > 0 && dt <= .2, can = qui ? 0 : cansa(this.C, S.t), base = g.position, h = ojo.y; this.suY = this.suY == null || !ya ? h : this.suY + (h - this.suY) * Math.min(1, dt * (S.valla ? 26 : 9)); const c = this.cO, f = ojo.clone().sub(base).dot(ade), k0 = nat ? .5 : .9; c.position.copy(base).addScaledVector(ade, f - .03); c.position.y = this.suY * k0 + h * (1 - k0);
+    const corre = S.v > .5 && !S.valla ? suave(S.v / 5) * nat * (1 + .7 * can) : 0; c.position.addScaledVector(der, Math.sin(S.fase * Math.PI) * .012 * corre);
+    const meta = inclina({ d: S.d, tacos: Q.tacos, quieto: qui ? S.mir : null, ojo: c.position.y - base.y, vallas: this.C.vallas, alto: Q.v ? Q.v.h[o.sx] : 0, pasa: !!S.valla }) - .22 * (qui ? 0 : llega(this.C, S.t)); this.incl = this.incl == null || !ya ? meta : this.incl + (meta - this.incl) * Math.min(1, dt * (S.t > this.C.T - .4 ? 14 : 7));
+    const le = Math.max(.9, Math.min(26, (c.position.y - base.y) / Math.tan(Math.max(.04, -this.incl)))), m = lugar(o.p, o.calle, S.d + le, S.la), pt = new T.Vector3(m[0], c.position.y, -m[1]); c.up.copy(up); c.lookAt(pt);
+    c.rotateY(this.mira[0]); c.rotateX(this.incl + this.mira[1] + Math.cos(S.fase * 2 * Math.PI) * .0035 * corre); c.rotateZ((S.s[3] ? Math.min(RI < 30 ? .13 : .075, S.v * S.v / (RI + 1.5) / 9.8 * .36) : 0) + Math.sin(S.fase * Math.PI) * .006 * corre); c.fov = 66 + Math.min(9, S.v) * 1.2 + (qui && Q.tacos ? 8 * S.mir : 0);
     // desde fuera
     const k = this.cF, p = base.clone(), cen = p.clone().setY(p.y + 1.05 * e); let pos, fov = 42, mi = cen; const v = Math.min(1, S.v / 7);
     if (this.cam === 'detras') { pos = p.clone().addScaledVector(ade, -5.4).addScaledVector(der, .9); pos.y = p.y + 2.15; mi = cen.clone().addScaledVector(ade, 3); fov = 50; }
@@ -92,13 +98,13 @@ export class Simula {
   get xr() { return this.R.xr.isPresenting; }
   get gafas() { return this._g ??= new Gafas(this); }
   // por los ojos se ven las manos al subir: se levantan un poco solo en esa vista
-  brazos(k) { if (this.S.t < REAC) return; for (const l of ['D', 'I']) { const b = this.yo.B[l]; b.h.rotation.z += k * (this.S.valla ? -.5 : .56); b.c.rotation.z -= k * (this.S.valla ? 0 : .42); } this.yo.tr.position.x -= k * .05; this.yo.medios(); }
+  brazos(k) { if (this.S.t < REAC) return; for (const l of ['D', 'I']) { const b = this.yo.B[l]; b.h.rotation.z += k * (this.S.valla ? -.5 : .34); b.h.rotation.x += k * (l === 'D' ? -.2 : .2); b.c.rotation.z -= k * (this.S.valla ? 0 : .3); } this.yo.tr.position.x -= k * .05; this.yo.medios(); }
   // L: [['ojos'|'fuera', x, y, ancho, alto (px, desde arriba)]]
   pinta(L, w, h, dt) {
     // si el móvil no llega a unas 37 imágenes por segundo, se baja la nitidez un escalón (nunca por debajo de 1)
     const ya = performance.now(), hueco = ya - (this.ya || 0); this.ya = ya; if (hueco < 250) { this.nG = (this.nG || 0) + 1; this.sG = (this.sG || 0) + hueco; if (this.nG === 45) { const pr = this.R.getPixelRatio(); if (this.sG / 45 > 27 && pr > 1) { this.R.setPixelRatio(Math.max(1, pr * .8)); this.w = 0; } this.nG = this.sG = 0; } } else this.nG = this.sG = 0;
     const r = this.R; if (this.w !== w || this.h !== h) { this.w = w; this.h = h; r.setSize(w, h, false); } this.camaras(dt); this.lib.reloj(Math.max(0, Math.min(this.S.t, this.C.T)).toFixed(1).replace('.', ','));
-    for (const [q, x, y, a, b] of L) { const c = q === 'ojos' ? this.cO : this.cF, f0 = c.fov; c.aspect = a / b; if (a < b) c.fov = Math.min(100, 2 * Math.atan(Math.tan(f0 * Math.PI / 360) * (q === 'ojos' ? Math.min(1.42, b / a) : Math.min(1.35, b / a))) * 180 / Math.PI); c.updateProjectionMatrix(); this.yo.verCab(q !== 'ojos'); if (q === 'ojos') this.brazos(1); r.setViewport(x, h - y - b, a, b); r.setScissor(x, h - y - b, a, b); r.render(this.E, c); if (q === 'ojos') this.brazos(-1); c.fov = f0; }
+    for (const [q, x, y, a, b] of L) { const c = q === 'ojos' ? this.cO : this.cF, f0 = c.fov; c.aspect = a / b; if (a < b) c.fov = Math.min(100, 2 * Math.atan(Math.tan(f0 * Math.PI / 360) * (q === 'ojos' ? Math.min(1.42, b / a) : Math.min(1.35, b / a))) * 180 / Math.PI); c.updateProjectionMatrix(); this.yo.verCab(q !== 'ojos'); if (q === 'ojos') this.brazos(1); r.setViewport(x, h - y - b, a, b); r.setScissor(x, h - y - b, a, b); r.render(this.E, c); if (q === 'ojos') this.brazos(-1); if (this.calidad === 'maxima') (this.lente ??= new Lente()).pasa(r, x, h - y - b, a, b, q === 'ojos' ? Math.min(1, this.S.v / 9.5) * (this.tranquila ? .4 : 1) : 0); c.fov = f0; }
     this.yo.verCab(true);
   }
 }

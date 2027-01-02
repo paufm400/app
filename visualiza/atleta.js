@@ -33,15 +33,15 @@ export class Atleta {
   // de dónde va cada cosa (SITIOS) a los ángulos
   sitios(q, pie, otra) { const [hx, hy] = q.h, kp = mez(.55, .7, Math.max(0, Math.min(1, (q.t - 20) / 50))) * q.t * G, sx = hx + .08 * Math.sin(kp) + this.hy * Math.sin(q.t * G), sy = hy - .02 + .08 * Math.cos(kp) + this.hy * Math.cos(q.t * G), my = q.m[1] < .5 ? (this.med.my ?? .045) : 0, dt = this.tal - .055, r = { an: {}, bz: {}, ps: {}, y: hy };
     for (const [k, z] of [[pie, q.a], [otra, q.b]]) { const [f, d, o] = dobla(z[0] - hx, z[1] + dt - hy + .02, .43, .43), w = dobla(q.m[0] - sx, q.m[1] + my - sy, .285, .27); r.an[k] = [f + d, o, 0]; r.bz[k] = [w[0] - w[1] + q.t, w[2]]; r.ps[k] = z[2]; } return r; }
-  // fase: apoyo con decimales; pie: el del último apoyo; v en m/s; L: metros del paso en que va; va: [z, valla], con z de −1 a 2: 0 es el apoyo de ataque y 1 la caída; erg: 0 en los tacos … 1 erguido; taco: metros de la cadera a la línea mientras sale de los tacos
-  pon({ fase, pie, v, va, erg = 1, altura = .9, quieto = null, blando = 1, L = null, taco = null }) {   // quieto: [postura, postura siguiente, cuánto] o los sitios de entre(); blando: menos de 1, se acerca poco a poco
-    const u = fase % 1, otra = pie === 'D' ? 'I' : 'D', amp = Math.max(mez(.42, 1, suave((v - 1) / 7.5)), quieto ? 0 : .82 * (1 - erg)), F = { [pie]: u / 2, [otra]: u / 2 + .5 }, an = {}, ps = {}, e = this.esc;
-    let tron = mez(47, 6, 1 - (1 - erg) ** 1.5), bz = {}, y = null, ag = 0; for (const k of ['D', 'I']) bz[k] = brazo(F[k], amp);
+  // fase: apoyo con decimales; pie: el del último apoyo; v en m/s; L: metros del paso en que va; va: [z, valla], con z de −1 a 2: 0 es el apoyo de ataque y 1 la caída; erg: 0 en los tacos … 1 erguido; can: cansancio y mete: golpe de pecho en la meta, de 0 a 1; taco: metros de la cadera a la línea mientras sale de los tacos
+  pon({ fase, pie, v, va, erg = 1, altura = .9, quieto = null, blando = 1, L = null, taco = null, can = 0, mete = 0 }) {   // quieto: [postura, postura siguiente, cuánto] o los sitios de entre(); blando: menos de 1, se acerca poco a poco
+    const u = fase % 1, otra = pie === 'D' ? 'I' : 'D', amp = Math.max(mez(.42, 1, suave((v - 1) / 7.5)), quieto ? 0 : .82 * (1 - erg)) * (1 - .1 * can), F = { [pie]: u / 2, [otra]: u / 2 + .5 }, an = {}, ps = {}, e = this.esc;
+    let tron = mez(47, 6, 1 - (1 - erg) ** 1.5) - 5 * can, bz = {}, y = null, ag = 0; for (const k of ['D', 'I']) bz[k] = brazo(F[k], amp);
     if (quieto?.h) { const q = this.sitios(quieto, pie, otra); ag = 1; tron = quieto.t; y = q.y; for (const k of ['D', 'I']) { an[k] = q.an[k]; bz[k] = q.bz[k]; ps[k] = q.ps[k]; } }
     else if (quieto) { const A = POS[quieto[0]], B = POS[quieto[1]], w = suave(quieto[2]), m2 = (x, y) => [mez(x[0], y[0], w), mez(x[1], y[1], w)]; tron = mez(A.t, B.t, w); an[pie] = [...m2(A.a, B.a), 0]; an[otra] = [...m2(A.b, B.b), 0]; bz[pie] = m2(A.m[0], B.m[0]); bz[otra] = m2(A.m[1], B.m[1]); ps.D = ps.I = 0; }
     else {
       // la cadera sube y baja sin saltos: lo más bajo a mitad del apoyo y lo más alto a mitad del vuelo. El pie de apoyo no se mueve del suelo: cadera y rodilla salen de ahí
-      L ??= Math.max(.6, .5 + .18 * v); const paso = L / e, ad = mez(-.14, .36, suave(erg * 1.1)), c = Math.min(mez(.98, .68, suave((v - 1.2) / 2)), .8 / paso, (ad + .76) / paso), A = .03 * suave((v - .5) / 7), Yb = mez(.845, .905, suave(erg * 1.3)), alt = (x, z) => x - A * Math.cos(2 * Math.PI * (z - c / 2)), viaje = paso * c, ade = Math.min(viaje * .44, ad), sale = taco != null && fase < 1;
+      L ??= Math.max(.6, .5 + .18 * v); const paso = L / e, ad = mez(-.14, .36, suave(erg * 1.1)), c = Math.min(mez(.98, .68, suave((v - 1.2) / 2)), (.8 + .09 * can) / paso, (ad + .76) / paso), A = .03 * suave((v - .5) / 7), Yb = mez(.845, .905, suave(erg * 1.3)), alt = (x, z) => x - A * Math.cos(2 * Math.PI * (z - c / 2)), viaje = paso * c, ade = Math.min(viaje * .44, ad), sale = taco != null && fase < 1;
       y = alt(Yb, u); const z = va ? va[0] : null, Lv = va ? va[1].ataca : null, Sv = Lv === 'D' ? 'I' : 'D';
       if (va) { const Y = Math.max(1.09, altura / e + .25), y0 = alt(Yb, 0), dy = A * 2 * Math.PI * Math.sin(Math.PI * c) * -1;   // sobre la valla: sube con el impulso, hace su arco y amortigua al caer
         if (z >= 0 && z <= 1) y = z < .24 ? herm(y0, 1.01, dy, 2 * (Y - 1.01) / .37, z, 0, .24) : z < .61 ? herm(1.01, Y, 2 * (Y - 1.01) / .37, 0, z, .24, .61) : herm(Y, y0, 0, -1.7 * (Y - y0) / .39, z, .61, 1); else if (z > 1) y -= (Y - y0) * 2.3 * (z - 1) * Math.exp(-7 * (z - 1)); }
@@ -62,6 +62,8 @@ export class Atleta {
       // un pie en el aire no atraviesa la pista
       for (const k of ['D', 'I']) { const [h, r, ab] = an[k], co = Math.cos(ab * G), x = .43 * (Math.sin(h * G) + Math.sin((h - r) * G)), b = y - .02 - .43 * (Math.cos(h * G) + Math.cos((h - r) * G)) * co, punta = -Math.sin(Math.min(0, ps[k]) * G) * .185, falta = this.tal * Math.cos(ps[k] * G) + punta - b; if (falta > .002 && !(sale && k === pie && u < .8)) { const q = dobla(x, -(y - .02 - b - falta) / co, .43, .43); an[k][0] = q[0] + q[1]; an[k][1] = q[2]; } }
     }
+    if (mete) { tron += 34 * mete; for (const k of ['D', 'I']) bz[k] = [mez(bz[k][0], -58, mete * .8), mez(bz[k][1], 38, mete * .7)]; }   // el pecho adelante y los brazos atrás
+    if (can) for (const k of ['D', 'I']) bz[k][1] += 9 * can;
     for (const k of ['D', 'I']) bz[k][0] += tron * .4 * (1 - ag);
     let cz = tron * mez(mez(.15, .75, suave(erg * 1.4)), .55, ag);   // al salir, la cabeza en línea con el tronco; luego se levanta
     if (y == null) y = Math.max(...['D', 'I'].map(k => { const a = an[k][0] * G, b = a - an[k][1] * G; return .02 + .43 * (Math.cos(a) + Math.cos(b)) + this.tal; }));

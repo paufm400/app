@@ -23,7 +23,7 @@ export class Gafas {
   pon(p, a) { const r = a - Math.PI / 2 - this.c0.g, c = Math.cos(r), s = Math.sin(r), o = this.c0, S = this.sala; S.rotation.y = r; S.position.set(p.x - (o.x * c + o.z * s), p.y - o.y, p.z - (-o.x * s + o.z * c)); }
   pinta(dt, vista, borde, texto) {
     const s = this.s, R = s.R, S = s.S, E = s.E, yo = s.yo, ojos = vista === 'ojos'; if (this.sala.parent !== E) E.add(this.sala);
-    if (this.hecho !== E) { this.hecho = E; E.updateMatrixWorld(true); junta(E, [s.lib.publico, s.lib.tacos.parent, this.sala, yo.g, ...s.riv.map(r => r.a.g), s.lie?.a.g]); }   // dos imágenes por cuadro: lo quieto, en pocas mallas
+    if (this.hecho !== E) { this.hecho = E; E.updateMatrixWorld(true); junta(E, [s.lib.publico, ...s.lib.tartanes, s.lib.tacos.parent, this.sala, yo.g, ...s.riv.map(r => r.a.g), s.lie?.a.g]); }   // dos imágenes por cuadro: lo quieto, en pocas mallas
     if (this.frio && this.cam.position.y > .2) { this.frio = false; this.recoloca(); }
     if (ojos) { const g = yo.g, a = S.s[2], A = [Math.cos(a), -Math.sin(a)]; g.updateMatrixWorld(true); const o = yo.cab.localToWorld(new T.Vector3(...yo.ojo)), f = (o.x - g.position.x) * A[0] + (o.z - g.position.z) * A[1] - .03, lento = S.v > 5 ? 2.5 : 5, nuevo = this.y == null || s.salta;
       // ni el bote de cada paso ni la inclinación de la curva: se sube despacio de los tacos y se gira sin tirones
