@@ -50,9 +50,10 @@ export function campo(o) {
   if (o.p === '800 m' && o.est === 'liebre' && L.length === nCalles(o.p) - 1) L.pop();   // la liebre necesita una calle
   const V = { rapida: 0, media: 1, final: 2 }, O = [...L].sort((a, b) => (o.est === 'grupo' ? V[a.e] - V[b.e] : 0) || a.m - b.m);
   const tot = Q.v ? 0 : typeof o.pasos === 'number' ? o.pasos : suma(o.pasos);
-  let B = L.map(r => pasosDe(o, r, O.indexOf(r))); if (o.vaiven) B = B.map((ac, i) => o.vaiven[i] ? cambiaRitmo(ac, o.vaiven[i], T, i ? null : o.nivel) : ac);
+  let B = L.map(r => r.ac ? r.ac : pasosDe(o, r, O.indexOf(r)));   // ac: los tiempos medidos de quien corre en una carrera recreada
+  if (o.vaiven) B = B.map((ac, i) => o.vaiven[i] && !L[i].ac ? cambiaRitmo(ac, o.vaiven[i], T, i ? null : o.nivel) : ac);
   if (o.pu && o.pu.some(Boolean) && L.length) { const pr = puestos(o.ac, B.map(ac => ({ C: { ac } }))); B = recoloca(o.p, o.ac, B, pr.map((q, j) => o.pu[j] || q.pu), o.nivel === 'mios' && !(o.azar && o.metaAzar), o.gusto); }
-  return L.map((r, z) => { const i = r.c - 1, ac = B[z]; r = { ...r, m: ac[ac.length - 1] }; return { ...r, C: carrera({ ...o, ac, pasos: Q.v ? ritmoVallas(o.p, o.sx, r.m) : repartePasos(o.p, tot * (1 + (i % 3 - 1) * .02), ac), pie: i % 2 ? 'I' : 'D' }) }; });
+  return L.map((r, z) => { const i = r.c - 1, ac = B[z]; r = { ...r, m: ac[ac.length - 1] }; return { ...r, C: carrera({ ...o, ac, pasos: r.pasos ? r.pasos : Q.v ? ritmoVallas(o.p, o.sx, r.m) : repartePasos(o.p, tot * (1 + (i % 3 - 1) * .02), ac), pie: i % 2 ? 'I' : 'D' }) }; });
 }
 
 // la liebre va atada a tu ritmo: metros que te saca y metros hacia fuera, según los que llevas

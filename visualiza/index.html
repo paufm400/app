@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Visualiza tu carrera</title>
-<meta name="claude:search" content="App de visualización para atletas de 60, 100, 200, 400, 800 y vallas. Se elige marca y estrategia, se da la salida y la carrera se ve en 3D a tiempo real, por los ojos del atleta o desde fuera, en una de seis pistas: la Mar Bella, Valencia cubierta, Vallehermoso, Pekín, Los Ángeles y Hayward Field. Admite vídeos propios que se ajustan a la velocidad y una prueba con los ojos cerrados. También con gafas de realidad virtual, y con la salida del relevo 4×100. Simulador de carrera, imaginería deportiva.">
+<meta name="claude:search" content="App de visualización para atletas de 60, 100, 200, 400, 800 y vallas. Se elige marca y estrategia, se da la salida y la carrera se ve en 3D a tiempo real, por los ojos del atleta o desde fuera, en una de siete pistas, de día o de noche con focos: La Nucía, la Mar Bella, Valencia cubierta, Vallehermoso, Pekín, Los Ángeles y Hayward Field. Admite vídeos propios que se ajustan a la velocidad y una prueba con los ojos cerrados. También con gafas de realidad virtual, y con la salida del relevo 4×100. Simulador de carrera, imaginería deportiva.">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#4a5bd0"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-180.png"><meta name="apple-mobile-web-app-title" content="Visualiza">
 <link rel="stylesheet" href="estilo.css">
 </head>
@@ -24,7 +24,9 @@
   <div id="portada"><button id="salida">Dar la salida</button><button id="cerrados">Con los ojos cerrados</button><button id="gafas" hidden>Entrar con las gafas</button></div>
 </section>
 <main id="ajustes">
-  <section class="ancha"><h2>Dónde corres</h2><div class="sedes" id="cSede" role="group" aria-label="Pista"></div><p id="notaSede" class="nota" role="status"></p></section>
+  <section class="ancha"><h2>Dónde corres</h2><div class="sedes" id="cSede" role="group" aria-label="Pista"></div><p id="notaSede" class="nota" role="status"></p>
+    <div id="opLuz"><p class="lab">Luz</p><div class="chips" id="cLuz" role="group" aria-label="De noche o de día"></div></div><p id="notaLuz" class="nota" role="status"></p><p class="lab">Vallas de publicidad</p><div class="chips" id="cCompe" role="group" aria-label="Anunciantes de las vallas"></div></section>
+  <section class="ancha" id="sRec"><h2>Recrear una carrera</h2><p>Vuelve a correr una carrera medida, con todos los atletas en su calle y con sus tiempos de paso. Elige el informe en PDF, o el archivo de «Compartir la carrera» de Análisis de Carreras.</p><div class="fila"><label class="lleno arch">Elegir el informe o el archivo<input type="file" id="fRec" accept=".pdf,.txt,.json,application/pdf,text/plain,application/json"></label><button class="sec" id="bBase" hidden>Buscar en mis carreras</button></div><div id="recrear" aria-live="polite"></div><p class="nota">Los nombres y los tiempos se quedan en este aparato.</p></section>
   <section><h2>Tu carrera</h2><div class="chips" id="cPrueba" role="group" aria-label="Prueba"></div><div class="chips" id="cSexo" role="group" aria-label="Categoría"></div>
     <div class="dos"><label>Marca objetivo<input id="marca" inputmode="text" autocomplete="off"></label><label>Calle<select id="calle"></select></label></div><p id="malaMarca" class="aviso" hidden></p></section>
   <section><h2>Tu estrategia</h2><div id="cEst" class="ests" role="group" aria-label="Estrategia"></div><div id="opLiebre" hidden><p class="lab">La liebre se aparta a los</p><div class="chips" id="cLiebre" role="group" aria-label="Dónde se aparta la liebre"></div></div><p id="notaEst" class="nota"></p></section>

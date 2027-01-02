@@ -5,14 +5,14 @@ const movil = () => matchMedia('(pointer: coarse)').matches;
 export const cual = k => k === 'auto' || !CALIDADES.some(c => c[0] === k) ? (movil() ? 'ligera' : 'alta') : k;
 // la luz de la pista, reflejada en la piel, la ropa y el suelo: un cielo y un suelo sencillos con los colores de la sede
 function entorno(R, lib) {
-  const E = new T.Scene(), c = lib.luz, m = new T.Mesh(new T.SphereGeometry(10, 24, 16), new T.ShaderMaterial({ side: T.BackSide, uniforms: { a: { value: new T.Color(c.hemi[0]) }, b: { value: new T.Color(c.pista) }, s: { value: lib.sol.position.clone().sub(lib.sol.target.position).normalize() } }, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 p;uniform vec3 a,b,s;void main(){vec3 d=normalize(p);vec3 c=mix(b*.55,a*mix(1.15,.6,clamp(d.y*1.4,0.,1.)),smoothstep(-.06,.06,d.y));c+=vec3(1.,.94,.84)*pow(max(dot(d,s),0.),24.)*3.;gl_FragColor=vec4(c,1.);}' }));
+  const E = new T.Scene(), c = lib.luz, m = new T.Mesh(new T.SphereGeometry(10, 24, 16), new T.ShaderMaterial({ side: T.BackSide, uniforms: { no: { value: lib.noche ? 1 : 0 }, a: { value: new T.Color(c.hemi[0]) }, b: { value: new T.Color(c.pista) }, s: { value: lib.sol.position.clone().sub(lib.sol.target.position).normalize() } }, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 p;uniform vec3 a,b,s;uniform float no;void main(){vec3 d=normalize(p);vec3 c=mix(b*.55,a*mix(1.15,.6,clamp(d.y*1.4,0.,1.)),smoothstep(-.06,.06,d.y));if(no>.5)c=mix(b*.5,mix(vec3(.5,.42,.46),a*.25,smoothstep(.02,.3,d.y)),smoothstep(-.06,.02,d.y));else c+=vec3(1.,.94,.84)*pow(max(dot(d,s),0.),24.)*3.;gl_FragColor=vec4(c,1.);}' }));
   E.add(m); const P = new T.PMREMGenerator(R), r = P.fromScene(E, .03); P.dispose(); m.geometry.dispose(); m.material.dispose(); return r;
 }
 export function aplica(s, k) {
   const R = s.R, L = s.lib, E = s.E, n = s.calidad = cual(k), fino = n !== 'ligera'; if (L.nivel === n) return; L.nivel = n;
   const o = L.sol.shadow, lado = { ligera: 1024, alta: 2048, maxima: 4096 }[n], max = Math.min(lado, R.capabilities.maxTextureSize); if (o.mapSize.x !== max) { o.mapSize.set(max, max); o.map?.dispose(); o.map = null; }
   R.shadowMap.type = fino ? T.PCFSoftShadowMap : T.PCFShadowMap; R.toneMapping = fino ? T.ACESFilmicToneMapping : T.NoToneMapping; R.toneMappingExposure = L.luz.expo ?? .8;
-  L.sol.intensity = L.luz.fuerza * (fino ? 1.65 : 1); L.hemi.intensity = L.luz.hemi[2] * (fino ? .8 : 1);
+  L.focos?.nivel(n, R.capabilities.maxTextureSize); L.led?.brilla(L.noche, fino); L.sol.intensity = L.luz.fuerza * (fino ? 1.65 : 1); L.hemi.intensity = L.luz.hemi[2] * (fino ? .8 : 1);
   L.env?.dispose(); L.env = fino ? entorno(R, L) : null; E.environment = L.env?.texture || null; E.environmentIntensity = .32;
   L.tartan(fino, n === 'maxima' ? R.capabilities.getMaxAnisotropy() : 8); E.traverse(q => { for (const m of [q.material].flat()) if (m) m.needsUpdate = true; }); s.w = 0;
 }

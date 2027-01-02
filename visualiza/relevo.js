@@ -12,7 +12,7 @@ import * as S from './relevo-sonido.js';
 const $ = i => document.getElementById(i), coma = (n, d = 1) => n.toFixed(d).replace('.', ','), mm = (a, b, x) => Math.max(a, Math.min(b, x)), azar = (a, b) => a + Math.random() * (b - a);
 const DE = { cambio: 1, calle: 5, sx: 'H', eq: 'ESP', v: 9.5, marca: 7.5, varia: 'igual', cinta: 'ancha', n: 10, modo: 'cabeza', ajuste: 0, sala: true, fig: 'real', publico: true, son: true, que: 'entero', sitio: 'todas', auto: true, M: [10, 10, 9], riv: 7, nivel: 'parejos', vis: 'detras' };
 // lo elegido en la otra parte de la app: la pista, el sonido y quién corre
-let VC; const leeVC = () => { try { return JSON.parse(localStorage.getItem('vc-gustos')) || {}; } catch { return {}; } }; VC = leeVC();
+let VC; const leeVC = () => { try { return JSON.parse(localStorage.getItem('vc-gustos')) || {}; } catch { return {}; } }; VC = leeVC(); const LUZ = () => { const v = leeVC(); return { noche: v.luz !== 'dia', compe: v.compe || 'auto' }; };   // de noche y las vallas, como en la pestaña de la carrera
 const MODOS = { cabeza: ['Con la cabeza', 'Sin nada más. Cuenta cuando la cabeza se va hacia delante.'], tobillo: ['Mando en el tobillo', 'Ata un mando al tobillo de atrás. Cuenta cuando ese pie se levanta, como en los estudios con selecciones.'], gatillo: ['Con el gatillo', 'Aprietas el gatillo del mando al salir. Sirve para probar sin correr.'] };
 let G; try { G = { ...DE, ...JSON.parse(localStorage.relevoGafas || '{}') }; } catch { G = { ...DE }; }
 const PISTAS = Object.entries(SEDES).filter(([, s]) => s.cfg.ovalo !== 200).map(([k, s]) => [k, s.cfg]), cabe = k => PISTAS.some(p => p[0] === k); if (!cabe(G.sede)) G.sede = cabe(VC.sede) ? VC.sede : 'marbella';
@@ -46,7 +46,7 @@ function pintaLook() { const Y = G['fg' + G.sx], nom = x => Array.isArray(x) ? x
 $('comoYo').onclick = () => { VC = leeVC(); const Y = VC['fg' + G.sx]; if (Y) G['fg' + G.sx] = { ...Y, cuerpo: G.sx === 'M' ? 'm' : 'h' }; if (EQUIPOS[VC.eq]) G.eq = VC.eq; if (VC.fig) G.fig = VC.fig === 'real' ? 'real' : 'dibujo'; pintaAjustes(); cambia(); };
 let E, lista = false, pide = 0;
 function cambia() { pintaEquipo(); guarda(); pintaNum(); pintaLook(); S.calla(!G.son); clearTimeout(pide); pide = setTimeout(monta, 60); }
-async function monta() { clearTimeout(pide); pide = 0; if (E.id !== G.sede) { $('estado').textContent = 'Montando la pista…'; await new Promise(s => setTimeout(s, 30)); E.sede(G.sede); } E.ponCalidad(leeVC().cal || 'auto'); if (lista) estado(); EN.S.calla(!G.son); if (entero()) { if (!E.el) await unMonta(); E.el.g.visible = E.marcas.visible = false; E.otra = (w, h) => EN.camara(w, h); return EN.monta(); } E.otra = null; EN.quita(); E.marcas.visible = true; const si = await unMonta(); if (E.el) E.el.g.visible = true; if (si) X.t0 = null; return si; }
+async function monta() { clearTimeout(pide); pide = 0; { const z = LUZ(); if (E.id !== G.sede || z.noche !== E.luz.noche) { $('estado').textContent = 'Montando la pista…'; await new Promise(s => setTimeout(s, 30)); } E.sede(G.sede, z); } E.ponCalidad(leeVC().cal || 'auto'); if (lista) estado(); EN.S.calla(!G.son); if (entero()) { if (!E.el) await unMonta(); E.el.g.visible = E.marcas.visible = false; E.otra = (w, h) => EN.camara(w, h); return EN.monta(); } E.otra = null; EN.quita(); E.marcas.visible = true; const si = await unMonta(); if (E.el) E.el.g.visible = true; if (si) X.t0 = null; return si; }
 async function unMonta() { const si = await E.monta({ cambio: G.cambio, calle: G.calle, marca: G.marca, cinta: G.cinta, sx: G.sx, eq: G.eq, fg: { ...G['fg' + G.sx] }, fig: G.fig, publico: G.publico }); return si; }
 
 // ---------- la serie ----------
@@ -139,7 +139,7 @@ async function miraGafas() { let hay = false; try { hay = !!navigator.xr && (awa
 
 // ---------- arranque ----------
 pintaAjustes();
-try { E = new Escena($('lienzo'), G.sede); } catch (e) { $('estado').textContent = 'Este aparato no puede mostrar la pista en 3D.'; throw e; }
+try { E = new Escena($('lienzo'), G.sede, LUZ()); } catch (e) { $('estado').textContent = 'Este aparato no puede mostrar la pista en 3D.'; throw e; }
 const EN = new Entero({ E, G, $, S, dice, firma, coma, cabeza, pie, det, fuera }), S2calla = () => S2.calla();
 window.RG = { EN, E, X, G, det, paso, monta, responde };
 const toca = e => { const en = entero(); if (!(en ? EN.toca : X.fase === 'viene') || gafas()) return; e.preventDefault(); const t0 = e.timeStamp / 1000, t = Math.abs(t0 - performance.now() / 1000) < .5 ? t0 : performance.now() / 1000; en ? EN.responde(t) : responde(t); };

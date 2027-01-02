@@ -74,3 +74,5 @@ dialog{width:min(720px,calc(100% - 24px));border:0;border-radius:12px;padding:18
 .partes{display:flex;gap:6px;margin-top:12px}.partes a{flex:0 1 auto;min-height:44px;display:flex;align-items:center;padding:8px 18px;border-radius:8px;color:#fff;font-weight:600;text-decoration:none;background:rgba(18,24,64,.34)}.partes a[aria-current]{background:#fff;color:#171c3a}
 #portada #gafas{min-height:56px;background:#3d4fc4}
 #interX label{display:flex;align-items:center;gap:12px;min-height:44px}#interX input{width:22px;height:22px;accent-color:var(--azul)}
+
+.rc{display:block;width:100%;text-align:left;font-weight:500;margin-bottom:8px}.rc b{display:block}#recrear h3{margin:12px 0 4px;font-size:19px}#rcA{margin:12px 0}#rcA small{color:var(--mut)}

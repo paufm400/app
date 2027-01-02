@@ -3,14 +3,16 @@ import { PRUEBAS, ESTRATEGIAS, usaPista, calles, aCalle, enCubierta, cubierta, p
 import { DE_SALIDA, EQUIPOS, RASGOS, ROPA, figura } from './rasgos.js';
 import { NIVELES, ESTR, propuesta, campo, colorRival, puestos, llegada, sortea, hayVaiven, sorteaRitmos } from './rivales.js';
 import { repartePasos, frecuencias, leeCarreras, patron, suma } from './patron.js';
+import * as Re from './recrea.js';
 import { Simula, CAMARAS } from './simula.js';
-import { SEDES } from './mundo.js';
+import { SEDES, puedeDia } from './mundo.js';
+import { COMPES } from './led.js';
 import { Video } from './video.js';
 import * as S from './sonido.js';
 import { CALIDADES, cual } from './calidad.js';
 import { arranca, cansa } from './mirada.js';
 import * as Voz from './voces.js';
-const VER = '1.7.0', $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';'), n = (x, d = 0) => x.toFixed(d).replace('.', ',');
+const VER = '1.8.0', $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';'), n = (x, d = 0) => x.toFixed(d).replace('.', ',');
 const fT = s => { s = Math.round(s * 100) / 100; const m = Math.floor(s / 60), r = s - m * 60; return m ? m + ':' + (r < 10 ? '0' : '') + n(r, 2) : n(s, 2); };
 const leeT = x => { const q = String(x).trim().replace(',', '.').match(/^(?:(\d+)[:'’ ])?\s*(\d+(?:\.\d+)?)\s*(?:s|")?$/); if (!q) return null; const m = +(q[1] || 0), s = +q[2]; return m && s >= 60 ? null : m * 60 + s; };
 const CL = { '60 m': [[0, 'Empuja'], [20, 'Arriba'], [45, 'Hasta el final']], '100 m': [[0, 'Empuja'], [30, 'Arriba'], [60, 'Suelta'], [85, 'Hasta el final']], '200 m': [[0, 'Empuja'], [50, 'Curva'], [100, 'Sal lanzando'], [150, 'Suelta']], '400 m': [[0, 'Empuja'], [60, 'Suelta'], [200, 'Ritmo'], [250, 'Frecuencia'], [300, 'Brazos'], [350, 'Cadera alta']], '800 m': [[0, 'Sal con ritmo'], [115, 'Calle uno'], [200, 'Suelta'], [400, 'Sigo aquí'], [500, 'Cerca'], [600, 'Ahora'], [700, 'Brazos']], '400 m vallas': [[0, 'Empuja'], [35, 'Ataca la primera'], [120, 'Ritmo'], [220, 'Sigue atacando'], [300, 'Cadera alta'], [365, 'Todo']], '110 m vallas': [[0, 'Empuja'], [11, 'Ataca'], [45, 'Ritmo'], [97, 'Corre']] }; CL['100 m vallas'] = CL['110 m vallas'];
@@ -19,7 +21,7 @@ const CL = { '60 m': [[0, 'Empuja'], [20, 'Arriba'], [45, 'Hasta el final']], '1
 const lee = (k, d) => { try { return JSON.parse(localStorage.getItem('vc-' + k)) ?? d; } catch { return d; } }, pon = (k, v) => { try { localStorage.setItem('vc-' + k, JSON.stringify(v)); return true; } catch { return false; } };
 const de0 = (p, sx) => { sx = PRUEBAS[p].sexo || sx; return { p, sx, marca: PRUEBAS[p].obj[sx], calle: p === '800 m' ? 4 : 5, est: ESTRATEGIAS[p][0][0], liebre: 500, rivales: true, nivel: 'gano', rl: null, ac: null, pasos: null, pt: null, pat: null, pie: 'D', claves: CL[p].map(x => [...x]) }; };
 let P = lee('plan', null); if (!P || !PRUEBAS[P.p]) P = de0('400 m', 'M');
-let G = { sMega: 1, sGente: 1, sPasos: 1, sVoz: 1, sPublico: 1, sAire: 1, numeros: 1, vista: 'ojos', cam: 'detras', mudo: 0, xr: 'grada', borde: 1, fig: 'dibujo', sal: 'todo', tP: 'normal', tL: 'var', cal: 'auto', quieta: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0, ...lee('gustos', {}) }, memoria = lee('memoria', {}); G.fondo ??= G.sPublico ? 'todo' : 'viento'; if (!SEDES[G.sede]) G.sede = 'marbella'; usaPista(SEDES[G.sede].cfg.ovalo);
+let G = { sMega: 1, sGente: 1, sPasos: 1, sVoz: 1, sPublico: 1, sAire: 1, numeros: 1, vista: 'ojos', cam: 'detras', mudo: 0, xr: 'grada', borde: 1, fig: 'dibujo', sal: 'todo', tP: 'normal', tL: 'var', cal: 'auto', luz: 'noche', compe: 'auto', quieta: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0, ...lee('gustos', {}) }, memoria = lee('memoria', {}); G.fondo ??= G.sPublico ? 'todo' : 'viento'; if (!SEDES[G.sede]) G.sede = 'marbella'; usaPista(SEDES[G.sede].cfg.ovalo);
 // qué pruebas se corren en cada pista, y la más parecida cuando la elegida no se puede
 const cabe = p => cubierta ? enCubierta(p) : p !== '60 m', OTRA = { '100 m': '60 m', '100 m vallas': '60 m', '110 m vallas': '60 m', '400 m vallas': '400 m', '60 m': '100 m' }; if (!cabe(P.p)) { G.sede = P.p === '60 m' ? 'valencia' : 'marbella'; usaPista(SEDES[G.sede].cfg.ovalo); }
 if (!G.fgM) {   // la primera vez: se aprovecha lo que hubiera elegido en versiones anteriores
@@ -31,7 +33,8 @@ const guardaPlan = () => { pon('plan', P); memoria[P.p + P.sx] = P; pon('memoria
 const autoAc = () => acumulados(P.p, P.sx, P.marca, P.est), autoPasos = () => PRUEBAS[P.p].v ? ritmoVallas(P.p, P.sx, P.marca) : PRUEBAS[P.p].pasos[P.sx], AC = () => P.ac || autoAc(), PA = () => PRUEBAS[P.p].v ? P.pasos || autoPasos() : P.pt || repartePasos(P.p, P.pasos || autoPasos(), AC());
 
 // ---------- 3D ----------
-let sim = null; try { sim = new Simula($('lienzo'), G.sede); sim.cam = G.cam; sim.fig = G.fig; sim.verGente = !!G.sGente; sim.tranquila = !!G.quieta; sim.ponCalidad(G.cal); } catch (e) { console.error(e); $('lienzo').hidden = true; $('orden').style.fontSize = '20px'; $('orden').textContent = 'Este navegador no puede pintar en 3D. Los ojos cerrados y los vídeos sí funcionan.'; }
+const luz = () => ({ noche: G.luz !== 'dia', compe: G.compe });
+let sim = null; try { sim = new Simula($('lienzo'), G.sede, luz()); sim.cam = G.cam; sim.fig = G.fig; sim.verGente = !!G.sGente; sim.tranquila = !!G.quieta; sim.ponCalidad(G.cal); } catch (e) { console.error(e); $('lienzo').hidden = true; $('orden').style.fontSize = '20px'; $('orden').textContent = 'Este navegador no puede pintar en 3D. Los ojos cerrados y los vídeos sí funcionan.'; }
 const V = { ojos: new Video($('vOjos'), 'ojos'), fuera: new Video($('vFuera'), 'fuera') };
 let C = null, R = [];
 const nivel = () => P.rivales === false ? 'no' : P.nivel || 'gano', ord = q => q + (P.sx === 'M' ? '.ª' : '.º');
@@ -52,16 +55,19 @@ function cambiaSede(k) {
 }
 // la carrera que se abre puede no caber en la pista puesta (o llevar la suya guardada): se cambia la pista, no la carrera
 function sedePara(k) { if (!SEDES[k]) k = cabe(P.p) ? G.sede : P.p === '60 m' ? 'valencia' : 'marbella'; if (k === G.sede) return; ponSede(k); notaSede(); }
-function ponSede(k) { G.sede = k; guardaG(); usaPista(SEDES[k].cfg.ovalo); pintaSedes(); if (sim) { sim.sede(k); sim.lib.publico.visible = !!G.sPublico; } S.cfgSonido({ dentro: cubierta }); }
+function ponSede(k) { G.sede = k; guardaG(); usaPista(SEDES[k].cfg.ovalo); pintaSedes(); pintaLuz(); if (sim) { sim.sede(k, luz()); sim.lib.publico.visible = !!G.sPublico; } S.cfgSonido({ dentro: cubierta }); }
+// de día o con los focos, y de quién son las vallas electrónicas
+function pintaLuz() { const s = puedeDia(G.sede), t = !!SEDES[G.sede].cfg.soloNoche; $('opLuz').hidden = !s; if (s) chips('cLuz', [['noche', 'De noche, con focos'], ['dia', 'De día']], G.luz, k => { if (k === G.luz || X.modo !== 'muestra') return; G.luz = k; guardaG(); pintaLuz(); $('notaLuz').textContent = 'Encendiendo…'; setTimeout(() => { ponSede(G.sede); monta(); pintaLuz(); }, 30); });
+  $('notaLuz').textContent = t ? 'Aquí siempre se corre de noche.' : ''; chips('cCompe', COMPES, G.compe, k => { G.compe = k; guardaG(); if (sim) { sim.luz = luz(); sim.lib.compe(k); } pintaLuz(); }); }
 function notaSede(antes) { $('notaSede').textContent = (antes && antes !== P.p ? `Aquí no hay ${antes}: te he puesto ${P.p}. ` : '') + (cubierta ? 'Pista de 200 m, con las curvas en cuesta y seis calles; la recta de 60 m tiene ocho. En el 400 se sale de la calle 3 a la 6, se corre por calles dos curvas y luego se va a la cuerda. Los ritmos salen de carreras al aire libre: pon aquí tu marca de pista cubierta.' : ''); }
 function pintaTodo() {
-  const Q = PRUEBAS[P.p]; sorteo = ritmos = null; monta();
+  const Q = PRUEBAS[P.p]; sorteo = ritmos = null; if (P.rec && !(nivel() === 'mios' && P.rl?.some(r => r.ac))) P.rec = null; monta();
   chips('cPrueba', Object.keys(PRUEBAS).filter(cabe).map(k => [k, k]), P.p, k => otraPrueba(k, P.sx)); chips('cSexo', Q.sexo ? [[Q.sexo, Q.sexo === 'H' ? 'Hombres' : 'Mujeres']] : [['M', 'Mujeres'], ['H', 'Hombres']], P.sx, k => k !== P.sx && otraPrueba(P.p, k));
   $('marca').value = fT(P.marca); $('malaMarca').hidden = true; $('calle').innerHTML = calles(P.p).map(c => `<option${c === miCalle() ? ' selected' : ''}>${c}</option>`).join('');
   $('cEst').innerHTML = ESTRATEGIAS[P.p].map(([k, t, d]) => `<button type="button" data-k="${k}" aria-pressed="${k === P.est}"><b>${t}</b>${d}</button>`).join('');
   $('opLiebre').hidden = !(P.p === '800 m' && P.est === 'liebre'); chips('cLiebre', [[400, '400 m'], [500, '500 m'], [600, '600 m']], P.liebre, k => cambia({ liebre: +k }));
   $('notaEst').textContent = (P.p === '800 m' ? 'En el 800 el reparto es una propuesta para ajustar: en la base de datos no hay parciales de esta prueba.' : 'El reparto sale de la base de datos, con las carreras de tu franja de marca.');
-  pintaSalida(); pintaPatron(); pintaRitmo(); pintaRivales(); pintaPasos(); pintaClaves(); $('resumen').textContent = `${P.p}, ${fT(C.T)}, calle ${miCalle()}. ${ESTRATEGIAS[P.p].find(e => e[0] === P.est)[1]}.`;
+  pintaSalida(); pintaPatron(); pintaRitmo(); pintaRivales(); pintaPasos(); pintaClaves(); $('resumen').textContent = `${P.p}, ${fT(C.T)}, calle ${miCalle()}. ${P.rec ? 'Recreas ' + P.rec : ESTRATEGIAS[P.p].find(e => e[0] === P.est)[1]}.`; pintaRec();
 }
 $('cEst').onclick = e => { const b = e.target.closest('button'); if (b) cambia({ est: b.dataset.k }, 1); };
 // si te pones en la calle de un rival, ese rival pasa a la que dejas
@@ -100,8 +106,8 @@ const punto = c => `<i class="punto" style="background:${c}"></i>`, corredor = r
 function pintaRivales() {
   const N = nivel(), Q = PRUEBAS[P.p], o8 = P.p === '800 m';
   chips('cRiv', NIVELES.map(([k, t]) => [k, k === 'no' && o8 && P.est === 'liebre' ? 'Solo la liebre' : t]), N, k => cambia(k === 'no' ? { rivales: false } : { rivales: true, nivel: k, rl: k === 'mios' && !P.rl ? propuesta(N, P.calle, C.T) : P.rl }));
-  $('notaRiv').textContent = N === 'no' ? '' : 'Cada rival corre su propia carrera, con su marca y su estrategia.' + (N === 'mios' ? ' Pon las de quienes corren contigo. Se guardan solo en este aparato.' : '') + (hayVaiven(P.p) ? ` En el 400 en pista cubierta cambian de ritmo sin plan, y cada salida es distinta. La calle ${R[0]?.c} es la más imprevisible${N === 'mios' ? '' : ': tampoco se sabe qué marca hará'}. Tú mantienes tu ritmo.` : '') + (!o8 ? '' : P.est === 'grupo' ? ' Hasta el 600 vais en grupo. Después, cada cual hace su final.' : P.est === 'liebre' ? ' Van detrás de la liebre hasta que se aparta, y la liebre ocupa una calle.' : ' Quien es de tu nivel te sigue y, si puede, te pasa al final.');
-  $('rivales').innerHTML = N !== 'mios' ? '' : P.rl.map((r, i) => !calles(P.p).includes(r.c) || r.c === miCalle() ? '' : `<div class="riv${r.si ? '' : ' no'}"><label class="ca"><input type="checkbox" data-i="${i}" data-c="si" aria-label="Corre alguien por la calle ${r.c}"${r.si ? ' checked' : ''}>${punto(colorRival(r.c, G.eq))}Calle ${r.c}</label><input data-i="${i}" data-c="n" value="${esc(r.n)}" maxlength="24" placeholder="Nombre" aria-label="Nombre, calle ${r.c}" autocomplete="off"><input data-i="${i}" data-c="m" value="${fT(r.m)}" aria-label="Marca, calle ${r.c}" autocomplete="off"><select data-i="${i}" data-c="e" aria-label="Estrategia, calle ${r.c}">${ESTR.map(([k, t]) => `<option value="${k}"${k === r.e ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`).join('') + '<p id="malaRiv" class="aviso" hidden></p>';
+  $('notaRiv').textContent = N === 'no' ? '' : (P.rec ? 'Cada rival corre como en la carrera medida: con sus tiempos de paso. Si le cambias la estrategia, deja de seguirla.' : 'Cada rival corre su propia carrera, con su marca y su estrategia.') + (N === 'mios' ? ' Pon las de quienes corren contigo. Se guardan solo en este aparato.' : '') + (hayVaiven(P.p) && !P.rec ? ` En el 400 en pista cubierta cambian de ritmo sin plan, y cada salida es distinta. La calle ${R[0]?.c} es la más imprevisible${N === 'mios' ? '' : ': tampoco se sabe qué marca hará'}. Tú mantienes tu ritmo.` : '') + (!o8 ? '' : P.est === 'grupo' ? ' Hasta el 600 vais en grupo. Después, cada cual hace su final.' : P.est === 'liebre' ? ' Van detrás de la liebre hasta que se aparta, y la liebre ocupa una calle.' : ' Quien es de tu nivel te sigue y, si puede, te pasa al final.');
+  $('rivales').innerHTML = N !== 'mios' ? '' : P.rl.map((r, i) => !calles(P.p).includes(r.c) || r.c === miCalle() ? '' : `<div class="riv${r.si ? '' : ' no'}"><label class="ca"><input type="checkbox" data-i="${i}" data-c="si" aria-label="Corre alguien por la calle ${r.c}"${r.si ? ' checked' : ''}>${punto(colorRival(r.c, G.eq))}Calle ${r.c}</label><input data-i="${i}" data-c="n" value="${esc(r.n)}" maxlength="24" placeholder="Nombre" aria-label="Nombre, calle ${r.c}" autocomplete="off"><input data-i="${i}" data-c="m" value="${fT(r.m)}" aria-label="Marca, calle ${r.c}" autocomplete="off"><select data-i="${i}" data-c="e" aria-label="Estrategia, calle ${r.c}">${r.ac ? '<option value="real" selected>La de la carrera</option>' : ''}${ESTR.map(([k, t]) => `<option value="${k}"${!r.ac && k === r.e ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`).join('') + '<p id="malaRiv" class="aviso" hidden></p>';
   $('opPaso').hidden = !R.length; if (!R.length) return; const X = [...puntos(P.p), Q.D];
   chips('cAzar', [[0, 'La preparo yo'], [1, 'Sorpresa']], P.azar ? 1 : 0, k => cambia({ azar: +k })); $('opMeta').hidden = !P.azar; chips('cMeta', [[0, 'El previsto'], [1, 'También sorpresa']], P.metaAzar ? 1 : 0, k => cambia({ metaAzar: +k })); $('opLleg').hidden = !!(P.azar && P.metaAzar); $('puestos').hidden = !!P.azar; const ps = puestos(C.ac, R), donde = i => i === X.length - 1 ? 'Meta' : Q.v ? 'Valla ' + (i + 1) : X[i] + ' m', no = P.azar || !P.pu ? [] : ps.map((q, i) => P.pu[i] && Math.min(P.pu[i], R.length + 1) !== q.pu ? i : -1).filter(i => i >= 0);
   $('notaPu').textContent = P.azar ? 'Cada vez que das la salida, los demás hacen otra carrera: te adelantan, se te ponen delante o se quedan. Tú mantienes tu ritmo. No sabes qué va a pasar, y al terminar ves en qué puesto ibas en cada paso.' + (!P.metaAzar ? '' : N === 'mios' ? ' Tampoco sabes cómo vas a quedar: las marcas que has puesto pueden cambiar algo.' : ' Tampoco sabes cómo vas a quedar.') : 'Cambia el puesto en el paso que quieras. Tu ritmo no cambia: son los demás quienes se adelantan o se quedan.' + (N === 'mios' ? ' El de la meta sale de las marcas que has puesto.' : '');
@@ -114,6 +120,7 @@ $('puestos').onchange = e => { const i = +e.target.dataset.i, pu = Array.from({ 
 $('autoPu').onclick = () => cambia({ pu: null });
 $('rivales').onchange = e => { const { i, c } = e.target.dataset, rl = P.rl.map(r => ({ ...r })), r = rl[+i]; if (!r) return; let v = e.target.value.trim();
   if (c === 'si') v = e.target.checked ? 1 : 0; if (c === 'm') { v = leeT(v); const o = PRUEBAS[P.p].obj[P.sx]; if (!(v > o * .8 && v < o * 2)) { e.target.value = fT(r.m); $('malaRiv').hidden = false; $('malaRiv').textContent = `No parece una marca de ${P.p}. Escríbela como ${fT(o)}.`; return; } }
+  if (c === 'm' && r.ac) r.ac = r.ac.map((q, j) => j === r.ac.length - 1 ? v : q * v / r.m); if (c === 'e' && v !== 'real') r.ac = r.pasos = null; if (c === 'e' && v === 'real') return;
   r[c] = v; cambia({ rl }); };
 
 const fP = q => { q = Math.round(q * 100) / 100; return n(q, q % 1 ? (q * 10 % 1 ? 2 : 1) : 0); };
@@ -127,6 +134,35 @@ function pintaPasos() {
 }
 $('pasos').onchange = e => { if (e.target.id === 'pie') return cambia({ pie: e.target.value }); const x = +e.target.value.replace(',', '.'), v = PRUEBAS[P.p].v, i = +e.target.dataset.i, a = PA(); if (e.target.dataset.t != null) { const j = +e.target.dataset.t, f = x / a[j]; if (!(f > .6 && f < 1.6)) return pintaPasos(); if (Math.abs(x - a[j]) < .0051) return; const b = [...a]; b[j] = x; return cambia({ pt: b }); } if (v) { const [lo, hi] = i ? (P.p === '400 m vallas' ? [11, 22] : [3, 5]) : (P.p === '400 m vallas' ? [18, 28] : [6, 10]); if (!Number.isInteger(x) || x < lo || x > hi) return pintaPasos(); const b = [...a]; b[i] = x; cambia({ pasos: b }); } else { const q = PRUEBAS[P.p].pasos[P.sx]; if (!(x > q * .7 && x < q * 1.45)) return pintaPasos(); const t = suma(a); if (Math.abs(x - t) < .0051) return; cambia({ pasos: x, pt: P.pt && P.pt.map(y => y / t * x) }); } };
 $('autoP').onclick = () => cambia({ pasos: null, pt: null });
+
+// ---------- recrear una carrera medida, con todos sus atletas ----------
+let leyendo = 0, rcL = null, rcQ = null, rcYo = 0, rcB = '', rcN = '';   // las que se han leído, la elegida, quién eres, lo que se busca y el aviso
+const fD = d => d ? d.split('-').reverse().map(x => +x).join('-') : '', tit = r => [r.p, r.ronda].filter(Boolean).join(', ');
+function pintaRec() { const m = P.rec ? `<p><b>Recreas ${esc(P.rec)}.</b></p><div class="fila"><button class="sec" id="rcQuita">Volver a una carrera inventada</button></div>` : ''; $('bBase').hidden = !Re.hayBase(); let o = m + (rcN ? `<p class="aviso">${esc(rcN)}</p>` : '');
+  if (rcQ) { const r = rcQ, cab = enRec(r, () => Re.reparte(r)), sin = [cab.dentro && 'Se corrió de la calle 2 a la 9. Aquí hay ocho: cada atleta va una calle más adentro.', cab.puestas && `${cab.puestas === 1 ? 'Una persona no trae' : cab.puestas + ' atletas no traen'} calle, o no hay esa calle aquí: se ${cab.puestas === 1 ? 'la' : 'las'} pone la app, por marca.`, cab.fuera && `No caben ${cab.fuera}: en esta pista hay ${r.A.length - cab.fuera} calles para esta prueba.`, r.sin.length && `Sin marca, no salen: ${r.sin.join(', ')}.`, r.A.some(a => a.t.filter(Boolean).length < 2) && `Sin tiempos de paso medidos: ${r.A.filter(a => a.t.filter(Boolean).length < 2).map(a => a.n).join(', ')}. Su ritmo es el reparto medio de su marca.`, !r.sx && 'El archivo no dice la categoría: se usa la que tienes puesta.'].filter(Boolean);
+    o += `<h3>${esc(tit(r))}</h3><p class="nota">${esc([r.compe, r.lugar, fD(r.dia), r.viento && 'viento ' + r.viento].filter(Boolean).join(' · '))}</p><label>Quién eres tú<select id="rcYo">${r.A.map((a, i) => cab.C[i] ? `<option value="${i}"${i === rcYo ? ' selected' : ''}>${i + 1}.º ${esc(a.n)}, ${fT(a.T)}</option>` : '').join('')}</select></label><ol class="lista" id="rcA">${r.A.map((a, i) => cab.C[i] ? `<li${i === rcYo ? ' class="yo"' : ''}><b>${i + 1}</b><span>${esc(a.n)}<small> calle ${cab.C[i]}</small></span><span>${fT(a.T)}</span></li>` : '').join('')}</ol>${sin.length ? `<p class="nota">${esc(sin.join(' '))}</p>` : ''}<div class="fila"><button class="lleno" id="rcSi">Recrear esta carrera</button><button class="sec" id="rcNo">${rcL && rcL.length > 1 ? 'Elegir otra' : 'Dejarlo'}</button></div>`; }
+  else if (rcL) { const F = Re.filtra(rcL, rcB); o += `<label>Busca por competición, prueba, año o atleta<input id="rcB" value="${esc(rcB)}" autocomplete="off" enterkeyhint="search"></label><div id="rcF">${listaRec(F)}</div>`; }
+  $('recrear').innerHTML = o; }
+const listaRec = F => `<p class="nota">${F.length === 1 ? 'Una carrera.' : F.length + ' carreras.'}${F.length > 30 ? ' Salen las 30 más recientes: escribe algo para encontrar la tuya.' : ''}</p>` + F.slice(0, 30).map(r => `<button type="button" class="sec rc" data-rc="${rcL.indexOf(r)}"><b>${esc(tit(r))}</b>${esc([r.compe, fD(r.dia), r.A.length === 1 ? 'una persona' : r.A.length + ' atletas'].filter(Boolean).join(' · '))}</button>`).join('');
+// las calles dependen de la pista en la que se va a correr, que puede no ser la puesta
+function enRec(r, f) { const s = sedeRec(r), a = SEDES[G.sede].cfg.ovalo; usaPista(SEDES[s].cfg.ovalo); try { return f(); } finally { usaPista(a); } }
+function sedeRec(r) { const d = Re.donde(r).sede; if (d) return d; const c = SEDES[G.sede].cfg.ovalo === 200; return c ? 'lanucia' : G.sede; }
+function trae(L, nada, mas) { rcN = ''; rcQ = null; rcB = ''; rcYo = 0; if (!L || !L.length) { rcL = null; rcN = nada; } else { rcL = L; if (L.length === 1 && !mas) rcQ = L[0]; } pintaRec(); }
+async function abreRec(f) { const pdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf'; rcN = ''; $('recrear').innerHTML = '<p role="status">Leyendo…</p>';
+  if (!pdf) { const L = Re.deArchivo(await f.text()); return trae(L, L ? 'En ese archivo no hay carreras de estas pruebas con marcas.' : 'Ese archivo no es de Análisis de Carreras ni un informe en PDF.'); }
+  let r = null; leyendo = X.modo === 'muestra' ? 1 : 0; try { r = await Re.dePDF(new Uint8Array(await f.arrayBuffer())); } catch (e) { console.warn(e); return trae(null, 'No he podido abrir ese PDF.'); } finally { leyendo = 0; }
+  trae(r && r.A ? [r] : null, r && r.otra ? `El informe es de ${r.otra}, y esa prueba no está en esta app.` : 'Ese PDF no es un informe de carrera de Análisis de Carreras ni de Entrenador. Si es una hoja de resultados, ábrela primero en Análisis de Carreras y comparte desde allí la carrera.'); }
+function recreaYa() { const r = rcQ, d = Re.donde(r), sx = PRUEBAS[r.p].sexo || r.sx || P.sx, s = sedeRec(r); if (d.compe) { G.compe = d.compe; guardaG(); } if (s !== G.sede || d.compe) ponSede(s); const q = Re.recrea(r, rcYo, sx), v = PRUEBAS[r.p].v, antes = memoria[r.p + sx];
+  P = { ...de0(r.p, sx), ...(antes ? { pie: antes.pie, claves: antes.claves } : {}), marca: q.marca, calle: q.calle, est: r.p === '800 m' ? 'delante' : 'media', ac: q.ac, pasos: v ? q.pasosMios : q.pasosMios ? suma(q.pasosMios) : null, pt: v ? null : q.pasosMios, pat: r.A[rcYo].n + (r.compe ? ', ' + r.compe : ''), rivales: true, nivel: 'mios', rl: q.rl, pu: null, azar: 0, rec: [tit(r), r.compe, r.dia.slice(0, 4)].filter(Boolean).join(', ') };
+  rcQ = rcL = null; rcN = ''; guardaPlan(); pintaTodo(); notaSede(); cargaVideos(); scrollTo({ top: 0, behavior: quieta ? 'auto' : 'smooth' }); }
+$('fRec').onchange = async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) await abreRec(f); };
+$('bBase').onclick = async () => { rcN = ''; $('recrear').innerHTML = '<p role="status">Buscando tus carreras…</p>'; let puestas = 0; try { await Re.deBase((L, fin) => { if (rcQ || (puestas && L.length <= puestas)) return; const b = $('rcB'), foco = b && document.activeElement === b; if (L.length || fin) { const q = rcB; trae(L, 'En tu base no hay todavía carreras de estas pruebas.', !fin); if (foco) { rcB = q; pintaRec(); $('rcB').focus(); } puestas = L.length; } }); } catch { trae(null, 'No he podido leer tus carreras. Comprueba la conexión y que en Entrenador sigues dentro.'); } };
+$('recrear').oninput = e => { if (e.target.id === 'rcB') { rcB = e.target.value; $('rcF').innerHTML = listaRec(Re.filtra(rcL, rcB)); } };
+$('recrear').onchange = e => { if (e.target.id === 'rcYo') { rcYo = +e.target.value; pintaRec(); $('rcYo').focus(); } };
+$('recrear').onclick = e => { const b = e.target.closest('button'); if (!b || X.modo !== 'muestra') return; if (b.dataset.rc) { rcQ = rcL[+b.dataset.rc]; rcYo = 0; pintaRec(); } if (b.id === 'rcNo') { rcQ = null; if (rcL && rcL.length < 2) rcL = null; pintaRec(); } if (b.id === 'rcSi') recreaYa();
+  if (b.id === 'rcQuita') cambia({ rec: null, ac: null, pat: null, pasos: null, pt: null, rl: null, nivel: 'gano', rivales: true }); };
+const porEnlace = () => { const L = Re.deEnlace(location.hash); if (!L) return; history.replaceState(null, '', location.pathname + location.search); trae(L, 'Ese enlace no trae ninguna carrera de estas pruebas.'); $('sRec').scrollIntoView({ block: 'start' }); };
+addEventListener('hashchange', porEnlace);
 
 // ---------- el patrón de una carrera medida ----------
 let traidas = null;
@@ -248,7 +284,7 @@ function otros(t0, t1) {
 }
 const publicoEn = () => { const p = sim?.S && sim.lib.grada; return p ? sim.oye({ x: p[0], z: p[2] }) : null; };
 function cuadro(ms) {
-  requestAnimationFrame(cuadro); if (!sim?.xr) imagen(ms);
+  requestAnimationFrame(cuadro); if (!sim?.xr && !leyendo) imagen(ms);
 }
 function imagen(ms) {
   const gaf = sim?.xr, real = (ms - ant) / 1000, dt = Math.min(.1, real); if (!gaf && X.modo === 'muestra' && (!visible || dt < .03 || $('marcador').open)) return; ant = ms; let d2 = dt;
@@ -275,7 +311,7 @@ $('guardadas').onclick = e => { const { a, q } = e.target.dataset, L = lee('guar
 
 Grupo.monta({ el: $('ranking'), app: 'v', que: 'Gana quien, con los ojos cerrados, tarda más parecido a su marca.', cuenta: 'Cuenta tu mejor media de tres intentos seguidos con los ojos cerrados, en la misma prueba. Es el tanto por ciento que te vas de tu marca, así que se puede comparar con marcas distintas. En el grupo, estos intentos van sin pasos ni respiración, porque dirían cuándo llega la meta.',
   pruebas: () => Object.keys(PRUEBAS).map(p => ({ k: claveG(p), n: p })), ahora: () => claveG(P.p), f: (k, v) => n(v, 2) + ' %' });
-$('ver').textContent = VER; pintaSedes(); notaSede(); S.cfgSonido({ dentro: cubierta }); pintaGustos(); pintaTodo(); pintaVistas(); pintaIntentos(); pintaGuardadas(); pintaVideos(); pintaResp(); cargaVideos(); Voz.cargaTodas().then(() => { pintaSalida(); pintaClaves(); pintaResp(); }); requestAnimationFrame(cuadro);
+$('ver').textContent = VER; pintaSedes(); pintaLuz(); notaSede(); S.cfgSonido({ dentro: cubierta }); pintaGustos(); pintaTodo(); pintaVistas(); pintaIntentos(); pintaGuardadas(); pintaVideos(); pintaResp(); cargaVideos(); Voz.cargaTodas().then(() => { pintaSalida(); pintaClaves(); pintaResp(); }); requestAnimationFrame(cuadro);
 
 // ---------- con las gafas ----------
 const VXR = [['grada', 'Desde la grada'], ['ojos', 'Por mis ojos']];
@@ -292,4 +328,5 @@ $('gafas').onclick = async () => {
   X.vel = 1; ses.addEventListener('select', () => { if (X.modo === 'muestra' || !$('fin').hidden) { if (X.modo === 'muestra') sim.gafas.recoloca(); sal(false); } }); ses.addEventListener('squeeze', () => { if (X.modo !== 'muestra') deja(); }); ses.addEventListener('end', () => { deja(); ant = performance.now(); });
 };
 pintaXR(); miraXR(); navigator.xr?.addEventListener?.('devicechange', miraXR);
+porEnlace();
 window.VC = { X, sim, V, S, get C() { return C; }, get P() { return P; }, get R() { return R; }, sal, deja };   // para las pruebas

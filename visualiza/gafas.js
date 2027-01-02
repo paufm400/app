@@ -22,6 +22,7 @@ export class Gafas {
   // que el suelo de la sala quede de forma que la cabeza de referencia esté en p mirando al rumbo a
   pon(p, a) { const r = a - Math.PI / 2 - this.c0.g, c = Math.cos(r), s = Math.sin(r), o = this.c0, S = this.sala; S.rotation.y = r; S.position.set(p.x - (o.x * c + o.z * s), p.y - o.y, p.z - (-o.x * s + o.z * c)); }
   pinta(dt, vista, borde, texto) {
+    if (dt > 0 && dt < .2) { this.nG = (this.nG || 0) + 1; this.sG = (this.sG || 0) + dt; if (this.nG === 90) { if (this.sG / 90 > .0165) this.s.lib.focos?.ahorra(); this.nG = this.sG = 0; } }   // menos de 60 imágenes por segundo: menos sombras
     const s = this.s, R = s.R, S = s.S, E = s.E, yo = s.yo, ojos = vista === 'ojos'; if (this.sala.parent !== E) E.add(this.sala);
     if (this.hecho !== E) { this.hecho = E; E.updateMatrixWorld(true); junta(E, [s.lib.publico, ...s.lib.tartanes, s.lib.tacos.parent, this.sala, yo.g, ...s.riv.map(r => r.a.g), s.lie?.a.g]); }   // dos imágenes por cuadro: lo quieto, en pocas mallas
     if (this.frio && this.cam.position.y > .2) { this.frio = false; this.recoloca(); }

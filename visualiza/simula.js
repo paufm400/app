@@ -26,13 +26,13 @@ export function prepara(o, tacos, re = 0) {   // o: {s, seg (hasta «Listos» o 
 }
 
 export class Simula {
-  constructor(lienzo, sede) {
+  constructor(lienzo, sede, luz = {}) {   // luz: {noche, compe}
     this.R = new T.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' }); this.R.shadowMap.enabled = true; this.R.shadowMap.type = T.PCFShadowMap; this.R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); this.R.setScissorTest(true); this.R.autoClear = true;
-    this.lib = {}; this.id = sede; this.E = creaMundo(this.lib, sede); this.cO = new T.PerspectiveCamera(72, 1, .07, 5000); this.cF = new T.PerspectiveCamera(42, 1, .3, 5000); this.mira = [0, 0]; this.riv = []; this.cam = 'detras'; this.fig = 'dibujo';
+    this.lib = {}; this.id = sede; this.luz = luz; this.E = creaMundo(this.lib, sede, luz); this.cO = new T.PerspectiveCamera(72, 1, .07, 5000); this.cF = new T.PerspectiveCamera(42, 1, .3, 5000); this.mira = [0, 0]; this.riv = []; this.cam = 'detras'; this.fig = 'dibujo';
   }
   // cambia de pista: se monta la nueva y se suelta todo lo de la anterior. Hay que llamar después a monta()
-  sede(id) {
-    if (id === this.id) return; const cu = [this.yo, ...this.riv.map(r => r.a), ...(this.lie ? [this.lie.a] : [])].filter(Boolean), V = this.E; cu.forEach(a => V.remove(a.g)); sueltaMundo(V, this.lib); this.id = id; this.lib = {}; this.E = creaMundo(this.lib, id); cu.forEach(a => this.E.add(a.g)); if (this.calidad) aplica(this, this.calidad);
+  sede(id, luz = this.luz) {
+    if (id === this.id && !!luz.noche === !!this.luz.noche) return; this.luz = luz; const cu = [this.yo, ...this.riv.map(r => r.a), ...(this.lie ? [this.lie.a] : [])].filter(Boolean), V = this.E; cu.forEach(a => V.remove(a.g)); sueltaMundo(V, this.lib); this.id = id; this.lib = {}; this.E = creaMundo(this.lib, id, luz); cu.forEach(a => this.E.add(a.g)); if (this.calidad) aplica(this, this.calidad);
   }
   // la figura que toca: la realista si se quiere y ya está cargada; si no, el dibujo. o: {sx, eq, fg, zapas}
   cuerpo(o, fina) { return this.fig === 'real' && hayFigura(o.sx) ? new Figura({ ...o, ...colores(o.fg, o.eq) }, fina) : new Dibujo(o, fina); }
@@ -75,7 +75,7 @@ export class Simula {
     this.riv.forEach((r, i) => { const s = arranca(r.c, t, REAC), [d, v] = r.C.en(Math.max(0, s)); r.d = d; this.coloca(r.a, r.C, r.c, s, d, v, this.lado(t, i + 1), r.C.fase(s), orden, .15 + ((r.c * 37) % 10) * .1); });
     const L = this.lie; if (L) { const q = liebre(L.L, S.d); L.a.g.visible = q.hay; this.coloca(L.a, null, L.c, t, q.d, S.v, this.lado(t, this.riv.length + 1), t < REAC ? 0 : q.d / L.z + .37, orden, .3); }
     this.lib.tacos.visible = PRUEBAS[o.p].D < 400 || S.d < 60;   // se vuelve a pasar por la salida: los jueces los quitan en cuanto te vas
-    if (this.lib.gente) { this.lib.gente.g.visible = this.verGente !== false; this.lib.gente.pon(t, orden && orden.li != null); } this.lib.sigue(S.s[0], S.s[1]); this.lib.pasa(performance.now() / 1000); return S;
+    if (this.lib.gente) { this.lib.gente.g.visible = this.verGente !== false; this.lib.gente.pon(t, orden && orden.li != null); } this.lib.sigue(S.s[0], S.s[1]); if (this.lib.led) this.lib.led.quieta = this.tranquila; this.lib.pasa(performance.now() / 1000); return S;
   }
   camaras(dt) {
     const S = this.S, o = this.o, Q = PRUEBAS[o.p], g = this.yo.g, e = this.yo.esc, up = new T.Vector3(0, 1, 0), ade = new T.Vector3(Math.cos(S.s[2]), 0, -Math.sin(S.s[2])), der = new T.Vector3(-ade.z, 0, ade.x);
@@ -101,8 +101,8 @@ export class Simula {
   brazos(k) { if (this.S.t < REAC) return; for (const l of ['D', 'I']) { const b = this.yo.B[l]; b.h.rotation.z += k * (this.S.valla ? -.5 : .34); b.h.rotation.x += k * (l === 'D' ? -.2 : .2); b.c.rotation.z -= k * (this.S.valla ? 0 : .3); } this.yo.tr.position.x -= k * .05; this.yo.medios(); }
   // L: [['ojos'|'fuera', x, y, ancho, alto (px, desde arriba)]]
   pinta(L, w, h, dt) {
-    // si el móvil no llega a unas 37 imágenes por segundo, se baja la nitidez un escalón (nunca por debajo de 1)
-    const ya = performance.now(), hueco = ya - (this.ya || 0); this.ya = ya; if (hueco < 250) { this.nG = (this.nG || 0) + 1; this.sG = (this.sG || 0) + hueco; if (this.nG === 45) { const pr = this.R.getPixelRatio(); if (this.sG / 45 > 27 && pr > 1) { this.R.setPixelRatio(Math.max(1, pr * .8)); this.w = 0; } this.nG = this.sG = 0; } } else this.nG = this.sG = 0;
+    // si el móvil no llega a unas 37 imágenes por segundo, de noche dan sombra menos torres; y si no basta, se baja la nitidez un escalón (nunca por debajo de 1)
+    const ya = performance.now(), hueco = ya - (this.ya || 0); this.ya = ya; if (hueco < 250) { this.nG = (this.nG || 0) + 1; this.sG = (this.sG || 0) + hueco; if (this.nG === 45) { const pr = this.R.getPixelRatio(); if (this.sG / 45 > 27 && !this.lib.focos?.ahorra() && pr > 1) { this.R.setPixelRatio(Math.max(1, pr * .8)); this.w = 0; } this.nG = this.sG = 0; } } else this.nG = this.sG = 0;
     const r = this.R; if (this.w !== w || this.h !== h) { this.w = w; this.h = h; r.setSize(w, h, false); } this.camaras(dt); this.lib.reloj(Math.max(0, Math.min(this.S.t, this.C.T)).toFixed(1).replace('.', ','));
     for (const [q, x, y, a, b] of L) { const c = q === 'ojos' ? this.cO : this.cF, f0 = c.fov; c.aspect = a / b; if (a < b) c.fov = Math.min(100, 2 * Math.atan(Math.tan(f0 * Math.PI / 360) * (q === 'ojos' ? Math.min(1.42, b / a) : Math.min(1.35, b / a))) * 180 / Math.PI); c.updateProjectionMatrix(); this.yo.verCab(q !== 'ojos'); if (q === 'ojos') this.brazos(1); r.setViewport(x, h - y - b, a, b); r.setScissor(x, h - y - b, a, b); r.render(this.E, c); if (q === 'ojos') this.brazos(-1); if (this.calidad === 'maxima') (this.lente ??= new Lente()).pasa(r, x, h - y - b, a, b, q === 'ojos' ? Math.min(1, this.S.v / 9.5) * (this.tranquila ? .4 : 1) : 0); c.fov = f0; }
     this.yo.verCab(true);

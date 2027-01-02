@@ -4,7 +4,7 @@ import { alea } from './entorno.js';
 import { META, RI, RECTA60, alto } from './carrera.js';
 import { estadio, graderio, banda, viga, vallas, pantalla, focos } from './estadio.js';
 const M = (100 - Math.PI * 17.5) / 2, RE = 23.2, A = estadio(M, 24.9, 150), P = i => A.P[i], cur = i => { const t = Math.max(0, Math.min(1, (Math.abs(P(i)[0]) - M + 9) / 15)); return t * t * (3 - 2 * t); }, HV = i => 2 + 2.7 * cur(i), recta = i => Math.abs(P(i)[0]) < M + 1.5;
-export const cfg = { nombre: 'Velòdrom Lluís Puig', lugar: 'Valencia', ovalo: 200, interior: '#8fb0dc', col: { pista: '#50628f', pista2: '#586b99', fondo: '#5b80b3' }, brillo: .16, grada: [10, 10.7, 38.5], dron: 9.5, luz: { sol: [-24, 118, 34], color: '#ffffff', fuerza: 1.7, hemi: ['#f3f6ff', '#8f9ab8', 2.15], reflejo: [.9, .93, 1] }, niebla: null, cielo: null, fondo: '#4a463e' };
+export const cfg = { nombre: 'Velòdrom Lluís Puig', lugar: 'Valencia', ovalo: 200, interior: '#8fb0dc', col: { pista: '#50628f', pista2: '#586b99', fondo: '#5b80b3' }, brillo: .16, grada: [10, 10.7, 38.5], dron: 9.5, luz: { sol: [-24, 118, 34], color: '#ffffff', fuerza: 1.7, hemi: ['#f3f6ff', '#8f9ab8', 2.15], reflejo: [.9, .93, 1] }, niebla: null, cielo: null, fondo: '#4a463e', compe: 'nacional' };
 export function antes(X) { const { suelo, forma, escUV, tex } = X; suelo(escUV(forma(A.P), 2), '#5f87bd', { map: tex, r: [.1, .1, .12], sombra: 1 }); }
 export function campo(X) { const { E, suelo, rect, une, escUV, forma, malla, tex, tTie, C } = X, a = RECTA60.anc, x1 = RECTA60.x, op = { map: tex, sombra: 1, r: [.1, .08, .12] };
   // recta de 60 m: ocho calles por el centro

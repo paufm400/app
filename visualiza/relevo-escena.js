@@ -12,18 +12,18 @@ const V = (s, h = 0) => new T.Vector3(s[0], alto(s[0], s[1]) + h, -s[1]), OJOS =
 const AMARILLO = '#ffe14a', NARANJA = '#ff7a1a';
 
 export class Escena {
-  constructor(lienzo, sede) {
+  constructor(lienzo, sede, luz = {}) {
     const R = this.R = new T.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.xr.enabled = true; R.xr.setReferenceSpaceType('local-floor'); R.xr.setFoveation(.7);
-    this.pista(sede);
+    this.luz = luz; this.pista(sede);
     this.cam = new T.PerspectiveCamera(70, 1, .1, 5000); this.sala = new T.Group(); this.sala.add(this.cam); this.E.add(this.sala);   // sala: el suelo de verdad de quien lleva las gafas, puesto sobre la pista
     this.marcas = new T.Group(); this.E.add(this.marcas); this.mira = [0, 0]; this.fov = 62;
     const aro = new T.Mesh(new T.RingGeometry(.3, .37, 40), new T.MeshBasicMaterial({ color: AMARILLO, transparent: true, depthTest: false })), fle = new T.Mesh(new T.ShapeGeometry(new T.Shape([[-.12, 0], [.12, 0], [0, .24]].map(p => new T.Vector2(...p)))), aro.material); fle.position.y = .46; this.aro = new T.Group(); const pl = new T.Group(); pl.add(aro, fle); pl.rotation.x = -Math.PI / 2; this.aro.add(pl); aro.renderOrder = fle.renderOrder = 50; this.aro.visible = false; this.sala.add(this.aro);
     this.carteles = [this.cartel(), this.cartel(true)]; this.sala.add(this.carteles[0].m); this.E.add(this.carteles[1].m);
   }
   // la pista sola, con lo que no se mueve unido en pocas mallas
-  pista(id) { this.id = id; this.lib = {}; this.E = creaMundo(this.lib, id); this.lib.monta(P, 'H', 5, true); this.lib.tacos.visible = false; this.E.updateMatrixWorld(true); junta(this.E, [this.lib.publico, this.lib.tacos, ...this.lib.tartanes]); if (this.calidad) aplica(this, this.calidad); }
+  pista(id) { this.id = id; this.lib = {}; this.E = creaMundo(this.lib, id, this.luz); this.lib.monta(P, 'H', 5, true); this.lib.tacos.visible = false; this.E.updateMatrixWorld(true); junta(this.E, [this.lib.publico, this.lib.tacos, ...this.lib.tartanes]); if (this.calidad) aplica(this, this.calidad); }
   ponCalidad(k) { if (!this.R.xr.isPresenting) aplica(this, k); }   // la misma calidad que la pestaña de la carrera
-  sede(id) { if (id === this.id) return; const V = this.E, mio = [this.sala, this.marcas, this.carteles[1].m, this.el?.g].filter(Boolean); mio.forEach(q => V.remove(q)); sueltaMundo(V, this.lib); this.pista(id); mio.forEach(q => this.E.add(q)); }
+  sede(id, luz = this.luz) { if (id === this.id && !!luz.noche === !!this.luz.noche) { if (luz.compe !== this.luz.compe) this.lib.compe(luz.compe); this.luz = luz; return; } this.luz = luz; const V = this.E, mio = [this.sala, this.marcas, this.carteles[1].m, this.el?.g].filter(Boolean); mio.forEach(q => V.remove(q)); sueltaMundo(V, this.lib); this.pista(id); mio.forEach(q => this.E.add(q)); }
   cartel(otro) { const c = otro ? this.carteles0.c : document.createElement('canvas'); if (!otro) { c.width = 1024; c.height = 512; } const t = otro ? this.carteles0.t : new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const m = new T.Mesh(new T.PlaneGeometry(1.5, .75), new T.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, fog: false })); m.renderOrder = 60; m.visible = false; const q = { c, t, m }; if (!otro) this.carteles0 = q; return q; }
   // L: renglones [texto, tamaño, color]
   escribe(L) { const k = JSON.stringify(L); if (k === this.dicho) return; this.dicho = k; const { c, t } = this.carteles0, g = c.getContext('2d'); g.clearRect(0, 0, 1024, 512); g.fillStyle = 'rgba(17,21,44,.9)'; g.beginPath(); g.roundRect(0, 0, 1024, 512, 40); g.fill(); g.textAlign = 'center'; g.textBaseline = 'middle'; const al = L.reduce((a, l) => a + l[1] * 1.22, 0); let y = 256 - al / 2; for (const [x, z, col] of L) { let q = z; g.font = `700 ${q}px "Barlow Condensed",Barlow,sans-serif`; while (g.measureText(x).width > 950 && q > 20) { q -= 2; g.font = `700 ${q}px "Barlow Condensed",Barlow,sans-serif`; } g.fillStyle = col || '#fff'; g.fillText(x, 512, y + z * .61); y += z * 1.22; } t.needsUpdate = true; }
@@ -69,6 +69,6 @@ export class Escena {
   real(si) { if (this.esReal === si) return; this.esReal = si; if (si) { this.tapado = this.E.children.filter(q => q !== this.sala && q.visible); this.tapado.forEach(q => { q.visible = false; }); } else this.tapado?.forEach(q => { q.visible = true; }); }
   ponCartel(i, si, en, mira) { const m = this.carteles[i].m; m.visible = si; if (si && en) { m.position.copy(en); m.parent.updateMatrixWorld(true); const q = mira.clone(); m.lookAt(q); } }
   // si el móvil va justo, se baja la nitidez un escalón
-  ritmo() { const ya = performance.now(), d = ya - (this.ya || 0), R = this.R; this.ya = ya; if (d > 250) { this.nG = this.sG = 0; return; } this.nG++; this.sG += d; if (this.nG === 45) { const p = R.getPixelRatio(); if (this.sG / 45 > 27 && p > 1) { R.setPixelRatio(Math.max(1, p * .8)); this.an = 0; } this.nG = this.sG = 0; } }
+  ritmo() { const ya = performance.now(), d = ya - (this.ya || 0), R = this.R; this.ya = ya; if (d > 250) { this.nG = this.sG = 0; return; } this.nG++; this.sG += d; if (this.nG === 45) { const p = R.getPixelRatio(); if (this.sG / 45 > 27 && !this.lib.focos?.ahorra() && p > 1) { R.setPixelRatio(Math.max(1, p * .8)); this.an = 0; } this.nG = this.sG = 0; } }
   pinta(w, h) { const R = this.R; this.lib.pasa(performance.now() / 1000); if (!R.xr.isPresenting) { if (this.an !== w || this.al !== h) { this.an = w; this.al = h; R.setSize(w, h, false); } this.camara(w, h); this.ritmo(); } R.render(this.E, this.cam); }
 }

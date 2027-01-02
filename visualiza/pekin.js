@@ -4,7 +4,7 @@ import { alea } from './entorno.js';
 import { supe, graderio, banda, viga, vallas, pantalla, focos, borde } from './estadio.js';
 import { interior } from './interior.js';
 const A = supe(101, 56, (c, s) => c < 0 && s < 0 ? 5.5 : 3.6, 200), B = supe(91, 62, 2.35, 200), P = i => A.P[i], lados = i => { const u = Math.min(1, Math.abs(P(i)[0]) / 101); return 1 - u * u * (3 - 2 * u); };
-export const cfg = { nombre: 'Estadio Nacional, el Nido', lugar: 'Pekín', ovalo: 400, calles: 9, col: { pista: '#a24a40', pista2: '#ab5449', fondo: '#9c463d' }, chute: 117, grada: [26, 10, 70], brillo: .3, luz: { sol: [-44, 128, 62], color: '#ffffff', fuerza: 2.3, hemi: ['#dfe6f5', '#8d6b62', 2.05], reflejo: [.86, .84, .84] }, niebla: null, cielo: { c0: [.10, .12, .20], c1: [.05, .07, .15], c2: [.015, .025, .07], sol: 0, nubes: .12, estrellas: .5 } };
+export const cfg = { nombre: 'Estadio Nacional, el Nido', lugar: 'Pekín', ovalo: 400, calles: 9, col: { pista: '#a24a40', pista2: '#ab5449', fondo: '#9c463d' }, chute: 117, grada: [26, 10, 70], brillo: .3, luz: { sol: [-44, 128, 62], color: '#ffffff', fuerza: 2.3, hemi: ['#dfe6f5', '#8d6b62', 2.05], reflejo: [.86, .84, .84] }, niebla: null, cielo: { c0: [.10, .12, .20], c1: [.05, .07, .15], c2: [.015, .025, .07], sol: 0, nubes: .12, estrellas: .5 }, torres: [[-96, 62, 44], [96, 62, 44], [-96, -62, 44], [96, -62, 44]], halos: [], soloNoche: 1, compe: 'mundial' };
 export function antes(X) { borde(X, A, '#98443b'); }
 export function campo(X) { interior(X, { colcho: '#b3261e', altura: [-9, 9], verde: '#568f35', verde2: '#619b3e' }); }
 export function despues(X) { const { E, lib, malla } = X, R = ['#b3202a', '#a81c26', '#bd2a31'], G = ['#c9ccd1', '#dfe1e4', '#aeb2b9'], de = (L) => L[Math.floor(alea() * L.length)];
