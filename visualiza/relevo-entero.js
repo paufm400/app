@@ -9,7 +9,7 @@ import { Figura, cargaFigura, hayFigura } from './figura.js';
 import { Dibujo } from './dibujo.js';
 import { colores, eqRival, rasgosRival } from './rasgos.js';
 import * as S2 from './sonido.js';
-import { inclina } from './mirada.js';
+import { inclina, llega } from './mirada.js';
 const hora = (t, d, coma) => t < 60 ? coma(t, d) : Math.floor(t / 60) + ':' + coma(t % 60, d).padStart(d + 3, '0');   // 3:07,69
 const suave = u => (u = Math.max(0, Math.min(1, u)), u * u * (3 - 2 * u)), V3 = (x, y, z) => new T.Vector3(x, y, z), W = V3(), F = V3();
 const ORD = ['', '1.ª', '2.ª', '3.ª', '4.ª'];
@@ -84,13 +84,13 @@ export class Entero {
     const s = this.sim, t = this.t;
     if (this.fase === 'corre') {
       const c = this.cambio; if (g) this.gafa(ahora, cuadro); if (c && this.mio(c) && this.sal[c - 1] == null && s.C[c - 1].tm != null && t > s.C[c - 1].tm + TARDE) this.sale(c, s.C[c - 1].tm + TARDE, true);
-      const k = this.sim.lleva(t); if (k && this.dicho < k) { this.dicho = k; const q = this.sim.C[k - 1], n = this.nota[k - 1]; this.flash = { h: t + 2.4, L: n?.nada ? ['No has salido', '', '#ffb3a3'] : [n ? this.firma({ ms: n.ms, cm: 0 })[0] : `Cambio ${k}`, q.nula ? 'Fuera de la zona: nulo' : `Testigo a los ${this.coma(Math.max(0, q.zona), 0)} m de la zona`, q.nula ? '#ffb3a3' : n && Math.abs(n.ms) > this.m.bien ? '#ffe14a' : '#9df0c8'] }; }
+      const k = this.sim.lleva(t); if (k && this.dicho < k) { this.dicho = k; S2.megafonia('c' + k); const q = this.sim.C[k - 1], n = this.nota[k - 1]; this.flash = { h: t + 2.4, L: n?.nada ? ['No has salido', '', '#ffb3a3'] : [n ? this.firma({ ms: n.ms, cm: 0 })[0] : `Cambio ${k}`, q.nula ? 'Fuera de la zona: nulo' : `Testigo a los ${this.coma(Math.max(0, q.zona), 0)} m de la zona`, q.nula ? '#ffb3a3' : n && Math.abs(n.ms) > this.m.bien ? '#ffe14a' : '#9df0c8'] }; }
       const [, v] = this.sim.testigo(t), T1 = this.sim.T ?? 999; S2.ambiente(g ? 0 : v * .7, .35 + .6 * suave((t - 20) / 20)); if (!g) { this.dice(...(this.flash && t < this.flash.h ? this.flash.L : [''])); this.$('crono').textContent = hora(Math.floor(Math.min(t, T1) * 100) / 100, t >= T1 ? 2 : 1, this.coma); this.$('estado').textContent = `${ORD[k + 1]} posta${this.riv.length && t > 2 ? ` · ${this.puesto(t)}.º` : ''}`; }
       if (!this.ya && this.cerca(t) && !g) { S2.di('¡Ya!', 1); this.ya = k + 1; } if (this.ya === k) this.ya = 0; if (this.sim.T && t > this.sim.T + 2.6) this.acaba();
     }
     E.lib.reloj(hora(Math.floor(Math.max(0, Math.min(t, s.T ?? 999)) * 10) / 10, 1, this.coma)); if (!E.esReal) for (const e of this.eq) this.equipo(e, e.yo ? this.sim : e.r.E, t);
     if (g && !E.esReal) this.eq[0].a.forEach((a, i) => { a.g.visible = !this.sitio || i !== this.sitio || (this.visto && this.xr === 'corre' && this.fase === 'corre'); });   // tu cuerpo eres tú: solo se ve cuando ya has vuelto a mirar
-    const q = this.m.eje(this, this.sim.testigo(Math.max(0, t))[0]); E.lib.sigue(...(g && this.sitio ? this.m.sitio(this, this.sitio) : q)); E.lib.tacos.visible = t < this.m.tacos; this.$('bSal').hidden = g || !this.toca; const d = g ? null : this.destino; this.$('bSalta').hidden = d == null; if (d != null) this.$('bSalta').textContent = this.cambio ? `Ir al ${this.cambio}.${this.cambio === 2 ? 'º' : 'er'} cambio` : 'Ir a la recta final'; if (g) this.cartel(ahora);
+    E.lib.gente?.pon(this.fase === 'corre' || this.fase === 'muestra' ? t : -1, this.fase === 'orden' && this.or.p >= 2); const q = this.m.eje(this, this.sim.testigo(Math.max(0, t))[0]); E.lib.sigue(...(g && this.sitio ? this.m.sitio(this, this.sitio) : q)); E.lib.tacos.visible = t < this.m.tacos; this.$('bSal').hidden = g || !this.toca; const d = g ? null : this.destino; this.$('bSalta').hidden = d == null; if (d != null) this.$('bSalta').textContent = this.cambio ? `Ir al ${this.cambio}.${this.cambio === 2 ? 'º' : 'er'} cambio` : 'Ir a la recta final'; if (g) this.cartel(ahora);
   }
   cerca(t) { const k = this.sim.lleva(t), i = k + 1; if (k > 2 || this.sal[k] == null || this.sim.sale(i) == null || t < this.sim.sale(i) + .8) return false; return this.sim.en(i, t)[0] - this.sim.en(k, t)[0] < 2.6; }
   puesto(t) { const d = this.sim.testigo(t)[0]; return 1 + this.riv.filter(r => this.sim.T && t >= this.sim.T ? r.E.T < this.sim.T : r.E.testigo(t)[0] > d + .05).length; }
@@ -105,7 +105,7 @@ export class Entero {
     const anda = ap > .01 && ap < .99; if (anda) { quieto = null; blando = 1 - Math.exp(-this.dt / .12); }   // entra o se aparta andando
     const mira = this.libre && va && i === k + 1, gira = !anda && i === k + 1 && (!va || mira) ? suave((s.en(k, Math.max(0, t))[0] - x + 75) / 20) * (mira ? .75 : 1) : 0, cl = quieto && !va ? [i, k, gira.toFixed(2), this.libre ? this.libre.sitio[Math.max(1, i)]?.[this.eq.indexOf(e)] : 0, this.fase === 'orden' ? t.toFixed(2) : '', e.yo].join() : ''; if (cl && a.clave === cl && i) return; a.clave = cl;   // quien espera no se mueve: no hace falta rehacerlo
     const N = x => i ? pasos(x, vt) : pasosTacos(x, vt); if (a.de !== i) { a.de = i; a.ult = null; } const n = anda ? t * 1.9 + i * .3 : N(m), par = Math.floor(n) % 2 ? 'D' : 'I', g = a.g, q = Mo.donde(this, e, i, x + atras, Math.max(0, t), m);
-    a.pon({ fase: n, pie: quieto ? 'D' : par, v: anda ? Math.max(v, 1.4) : v, va: null, erg, quieto, blando, L: anda ? .7 : .5 / Math.max(.1, N(m + .5) - N(m)), taco: !i && va && n < 1 ? atras + m : null }); g.position.set(q[0], alto(q[0], q[1]), -q[1]); g.rotation.order = 'YXZ'; g.rotation.y = q[2] + (anda && v < 1.5 ? (i < 3 && s.C[i].tp != null && t > s.C[i].tp ? 1 : -1) * 1.45 : 0); g.rotation.x = q[3] && va ? -Math.min(.13, v * v / 41 / 9.8 * .62) : 0;
+    a.pon({ fase: n, pie: quieto ? 'D' : par, v: anda ? Math.max(v, 1.4) : v, va: null, erg, quieto, blando, L: anda ? .7 : .5 / Math.max(.1, N(m + .5) - N(m)), taco: !i && va && n < 1 ? atras + m : null, can: va && m > 40 && !anda ? suave((1 - v / vt - .03) / .2) * suave((m - 40) / 30) : 0, mete: i === 3 && va && s.T ? llega({ T: s.T }, t) : 0 }); g.position.set(q[0], alto(q[0], q[1]), -q[1]); g.rotation.order = 'YXZ'; g.rotation.y = q[2] + (anda && v < 1.5 ? (i < 3 && s.C[i].tp != null && t > s.C[i].tp ? 1 : -1) * 1.45 : 0); g.rotation.x = q[3] && va ? -Math.min(.13, v * v / 41 / 9.8 * .62) : 0;
     const sd = Mo.gira(i); if (gira) { a.tr.rotation.y = .55 * sd * gira; a.cab.rotation.y = 1.15 * sd * gira; } else a.cab.rotation.y = 0;
     // la entrega: quien recibe estira el brazo atrás y quien llega, delante
     const c = i ? s.C[i - 1] : null, d = s.C[i], tr = (a.ult?.tron || 0) * Math.PI / 180, brazo = (l, w, z, cod) => { const B = a.B[l]; B.h.rotation.z += (z + tr - B.h.rotation.z) * w; B.c.rotation.z += (cod - B.c.rotation.z) * w; }; let mueve = !!gira;

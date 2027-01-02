@@ -1,5 +1,5 @@
 // Visualiza tu carrera · la pantalla
-import { PRUEBAS, ESTRATEGIAS, usaPista, calles, aCalle, enCubierta, cubierta, puntos, nombreTramo, acumulados, ritmoVallas, carrera } from './carrera.js';
+import { PRUEBAS, ESTRATEGIAS, usaPista, calles, aCalle, enCubierta, cubierta, puntos, nombreTramo, acumulados, ritmoVallas, carrera, META, RI } from './carrera.js';
 import { DE_SALIDA, EQUIPOS, RASGOS, ROPA, figura } from './rasgos.js';
 import { NIVELES, ESTR, propuesta, campo, colorRival, puestos, llegada, sortea, hayVaiven, sorteaRitmos } from './rivales.js';
 import { repartePasos, frecuencias, leeCarreras, patron, suma } from './patron.js';
@@ -10,7 +10,7 @@ import * as S from './sonido.js';
 import { CALIDADES, cual } from './calidad.js';
 import { arranca, cansa } from './mirada.js';
 import * as Voz from './voces.js';
-const VER = '1.6.0', $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';'), n = (x, d = 0) => x.toFixed(d).replace('.', ',');
+const VER = '1.7.0', $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';'), n = (x, d = 0) => x.toFixed(d).replace('.', ',');
 const fT = s => { s = Math.round(s * 100) / 100; const m = Math.floor(s / 60), r = s - m * 60; return m ? m + ':' + (r < 10 ? '0' : '') + n(r, 2) : n(s, 2); };
 const leeT = x => { const q = String(x).trim().replace(',', '.').match(/^(?:(\d+)[:'’ ])?\s*(\d+(?:\.\d+)?)\s*(?:s|")?$/); if (!q) return null; const m = +(q[1] || 0), s = +q[2]; return m && s >= 60 ? null : m * 60 + s; };
 const CL = { '60 m': [[0, 'Empuja'], [20, 'Arriba'], [45, 'Hasta el final']], '100 m': [[0, 'Empuja'], [30, 'Arriba'], [60, 'Suelta'], [85, 'Hasta el final']], '200 m': [[0, 'Empuja'], [50, 'Curva'], [100, 'Sal lanzando'], [150, 'Suelta']], '400 m': [[0, 'Empuja'], [60, 'Suelta'], [200, 'Ritmo'], [250, 'Frecuencia'], [300, 'Brazos'], [350, 'Cadera alta']], '800 m': [[0, 'Sal con ritmo'], [115, 'Calle uno'], [200, 'Suelta'], [400, 'Sigo aquí'], [500, 'Cerca'], [600, 'Ahora'], [700, 'Brazos']], '400 m vallas': [[0, 'Empuja'], [35, 'Ataca la primera'], [120, 'Ritmo'], [220, 'Sigue atacando'], [300, 'Cadera alta'], [365, 'Todo']], '110 m vallas': [[0, 'Empuja'], [11, 'Ataca'], [45, 'Ritmo'], [97, 'Corre']] }; CL['100 m vallas'] = CL['110 m vallas'];
@@ -19,7 +19,7 @@ const CL = { '60 m': [[0, 'Empuja'], [20, 'Arriba'], [45, 'Hasta el final']], '1
 const lee = (k, d) => { try { return JSON.parse(localStorage.getItem('vc-' + k)) ?? d; } catch { return d; } }, pon = (k, v) => { try { localStorage.setItem('vc-' + k, JSON.stringify(v)); return true; } catch { return false; } };
 const de0 = (p, sx) => { sx = PRUEBAS[p].sexo || sx; return { p, sx, marca: PRUEBAS[p].obj[sx], calle: p === '800 m' ? 4 : 5, est: ESTRATEGIAS[p][0][0], liebre: 500, rivales: true, nivel: 'gano', rl: null, ac: null, pasos: null, pt: null, pat: null, pie: 'D', claves: CL[p].map(x => [...x]) }; };
 let P = lee('plan', null); if (!P || !PRUEBAS[P.p]) P = de0('400 m', 'M');
-let G = { sPasos: 1, sVoz: 1, sPublico: 1, sAire: 1, numeros: 1, vista: 'ojos', cam: 'detras', mudo: 0, xr: 'grada', borde: 1, fig: 'dibujo', sal: 'todo', tP: 'normal', tL: 'var', cal: 'auto', quieta: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0, ...lee('gustos', {}) }, memoria = lee('memoria', {}); G.fondo ??= G.sPublico ? 'todo' : 'viento'; if (!SEDES[G.sede]) G.sede = 'marbella'; usaPista(SEDES[G.sede].cfg.ovalo);
+let G = { sMega: 1, sGente: 1, sPasos: 1, sVoz: 1, sPublico: 1, sAire: 1, numeros: 1, vista: 'ojos', cam: 'detras', mudo: 0, xr: 'grada', borde: 1, fig: 'dibujo', sal: 'todo', tP: 'normal', tL: 'var', cal: 'auto', quieta: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0, ...lee('gustos', {}) }, memoria = lee('memoria', {}); G.fondo ??= G.sPublico ? 'todo' : 'viento'; if (!SEDES[G.sede]) G.sede = 'marbella'; usaPista(SEDES[G.sede].cfg.ovalo);
 // qué pruebas se corren en cada pista, y la más parecida cuando la elegida no se puede
 const cabe = p => cubierta ? enCubierta(p) : p !== '60 m', OTRA = { '100 m': '60 m', '100 m vallas': '60 m', '110 m vallas': '60 m', '400 m vallas': '400 m', '60 m': '100 m' }; if (!cabe(P.p)) { G.sede = P.p === '60 m' ? 'valencia' : 'marbella'; usaPista(SEDES[G.sede].cfg.ovalo); }
 if (!G.fgM) {   // la primera vez: se aprovecha lo que hubiera elegido en versiones anteriores
@@ -31,7 +31,7 @@ const guardaPlan = () => { pon('plan', P); memoria[P.p + P.sx] = P; pon('memoria
 const autoAc = () => acumulados(P.p, P.sx, P.marca, P.est), autoPasos = () => PRUEBAS[P.p].v ? ritmoVallas(P.p, P.sx, P.marca) : PRUEBAS[P.p].pasos[P.sx], AC = () => P.ac || autoAc(), PA = () => PRUEBAS[P.p].v ? P.pasos || autoPasos() : P.pt || repartePasos(P.p, P.pasos || autoPasos(), AC());
 
 // ---------- 3D ----------
-let sim = null; try { sim = new Simula($('lienzo'), G.sede); sim.cam = G.cam; sim.fig = G.fig; sim.tranquila = !!G.quieta; sim.ponCalidad(G.cal); } catch (e) { console.error(e); $('lienzo').hidden = true; $('orden').style.fontSize = '20px'; $('orden').textContent = 'Este navegador no puede pintar en 3D. Los ojos cerrados y los vídeos sí funcionan.'; }
+let sim = null; try { sim = new Simula($('lienzo'), G.sede); sim.cam = G.cam; sim.fig = G.fig; sim.verGente = !!G.sGente; sim.tranquila = !!G.quieta; sim.ponCalidad(G.cal); } catch (e) { console.error(e); $('lienzo').hidden = true; $('orden').style.fontSize = '20px'; $('orden').textContent = 'Este navegador no puede pintar en 3D. Los ojos cerrados y los vídeos sí funcionan.'; }
 const V = { ojos: new Video($('vOjos'), 'ojos'), fuera: new Video($('vFuera'), 'fuera') };
 let C = null, R = [];
 const nivel = () => P.rivales === false ? 'no' : P.nivel || 'gano', ord = q => q + (P.sx === 'M' ? '.ª' : '.º');
@@ -173,9 +173,9 @@ function pintaGustos() {
   $('opSon').hidden = !!G.mudo; $('notaSon').textContent = G.mudo ? 'No suena nada: ni la salida, ni los pasos, ni la voz. La salida se ve en pantalla. Con los ojos cerrados no sabrás cuándo sales: para eso, pon el sonido.' : '';
   $('mudo').setAttribute('aria-pressed', !!G.mudo); $('mudo').setAttribute('aria-label', G.mudo ? 'Poner el sonido' : 'Quitar el sonido'); $('mudo').innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>${G.mudo ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>'}</svg>`;
   const casillas = L => L.map(([k, t]) => `<label><input type="checkbox" id="g-${k}" data-k="${k}"${G[k] ? ' checked' : ''}>${t}</label>`).join('');
-  $('inter').innerHTML = casillas([['sPasos', 'Los pasos'], ['sAire', 'La respiración'], ['sVoz', 'La voz de las palabras clave']]); $('interP').innerHTML = casillas([['numeros', 'Ver los metros, el puesto y los parciales'], ['sPublico', 'Ver público en la grada'], ['quieta', 'Cámara tranquila en «Por mis ojos»: sin bote ni balanceo']]);
+  $('inter').innerHTML = casillas([['sPasos', 'Los pasos'], ['sAire', 'La respiración'], ['sVoz', 'La voz de las palabras clave'], ['sMega', 'La megafonía y la campana (con público)']]); $('interP').innerHTML = casillas([['numeros', 'Ver los metros, el puesto y los parciales'], ['sPublico', 'Ver público en la grada'], ['sGente', 'Ver jueces, cestas y calentamiento'], ['quieta', 'Cámara tranquila en «Por mis ojos»: sin bote ni balanceo']]);
   chips('cCal', CALIDADES, G.cal, k => { G.cal = k; guardaG(); if (sim) sim.ponCalidad(k); pintaGustos(); }); $('notaCal').textContent = { auto: `Ahora, ${cual('auto')}: en móviles empieza en ligera y en ordenadores en alta.`, ligera: 'La más suave para el móvil y la que menos batería gasta.', alta: 'Luz más real, relieve en la pista y sombras finas. Para ordenadores y móviles potentes.', maxima: 'Añade el paso por la lente: los bordes se mueven con la velocidad. Necesita una buena tarjeta gráfica. Con las gafas se ve como la alta.' }[G.cal];
-  document.body.classList.toggle('limpia', !G.numeros); S.cfgSonido({ mudo: G.mudo, fondo: G.fondo, pasos: G.sPasos, voz: G.sVoz, aire: G.sAire }); if (sim) sim.tranquila = !!G.quieta; if (sim) sim.lib.publico.visible = !!G.sPublico;
+  document.body.classList.toggle('limpia', !G.numeros); S.cfgSonido({ mudo: G.mudo, fondo: G.fondo, pasos: G.sPasos, voz: G.sVoz, aire: G.sAire, mega: G.sMega }); if (sim) { sim.tranquila = !!G.quieta; sim.verGente = !!G.sGente; } if (sim) sim.lib.publico.visible = !!G.sPublico;
 }
 $('mudo').onclick = () => { G.mudo = G.mudo ? 0 : 1; guardaG(); pintaGustos(); toca(); };
 $('inter').onchange = $('interP').onchange = e => { G[e.target.dataset.k] = e.target.checked ? 1 : 0; guardaG(); pintaGustos(); };
@@ -210,7 +210,7 @@ async function sal(ciego) {
   if (X.modo !== 'orden') return; const tacos = PRUEBAS[P.p].tacos, todo = G.sal === 'todo', ah = performance.now(), dice = t => { $('orden').textContent = t; S.di(t, 1, Voz.llave(t)); luego(() => { if ($('orden').textContent === t) $('orden').textContent = ''; }, 2600); };
   // instantes: «A sus puestos», «Listos» y disparo. Con los ojos cerrados se deja algo más para cerrarlos
   const pu = ciego ? 4 : 2.5, seg = todo ? saca(tacos ? TP : TP8, G.tP) : 0, li = todo ? (tacos ? pu + seg : null) : 0, ya = todo ? (tacos ? li + saca(TL, G.tL) : pu + seg) : (ciego ? 4 : 2) + saca(TL, G.tL); X.sal = { ah, pu: todo ? pu : null, seg, li, ya, tacos };
-  if (todo) { luego(() => dice('A sus puestos'), pu * 1000); if (tacos) luego(() => dice('Listos'), li * 1000); const r0 = pu + 1.4, r1 = (tacos ? li : ya) - .4; luego(() => S.respiraAntes(r1 - r0), r0 * 1000); luego(() => S.quitaAire(.4), r1 * 1000); }
+  if (todo) { luego(() => S.megafonia('silencio'), 200); luego(() => dice('A sus puestos'), pu * 1000); if (tacos) luego(() => dice('Listos'), li * 1000); const r0 = pu + 1.4, r1 = (tacos ? li : ya) - .4; luego(() => S.respiraAntes(r1 - r0), r0 * 1000); luego(() => S.quitaAire(.4), r1 * 1000); }
   luego(() => { $('orden').textContent = G.mudo ? '¡Ya!' : ''; if (G.mudo) luego(() => { $('orden').textContent = ''; }, 800); S.quitaAire(.05); S.disparo(); X.modo = 'corre'; X.t = 0; X.t0 = performance.now(); }, ya * 1000);
 }
 // cómo está la salida ahora mismo, para el dibujo y para el público, que se calla
@@ -235,6 +235,9 @@ function sucesos(t0, t1) { if (X.ciego && Grupo.dentro) return; // con ranking, 
   const A = C.apoyos; while (X.ap < A.length && A[X.ap].t <= t1) { const a = A[X.ap++], v = C.en(a.t)[1]; if (v > .8) { S.paso(a.pie, v, 1, cansa(C, a.t)); if (a.t > 1.6) S.respiraPaso(X.ap, (a.t - (A[X.ap - 2]?.t ?? a.t - .25)) / X.vel, Math.min(1, a.t / C.T)); } }
   for (const v of C.vallas) if (v.t0 > t0 && v.t0 <= t1) S.roce();
   if (sim && !X.ciego) otros(t0, t1);
+  if (!X.ciego) {   // la megafonía y la campana, que con los ojos cerrados darían pistas del tiempo
+    const pasa = m => C.en(t0)[0] < m && C.en(t1)[0] >= m, Ll = Math.min(C.T, ...R.map(r => r.C.T)), M = sim?.S && sim.oye({ x: META, z: RI }); if (P.p === '800 m' && pasa(398)) { if (G.sMega && M) S.campana(M); luego(() => S.megafonia('vuelta'), 900); } if (D() >= 400 && pasa(D() - 98)) S.megafonia('recta'); if (t0 < Ll && t1 >= Ll) S.megafonia('meta');
+  }
   const d = C.en(t1)[0]; if (!X.ciego) while (X.kl < P.claves.length && P.claves[X.kl][0] <= d) { const k = P.claves[X.kl++]; if (k[1]) { $('palabra').textContent = k[1]; $('palabra').classList.add('on'); if (X.vel === 1) S.di(k[1], 0, Voz.llave(k[1])); luego(() => $('palabra').textContent === k[1] && $('palabra').classList.remove('on'), 1900); } }
   while (X.pa < C.ac.length - 1 && C.ac[X.pa] <= t1) { const i = X.pa++, x = puntos(P.p)[i]; if ((P.p === '100 m' && x % 50) || (P.p === '60 m' && x !== 30)) continue; $('parcial').textContent = `${PRUEBAS[P.p].v ? 'V' + (i + 1) : x + ' m'}  ${fT(C.ac[i])}`; }
 }

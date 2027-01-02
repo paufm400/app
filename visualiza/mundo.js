@@ -1,7 +1,9 @@
 // El estadio: la pista con sus medidas, sus líneas, las salidas, los tacos, las vallas, el crono, la luz y el cielo. Lo de alrededor lo pone cada sede.
 import * as T from './three.module.min.js';
-import { lienzo, suelta, cielo as creaCielo, fachadas, SOL, REFLEJO } from './entorno.js';
+import { alma } from './sonido.js';
+import { ANIMO, lienzo, suelta, cielo as creaCielo, fachadas, SOL, REFLEJO } from './entorno.js';
 import { PRUEBAS, OVALOS, RI, REC, ANC, META, NCAL, PEL, RECTA60, cubierta, alto, centroCalle, calles, usaPista, sitio, lugar } from './carrera.js';
+import { Gente } from './gente.js';
 import * as marbella from './marbella.js';
 import * as valencia from './valencia.js';
 import * as vallehermoso from './vallehermoso.js';
@@ -21,7 +23,7 @@ const relieve = { get color() { return this._c ??= granos(true); }, get alto() {
 function granos(col) { let s = 77; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; const t = lienzo(1024, 1024, (g, w) => { g.fillStyle = col ? '#cfcfd4' : '#3a3a3a'; g.fillRect(0, 0, w, w); for (let i = 0; i < 90000; i++) { const x = r() * w, y = r() * w, a = .8 + r() * 1.3, h = r(), c = Math.round(col ? 186 + h * 69 : 70 + h * 185); g.fillStyle = `rgb(${c},${c},${c})`; for (const [u, v] of [[0, 0], [x < 5 ? w : x > w - 5 ? -w : 0, y < 5 ? w : y > w - 5 ? -w : 0]]) { g.beginPath(); g.ellipse(x + u, y + v, a, a * (.6 + .4 * r()), h * 3, 0, 6.3); g.fill(); } } }, col); t.userData.comun = true; return t; }
 
 // suelta de la memoria todo lo de una pista
-export function sueltaMundo(E, lib) { const L = new Set(); lib.sol.shadow.map?.dispose(); lib.sol.shadow.map = null; E.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material].flat()) if (m) { L.add(m.map); L.add(m.emissiveMap); m.dispose(); } }); L.forEach(t => !t?.userData?.comun && t?.dispose()); lib.tartan(false); lib.env?.dispose(); }
+export function sueltaMundo(E, lib) { lib.gente?.tira(); const L = new Set(); lib.sol.shadow.map?.dispose(); lib.sol.shadow.map = null; E.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material].flat()) if (m) { L.add(m.map); L.add(m.emissiveMap); m.dispose(); } }); L.forEach(t => !t?.userData?.comun && t?.dispose()); lib.tartan(false); lib.env?.dispose(); }
 export function creaMundo(lib, id = 'marbella') {
   const S = SEDES[id] || marbella, K = S.cfg, L = K.luz || {}; usaPista(K.ovalo); const RE = RI + (K.calles || NCAL) * ANC, NL = K.calles || NCAL, C = { linea: '#ffffff', ...K.col };
   const P0 = L.sol || [-70, 95, -110]; SOL.set(...P0).normalize(); REFLEJO.set(...(L.reflejo || [.8, .89, .96]));   // lo usan el cielo, las sombras de los árboles y el brillo del suelo
@@ -83,7 +85,7 @@ export function creaMundo(lib, id = 'marbella') {
   // lo que cambia con la prueba: salidas, tacos y vallas
   const mBlanca = new T.MeshLambertMaterial({ color: '#fff' }), mNegra = new T.MeshLambertMaterial({ color: '#20243a' }), mTaco = new T.MeshLambertMaterial({ color: '#e8503a' });
   lib.monta = (p, sx, miCalle, solo, lado = () => 1) => {
-    pinta.traverse(o => o.geometry && o.geometry.dispose()); pinta.clear(); const Q = PRUEBAS[p], L = [], N = [], V = [];
+    lib.gente ??= new Gente(E, lib); lib.gente.monta(p); pinta.traverse(o => o.geometry && o.geometry.dispose()); pinta.clear(); const Q = PRUEBAS[p], L = [], N = [], V = [];
     const raya = (r0, r1, x, y, a, w) => { const g = new T.PlaneGeometry(w, r1 - r0); g.rotateZ(a); g.rotateX(-Math.PI / 2); g.translate(x, 0, -y); return posa(g); }, [k, ancho] = centroCalle(p), G = lib.tacos = new T.Group(); pinta.add(G);
     for (const c of calles(p)) { const s = lugar(p, c, 0), q = lugar(p, c, 0, k), n = lugar(p, c, 2.2, k); L.push(raya(0, ancho, q[0], q[1], q[2], .05)); N.push(cifra(c, n[0], n[1], n[2]));
       if (Q.tacos && (!solo || c === miCalle)) { const g = new T.Group(); for (const [x, z] of [[-.55, .1], [-.8, -.1]]) { const b = new T.Mesh(new T.BoxGeometry(.13, .14, .11), mTaco); b.position.set(x - .1, .08, z * lado(c)); b.rotation.z = -.6; g.add(b); } const r = new T.Mesh(new T.BoxGeometry(.8, .04, .06), mNegra); r.position.set(-.62, .03, 0); g.add(r); g.position.copy(v3(s[0], s[1], alto(s[0], s[1]))); g.rotation.y = s[2]; G.add(g); }
@@ -92,6 +94,6 @@ export function creaMundo(lib, id = 'marbella') {
     if (V.length) { const h = Q.v.h[sx], n = V.length, q = new T.Matrix4(), r = new T.Quaternion(), Y = new T.Vector3(0, 1, 0), e = new T.Vector3(1, 1, 1), po = new T.Vector3(), pone = (g, m, L) => { const I = new T.InstancedMesh(g, m, n * L.length); let k = 0; V.forEach(([s]) => L.forEach(l => { r.setFromAxisAngle(Y, s[2]); po.set(l[0], l[1], l[2]).applyQuaternion(r).add(v3(s[0], s[1])); q.compose(po, r, e); I.setMatrixAt(k++, q); })); I.castShadow = true; I.frustumCulled = false; pinta.add(I); };
       pone(new T.BoxGeometry(.025, .07, 1.18), mBlanca, [[0, h - .035, 0]]); pone(new T.BoxGeometry(.03, .072, .2), mNegra, [[0, h - .035, .49], [0, h - .035, 0], [0, h - .035, -.49]]); pone(new T.BoxGeometry(.03, h, .03), mBlanca, [[0, h / 2, .55], [0, h / 2, -.55]]); pone(new T.BoxGeometry(.7, .035, .045), mNegra, [[-.33, .02, .55], [-.33, .02, -.55]]); }
   };
-  const otro = lib.pasa; lib.sigue = (x, y) => { sol.target.position.set(x, 0, -y); sol.position.set(x + P0[0], P0[1], -y + P0[2]); }; lib.pasa = t => { if (cie) cie.material.uniforms.t.value = t; otro?.(t); }; lib.grada = K.grada; lib.asiento = K.asiento || K.grada; lib.dron = K.dron || 13;
+  const otro = lib.pasa; lib.sigue = (x, y) => { sol.target.position.set(x, 0, -y); sol.position.set(x + P0[0], P0[1], -y + P0[2]); }; lib.pasa = t => { ANIMO.value.set(t, alma.e); lib.gente?.pasa(t); if (cie) cie.material.uniforms.t.value = t; otro?.(t); }; lib.grada = K.grada; lib.asiento = K.asiento || K.grada; lib.dron = K.dron || 13;
   lib.sol = sol; return E;
 }

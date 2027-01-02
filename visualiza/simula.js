@@ -75,7 +75,7 @@ export class Simula {
     this.riv.forEach((r, i) => { const s = arranca(r.c, t, REAC), [d, v] = r.C.en(Math.max(0, s)); r.d = d; this.coloca(r.a, r.C, r.c, s, d, v, this.lado(t, i + 1), r.C.fase(s), orden, .15 + ((r.c * 37) % 10) * .1); });
     const L = this.lie; if (L) { const q = liebre(L.L, S.d); L.a.g.visible = q.hay; this.coloca(L.a, null, L.c, t, q.d, S.v, this.lado(t, this.riv.length + 1), t < REAC ? 0 : q.d / L.z + .37, orden, .3); }
     this.lib.tacos.visible = PRUEBAS[o.p].D < 400 || S.d < 60;   // se vuelve a pasar por la salida: los jueces los quitan en cuanto te vas
-    this.lib.sigue(S.s[0], S.s[1]); this.lib.pasa(performance.now() / 1000); return S;
+    if (this.lib.gente) { this.lib.gente.g.visible = this.verGente !== false; this.lib.gente.pon(t, orden && orden.li != null); } this.lib.sigue(S.s[0], S.s[1]); this.lib.pasa(performance.now() / 1000); return S;
   }
   camaras(dt) {
     const S = this.S, o = this.o, Q = PRUEBAS[o.p], g = this.yo.g, e = this.yo.esc, up = new T.Vector3(0, 1, 0), ade = new T.Vector3(Math.cos(S.s[2]), 0, -Math.sin(S.s[2])), der = new T.Vector3(-ade.z, 0, ade.x);

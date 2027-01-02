@@ -1,7 +1,7 @@
 // Piezas para montar cualquier estadio: el contorno, el graderío con asientos y gente, las cubiertas, las vallas de publicidad, los focos y lo que se ve a lo lejos.
 // Todo en el sistema de la pista: x por la recta de meta, y hacia dentro; h es la altura.
 import * as T from './three.module.min.js';
-import { lienzo, alea, publico } from './entorno.js';
+import { ANIMO, lienzo, alea, publico } from './entorno.js';
 
 // contorno cerrado: L = puntos [x, y] en sentido contrario al reloj desde (+x, 0). Lo reparte en n puntos iguales con su normal hacia fuera
 export function anillo(L, n = 160) {
@@ -45,7 +45,8 @@ export function graderio(X, A, TR, o = {}) {
         const fino = o.fina && f < o.fina.filas && o.fina.si(i); if (fino) { for (let q = 0; q < n; q++) if (alea() < lle * .8) { const p = m(en(i, t.hu * .55), en(j, t.hu * .55), g0 + (g1 - g0) * (q + .5) / n), N = A.N[i]; cerca.push([p[0], p[1], h + .42, Math.atan2(N[0], -N[1])]); } } else if (alea() < lle) G.pon(...tira(t.hu * .3, t.hu * .5, h + .02, h + 1.06), u / 32, (u + n) / 32, 0, 1); u += n; } }
     if (t.muro) for (let i = 0; i < A.n; i++) { const j = i + 1; if (!si(i) || !si(j % A.n) || nf(i) < 1) continue; const a = A.en(i, t.off - .04), b = A.en(j, t.off - .04), h = t.h0 - t.ch, k = col.set(t.cMuro || '#d8d5cd'); M.pon([...a, h - (t.baja || 0)], [...b, h - (t.baja || 0)], [...b, h + t.muro], [...a, h + t.muro], 0, 1, 0, 1, k); const c = A.en(j, t.off + .12), d = A.en(i, t.off + .12); M.pon([...a, h + t.muro], [...b, h + t.muro], [...c, h + t.muro], [...d, h + t.muro], 0, 1, 0, 1, k); } }
   const g = new T.Group(), doble = { side: T.DoubleSide }; E.add(H.malla(new T.MeshLambertMaterial({ color: o.cemento || '#cfcac0', map: cem, ...doble }))); if (Q.i.length) E.add(Q.malla(new T.MeshLambertMaterial({ map: tAsiento(), vertexColors: true, alphaTest: .4, ...doble }))); if (M.i.length) E.add(M.malla(new T.MeshLambertMaterial({ vertexColors: true, ...doble })));
-  if (G.i.length) g.add(G.malla(new T.MeshLambertMaterial({ map: tGente(o.ropa || ROPA), alphaTest: .45, ...doble }))); if (cerca.length) { const C = cerca.length > 260 ? cerca.filter((_, i) => i % Math.ceil(cerca.length / 260) === 0) : cerca; g.add(publico(C)); } E.add(g); return g;
+  if (G.i.length) { const m = new T.MeshLambertMaterial({ map: tGente(o.ropa || ROPA), alphaTest: .45, ...doble });   // cada persona del dibujo bota por su cuenta
+    m.onBeforeCompile = s => { s.uniforms.uAn = ANIMO; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uAn;').replace('#include <map_fragment>', `float yo=fract(sin(floor(vMapUv.x*32.)*12.98+4.1)*43758.5),bo=abs(sin(uAn.x*(3.2+yo*2.)+yo*40.))*smoothstep(yo-.1,yo+.2,uAn.y)*.05;vec2 q=vec2(vMapUv.x,max(0.,vMapUv.y-bo));vec4 sampledDiffuseColor=textureGrad(map,q,dFdx(vMapUv),dFdy(vMapUv));diffuseColor*=sampledDiffuseColor;`); }; m.customProgramCacheKey = () => 'gentio'; g.add(G.malla(m)); } if (cerca.length) { const C = cerca.length > 260 ? cerca.filter((_, i) => i % Math.ceil(cerca.length / 260) === 0) : cerca; g.add(publico(C)); } E.add(g); return g;
 }
 // banda entre dos curvas del contorno: [desplazamiento, altura] de cada borde, fijos o según el punto
 export function banda(A, L, m, o = {}) { const B = new Tiras(), f = (q, i) => typeof q === 'function' ? q(i) : q, si = o.si || (() => true); for (let k = 1; k < L.length; k++) for (let i = 0; i < A.n; i++) { const j = (i + 1) % A.n; if (!si(i) || !si(j)) continue; const e = (q, z) => [...A.en(z, f(L[q][0], z)), f(L[q][1], z)]; B.pon(e(k - 1, i), e(k - 1, j), e(k, j), e(k, i), i * (o.ru || 1), (i + 1) * (o.ru || 1), (k - 1) / (L.length - 1), k / (L.length - 1)); } m.side = T.DoubleSide; return B.malla(m); }
