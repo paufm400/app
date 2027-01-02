@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Visualiza tu carrera: el relevo</title>
-<meta name="claude:search" content="Simulador en 3D de la salida del relevo 4×100: un compañero llega corriendo por la pista y hay que arrancar cuando pisa la marca del suelo. Da el error en milisegundos y centímetros. Funciona en la pantalla y con gafas de realidad virtual. Entrenamiento de atletismo, cambio de testigo.">
+<meta name="claude:search" content="Simulador en 3D de los relevos 4×100 y 4×400, con los tres cambios: un compañero llega corriendo por la pista y hay que arrancar cuando pisa la marca del suelo. Da el error en milisegundos y centímetros. Funciona en la pantalla y con gafas de realidad virtual. Entrenamiento de atletismo, cambio de testigo.">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#4a5bd0"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-180.png"><meta name="apple-mobile-web-app-title" content="Visualiza">
 <link rel="stylesheet" href="relevo.css">
 </head>
 <body>
-<header><h1>Visualiza tu carrera</h1><nav class="partes" aria-label="Partes de la app"><a href="index.html">Carrera</a><a href="relevo.html" aria-current="page">Relevo 4×100</a></nav></header>
+<header><h1>Visualiza tu carrera</h1><nav class="partes" aria-label="Partes de la app"><a href="index.html">Carrera</a><a href="relevo.html" aria-current="page">Relevos</a></nav></header>
 <div id="escena">
   <canvas id="lienzo" aria-label="La pista desde el sitio donde esperas el testigo"></canvas>
   <div id="arriba"><p id="estado">Montando la pista…</p></div>
@@ -20,6 +20,7 @@
     <button id="bGafas" class="prin" hidden>Entrar con las gafas</button>
   </div>
   <button id="bSal" class="prin" hidden>¡Sal!</button>
+  <button id="bSalta" hidden></button>
   <button id="bDeja" hidden>Dejarlo</button>
 </div>
 <main>
@@ -35,14 +36,15 @@
     <h2>Tu equipo</h2>
     <div class="lab">Qué cambios haces tú</div><div class="seg" id="cSitio"></div>
     <p class="nota" id="notaSitio"></p>
-    <div class="lab">Lo que hace cada posta en 100 m</div><div class="cuatro" id="tiempos"></div>
-    <p class="mal" id="malT" role="status" hidden>Escribe un tiempo entre 9 y 20 segundos.</p>
+    <div class="lab" id="tEquipo"></div><div class="cuatro" id="tiempos"></div>
+    <p class="mal" id="malT" role="status" hidden></p>
+    <div class="e4"><div class="lab">Cómo reparte su 400</div><div class="cuatro" id="reparto"></div></div>
   </section>
   <section class="en">
     <h2>Las marcas</h2>
     <div class="seg" id="cAuto"></div>
     <div id="marcas"></div>
-    <p class="nota">Saliendo justo cuando pisa la marca, la propuesta entrega el testigo antes del metro 18 de la zona. Si quien recibe corre más que quien llega, es más corta. Sale de una simulación: comprueba en la pista con las vuestras.</p>
+    <p class="nota" id="nAuto"></p>
   </section>
   <section class="en">
     <h2>La carrera</h2>
@@ -53,7 +55,7 @@
   <section>
     <h2>La pista</h2>
     <div class="lab">Pista</div><div class="seg" id="cSede"></div>
-    <p class="nota">En la pista cubierta de Valencia no se corre el 4×100.</p>
+    <p class="nota">En la pista cubierta de Valencia no se corre el relevo.</p>
     <div class="so"><div class="lab">Qué cambio</div><div class="seg" id="cCambio"></div></div>
     <label class="lab" for="calle">Calle</label><select id="calle"></select>
     <label class="caja"><input type="checkbox" id="publico"> Ver público en la grada</label>
@@ -93,7 +95,7 @@
       <li>Bajo techo o a la sombra: el sol directo estropea las lentes.</li>
       <li>Si te mareas, quítatelas y para.</li>
     </ul>
-    <p class="nota">Sales cuando la cadera del compañero pasa por encima de la marca. Hasta 50 ms antes o después se da por bueno.</p>
+    <p class="nota">Sales cuando la cadera del compañero pasa por encima de la marca. Hasta 50 ms antes o después se da por bueno; en el 4×400, hasta 100.</p>
   </section>
 </main>
 <script type="module" src="relevo.js"></script>

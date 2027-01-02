@@ -12,6 +12,7 @@ export const PRUEBAS = {
   '110 m vallas': { D: 110, recta: 1, tacos: 1, sexo: 'H', obj: { H: 14.5 }, v: { d1: 13.72, dv: 9.14, h: { H: 1.067 }, bat: { H: 2.15 }, cai: { H: 1.35 } } },
   '100 m vallas': { D: 100, recta: 1, tacos: 1, sexo: 'M', obj: { M: 14 }, v: { d1: 13, dv: 8.5, h: { M: .838 }, bat: { M: 2 }, cai: { M: 1.05 } } },
 };
+Object.defineProperty(PRUEBAS, '4×400 m', { value: { D: 1600, tacos: 1, relevo: 1 } });   // no se lista con las demás: se usa en la parte del relevo
 export const REAC = .17;
 export const ESTRATEGIAS = {
   '100 m': [['media', 'Equilibrada', 'El reparto medio de tu franja de marca.'], ['rapida', 'Buena salida', 'Ganas al principio y aguantas al final.'], ['final', 'Buen final', 'Sales sin prisa y mantienes más velocidad al final.']],
@@ -84,7 +85,9 @@ export function carrera(o) {
   let ult = 0;   // fase: número de apoyo con decimales (0 = de los tacos al primer apoyo)
   const fase = t => { if (t <= REAC) return 0; if (ult >= A.length || (ult && A[ult - 1].t > t)) ult = 0; while (ult < A.length && A[ult].t <= t) ult++; const a = ult ? A[ult - 1].t : REAC, b = ult < A.length ? A[ult].t : a + .4; return ult + Math.min(.999, (t - a) / (b - a)); };
   const valla = t => { for (const v of Vs) if (t >= v.t0 && t <= v.t1) return [(t - v.t0) / (v.t1 - v.t0), v]; return null; };
-  return { D, T, en, cuando, apoyos: A, nAp: A.filter(a => a.d <= D + .01).length, fase, valla, vallas: Vs, vf, ac: o.ac, PD };
+  // la valla que se tiene entre pies, contada en pasos desde el apoyo de ataque (0) a la caída (1) y el paso siguiente
+  const vuelo = f => { for (const v of Vs) { const z = f - v.k - 1; if (z > -.1 && z < 1.7) return [z, v]; } return null; }, largo = n => n < 1 || n >= L.length ? L[0] || null : L[n] - L[n - 1];
+  return { D, T, en, cuando, vuelo, largo, apoyos: A, nAp: A.filter(a => a.d <= D + .01).length, fase, valla, vallas: Vs, vf, ac: o.ac, PD };
 }
 
 // ---------- la pista: 8 calles, radio interior de 36,5 m y rectas de 84,39 m. x a lo largo de la recta de meta, y hacia el centro ----------
@@ -97,7 +100,7 @@ export const RECTA60 = { x: 27, anc: 1.22 };   // la recta de 60 m, por el centr
 export const calles = p => Array.from({ length: nCalles(p) }, (_, i) => i + 1).filter(c => c > 2 || !(p === '400 m' && cubierta)), aCalle = (p, c) => { const L = calles(p); return Math.max(L[0], Math.min(L[L.length - 1], c)); };
 export const nCalles = p => cubierta && !PRUEBAS[p].recta ? NCAL : 8, enCubierta = q => ['60 m', '200 m', '400 m', '800 m'].includes(q);
 // curvas que se corren por la calle propia antes de ir a la cuerda (0: toda la carrera por su calle)
-export const curvasCalle = p => p === '800 m' ? 1 : p === '400 m' && cubierta ? 2 : 0, finCalle = nb => nb * Math.PI * (RI + .3) + (nb - 1) * REC;
+export const curvasCalle = p => p === '800 m' ? 1 : p === '4×400 m' ? 3 : p === '400 m' && cubierta ? 2 : 0, finCalle = nb => nb * Math.PI * (RI + .3) + (nb - 1) * REC;
 const rMed = n => RI + (n === 1 ? .3 : ANC * (n - 1) + .2), rVe = n => RI + ANC * (n - 1) + ANC * .426;
 // altura del suelo de la pista: 0 al aire libre; en la cubierta, la cuesta de las curvas
 export function alto(x, y) { if (!PEL) return 0; const e = Math.max(0, Math.abs(x) - META), r = Math.hypot(e, y) - RI, u = Math.max(0, Math.min(1, (Math.abs(x) - META + 13) / 16)); return PEL * Math.max(0, Math.min(NCAL * ANC + .3, r)) * u * u * (3 - 2 * u); }
@@ -114,7 +117,7 @@ export function lugar(p, calle, s, lado = 0) {   // [x, y, rumbo, curva] del atl
   const Q = PRUEBAS[p], rm = rMed(calle), r = rVe(calle) + lado, nb = curvasCalle(p);
   if (Q.recta) return cubierta ? [RECTA60.x - Q.D + s, (4.5 - calle) * RECTA60.anc - lado, 0, 0] : [META - Q.D + s, -r, 0, 0];
   if (!nb) return sitio(2 * Math.PI * rm + 2 * REC - (Q.D - s), rm, r);
-  const comp = nb * Math.PI * (rm - rMed(1)), C1 = finCalle(nb), sg = nb === 1 ? 1 : -1;   // compensación: sus curvas por la calle
+  const comp = nb * Math.PI * (rm - rMed(1)), C1 = finCalle(nb), sg = nb % 2 ? 1 : -1;   // compensación: sus curvas por la calle
   if (s < C1) return sitio(s + comp, rm, r);
   const u = Math.min(1, (s - C1) / REC), g = u * u * (3 - 2 * u), q = sitio(s, rMed(1), rVe(1) + lado);
   if (u < 1) { q[1] += sg * (rVe(calle) - rVe(1)) * (1 - g); q[2] += Math.atan((rVe(calle) - rVe(1)) * 6 * u * (1 - u) / REC); }

@@ -4,7 +4,7 @@ import { PRUEBAS, REAC, RI, alto, carrera, curvasCalle, lugar, nCalles } from '.
 import { campo, liebre, sitios } from './rivales.js';
 import { creaMundo, sueltaMundo } from './mundo.js';
 import { Gafas } from './gafas.js';
-import { entre } from './atleta.js';
+import { atrasTacos, entre } from './atleta.js';
 import { Figura, cargaFigura, hayFigura } from './figura.js';
 import { Dibujo } from './dibujo.js';
 import { colores, eqRival, rasgosRival } from './rasgos.js';
@@ -59,10 +59,10 @@ export class Simula {
   estado(t) { const [d, v] = this.C.en(Math.max(0, t)); return { t, d, v, fase: this.C.fase(t), valla: this.C.valla(t) }; }
   lado(t, i = 0) { return this.sit ? this.sit(i, t) : 0; }   // metros hacia fuera: 0 tú, 1… los rivales
   coloca(a, C, calle, t, d, v, lado, fase, orden, re = 0) {
-    const s = lugar(this.o.p, calle, d, lado), Q = PRUEBAS[this.o.p], pie0 = this.o.pie, n = Math.floor(fase), p = t < REAC ? prepara(t >= 0 || !orden ? { li: 9 } : orden, Q.tacos, re) : null, bl = t < .7 ? 1 - Math.exp(-this.dtp / (t < REAC ? .09 : .045)) : 1; if (p && p.v) { fase = p.n; v = p.v; }
-    const ot = pie0 === 'D' ? 'I' : 'D', pie = p && p.v ? (Math.floor(p.n) % 2 ? pie0 : ot) : C && n > 0 ? C.apoyos[Math.min(n, C.apoyos.length) - 1].pie : n % 2 ? pie0 : ot, va = C ? C.valla(t) : null, erg = p ? 1 : Q.tacos ? suave((d + 2) / 30) : suave((d + 9) / 16);
-    a.pon({ fase, pie, v, va, erg, altura: Q.v ? Q.v.h[this.o.sx] : 0, quieto: p && p.q, blando: this.salta ? 1 : bl });
-    a.g.position.set(s[0], alto(s[0], s[1]), -s[1]); a.g.rotation.order = 'YXZ'; a.g.rotation.y = s[2]; a.g.rotation.x = s[3] ? -Math.min(RI < 30 ? .24 : .13, v * v / (RI + 1.5) / 9.8 * .62) : 0; const x = p ? p.x : Q.tacos ? -.35 * Math.max(0, 1 - d / 1.8) : 0; if (x) { a.g.position.x += Math.cos(s[2]) * x; a.g.position.z -= Math.sin(s[2]) * x; } if (x) a.g.position.y = alto(a.g.position.x, -a.g.position.z); if (p) this.mir = p.m; return s;
+    const s = lugar(this.o.p, calle, d, lado), Q = PRUEBAS[this.o.p], pie0 = this.o.pie, n = Math.floor(fase), p = t < REAC ? prepara(t >= 0 || !orden ? { li: 9 } : orden, Q.tacos, re) : null, bl = t < (Q.tacos ? REAC : .7) ? 1 - Math.exp(-this.dtp / (t < REAC ? .09 : .045)) : 1; if (p && p.v) { fase = p.n; v = p.v; }
+    const ot = pie0 === 'D' ? 'I' : 'D', pie = p && p.v ? (Math.floor(p.n) % 2 ? pie0 : ot) : C && n > 0 ? C.apoyos[Math.min(n, C.apoyos.length) - 1].pie : n % 2 ? pie0 : ot, va = C && t >= REAC ? C.vuelo(fase) : null, x = p ? p.x : Q.tacos ? atrasTacos(d) : 0, erg = p ? 1 : Q.tacos ? suave((d + 2) / 30) : suave((d + 9) / 16);
+    a.pon({ fase, pie, v, va, erg, altura: Q.v ? Q.v.h[this.o.sx] : 0, L: p ? .6 : C ? C.largo(n) : null, taco: !p && Q.tacos && n < 1 ? x + d : null, quieto: p && p.q, blando: this.salta ? 1 : bl });
+    a.g.position.set(s[0], alto(s[0], s[1]), -s[1]); a.g.rotation.order = 'YXZ'; a.g.rotation.y = s[2]; a.g.rotation.x = s[3] ? -Math.min(RI < 30 ? .24 : .13, v * v / (RI + 1.5) / 9.8 * .62) : 0; if (x) { a.g.position.x += Math.cos(s[2]) * x; a.g.position.z -= Math.sin(s[2]) * x; } if (x) a.g.position.y = alto(a.g.position.x, -a.g.position.z); if (p) this.mir = p.m; return s;
   }
   pon(t, orden) {
     const ah = performance.now(); this.salta = !this.tu || ah - this.tu > 400 || (orden && orden.ini); this.dtp = Math.min(.1, (ah - (this.tu || ah)) / 1000); this.tu = ah;

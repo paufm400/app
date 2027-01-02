@@ -16,6 +16,8 @@ export const recorrido = (v, t) => t <= 0 ? 0 : v * (t - TAU * (1 - Math.exp(-t 
 export const rapidez = (v, t) => t <= 0 ? 0 : v * (1 - Math.exp(-t / TAU));
 export function tarda(v, d) { let a = 0, b = d / v + 3; for (let i = 0; i < 50; i++) { const m = (a + b) / 2; recorrido(v, m) < d ? a = m : b = m; } return (a + b) / 2; }
 export const pasos = (x, v) => x * .14 + 3 * x / v + 1.5 * (1 - Math.exp(-x / 6));   // apoyos dados en x metros: a 10 m/s, 4,4 por segundo; al arrancar, más cortos
+// lo mismo, saliendo de tacos: los primeros pasos son cortos
+export const pasosTacos = (x, v) => x * .14 + 3 * x / v + 1 - Math.exp(-x / .2) + 2 * (1 - Math.exp(-x / 3));
 // fallo de una salida. + tarde, − pronto
 export const fallo = (v, D, t) => { const tc = tarda(v, D); return { ms: Math.round((t - tc) * 1000), cm: Math.round((recorrido(v, t) - D) * 100) }; };
 export const NULA = -1.2, NADIE = 1.3;   // segundos: antes es nula; después, no has salido

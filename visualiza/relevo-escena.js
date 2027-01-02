@@ -27,7 +27,7 @@ export class Escena {
   escribe(L) { const k = JSON.stringify(L); if (k === this.dicho) return; this.dicho = k; const { c, t } = this.carteles0, g = c.getContext('2d'); g.clearRect(0, 0, 1024, 512); g.fillStyle = 'rgba(17,21,44,.9)'; g.beginPath(); g.roundRect(0, 0, 1024, 512, 40); g.fill(); g.textAlign = 'center'; g.textBaseline = 'middle'; const al = L.reduce((a, l) => a + l[1] * 1.22, 0); let y = 256 - al / 2; for (const [x, z, col] of L) { let q = z; g.font = `700 ${q}px "Barlow Condensed",Barlow,sans-serif`; while (g.measureText(x).width > 950 && q > 20) { q -= 2; g.font = `700 ${q}px "Barlow Condensed",Barlow,sans-serif`; } g.fillStyle = col || '#fff'; g.fillText(x, 512, y + z * .61); y += z * 1.22; } t.needsUpdate = true; }
 
   // un trozo de cinta pegado en el suelo de una calle
-  pinta1(G, calle, s, lado, an, la, color) { const q = punto(calle, s, lado), m = new T.Mesh(new T.PlaneGeometry(an, la), new T.MeshLambertMaterial({ color, depthWrite: false })); m.geometry.rotateZ(q[2]); m.geometry.rotateX(-Math.PI / 2); m.position.copy(V(q)); m.renderOrder = 30; m.receiveShadow = true; G.add(m); return m; }
+  pinta1(G, q, an, la, color) { const m = new T.Mesh(new T.PlaneGeometry(an, la), new T.MeshLambertMaterial({ color, depthWrite: false })); m.geometry.rotateZ(q[2]); m.geometry.rotateX(-Math.PI / 2); m.position.copy(V(q)); m.renderOrder = 30; m.receiveShadow = true; G.add(m); return m; }
 
   // o: {cambio, calle, marca (m), cinta: 'ancha'|'real', sx, eq, fg}
   async monta(o) {
@@ -35,7 +35,7 @@ export class Escena {
     if (this.traje !== k) { if (this.el) { this.E.remove(this.el.g); this.el.tira(); this.el.g.traverse(q => { if (!q.geometry?.userData.comun) q.geometry?.dispose(); if (!q.material?.userData.comun) q.material?.dispose(); }); } const a = this.el = o.fig === 'real' ? new Figura({ sx: o.sx, ...colores(o.fg, o.eq), zapas: '#ffe04a' }, true) : new Dibujo({ sx: o.sx, eq: o.eq, fg: o.fg, zapas: '#ffe04a' }, true); this.E.add(a.g); this.traje = k;
       const t = this.testigo = new T.Mesh(new T.CylinderGeometry(.019, .019, .29, 14), new T.MeshStandardMaterial({ color: '#e8402a', roughness: .35 })); t.rotation.z = Math.PI / 2; t.position.set(.07, -.33, 0); t.castShadow = true; a.N['c' + CAMBIO[o.cambio].mano].add(t); }
     const s0 = this.s0 = entrada(o.cambio), sm = this.sm = s0 - o.marca, C = CAMBIO[o.cambio], G = this.marcas; G.traverse(q => q.geometry?.dispose()); G.clear();
-    const pinta = (...x) => this.pinta1(G, o.calle, ...x);
+    const pinta = (s, l, ...x) => this.pinta1(G, punto(o.calle, s, l), ...x);
     for (const [s, d] of [[s0, 1], [s0 + 30, -1]]) for (const l of [-1, 1]) { pinta(s, l * .46, .05, .24, '#f2cf45'); pinta(s + d * .16, l * .56, .32, .05, '#f2cf45'); }   // dónde empieza y acaba la zona
     o.cinta === 'real' ? pinta(sm, 0, .05, .4, AMARILLO) : pinta(sm, 0, .16, 1.1, AMARILLO);
     this.tira = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ color: NARANJA, depthWrite: false, side: T.DoubleSide })); this.tira.renderOrder = 31; this.tira.visible = false; this.tira.frustumCulled = false; G.add(this.tira);
@@ -49,7 +49,7 @@ export class Escena {
   // el compañero, cuando lleva x metros de los D que hay hasta la marca, a v de ahora (vt: la suya a tope)
   pon(x, D, v, vt, dt = .016) {
     const o = this.o, C = CAMBIO[o.cambio], s = this.sm - D + x, q = punto(o.calle, s, C.trae), a = this.el, n = pasos(x, vt), par = Math.floor(n) % 2 ? 'D' : 'I', g = a.g;
-    a.pon({ fase: n, pie: par, v, va: null, erg: Math.min(1, .55 + x / 30), quieto: v < .01 ? ['pie', 'pie', 0] : null, blando: x < 4 && dt < .1 ? 1 - Math.exp(-dt / .06) : 1 });
+    a.pon({ fase: n, pie: par, v, va: null, erg: Math.min(1, .42 + x / 26), quieto: v < .01 ? ['pie', 'pie', 0] : null, blando: x < 4 && dt < .1 ? 1 - Math.exp(-dt / .06) : 1 });
     g.position.copy(V(q)); g.rotation.order = 'YXZ'; g.rotation.y = q[2]; g.rotation.x = q[3] ? -Math.min(.13, v * v / 41 / 9.8 * .62) : 0; this.lib.sigue(q[0], q[1]); const k = Math.floor(n), pisa = v > .5 && this.ult != null && k !== this.ult; this.ult = k; return pisa ? g.position : null;
   }
   // la tira naranja entre la marca y donde estaba el compañero cuando saliste. m: metros pasados de la marca
